@@ -21,7 +21,7 @@ interface NodeRpc {
   readonly invoke: (
     method: string,
     ...params: readonly unknown[]
-  ) => Promise<any>
+  ) => Promise<unknown>
 }
 
 export interface CreateCodexClientOptions {
@@ -57,10 +57,12 @@ export const createCodexClient = async (
   }
   return {
     dispose: () => rpc.dispose(),
-    listSessions: () => rpc.invoke('Codex.listSessions'),
-    readSession: (threadId) => rpc.invoke('Codex.readSession', threadId),
-    startSession: (startOptions) =>
-      rpc.invoke('Codex.startSession', startOptions),
+    listSessions: async () =>
+      (await rpc.invoke('Codex.listSessions')) as readonly CodexThread[],
+    readSession: async (threadId) =>
+      (await rpc.invoke('Codex.readSession', threadId)) as CodexThread,
+    startSession: async (startOptions) =>
+      (await rpc.invoke('Codex.startSession', startOptions)) as CodexThread,
     stopSession: async (threadId): Promise<void> => {
       await rpc.invoke('Codex.stopSession', threadId)
     },

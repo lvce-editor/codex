@@ -11,8 +11,8 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   await useMockDataAndShowCodex(Command, createSessions(1))
 
   const sessions = Locator('.CodexSession')
-  const title = Locator('text=Session 1')
-  const cwd = Locator('text=/workspace/project-1')
+  const title = Locator('.CodexSessionTitle', { hasText: 'Session 1' })
+  const cwd = Locator('.CodexSessionCwd', { hasText: '/workspace/project-1' })
   const quickComposer = Locator('.CodexQuickComposer')
   const toolbarActions = Locator('.CodexIconButton')
   await expect(sessions).toHaveCount(1)

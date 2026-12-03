@@ -37,8 +37,12 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   await expect(session).toBeVisible()
   await Command.executeExtensionCommand('codex.openSession', 'thread-1')
 
-  const prompt = Locator('text=Fix the flaky test')
-  const response = Locator('text=The flaky test is fixed.')
+  const prompt = Locator('.CodexTranscriptText', {
+    hasText: 'Fix the flaky test',
+  })
+  const response = Locator('.CodexTranscriptText', {
+    hasText: 'The flaky test is fixed.',
+  })
   const back = Locator('button[name="back"]')
   const transcriptItems = Locator('.CodexTranscriptText')
   await expect(back).toBeVisible()

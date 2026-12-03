@@ -73,7 +73,7 @@ export const createInstance = async (
   const getClient = (): Promise<CodexClient> => clientPromise
 
   const requestRerender = (): void => {
-    if (!context?.requestRerender || disposed) {
+    if (disposed || !context?.requestRerender) {
       return
     }
     globalThis.setTimeout(() => void context.requestRerender(), 0)
@@ -228,17 +228,19 @@ export const createInstance = async (
     },
     async refresh(): Promise<void> {
       await loadSessions(true)
-      if (state.mode === 'detail' && state.selectedSession) {
-        try {
-          const client = await getClient()
-          state.selectedSession = await client.readSession(
-            state.selectedSession.id,
-          )
-        } catch (error) {
-          state.error = getErrorMessage(error)
-        }
-        requestRerender()
+      if (!(state.mode === 'detail' && state.selectedSession)) {
+        return
       }
+
+      try {
+        const client = await getClient()
+        state.selectedSession = await client.readSession(
+          state.selectedSession.id,
+        )
+      } catch (error) {
+        state.error = getErrorMessage(error)
+      }
+      requestRerender()
     },
     async reload(): Promise<void> {
       await disposeClient()

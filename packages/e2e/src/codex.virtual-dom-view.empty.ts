@@ -8,8 +8,10 @@ export const test: Test = async ({ Command, expect, Locator, Main }) => {
   await Main.closeAllEditors()
   await useMockDataAndShowCodex(Command, [])
 
-  const emptyTitle = Locator('text=No Codex sessions yet')
-  const newSession = Locator('button[name="newSession"]').first()
+  const emptyTitle = Locator('.CodexEmptyTitle', {
+    hasText: 'No Codex sessions yet',
+  })
+  const newSession = Locator('.CodexNewSessionButton')
   await expect(emptyTitle).toBeVisible()
   await expect(newSession).toBeVisible()
 }

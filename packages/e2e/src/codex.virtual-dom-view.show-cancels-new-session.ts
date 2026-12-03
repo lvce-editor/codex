@@ -12,7 +12,9 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   await expect(cancel).toBeVisible()
   await useMockDataAndShowCodex(Command, [])
 
-  const emptyTitle = Locator('text=No Codex sessions yet')
+  const emptyTitle = Locator('.CodexEmptyTitle', {
+    hasText: 'No Codex sessions yet',
+  })
   const prompt = Locator('textarea[name="prompt"]')
   await expect(emptyTitle).toBeVisible()
   await expect(prompt).toHaveCount(0)
