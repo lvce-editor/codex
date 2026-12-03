@@ -164,9 +164,7 @@ const renderList = (state: Readonly<CodexViewState>): TreeNode => {
     ...(state.error
       ? [div('CodexError', [paragraph('CodexErrorMessage', state.error)])]
       : []),
-    ...(state.loading && state.sessions.length === 0
-      ? [renderLoading()]
-      : [content]),
+    state.loading && state.sessions.length === 0 ? renderLoading() : content,
     ...(!state.loading || state.sessions.length > 0
       ? [renderQuickComposer()]
       : []),

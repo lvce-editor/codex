@@ -38,8 +38,12 @@ export const test: Test = async ({ Command, expect, Locator }) => {
 
   const turns = Locator('.CodexTurn')
   const transcriptItems = Locator('.CodexTranscriptText')
-  const firstResponse = Locator('text=First response')
-  const secondResponse = Locator('text=Second response')
+  const firstResponse = Locator('.CodexTranscriptText', {
+    hasText: 'First response',
+  })
+  const secondResponse = Locator('.CodexTranscriptText', {
+    hasText: 'Second response',
+  })
   await expect(turns).toHaveCount(2)
   await expect(transcriptItems).toHaveCount(2)
   await expect(firstResponse).toBeVisible()

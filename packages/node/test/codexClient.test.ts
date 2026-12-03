@@ -36,17 +36,14 @@ afterEach(() => {
   clients.clear()
 })
 
-const createThread = (
-  number: number,
-  status: Readonly<Record<string, unknown>> = finishedStatus,
-): TestThread => ({
+const createThread = (number: number): TestThread => ({
   cliVersion: 'mock-1.0.0',
   createdAt: 1_700_000_000 + number,
   cwd: `/workspace/project-${number}`,
   id: `thread-${number}`,
   name: `Session ${number}`,
   preview: `Task ${number}`,
-  status,
+  status: finishedStatus,
   turns: [],
   updatedAt: 1_700_000_000 + number,
 })

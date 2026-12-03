@@ -5,7 +5,7 @@ import {
   useMockDataAndShowCodex,
 } from './_codex.virtual-dom-view.shared.ts'
 
-export const name = 'codex.virtual-dom-view.limits-one-hundred-sessions'
+export const name = 'codex.virtual-dom-view.one-hundred-sessions'
 
 export const test: Test = async ({ Command, expect, Locator }) => {
   await useMockDataAndShowCodex(Command, createSessions(100))
