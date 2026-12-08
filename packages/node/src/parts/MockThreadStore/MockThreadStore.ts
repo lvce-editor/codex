@@ -1,5 +1,9 @@
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types */
-import type { MockThread, MockTurn } from '../MockCodexTypes/MockCodexTypes.ts'
+import type {
+  MockThread,
+  MockTurn,
+  MockTurnSettings,
+} from '../MockCodexTypes/MockCodexTypes.ts'
 
 interface MockThreadPage {
   readonly backwardsCursor: string | null
@@ -84,7 +88,11 @@ export class MockThreadStore {
     return thread
   }
 
-  startTurn(threadId: unknown, input: unknown): MockTurnResult | undefined {
+  startTurn(
+    threadId: unknown,
+    input: unknown,
+    settings: Readonly<MockTurnSettings> = {},
+  ): MockTurnResult | undefined {
     const thread = this.read(threadId)
     if (!thread) {
       return undefined
@@ -117,6 +125,8 @@ export class MockThreadStore {
       ],
       startedAt: now,
       status: 'inProgress',
+      ...(settings.model && { mockModel: settings.model }),
+      ...(settings.effort && { mockEffort: settings.effort }),
     }
     thread.preview = text
     thread.status = { activeFlags: [], type: 'active' }

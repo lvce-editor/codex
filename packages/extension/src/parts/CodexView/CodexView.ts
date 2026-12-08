@@ -1,5 +1,5 @@
 import type { InstanceView } from '@lvce-editor/api'
-import type { CodexViewState } from '../Render/Render.ts'
+import type { CodexViewState } from '../ViewState/ViewState.ts'
 import {
   createInstance,
   type ActiveCodexViewInstance,
@@ -26,12 +26,38 @@ export const view: InstanceView<
       await instance.refresh()
       return instance
     },
+    'codex.slashCommands.accept': async (instance) => {
+      await instance.acceptSlashCommand()
+      return instance
+    },
+    'codex.slashCommands.close': (instance) => {
+      instance.closeSlashMenu()
+      return instance
+    },
+    'codex.slashCommands.execute': async (instance, id?: string) => {
+      if (id) {
+        await instance.executeSlashCommand(id)
+      }
+      return instance
+    },
+    'codex.slashCommands.selectNext': (instance) => {
+      instance.moveSlashSelection(1)
+      return instance
+    },
+    'codex.slashCommands.selectPrevious': (instance) => {
+      instance.moveSlashSelection(-1)
+      return instance
+    },
     'codex.startSession': async (instance) => {
       await instance.startSession()
       return instance
     },
     'codex.stopSession': async (instance, threadId?: string) => {
       await instance.stopSession(threadId)
+      return instance
+    },
+    'codex.submitPrompt': async (instance) => {
+      await instance.submitPrompt()
       return instance
     },
   },
