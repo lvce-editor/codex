@@ -10,6 +10,7 @@ import {
   getAccountNotice,
   getEntryErrorMessage,
   getRateLimitNotice,
+  getUnavailableNotice,
   type Notice,
 } from '../Notices/Notices.ts'
 import {
@@ -33,6 +34,8 @@ export interface ClaudeViewState {
   sessionId: string
   starting: boolean
   stopping: boolean
+  // Why the Claude CLI cannot be used at all, such as a missing node process.
+  unavailable: string
 }
 
 const statusLabels: Readonly<Record<RunStatus, string>> = {
@@ -86,7 +89,11 @@ const renderNotice = (notice: Readonly<Notice>): TreeNode =>
   )
 
 const renderNotices = (state: Readonly<ClaudeViewState>): TreeNode[] =>
-  [getAccountNotice(state.account), getRateLimitNotice(state.rateLimit)]
+  [
+    getUnavailableNotice(state.unavailable),
+    getAccountNotice(state.account),
+    getRateLimitNotice(state.rateLimit),
+  ]
     .filter((notice): notice is Notice => Boolean(notice))
     .map(renderNotice)
 

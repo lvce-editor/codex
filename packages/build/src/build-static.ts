@@ -1,10 +1,18 @@
-import { access, cp, readFile } from 'node:fs/promises'
+import { access, cp, mkdtemp, readdir, readFile, rm } from 'node:fs/promises'
 import { createRequire } from 'node:module'
+import { tmpdir } from 'node:os'
 import path, { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { root } from './root.ts'
 
-const extensionId = 'builtin.codex'
+const codexExtensionId = 'builtin.codex'
+const claudeExtensionId = 'builtin.claude'
+
+// Each extension has its own e2e package; the static site lists all of them.
+const testPackages = [
+  path.join(root, 'packages', 'e2e'),
+  path.join(root, 'packages', 'claude-e2e'),
+]
 
 const assertFileExists = async (file: string): Promise<void> => {
   try {
@@ -19,9 +27,10 @@ const readJson = async <T>(file: string): Promise<T> => {
   return JSON.parse(content) as T
 }
 
-const assertCodexExtensionEntry = (
+const assertExtensionEntry = (
   entries: readonly Record<string, unknown>[],
   file: string,
+  extensionId: string,
 ): Record<string, unknown> => {
   const entry = entries.find((entry) => entry.id === extensionId)
   if (!entry) {
@@ -30,8 +39,9 @@ const assertCodexExtensionEntry = (
   return entry
 }
 
-const assertStaticCodexExtension = async (
+const assertStaticExtension = async (
   commitHash: string,
+  extensionId: string,
 ): Promise<void> => {
   const commitDir = path.join(root, 'dist', commitHash)
   const extensionDir = path.join(commitDir, 'extensions', extensionId)
@@ -54,9 +64,10 @@ const assertStaticCodexExtension = async (
 
   const extensionsJson =
     await readJson<readonly Record<string, unknown>[]>(extensionsJsonPath)
-  const extensionEntry = assertCodexExtensionEntry(
+  const extensionEntry = assertExtensionEntry(
     extensionsJson,
     extensionsJsonPath,
+    extensionId,
   )
   const expectedPathSuffix = `/${commitHash}/extensions/${extensionId}`
   if (
@@ -71,7 +82,11 @@ const assertStaticCodexExtension = async (
   const webExtensionsJson = await readJson<readonly Record<string, unknown>[]>(
     webExtensionsJsonPath,
   )
-  assertCodexExtensionEntry(webExtensionsJson, webExtensionsJsonPath)
+  assertExtensionEntry(webExtensionsJson, webExtensionsJsonPath, extensionId)
+}
+
+const assertStaticRuntime = async (commitHash: string): Promise<void> => {
+  const commitDir = path.join(root, 'dist', commitHash)
 
   const workerPath = path.join(
     commitDir,
@@ -104,23 +119,76 @@ const sharedProcess = await import(sharedProcessUrl)
 
 const { exportStatic } = sharedProcess
 
+const createCombinedTestPath = async (): Promise<string> => {
+  const testPath = await mkdtemp(path.join(tmpdir(), 'codex-static-tests-'))
+  const names = new Set<string>()
+  for (const testPackage of testPackages) {
+    const source = path.join(testPackage, 'src')
+    for (const name of await readdir(source)) {
+      if (names.has(name)) {
+        throw new Error(`Duplicate e2e test file name: ${name}`)
+      }
+      names.add(name)
+    }
+    await cp(source, path.join(testPath, 'src'), { recursive: true })
+  }
+  return testPath
+}
+
+const getTestNames = async (testPackage: string): Promise<string[]> => {
+  const files = await readdir(path.join(testPackage, 'src'))
+  return files
+    .filter((file) => file.endsWith('.ts') && !file.startsWith('_'))
+    .map((file) => file.slice(0, -'.ts'.length))
+}
+
+const assertStaticTests = async (commitHash: string): Promise<void> => {
+  const testsDir = path.join(root, 'dist', commitHash, 'tests')
+  const overview = await readFile(path.join(testsDir, 'index.html'), 'utf8')
+  for (const testPackage of testPackages) {
+    for (const name of await getTestNames(testPackage)) {
+      await assertFileExists(path.join(testsDir, `${name}.html`))
+      if (!overview.includes(name)) {
+        throw new Error(`Expected the static test overview to list ${name}`)
+      }
+    }
+  }
+}
+
 await import('./build.ts')
+await import('./build-claude.ts')
 
 await cp(path.join(root, 'dist'), path.join(root, 'dist2'), {
   recursive: true,
   force: true,
 })
 
-const { commitHash } = await exportStatic({
-  extensionPath: 'packages/extension',
-  testPath: 'packages/e2e',
-  root,
-})
+const testPath = await createCombinedTestPath()
+
+let commitHash: string
+try {
+  ;({ commitHash } = await exportStatic({
+    extensionPath: 'packages/extension',
+    extensionPaths: ['packages/claude-extension'],
+    root,
+    testPath,
+  }))
+} finally {
+  await rm(testPath, { force: true, recursive: true })
+}
 
 await cp(
   path.join(root, 'dist2'),
-  path.join(root, 'dist', commitHash, 'extensions', extensionId),
+  path.join(root, 'dist', commitHash, 'extensions', codexExtensionId),
+  { recursive: true, force: true },
+)
+await cp(
+  path.join(root, '.tmp', 'claude-dist'),
+  path.join(root, 'dist', commitHash, 'extensions', claudeExtensionId),
   { recursive: true, force: true },
 )
 
-await assertStaticCodexExtension(commitHash)
+await assertStaticExtension(commitHash, codexExtensionId)
+await assertStaticExtension(commitHash, claudeExtensionId)
+await assertStaticRuntime(commitHash)
+await assertStaticTests(commitHash)

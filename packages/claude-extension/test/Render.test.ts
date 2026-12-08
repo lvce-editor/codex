@@ -132,3 +132,13 @@ test('renders a usage warning notice', () => {
     ]),
   )
 })
+
+test('renders a notice when Claude is not available', () => {
+  const state: ClaudeViewState = {
+    ...createInitialState(),
+    unavailable: 'Node rpc is not available on this platform',
+  }
+
+  expect(findByClass(state, 'ClaudeNotice-unavailable')).toHaveLength(1)
+  expect(getTexts(state)).toContain('Claude Code is not available')
+})

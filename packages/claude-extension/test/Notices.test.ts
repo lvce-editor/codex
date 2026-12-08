@@ -9,6 +9,7 @@ import {
   getAccountNotice,
   getEntryErrorMessage,
   getRateLimitNotice,
+  getUnavailableNotice,
   getUsageLimitMessage,
 } from '../src/parts/Notices/Notices.ts'
 
@@ -123,4 +124,21 @@ test('uses the plan-aware message for a failed prompt', () => {
       account(),
     ),
   ).toBe('Boom')
+})
+
+test('explains when the node process is not available', () => {
+  expect(getUnavailableNotice('')).toBeUndefined()
+  expect(
+    getUnavailableNotice('Node rpc is not available on this platform'),
+  ).toEqual(
+    expect.objectContaining({
+      action: { label: 'Retry', name: 'refreshAccount' },
+      id: 'unavailable',
+      kind: 'error',
+      title: 'Claude Code is not available',
+    }),
+  )
+  expect(
+    getUnavailableNotice('Node rpc is not available on this platform')?.message,
+  ).toContain('(Node rpc is not available on this platform)')
 })
