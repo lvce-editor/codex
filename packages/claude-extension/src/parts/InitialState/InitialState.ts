@@ -11,4 +11,5 @@ export const createInitialState = (): ClaudeViewState => ({
   sessionId: '',
   starting: false,
   stopping: false,
+  unavailable: '',
 })
