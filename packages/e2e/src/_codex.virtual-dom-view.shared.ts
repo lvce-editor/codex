@@ -7,10 +7,7 @@ interface ComponentInfo {
   readonly uid: number
 }
 
-export const setPrompt = async (
-  Command: Command,
-  value: string,
-): Promise<void> => {
+const getViewUid = async (Command: Command): Promise<number> => {
   const components = (await Command.execute(
     'ComponentState.getComponents',
   )) as readonly ComponentInfo[]
@@ -18,19 +15,68 @@ export const setPrompt = async (
   if (!component) {
     throw new Error('Expected Codex extension view')
   }
+  return component.uid
+}
+
+export const setPrompt = async (
+  Command: Command,
+  value: string,
+): Promise<void> => {
   await Command.execute(
     'Viewlet.executeViewletCommand',
-    component.uid,
+    await getViewUid(Command),
     'handleInput',
     'prompt',
     value,
   )
 }
 
+export const focusComposer = async (Command: Command): Promise<void> => {
+  await Command.execute(
+    'Viewlet.executeViewletCommand',
+    await getViewUid(Command),
+    'handleFocus',
+    'prompt',
+  )
+}
+
+export const clickButton = async (
+  Command: Command,
+  name: string,
+): Promise<void> => {
+  await Command.execute(
+    'Viewlet.executeViewletCommand',
+    await getViewUid(Command),
+    'handleClick',
+    name,
+  )
+}
+
+export interface MockRateLimitWindow {
+  readonly resetsAt: number | null
+  readonly usedPercent: number
+  readonly windowDurationMins: number | null
+}
+
+export interface MockRateLimits {
+  readonly limitName: string | null
+  readonly primary: MockRateLimitWindow | null
+  readonly secondary: MockRateLimitWindow | null
+}
+
 export interface MockOptions {
+  readonly config?: Readonly<Record<string, unknown>>
   readonly listDelayMs?: number
+  readonly models?: readonly unknown[]
   readonly pageSize?: number
+  readonly rateLimits?: MockRateLimits | null
   readonly waitForData?: boolean
+}
+
+export const mockRateLimits: MockRateLimits = {
+  limitName: null,
+  primary: { resetsAt: null, usedPercent: 16, windowDurationMins: 1440 },
+  secondary: { resetsAt: null, usedPercent: 40, windowDurationMins: 10_080 },
 }
 
 export type MockStatus =

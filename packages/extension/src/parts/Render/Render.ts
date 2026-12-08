@@ -5,6 +5,8 @@ import type {
   CodexTurn,
   ThreadItem,
 } from '../CodexTypes/CodexTypes.ts'
+import type { CodexViewState } from '../ViewState/ViewState.ts'
+import { renderComposer } from '../RenderComposer/RenderComposer.ts'
 import { getDisplayStatus, isActive } from '../Status/Status.ts'
 import {
   button,
@@ -22,17 +24,9 @@ import {
 
 const upperCaseLetterRegex = /([A-Z])/g
 
-export interface CodexViewState {
-  cwd: string
-  error: string
-  loading: boolean
-  mode: 'detail' | 'list' | 'new'
-  prompt: string
-  selectedSession: CodexThread | undefined
-  sessions: readonly CodexThread[]
-  starting: boolean
-  stoppingThreadId: string
-}
+export type { CodexViewState } from '../ViewState/ViewState.ts'
+
+export const collapsedSessionCount = 6
 
 const getTitle = (thread: Readonly<CodexThread>): string =>
   thread.name || thread.preview || 'Untitled session'
@@ -110,26 +104,6 @@ const iconButton = (
     { ariaLabel: label, name, onClick: 'handleClick', title: label },
   )
 
-const renderQuickComposer = (): TreeNode =>
-  element(
-    VirtualDomElements.Button,
-    'CodexQuickComposer',
-    [
-      span('CodexQuickComposerPlaceholder', 'Do anything'),
-      div('CodexQuickComposerFooter', [
-        span('CodexQuickComposerAdd', '+'),
-        span('CodexQuickComposerHint', 'New session'),
-        span('CodexQuickComposerSubmit', '↑'),
-      ]),
-    ],
-    {
-      ariaLabel: 'Start a new Codex session',
-      name: 'newSession',
-      onClick: 'handleClick',
-      title: 'Start a new Codex session',
-    },
-  )
-
 const renderLoading = (): TreeNode =>
   div(
     'CodexLoading',
@@ -140,15 +114,40 @@ const renderLoading = (): TreeNode =>
     { ariaLabel: 'Loading Codex sessions', role: 'status' },
   )
 
+const renderViewAll = (state: Readonly<CodexViewState>): TreeNode[] => {
+  const count = state.sessions.length
+  if (count <= collapsedSessionCount) {
+    return []
+  }
+  return [
+    element(
+      VirtualDomElements.Button,
+      'CodexViewAll',
+      [textNode(state.showAllSessions ? 'Show less' : `View all (${count})`)],
+      {
+        name: state.showAllSessions ? 'showFewerSessions' : 'viewAllSessions',
+        onClick: 'handleClick',
+      },
+    ),
+  ]
+}
+
+const getVisibleSessions = (
+  state: Readonly<CodexViewState>,
+): readonly CodexThread[] =>
+  state.showAllSessions
+    ? state.sessions
+    : state.sessions.slice(0, collapsedSessionCount)
+
 const renderList = (state: Readonly<CodexViewState>): TreeNode => {
   const content =
     state.sessions.length > 0
-      ? div(
-          'CodexSessionList',
-          state.sessions.map((thread) =>
+      ? div('CodexSessionList', [
+          ...getVisibleSessions(state).map((thread) =>
             renderSession(thread, state.stoppingThreadId === thread.id),
           ),
-        )
+          ...renderViewAll(state),
+        ])
       : div('CodexEmpty', [
           heading(3, 'CodexEmptyTitle', 'No Codex sessions yet'),
           paragraph(
@@ -166,7 +165,7 @@ const renderList = (state: Readonly<CodexViewState>): TreeNode => {
       : []),
     state.loading && state.sessions.length === 0 ? renderLoading() : content,
     ...(!state.loading || state.sessions.length > 0
-      ? [renderQuickComposer()]
+      ? [renderComposer(state)]
       : []),
   ])
 }

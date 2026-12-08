@@ -4,14 +4,17 @@ import type {
   IncomingMessage,
   MockData,
 } from '../MockCodexTypes/MockCodexTypes.ts'
+import { getMockConfig, getMockModels } from '../MockSettings/MockSettings.ts'
 import { MockThreadStore } from '../MockThreadStore/MockThreadStore.ts'
 
 export class MockCodexServer {
+  private readonly data: Readonly<MockData>
   private readonly listDelayMs: number
   private readonly pageSize: number
   private readonly store: MockThreadStore
 
   constructor(data: Readonly<MockData>) {
+    this.data = data
     this.store = new MockThreadStore(
       Array.isArray(data.threads) ? data.threads : [],
     )
@@ -19,18 +22,52 @@ export class MockCodexServer {
     this.listDelayMs = Math.max(0, Number(data.listDelayMs) || 0)
   }
 
+  private handleStaticRequest(id: number, method: unknown): boolean {
+    switch (method) {
+      case 'account/rateLimits/read': {
+        if (this.data.rateLimits) {
+          this.sendResult(id, {
+            rateLimits: this.data.rateLimits,
+            rateLimitsByLimitId: null,
+          })
+        } else {
+          this.sendError(id, 'Rate limits are unavailable for this account')
+        }
+        return true
+      }
+      case 'config/read': {
+        this.sendResult(id, {
+          config: getMockConfig(this.data),
+          layers: null,
+          origins: {},
+        })
+        return true
+      }
+      case 'initialize': {
+        this.sendResult(id, {
+          codexHome: '/tmp/mock-codex-home',
+          platformFamily: 'unix',
+          platformOs: 'linux',
+          userAgent: 'mock-codex/1.0.0',
+        })
+        return true
+      }
+      case 'model/list': {
+        this.sendResult(id, {
+          data: getMockModels(this.data),
+          nextCursor: null,
+        })
+        return true
+      }
+      default: {
+        return false
+      }
+    }
+  }
+
   private handleRequest(message: Readonly<IncomingMessage>): void {
     const { id, method, params = {} } = message
-    if (id === undefined) {
-      return
-    }
-    if (method === 'initialize') {
-      this.sendResult(id, {
-        codexHome: '/tmp/mock-codex-home',
-        platformFamily: 'unix',
-        platformOs: 'linux',
-        userAgent: 'mock-codex/1.0.0',
-      })
+    if (id === undefined || this.handleStaticRequest(id, method)) {
       return
     }
     if (method === 'thread/list') {
@@ -66,7 +103,10 @@ export class MockCodexServer {
       return
     }
     if (method === 'turn/start') {
-      const result = this.store.startTurn(params.threadId, params.input)
+      const result = this.store.startTurn(params.threadId, params.input, {
+        ...(typeof params.effort === 'string' && { effort: params.effort }),
+        ...(typeof params.model === 'string' && { model: params.model }),
+      })
       if (!result) {
         this.sendError(id, `Unknown thread: ${String(params.threadId)}`)
         return

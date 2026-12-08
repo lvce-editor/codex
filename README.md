@@ -4,6 +4,13 @@ Codex integration for Lvce Editor. It lists local Codex sessions, shows their
 status and transcript, and can start or interrupt sessions through
 `codex app-server`.
 
+The composer works like the Codex VS Code extension. Type `/` for slash
+commands: `/status` shows account rate limits, `/model` and `/reasoning`
+choose the model and reasoning effort for new sessions, and `/init` asks Codex
+to write an `AGENTS.md`. Commands that need features Lvce Editor does not have
+yet report that they are unavailable. The toolbar shows the access mode and
+model from `codex app-server` configuration.
+
 The extension is split into an isolated web worker for UI and session state and
 a small Node RPC package for spawning and communicating with Codex.
 

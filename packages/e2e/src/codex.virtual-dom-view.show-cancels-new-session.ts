@@ -15,7 +15,8 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   const emptyTitle = Locator('.CodexEmptyTitle', {
     hasText: 'No Codex sessions yet',
   })
-  const prompt = Locator('textarea[name="prompt"]')
+  const newSessionPrompt = Locator('.CodexComposer textarea[name="prompt"]')
   await expect(emptyTitle).toBeVisible()
-  await expect(prompt).toHaveCount(0)
+  await expect(cancel).toHaveCount(0)
+  await expect(newSessionPrompt).toHaveCount(0)
 }

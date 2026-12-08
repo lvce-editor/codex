@@ -55,7 +55,43 @@ export type SpawnProcess = (
 
 export interface StartSessionOptions {
   readonly cwd: string
+  readonly effort?: string
+  readonly model?: string
   readonly prompt: string
+}
+
+export interface RateLimitWindow {
+  readonly resetsAt: number | null
+  readonly usedPercent: number
+  readonly windowDurationMins: number | null
+}
+
+export interface RateLimits {
+  readonly limitName: string | null
+  readonly primary: RateLimitWindow | null
+  readonly secondary: RateLimitWindow | null
+}
+
+export interface ReasoningEffortOption {
+  readonly description: string
+  readonly reasoningEffort: string
+}
+
+export interface CodexModel {
+  readonly defaultReasoningEffort: string
+  readonly description: string
+  readonly displayName: string
+  readonly id: string
+  readonly isDefault: boolean
+  readonly model: string
+  readonly supportedReasoningEfforts: readonly ReasoningEffortOption[]
+}
+
+export interface CodexSettings {
+  readonly approvalPolicy: string | null
+  readonly model: string | null
+  readonly reasoningEffort: string | null
+  readonly sandboxMode: string | null
 }
 
 export interface ThreadListResponse {
