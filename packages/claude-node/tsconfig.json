@@ -1,0 +1,22 @@
+{
+  "compilerOptions": {
+    "noFallthroughCasesInSwitch": true,
+    "libReplacement": false,
+    "allowImportingTsExtensions": true,
+    "assumeChangesOnlyAffectDirectDependencies": true,
+    "composite": true,
+    "exactOptionalPropertyTypes": true,
+    "forceConsistentCasingInFileNames": true,
+    "isolatedModules": true,
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "noEmit": true,
+    "noUncheckedSideEffectImports": true,
+    "strict": true,
+    "noImplicitAny": true,
+    "skipLibCheck": false,
+    "target": "esnext",
+    "types": ["node"]
+  },
+  "include": ["src", "test"]
+}

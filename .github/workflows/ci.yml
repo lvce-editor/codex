@@ -50,7 +50,7 @@ jobs:
         run: npm ci
         if: steps.npm-cache.outputs.cache-hit != 'true'
       - name: Build extension and release archive
-        run: npm run build:extension && node scripts/build.ts
+        run: npm run build:extension && node scripts/build.ts && node scripts/build-claude.ts
       - run: npm test
       - run: npm run type-check
       - run: npm run lint

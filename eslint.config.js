@@ -6,6 +6,10 @@ export default defineConfig([
   ...config.recommendedRegex,
   ...config.recommendedTsconfig,
   ...config.recommendedActions,
+  ...config.recommendedE2e.map((e2eConfig) => ({
+    ...e2eConfig,
+    files: ['packages/claude-e2e/**/*.ts'],
+  })),
   {
     rules: {
       'github-actions/ci-versions': 'off',

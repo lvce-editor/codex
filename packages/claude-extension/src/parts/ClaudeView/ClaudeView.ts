@@ -1,0 +1,38 @@
+import type { InstanceView } from '@lvce-editor/api'
+import type { ClaudeViewState } from '../Render/Render.ts'
+import {
+  createInstance,
+  type ActiveClaudeViewInstance,
+} from '../CreateInstance/CreateInstance.ts'
+
+export const viewId = 'claude.views.chat'
+
+export const view: InstanceView<
+  ActiveClaudeViewInstance,
+  Readonly<ClaudeViewState>
+> = {
+  commands: {
+    'claude.newChat': async (instance) => {
+      await instance.newChat()
+      return instance
+    },
+    'claude.stop': async (instance) => {
+      await instance.stop()
+      return instance
+    },
+    'claude.submit': async (instance) => {
+      await instance.submit()
+      return instance
+    },
+  },
+  create: createInstance,
+  displayName: 'Claude Code',
+  getComponentState: (instance) => instance.getComponentState(),
+  icon: 'sparkle',
+  id: viewId,
+  kind: 'virtualDom',
+  setComponentState: (instance, state) => instance.setComponentState(state),
+  title: 'Claude Code',
+}
+
+export { useMockData } from '../CreateInstance/CreateInstance.ts'
