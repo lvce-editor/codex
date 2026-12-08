@@ -1,0 +1,37 @@
+{
+  "name": "builtin.claude",
+  "version": "0.0.0-dev",
+  "description": "Claude Code integration for Lvce Editor",
+  "main": "dist/claudeMain.js",
+  "scripts": {
+    "test": "node --unhandled-rejections=warn --experimental-vm-modules ../../node_modules/jest/bin/jest.js --detectOpenHandles --forceExit",
+    "test:watch": "node --unhandled-rejections=warn --experimental-vm-modules ../../node_modules/jest/bin/jest.js --watch"
+  },
+  "author": "Lvce Editor",
+  "license": "MIT",
+  "type": "module",
+  "jest": {
+    "injectGlobals": false,
+    "extensionsToTreatAsEsm": [
+      ".ts"
+    ],
+    "moduleNameMapper": {
+      "^(\\.{1,2}/.*)\\.js$": "$1"
+    },
+    "transform": {
+      "^.+\\.tsx?$": [
+        "ts-jest",
+        {
+          "useESM": true
+        }
+      ]
+    }
+  },
+  "devDependencies": {
+    "@jest/globals": "30.5.1",
+    "@lvce-editor/api": "^9.32.0",
+    "@lvce-editor/virtual-dom-worker": "^11.20.0",
+    "jest": "^30.5.1",
+    "ts-jest": "^29.4.12"
+  }
+}

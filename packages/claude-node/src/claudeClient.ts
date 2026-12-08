@@ -1,0 +1,28 @@
+import type {
+  ConfigureOptions,
+  MockClaudeData,
+  RunSnapshot,
+  StartRunOptions,
+} from './parts/ClaudeTypes/ClaudeTypes.ts'
+import { ClaudeRunner } from './parts/ClaudeRunner/ClaudeRunner.ts'
+
+export {
+  ClaudeRunner,
+  getClaudeArgs,
+} from './parts/ClaudeRunner/ClaudeRunner.ts'
+
+const runner = new ClaudeRunner()
+
+export const commandMap = {
+  'Claude.configure': (options: Readonly<ConfigureOptions>): void =>
+    runner.configure(options),
+  'Claude.readRun': (
+    runId: string,
+    afterVersion?: number,
+  ): Promise<RunSnapshot> => runner.read(runId, afterVersion),
+  'Claude.startRun': (options: Readonly<StartRunOptions>): RunSnapshot =>
+    runner.start(options),
+  'Claude.stopRun': (runId: string): RunSnapshot => runner.stop(runId),
+  'Claude.test.useMockData': (data: Readonly<MockClaudeData>): void =>
+    runner.useMockData(data),
+}

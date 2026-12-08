@@ -1,0 +1,17 @@
+{
+  "name": "builtin.claude-node",
+  "version": "0.0.0-dev",
+  "description": "Node process that runs the Claude Code CLI for the Claude extension",
+  "license": "MIT",
+  "type": "module",
+  "main": "src/claudeClient.ts",
+  "scripts": {
+    "test": "node --test test/*.test.ts"
+  },
+  "dependencies": {
+    "@lvce-editor/rpc": "^6.19.3"
+  },
+  "devDependencies": {
+    "@types/node": "^26.1.2"
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "id": "builtin.claude",
+  "name": "Claude Code",
+  "icon": "media/claude.svg",
+  "workerName": "Claude Worker",
+  "description": "Chat with the local Claude Code CLI in Lvce Editor",
+  "repository": "https://github.com/lvce-editor/codex",
+  "browser": "dist/claudeMain.js",
+  "isolated": true,
+  "contentSecurityPolicy": ["default-src 'none'", "script-src 'self'"],
+  "categories": ["AI", "Chat"],
+  "configuration": {
+    "claude.path": {
+      "type": "string",
+      "default": "claude",
+      "description": "Path to the Claude Code CLI executable."
+    }
+  },
+  "rpc": [
+    {
+      "id": "builtin.claude.cli",
+      "type": "node-process",
+      "name": "Claude Code CLI",
+      "onRemote": "runOnRemote",
+      "url": "node/dist/claudeProcess.js"
+    }
+  ],
+  "activation": [
+    "onView:claude.views.chat",
+    "onCommand:claude.newChat",
+    "onCommand:claude.show",
+    "onCommand:claude.stop",
+    "onCommand:claude.submit"
+  ],
+  "commands": [
+    { "id": "claude.show", "label": "Claude Code: Show Chat" },
+    { "id": "claude.newChat", "label": "Claude Code: New Chat" },
+    { "id": "claude.submit", "label": "Claude Code: Send Prompt" },
+    { "id": "claude.stop", "label": "Claude Code: Stop" }
+  ],
+  "views": [
+    {
+      "css": "media/claude.css",
+      "displayName": "Claude Code",
+      "id": "claude.views.chat",
+      "title": "Claude Code",
+      "icon": "media/claude.svg",
+      "kind": "virtualDom",
+      "showSideBarHeader": false
+    }
+  ]
+}

@@ -2,9 +2,26 @@
   "files": [],
   "include": [],
   "references": [
-    { "path": "./packages/e2e" },
-    { "path": "./packages/extension" },
-    { "path": "./packages/build" },
-    { "path": "./packages/node" }
+    {
+      "path": "./packages/e2e"
+    },
+    {
+      "path": "./packages/extension"
+    },
+    {
+      "path": "./packages/build"
+    },
+    {
+      "path": "./packages/node"
+    },
+    {
+      "path": "./packages/claude-e2e"
+    },
+    {
+      "path": "./packages/claude-extension"
+    },
+    {
+      "path": "./packages/claude-node"
+    }
   ]
 }

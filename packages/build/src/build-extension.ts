@@ -40,3 +40,38 @@ await esbuild.build({
   sourcemap: true,
   target: 'node24',
 })
+
+const claudeExtension = path.join(root, 'packages', 'claude-extension')
+const claudeNode = path.join(root, 'packages', 'claude-node')
+const claudeOutdir = path.join(claudeExtension, 'dist')
+
+fs.rmSync(claudeOutdir, { recursive: true, force: true })
+fs.mkdirSync(claudeOutdir, { recursive: true })
+
+await esbuild.build({
+  bundle: true,
+  entryPoints: [path.join(claudeExtension, 'src', 'claudeMain.ts')],
+  external: ['electron', 'node:*'],
+  format: 'esm',
+  outfile: path.join(claudeOutdir, 'claudeMain.js'),
+  platform: 'browser',
+  sourcemap: true,
+  target: 'esnext',
+})
+
+await esbuild.build({
+  bundle: true,
+  entryPoints: [
+    path.join(claudeNode, 'src', 'claudeProcess.ts'),
+    path.join(claudeNode, 'src', 'mockClaude.ts'),
+  ],
+  banner: {
+    js: "import { createRequire as __createRequire } from 'node:module'; const require = __createRequire(import.meta.url);",
+  },
+  external: ['electron', 'node:*'],
+  format: 'esm',
+  outdir: path.join(claudeExtension, 'node', 'dist'),
+  platform: 'node',
+  sourcemap: true,
+  target: 'node24',
+})
