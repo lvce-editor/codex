@@ -22,7 +22,7 @@ export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
   readonly getComponentState: () => ClaudeViewState
   readonly newChat: () => Promise<void>
   readonly refreshAccount: () => Promise<void>
-  readonly reset: () => void
+  readonly reset: () => Promise<void>
   readonly setComponentState: (state: Readonly<ClaudeViewState>) => void
   readonly stop: () => Promise<void>
   readonly submit: () => Promise<void>
@@ -56,9 +56,15 @@ export const useMockData = async (
 ): Promise<void> => {
   const client = await getSharedClient()
   await client.useMockData(data)
-  for (const instance of activeInstances) {
-    instance.reset()
-  }
+  await Promise.all(Array.from(activeInstances, (instance) => instance.reset()))
+}
+
+const initialAccountTimeout = 2000
+
+const delay = async (ms: number): Promise<void> => {
+  const { promise, resolve } = Promise.withResolvers<void>()
+  globalThis.setTimeout(resolve, ms)
+  await promise
 }
 
 const getErrorMessage = (error: unknown): string =>
@@ -242,7 +248,7 @@ export const createInstance = async (
     },
     async newChat(): Promise<void> {
       await instance.stop()
-      instance.reset()
+      await instance.reset()
     },
     async refreshAccount(): Promise<void> {
       await loadAccount()
@@ -250,17 +256,20 @@ export const createInstance = async (
     render(): readonly VirtualDomNode[] {
       return render(state)
     },
-    reset(): void {
+    async reset(): Promise<void> {
       followedRunId = ''
       state = { ...createInitialState(), cwd: state.cwd }
       requestRerender()
-      void loadAccount()
+      await loadAccount()
     },
     setComponentState(newState: Readonly<ClaudeViewState>): void {
-      state = { ...newState }
+      // A saved login state can be stale, so keep the current one and read it
+      // again.
+      state = { ...newState, account: state.account }
       if (state.activeRunId && state.activeRunId !== followedRunId) {
         void followRun(state.activeRunId)
       }
+      void loadAccount()
     },
     async stop(): Promise<void> {
       const runId = state.activeRunId
@@ -327,6 +336,8 @@ export const createInstance = async (
 
   activeInstances.add(instance)
   void loadWorkspace()
-  void loadAccount()
+  // Include the login state in the first render when it is quick to read. A
+  // rerender requested before the view is registered would be lost.
+  await Promise.race([loadAccount(), delay(initialAccountTimeout)])
   return instance
 }
