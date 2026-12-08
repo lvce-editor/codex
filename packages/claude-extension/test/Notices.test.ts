@@ -105,6 +105,7 @@ test('warns before the usage limit is reached', () => {
 
 test('uses the plan-aware message for a failed prompt', () => {
   const entry: ClaudeEntry = {
+    blocks: [],
     error: "You've hit your Claude usage limit.",
     errorDetail: "You've hit your usage limit",
     errorKind: 'usageLimit',

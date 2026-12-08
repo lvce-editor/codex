@@ -18,7 +18,7 @@ export const test: Test = async ({ Command, expect, Locator }) => {
 
   await submitPrompt(Command, 'Follow-up question')
 
-  const outputs = Locator('pre.ClaudeOutput')
+  const outputs = Locator('.ClaudeAssistantText')
   const firstOutput = outputs.nth(0)
   const followUpOutput = outputs.nth(1)
   await expect(outputs).toHaveCount(2)

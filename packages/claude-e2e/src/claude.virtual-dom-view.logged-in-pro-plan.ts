@@ -19,7 +19,7 @@ export const test: Test = async ({ Command, expect, Locator }) => {
 
   await submitPrompt(Command, 'Hello')
 
-  const output = Locator('pre.ClaudeOutput')
+  const output = Locator('.ClaudeAssistantText')
   const status = Locator('.ClaudeRunStatus')
   await expect(output).toHaveText('Mock Claude received: Hello')
   await expect(status).toHaveText('Done')

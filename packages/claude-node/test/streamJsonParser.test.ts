@@ -102,3 +102,119 @@ void test('ignores malformed events', () => {
 
   assert.deepEqual(state, createStreamState())
 })
+
+void test('collects text and tool calls as separate blocks', () => {
+  const state = apply([
+    streamEvent({ message: { id: 'message-1' }, type: 'message_start' }),
+    streamEvent({
+      content_block: { text: '', type: 'text' },
+      index: 0,
+      type: 'content_block_start',
+    }),
+    streamEvent({
+      delta: { text: 'Listing files', type: 'text_delta' },
+      index: 0,
+      type: 'content_block_delta',
+    }),
+    streamEvent({
+      content_block: {
+        id: 'tool-1',
+        input: {},
+        name: 'Bash',
+        type: 'tool_use',
+      },
+      index: 1,
+      type: 'content_block_start',
+    }),
+    streamEvent({
+      delta: { partial_json: '{"command":', type: 'input_json_delta' },
+      index: 1,
+      type: 'content_block_delta',
+    }),
+    streamEvent({
+      delta: { partial_json: '"ls"}', type: 'input_json_delta' },
+      index: 1,
+      type: 'content_block_delta',
+    }),
+    {
+      message: {
+        content: [
+          {
+            content: [{ text: 'a.txt', type: 'text' }],
+            tool_use_id: 'tool-1',
+            type: 'tool_result',
+          },
+        ],
+        role: 'user',
+      },
+      type: 'user',
+    },
+    streamEvent({ message: { id: 'message-2' }, type: 'message_start' }),
+    streamEvent({
+      content_block: { text: '', type: 'text' },
+      index: 0,
+      type: 'content_block_start',
+    }),
+    streamEvent({
+      delta: { text: 'Done', type: 'text_delta' },
+      index: 0,
+      type: 'content_block_delta',
+    }),
+  ])
+
+  assert.deepEqual(state.blocks, [
+    { text: 'Listing files', type: 'text' },
+    {
+      id: 'tool-1',
+      input: '{"command":"ls"}',
+      name: 'Bash',
+      result: 'a.txt',
+      status: 'done',
+      type: 'tool',
+    },
+    { text: 'Done', type: 'text' },
+  ])
+})
+
+void test('marks failed tool calls and reads complete messages', () => {
+  const state = apply([
+    {
+      message: {
+        content: [
+          {
+            id: 'tool-2',
+            input: { file_path: '/a.ts' },
+            name: 'Read',
+            type: 'tool_use',
+          },
+        ],
+        id: 'message-3',
+      },
+      type: 'assistant',
+    },
+    {
+      message: {
+        content: [
+          {
+            content: 'File does not exist.',
+            is_error: true,
+            tool_use_id: 'tool-2',
+            type: 'tool_result',
+          },
+        ],
+      },
+      type: 'user',
+    },
+  ])
+
+  assert.deepEqual(state.blocks, [
+    {
+      id: 'tool-2',
+      input: '{"file_path":"/a.ts"}',
+      name: 'Read',
+      result: 'File does not exist.',
+      status: 'error',
+      type: 'tool',
+    },
+  ])
+})

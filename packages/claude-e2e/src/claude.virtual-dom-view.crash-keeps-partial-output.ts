@@ -17,7 +17,7 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   await submitPrompt(Command, 'Hello')
 
   const entry = Locator('.ClaudeEntryError-exitCode')
-  const output = entry.locator('pre.ClaudeOutput')
+  const output = entry.locator('.ClaudeAssistantText')
   const error = entry.locator('.ClaudeErrorMessage')
   const status = entry.locator('.ClaudeRunStatus')
   await expect(status).toHaveText('Failed')
