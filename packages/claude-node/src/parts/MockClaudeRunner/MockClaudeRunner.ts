@@ -1,0 +1,255 @@
+/* eslint-disable unicorn/consistent-class-member-order */
+/* eslint-disable @typescript-eslint/prefer-readonly-parameter-types */
+import type {
+  AccountStatus,
+  ErrorKind,
+  MockClaudeData,
+  RunSnapshot,
+  RunStatus,
+  StartRunOptions,
+} from '../ClaudeTypes/ClaudeTypes.ts'
+import {
+  getNotInstalledMessage,
+  parseAccountStatus,
+} from '../AccountStatus/AccountStatus.ts'
+import { classifyRunError } from '../ClassifyError/ClassifyError.ts'
+import { getClaudeArgs } from '../ClaudeArgs/ClaudeArgs.ts'
+import { JsonLineDecoder } from '../JsonLineDecoder/JsonLineDecoder.ts'
+import {
+  getMockAuthStatus,
+  getMockRunOutput,
+  type MockRunOutput,
+} from '../MockClaudeOutput/MockClaudeOutput.ts'
+import {
+  createStreamState,
+  handleClaudeEvent,
+  type StreamState,
+} from '../StreamJsonParser/StreamJsonParser.ts'
+
+// Runs the mock Claude CLI output in memory instead of in a child process.
+// It does not use node APIs, so tests can use it where no node process is
+// available, for example in the extension worker on the web. It reports runs
+// in the same way as ClaudeRunner with the mock CLI.
+
+interface MockRun {
+  error: string
+  errorDetail: string
+  errorKind: ErrorKind
+  readonly id: string
+  status: RunStatus
+  stream: StreamState
+  version: number
+  readonly waiters: Set<() => void>
+}
+
+const maximumFinishedRuns = 20
+const defaultWaitTimeout = 10_000
+const mockExecutable = 'claude'
+
+const delay = async (ms: number): Promise<void> => {
+  const { promise, resolve } = Promise.withResolvers<void>()
+  globalThis.setTimeout(resolve, ms)
+  await promise
+}
+
+export class MockClaudeRunner {
+  private data: Readonly<MockClaudeData>
+  private nextRunId = 1
+  private readonly runs = new Map<string, MockRun>()
+
+  constructor(data: Readonly<MockClaudeData> = {}) {
+    this.data = data
+  }
+
+  useMockData(data: Readonly<MockClaudeData> = {}): void {
+    this.stopAll()
+    this.data = data
+  }
+
+  private snapshot(run: Readonly<MockRun>): RunSnapshot {
+    return {
+      blocks: run.stream.blocks,
+      error: run.error,
+      errorDetail: run.errorDetail,
+      errorKind: run.errorKind,
+      id: run.id,
+      output: run.stream.output,
+      rateLimit: run.stream.rateLimit,
+      sessionId: run.stream.sessionId,
+      status: run.status,
+      version: run.version,
+    }
+  }
+
+  private notify(run: MockRun): void {
+    run.version++
+    const waiters = [...run.waiters]
+    run.waiters.clear()
+    for (const waiter of waiters) {
+      waiter()
+    }
+  }
+
+  private finish(
+    run: MockRun,
+    status: RunStatus,
+    error = '',
+    errorKind: ErrorKind = '',
+    errorDetail = '',
+  ): void {
+    if (run.status !== 'running') {
+      return
+    }
+    run.status = status
+    run.error = error
+    run.errorKind = error ? errorKind || 'unknown' : ''
+    run.errorDetail = errorDetail
+    this.notify(run)
+    this.pruneRuns()
+  }
+
+  private pruneRuns(): void {
+    const finished = this.runs
+      .values()
+      .filter((run) => run.status !== 'running')
+      .toArray()
+    const excess = finished.slice(
+      0,
+      Math.max(0, finished.length - maximumFinishedRuns),
+    )
+    for (const run of excess) {
+      this.runs.delete(run.id)
+    }
+  }
+
+  private getRun(runId: string): MockRun {
+    const run = this.runs.get(runId)
+    if (!run) {
+      throw new Error(`Unknown Claude run: ${runId}`)
+    }
+    return run
+  }
+
+  private async play(
+    run: MockRun,
+    output: Readonly<MockRunOutput>,
+  ): Promise<void> {
+    // Like the output of a child process, the output arrives after start
+    // returns.
+    await delay(0)
+    const decoder = new JsonLineDecoder()
+    for (const { delayMs, line } of output.lines) {
+      if (delayMs) {
+        await delay(delayMs)
+      }
+      if (run.status !== 'running') {
+        return
+      }
+      if (!line) {
+        continue
+      }
+      for (const event of decoder.push(`${line}\n`)) {
+        run.stream = handleClaudeEvent(run.stream, event)
+      }
+      this.notify(run)
+    }
+    if (output.hang || run.status !== 'running') {
+      return
+    }
+    const error = classifyRunError(run.stream, {
+      code: output.exitCode,
+      invalidLineCount: decoder.invalidLineCount,
+      signal: null,
+      stderr: output.stderr,
+    })
+    if (error) {
+      this.finish(run, 'failed', error.message, error.kind, error.detail)
+      return
+    }
+    this.finish(run, 'completed')
+  }
+
+  private async failNotInstalled(run: MockRun): Promise<void> {
+    await delay(0)
+    this.finish(
+      run,
+      'failed',
+      getNotInstalledMessage(mockExecutable),
+      'notInstalled',
+    )
+  }
+
+  start(options: Readonly<StartRunOptions>): RunSnapshot {
+    const prompt = options.prompt.trim()
+    if (!prompt) {
+      throw new Error('Enter a prompt for Claude.')
+    }
+    const run: MockRun = {
+      error: '',
+      errorDetail: '',
+      errorKind: '',
+      id: `run-${this.nextRunId++}`,
+      status: 'running',
+      stream: createStreamState(),
+      version: 0,
+      waiters: new Set(),
+    }
+    this.runs.set(run.id, run)
+    if (this.data.notInstalled) {
+      void this.failNotInstalled(run)
+    } else {
+      const output = getMockRunOutput(
+        this.data,
+        getClaudeArgs(options.sessionId),
+        prompt,
+      )
+      void this.play(run, output)
+    }
+    return this.snapshot(run)
+  }
+
+  async getAccount(): Promise<AccountStatus> {
+    if (this.data.notInstalled) {
+      return {
+        authMethod: '',
+        error: getNotInstalledMessage(mockExecutable),
+        installed: false,
+        loggedIn: false,
+        subscriptionType: '',
+      }
+    }
+    return parseAccountStatus(getMockAuthStatus(this.data).stdout)
+  }
+
+  async read(
+    runId: string,
+    afterVersion = -1,
+    timeout = defaultWaitTimeout,
+  ): Promise<RunSnapshot> {
+    const run = this.getRun(runId)
+    if (run.version > afterVersion || run.status !== 'running') {
+      return this.snapshot(run)
+    }
+    const { promise, resolve } = Promise.withResolvers<void>()
+    const timer = globalThis.setTimeout(resolve, timeout)
+    run.waiters.add(resolve)
+    await promise
+    globalThis.clearTimeout(timer)
+    run.waiters.delete(resolve)
+    return this.snapshot(run)
+  }
+
+  stop(runId: string): RunSnapshot {
+    const run = this.getRun(runId)
+    this.finish(run, 'stopped')
+    return this.snapshot(run)
+  }
+
+  stopAll(): void {
+    for (const run of this.runs.values()) {
+      if (run.status === 'running') {
+        this.stop(run.id)
+      }
+    }
+  }
+}

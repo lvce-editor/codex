@@ -16,7 +16,12 @@ import type {
   SpawnProcess,
   StartRunOptions,
 } from '../ClaudeTypes/ClaudeTypes.ts'
+import {
+  getNotInstalledMessage,
+  parseAccountStatus,
+} from '../AccountStatus/AccountStatus.ts'
 import { classifyRunError } from '../ClassifyError/ClassifyError.ts'
+import { getClaudeArgs } from '../ClaudeArgs/ClaudeArgs.ts'
 import { JsonLineDecoder } from '../JsonLineDecoder/JsonLineDecoder.ts'
 import {
   createStreamState,
@@ -37,20 +42,14 @@ interface Run {
   readonly waiters: Set<() => void>
 }
 
+export { parseAccountStatus } from '../AccountStatus/AccountStatus.ts'
+export { getClaudeArgs } from '../ClaudeArgs/ClaudeArgs.ts'
+
 const maximumErrorCharacters = 16_000
 const maximumFinishedRuns = 20
 const defaultWaitTimeout = 10_000
 const accountTimeout = 15_000
 const maximumAccountOutput = 64_000
-
-export const getClaudeArgs = (sessionId?: string): readonly string[] => [
-  '-p',
-  '--output-format',
-  'stream-json',
-  '--verbose',
-  '--include-partial-messages',
-  ...(sessionId ? ['--resume', sessionId] : []),
-]
 
 const resolveCwd = (cwd: string | undefined): string | undefined => {
   if (!cwd) {
@@ -73,7 +72,7 @@ const isNotFound = (error: unknown): boolean =>
 
 const getSpawnError = (executable: string, error: unknown): string => {
   if (isNotFound(error)) {
-    return `Could not find the Claude CLI at "${executable}". Install Claude Code or set the claude.path setting.`
+    return getNotInstalledMessage(executable)
   }
   const message = error instanceof Error ? error.message : String(error)
   return `Failed to start the Claude CLI: ${message}`
@@ -81,41 +80,6 @@ const getSpawnError = (executable: string, error: unknown): string => {
 
 const getSpawnErrorKind = (error: unknown): ErrorKind =>
   isNotFound(error) ? 'notInstalled' : 'unknown'
-
-type JsonRecord = Readonly<Record<string, unknown>>
-
-const isRecord = (value: unknown): value is JsonRecord =>
-  Boolean(value) && typeof value === 'object' && !Array.isArray(value)
-
-const getStringField = (record: JsonRecord, key: string): string => {
-  const value = record[key]
-  return typeof value === 'string' ? value : ''
-}
-
-export const parseAccountStatus = (stdout: string): AccountStatus => {
-  let parsed: unknown
-  try {
-    parsed = JSON.parse(stdout)
-  } catch {
-    parsed = undefined
-  }
-  if (!isRecord(parsed) || typeof parsed.loggedIn !== 'boolean') {
-    return {
-      authMethod: '',
-      error: 'Could not read the login status from "claude auth status".',
-      installed: true,
-      loggedIn: false,
-      subscriptionType: '',
-    }
-  }
-  return {
-    authMethod: getStringField(parsed, 'authMethod'),
-    error: '',
-    installed: true,
-    loggedIn: parsed.loggedIn,
-    subscriptionType: getStringField(parsed, 'subscriptionType'),
-  }
-}
 
 const sourceIsTypeScript = import.meta.url.endsWith('.ts')
 const mockClaudePath = fileURLToPath(

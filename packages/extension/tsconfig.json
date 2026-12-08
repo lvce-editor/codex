@@ -18,10 +18,15 @@
     "strict": true,
     "noImplicitAny": true,
     "forceConsistentCasingInFileNames": true,
-    "rootDir": ".",
+    "rootDir": "..",
     "composite": true,
     "allowImportingTsExtensions": true,
     "noUnusedLocals": true
   },
-  "include": ["src", "test"]
+  "include": [
+    "src",
+    "test",
+    "../node/src/parts/MockCodexTypes",
+    "../node/src/parts/MockThreadStore"
+  ]
 }

@@ -1,0 +1,297 @@
+import assert from 'node:assert/strict'
+import { afterEach, test } from 'node:test'
+import type {
+  MockClaudeData,
+  RunSnapshot,
+} from '../src/parts/ClaudeTypes/ClaudeTypes.ts'
+import { ClaudeRunner } from '../src/claudeClient.ts'
+import { MockClaudeRunner } from '../src/parts/MockClaudeRunner/MockClaudeRunner.ts'
+
+const missingCliRegex = /Could not find the Claude CLI/
+const emptyPromptRegex = /Enter a prompt/
+const unknownRunRegex = /Unknown Claude run/
+
+interface Runner {
+  readonly read: (runId: string, afterVersion?: number) => Promise<RunSnapshot>
+  readonly start: (options: {
+    readonly prompt: string
+    readonly sessionId?: string
+  }) => RunSnapshot
+  readonly stop: (runId: string) => RunSnapshot
+  readonly stopAll: () => void
+}
+
+const runners = new Set<Runner>()
+
+afterEach(() => {
+  for (const runner of runners) {
+    runner.stopAll()
+  }
+  runners.clear()
+})
+
+const createProcessRunner = (data: Readonly<MockClaudeData>): ClaudeRunner => {
+  const runner = new ClaudeRunner()
+  runner.useMockData(data)
+  runners.add(runner)
+  return runner
+}
+
+const createMemoryRunner = (
+  data: Readonly<MockClaudeData>,
+): MockClaudeRunner => {
+  const runner = new MockClaudeRunner(data)
+  runners.add(runner)
+  return runner
+}
+
+const runToEnd = async (
+  runner: Runner,
+  sessionId?: string,
+): Promise<RunSnapshot> => {
+  const started = runner.start({
+    prompt: ' Hello ',
+    ...(sessionId && { sessionId }),
+  })
+  assert.equal(started.status, 'running')
+  let snapshot = await runner.read(started.id)
+  while (snapshot.status === 'running') {
+    snapshot = await runner.read(started.id, snapshot.version)
+  }
+  return snapshot
+}
+
+// The version counts output chunks, which depend on how the child process
+// output is split, so it is not compared.
+const withoutVersion = (
+  snapshot: Readonly<RunSnapshot>,
+): Omit<RunSnapshot, 'version'> => {
+  const { version: _version, ...rest } = snapshot
+  return rest
+}
+
+const assertSameRun = async (
+  data: Readonly<MockClaudeData>,
+  sessionId?: string,
+): Promise<RunSnapshot> => {
+  const expected = await runToEnd(createProcessRunner(data), sessionId)
+  const actual = await runToEnd(createMemoryRunner(data), sessionId)
+  assert.deepEqual(withoutVersion(actual), withoutVersion(expected))
+  return actual
+}
+
+const apiErrorEvents = (
+  error: string,
+  text: string,
+  apiError?: string,
+): readonly unknown[] => [
+  {
+    error,
+    is_api_error_message: true,
+    message: {
+      content: [{ text, type: 'text' }],
+      id: 'synthetic-message-1',
+      model: '<synthetic>',
+      role: 'assistant',
+      type: 'message',
+    },
+    parent_tool_use_id: null,
+    type: 'assistant',
+  },
+  {
+    ...(apiError && { api_error: apiError }),
+    is_error: true,
+    result: text,
+    subtype: 'success',
+    type: 'result',
+  },
+]
+
+void test('streams the same text as the mock CLI', async () => {
+  const snapshot = await assertSameRun({})
+  assert.equal(snapshot.status, 'completed')
+  assert.equal(snapshot.output, 'Mock Claude received: Hello')
+  assert.equal(snapshot.sessionId, 'mock-session-1')
+})
+
+void test('resumes a session like the mock CLI', async () => {
+  const snapshot = await assertSameRun({}, 'session-7')
+  assert.equal(snapshot.sessionId, 'session-7')
+  assert.equal(
+    snapshot.output,
+    '[resumed session-7] Mock Claude received: Hello',
+  )
+})
+
+void test('reports a failed CLI like the mock CLI', async () => {
+  const snapshot = await assertSameRun({
+    chunks: [],
+    exitCode: 1,
+    stderr: 'Invalid API key',
+  })
+  assert.equal(snapshot.status, 'failed')
+  assert.equal(snapshot.error, 'Invalid API key')
+  assert.equal(snapshot.errorKind, 'exitCode')
+})
+
+void test('keeps partial output of a crash like the mock CLI', async () => {
+  const snapshot = await assertSameRun({
+    chunks: ['Partial ', 'answer'],
+    delayMs: 5,
+    exitCode: 137,
+  })
+  assert.equal(snapshot.status, 'failed')
+  assert.equal(snapshot.output, 'Partial answer')
+})
+
+void test('reports error results like the mock CLI', async () => {
+  const snapshot = await assertSameRun({
+    isError: true,
+    resultText: 'Something went wrong',
+  })
+  assert.equal(snapshot.status, 'failed')
+})
+
+void test('classifies scripted events like the mock CLI', async () => {
+  const notLoggedIn = await assertSameRun({
+    events: apiErrorEvents(
+      'authentication_failed',
+      'Not logged in · Please run /login',
+      'no_credential',
+    ),
+  })
+  assert.equal(notLoggedIn.errorKind, 'notLoggedIn')
+
+  const usageLimit = await assertSameRun({
+    events: [
+      {
+        rate_limit_info: {
+          rateLimitType: 'five_hour',
+          resetsAt: 1_800_000_000,
+          status: 'rejected',
+        },
+        type: 'rate_limit_event',
+      },
+      ...apiErrorEvents('rate_limit', "You've hit your usage limit"),
+    ],
+  })
+  assert.equal(usageLimit.errorKind, 'usageLimit')
+  assert.equal(usageLimit.rateLimit?.rateLimitType, 'five_hour')
+
+  const malformed = await assertSameRun({
+    events: ['not json', 'still not json', 42],
+  })
+  assert.equal(malformed.errorKind, 'malformedOutput')
+})
+
+void test('streams tool calls like the mock CLI', async () => {
+  const snapshot = await assertSameRun({
+    events: [
+      {
+        event: {
+          content_block: {
+            id: 'tool-1',
+            input: {},
+            name: 'Read',
+            type: 'tool_use',
+          },
+          index: 1,
+          type: 'content_block_start',
+        },
+        type: 'stream_event',
+      },
+      {
+        event: {
+          delta: {
+            partial_json: '{"file_path":"/a.txt"}',
+            type: 'input_json_delta',
+          },
+          index: 1,
+          type: 'content_block_delta',
+        },
+        type: 'stream_event',
+      },
+      {
+        message: {
+          content: [
+            {
+              content: 'file content',
+              tool_use_id: 'tool-1',
+              type: 'tool_result',
+            },
+          ],
+          role: 'user',
+        },
+        type: 'user',
+      },
+      {
+        is_error: false,
+        result: 'Done',
+        subtype: 'success',
+        type: 'result',
+      },
+    ],
+  })
+  assert.equal(snapshot.status, 'completed')
+  assert.equal(snapshot.blocks.length > 0, true)
+})
+
+void test('reads the same account as the mock CLI', async () => {
+  const accounts: readonly MockClaudeData[] = [
+    {},
+    { account: { subscriptionType: 'max' } },
+    { account: { subscriptionType: null } },
+    { account: { loggedIn: false } },
+  ]
+  for (const data of accounts) {
+    const expected = await createProcessRunner(data).getAccount()
+    const actual = await createMemoryRunner(data).getAccount()
+    assert.deepEqual(actual, expected)
+  }
+})
+
+void test('reports a missing Claude CLI for runs and the account', async () => {
+  const runner = createMemoryRunner({ notInstalled: true })
+  const snapshot = await runToEnd(runner)
+  assert.equal(snapshot.status, 'failed')
+  assert.equal(snapshot.errorKind, 'notInstalled')
+  assert.match(snapshot.error, missingCliRegex)
+
+  const account = await runner.getAccount()
+  assert.equal(account.installed, false)
+  assert.equal(account.loggedIn, false)
+  assert.match(account.error, missingCliRegex)
+})
+
+void test('stops a running prompt', async () => {
+  const runner = createMemoryRunner({ chunks: ['Working'], hang: true })
+  const started = runner.start({ prompt: 'Hello' })
+  let snapshot = await runner.read(started.id)
+  while (snapshot.output !== 'Working') {
+    snapshot = await runner.read(started.id, snapshot.version)
+  }
+  assert.equal(snapshot.status, 'running')
+
+  const stopped = runner.stop(started.id)
+  assert.equal(stopped.status, 'stopped')
+  assert.equal(stopped.output, 'Working')
+  const afterStop = await runner.read(started.id)
+  assert.equal(afterStop.status, 'stopped')
+})
+
+void test('stops running prompts when the mock data changes', async () => {
+  const runner = createMemoryRunner({ hang: true })
+  const started = runner.start({ prompt: 'Hello' })
+  runner.useMockData({ chunks: ['Next'] })
+  const afterStop = await runner.read(started.id)
+  assert.equal(afterStop.status, 'stopped')
+
+  const next = await runToEnd(runner)
+  assert.equal(next.output, 'Next')
+})
+
+void test('rejects empty prompts and unknown runs', async () => {
+  const runner = createMemoryRunner({})
+  assert.throws(() => runner.start({ prompt: '  ' }), emptyPromptRegex)
+  await assert.rejects(runner.read('run-404'), unknownRunRegex)
+})

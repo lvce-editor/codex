@@ -30,18 +30,3 @@ test('uses the declared node rpc for prompt runs', async () => {
   expect(invoke).toHaveBeenCalledWith('Claude.getAccount')
   expect(dispose).toHaveBeenCalledTimes(1)
 })
-
-test('configures the mock Claude CLI through the node rpc', async () => {
-  const invoke = jest.fn(async (..._params: readonly unknown[]) => undefined)
-  await createClaudeClient({
-    createRpc: async (): Promise<{
-      readonly dispose: () => Promise<void>
-      readonly invoke: typeof invoke
-    }> => ({ dispose: async (): Promise<void> => {}, invoke }),
-    mockData: { chunks: ['Hello'] },
-  })
-
-  expect(invoke).toHaveBeenCalledWith('Claude.test.useMockData', {
-    chunks: ['Hello'],
-  })
-})

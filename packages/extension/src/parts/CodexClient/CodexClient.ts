@@ -1,7 +1,6 @@
 import { createNodeRpc, getPreference } from '@lvce-editor/api'
 import type {
   CodexThread,
-  MockCodexData,
   StartSessionOptions,
 } from '../CodexTypes/CodexTypes.ts'
 
@@ -13,7 +12,6 @@ export interface CodexClient {
     options: Readonly<StartSessionOptions>,
   ) => Promise<CodexThread>
   readonly stopSession: (threadId: string) => Promise<void>
-  readonly useMockData: (data: Readonly<MockCodexData>) => Promise<void>
 }
 
 interface NodeRpc {
@@ -27,7 +25,6 @@ interface NodeRpc {
 export interface CreateCodexClientOptions {
   readonly createRpc?: () => Promise<NodeRpc>
   readonly executable?: string
-  readonly mockData?: Readonly<MockCodexData>
 }
 
 const createDefaultRpc = (): Promise<NodeRpc> => {
@@ -48,13 +45,9 @@ export const createCodexClient = async (
   options: Readonly<CreateCodexClientOptions> = {},
 ): Promise<CodexClient> => {
   const rpc = await (options.createRpc || createDefaultRpc)()
-  if (options.mockData) {
-    await rpc.invoke('Codex.test.useMockData', options.mockData)
-  } else {
-    await rpc.invoke('Codex.configure', {
-      executable: await getExecutable(options.executable),
-    })
-  }
+  await rpc.invoke('Codex.configure', {
+    executable: await getExecutable(options.executable),
+  })
   return {
     dispose: () => rpc.dispose(),
     listSessions: async () =>
@@ -65,9 +58,6 @@ export const createCodexClient = async (
       (await rpc.invoke('Codex.startSession', startOptions)) as CodexThread,
     stopSession: async (threadId): Promise<void> => {
       await rpc.invoke('Codex.stopSession', threadId)
-    },
-    useMockData: async (data): Promise<void> => {
-      await rpc.invoke('Codex.test.useMockData', data)
     },
   }
 }

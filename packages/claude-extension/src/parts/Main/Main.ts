@@ -19,12 +19,7 @@ export const activate = async (): Promise<void> => {
   registerCommand({
     execute: async (data?: Readonly<MockClaudeData>) => {
       if (data) {
-        try {
-          await ClaudeView.useMockData(data)
-        } catch {
-          // Without a node process (for example in a browser) there is no
-          // mock CLI; the view explains why Claude is unavailable.
-        }
+        await ClaudeView.useMockData(data)
       }
       return executeCommand('SideBar.show', ClaudeView.viewId, true)
     },
