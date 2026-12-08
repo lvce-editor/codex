@@ -25,12 +25,63 @@
   padding: 6px 8px 4px 10px;
 }
 
+.ClaudeAccount {
+  border: 1px solid var(--InputBorder, #3c3c3c);
+  border-radius: 10px;
+  color: var(--DescriptionForeground, #9d9d9d);
+  font-size: 11px;
+  line-height: 16px;
+  margin-left: auto;
+  padding: 0 8px;
+  white-space: nowrap;
+}
+
 .ClaudeTitle {
   color: var(--DescriptionForeground, #9d9d9d);
   font-size: 12px;
   font-weight: 400;
   line-height: 20px;
   margin: 0;
+}
+
+.ClaudeNotice {
+  border: 1px solid var(--InputBorder, #3c3c3c);
+  border-left-width: 3px;
+  border-radius: 6px;
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0 8px 8px;
+  padding: 8px 10px;
+}
+
+.ClaudeNoticeerror {
+  border-left-color: var(--ErrorForeground, #f48771);
+}
+
+.ClaudeNoticewarning {
+  border-left-color: var(--WarningForeground, #cca700);
+}
+
+.ClaudeNoticeinfo {
+  border-left-color: var(--FocusBorder, #0078d4);
+}
+
+.ClaudeNoticeTitle {
+  font-weight: 600;
+}
+
+.ClaudeNoticeMessage {
+  color: var(--DescriptionForeground, #9d9d9d);
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.ClaudeNoticeAction {
+  align-self: flex-start;
+  border-color: var(--InputBorder, #3c3c3c);
 }
 
 .ClaudeTranscript {
@@ -95,6 +146,15 @@
   color: var(--ErrorForeground, #f48771);
   margin: 0;
   white-space: pre-wrap;
+}
+
+.ClaudeErrorDetail {
+  color: var(--DescriptionForeground, #9d9d9d);
+  font-family: var(--EditorFontFamily, monospace);
+  font-size: 11px;
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
 }
 
 .ClaudeComposer {

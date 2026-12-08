@@ -1,0 +1,34 @@
+import type { Test } from '@lvce-editor/test-with-playwright'
+// eslint-disable-next-line e2e/no-imports
+import {
+  notLoggedInEvents,
+  submitPrompt,
+  useMockDataAndShowClaude,
+} from './_claude.virtual-dom-view.shared.ts'
+
+export const name = 'claude.virtual-dom-view.not-logged-in'
+
+export const test: Test = async ({ Command, expect, Locator }) => {
+  await useMockDataAndShowClaude(Command, {
+    account: { loggedIn: false },
+    events: notLoggedInEvents,
+    exitCode: 1,
+  })
+
+  const notice = Locator('.ClaudeNotice-notLoggedIn')
+  const noticeTitle = notice.locator('.ClaudeNoticeTitle')
+  const account = Locator('.ClaudeAccount')
+  await expect(noticeTitle).toHaveText('Not logged in')
+  await expect(notice).toContainText('claude auth login')
+  await expect(account).toHaveCount(0)
+
+  await submitPrompt(Command, 'Hello')
+
+  const entry = Locator('.ClaudeEntryError-notLoggedIn')
+  const error = entry.locator('.ClaudeErrorMessage')
+  const detail = entry.locator('.ClaudeErrorDetail')
+  const output = entry.locator('pre.ClaudeOutput')
+  await expect(error).toContainText('Claude Code is not logged in')
+  await expect(detail).toHaveText('Not logged in · Please run /login')
+  await expect(output).toHaveText('')
+}

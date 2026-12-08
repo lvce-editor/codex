@@ -1,5 +1,6 @@
 import { createNodeRpc, getPreference } from '@lvce-editor/api'
 import type {
+  AccountStatus,
   MockClaudeData,
   RunSnapshot,
   StartRunOptions,
@@ -7,6 +8,7 @@ import type {
 
 export interface ClaudeClient {
   readonly dispose: () => Promise<void>
+  readonly getAccount: () => Promise<AccountStatus>
   readonly readRun: (
     runId: string,
     afterVersion: number,
@@ -59,6 +61,8 @@ export const createClaudeClient = async (
   }
   return {
     dispose: () => rpc.dispose(),
+    getAccount: async () =>
+      (await rpc.invoke('Claude.getAccount')) as AccountStatus,
     readRun: async (runId, afterVersion) =>
       (await rpc.invoke('Claude.readRun', runId, afterVersion)) as RunSnapshot,
     startRun: async (startOptions) =>

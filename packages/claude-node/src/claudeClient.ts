@@ -1,4 +1,5 @@
 import type {
+  AccountStatus,
   ConfigureOptions,
   MockClaudeData,
   RunSnapshot,
@@ -9,6 +10,7 @@ import { ClaudeRunner } from './parts/ClaudeRunner/ClaudeRunner.ts'
 export {
   ClaudeRunner,
   getClaudeArgs,
+  parseAccountStatus,
 } from './parts/ClaudeRunner/ClaudeRunner.ts'
 
 const runner = new ClaudeRunner()
@@ -16,6 +18,7 @@ const runner = new ClaudeRunner()
 export const commandMap = {
   'Claude.configure': (options: Readonly<ConfigureOptions>): void =>
     runner.configure(options),
+  'Claude.getAccount': (): Promise<AccountStatus> => runner.getAccount(),
   'Claude.readRun': (
     runId: string,
     afterVersion?: number,

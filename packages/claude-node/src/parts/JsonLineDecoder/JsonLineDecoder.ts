@@ -1,5 +1,13 @@
 export class JsonLineDecoder {
   private buffer = ''
+  private invalid = 0
+
+  /**
+  Number of non-empty lines that were not valid JSON.
+  */
+  get invalidLineCount(): number {
+    return this.invalid
+  }
 
   push(chunk: string): readonly unknown[] {
     const messages: unknown[] = []
@@ -18,6 +26,7 @@ export class JsonLineDecoder {
         messages.push(JSON.parse(line))
       } catch {
         // Ignore output that is not part of the stream-json protocol.
+        this.invalid++
       }
     }
   }

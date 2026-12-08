@@ -7,6 +7,7 @@ import {
 } from '@lvce-editor/api'
 import type {
   ClaudeEntry,
+  ErrorKind,
   MockClaudeData,
   RunSnapshot,
 } from '../ClaudeTypes/ClaudeTypes.ts'
@@ -20,7 +21,8 @@ import { isBusy, render, type ClaudeViewState } from '../Render/Render.ts'
 export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
   readonly getComponentState: () => ClaudeViewState
   readonly newChat: () => Promise<void>
-  readonly reset: () => void
+  readonly refreshAccount: () => Promise<void>
+  readonly reset: () => Promise<void>
   readonly setComponentState: (state: Readonly<ClaudeViewState>) => void
   readonly stop: () => Promise<void>
   readonly submit: () => Promise<void>
@@ -54,9 +56,15 @@ export const useMockData = async (
 ): Promise<void> => {
   const client = await getSharedClient()
   await client.useMockData(data)
-  for (const instance of activeInstances) {
-    instance.reset()
-  }
+  await Promise.all(Array.from(activeInstances, (instance) => instance.reset()))
+}
+
+const initialAccountTimeout = 2000
+
+const delay = async (ms: number): Promise<void> => {
+  const { promise, resolve } = Promise.withResolvers<void>()
+  globalThis.setTimeout(resolve, ms)
+  await promise
 }
 
 const getErrorMessage = (error: unknown): string =>
@@ -68,6 +76,7 @@ export const createInstance = async (
   let state: ClaudeViewState = createInitialState()
   let disposed = false
   let followedRunId = ''
+  let accountRequest = 0
 
   const getClient = getSharedClient
 
@@ -87,15 +96,30 @@ export const createInstance = async (
     )
   }
 
+  const accountErrorKinds: readonly ErrorKind[] = [
+    'notInstalled',
+    'notLoggedIn',
+  ]
+
   const applySnapshot = (snapshot: Readonly<RunSnapshot>): void => {
     updateEntry(snapshot.id, (entry) => ({
       ...entry,
       error: snapshot.error,
+      errorDetail: snapshot.errorDetail,
+      errorKind: snapshot.errorKind,
       output: snapshot.output,
+      rateLimit: snapshot.rateLimit,
       status: snapshot.status,
     }))
     if (snapshot.sessionId) {
       state.sessionId = snapshot.sessionId
+    }
+    if (snapshot.rateLimit) {
+      state.rateLimit = snapshot.rateLimit
+    }
+    if (accountErrorKinds.includes(snapshot.errorKind)) {
+      // The login or installation changed since the account was last read.
+      void loadAccount()
     }
     if (snapshot.status === 'running' || state.activeRunId !== snapshot.id) {
       return
@@ -128,6 +152,7 @@ export const createInstance = async (
       updateEntry(runId, (entry) => ({
         ...entry,
         error: getErrorMessage(error),
+        errorKind: 'unknown',
         status: 'failed',
       }))
       if (state.activeRunId === runId) {
@@ -140,6 +165,23 @@ export const createInstance = async (
         followedRunId = ''
       }
     }
+  }
+
+  async function loadAccount(): Promise<void> {
+    const request = ++accountRequest
+    try {
+      const client = await getClient()
+      const account = await client.getAccount()
+      if (disposed || request !== accountRequest) {
+        return
+      }
+      state.account = account
+    } catch {
+      // Without a node process there is no account to show; prompts still
+      // report their own errors.
+      return
+    }
+    requestRerender()
   }
 
   const loadWorkspace = async (): Promise<void> => {
@@ -191,6 +233,9 @@ export const createInstance = async (
         case 'newChat':
           await instance.newChat()
           return
+        case 'refreshAccount':
+          await instance.refreshAccount()
+          return
         case 'stop':
           await instance.stop()
           return
@@ -203,21 +248,28 @@ export const createInstance = async (
     },
     async newChat(): Promise<void> {
       await instance.stop()
-      instance.reset()
+      await instance.reset()
+    },
+    async refreshAccount(): Promise<void> {
+      await loadAccount()
     },
     render(): readonly VirtualDomNode[] {
       return render(state)
     },
-    reset(): void {
+    async reset(): Promise<void> {
       followedRunId = ''
       state = { ...createInitialState(), cwd: state.cwd }
       requestRerender()
+      await loadAccount()
     },
     setComponentState(newState: Readonly<ClaudeViewState>): void {
-      state = { ...newState }
+      // A saved login state can be stale, so keep the current one and read it
+      // again.
+      state = { ...newState, account: state.account }
       if (state.activeRunId && state.activeRunId !== followedRunId) {
         void followRun(state.activeRunId)
       }
+      void loadAccount()
     },
     async stop(): Promise<void> {
       const runId = state.activeRunId
@@ -259,9 +311,12 @@ export const createInstance = async (
           ...state.entries,
           {
             error: snapshot.error,
+            errorDetail: snapshot.errorDetail,
+            errorKind: snapshot.errorKind,
             id: snapshot.id,
             output: snapshot.output,
             prompt,
+            rateLimit: snapshot.rateLimit,
             status: snapshot.status,
           },
         ]
@@ -281,5 +336,8 @@ export const createInstance = async (
 
   activeInstances.add(instance)
   void loadWorkspace()
+  // Include the login state in the first render when it is quick to read. A
+  // rerender requested before the view is registered would be lost.
+  await Promise.race([loadAccount(), delay(initialAccountTimeout)])
   return instance
 }

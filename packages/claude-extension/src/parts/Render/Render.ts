@@ -1,5 +1,17 @@
 import { VirtualDomElements } from '@lvce-editor/virtual-dom-worker'
-import type { ClaudeEntry, RunStatus } from '../ClaudeTypes/ClaudeTypes.ts'
+import type {
+  AccountStatus,
+  ClaudeEntry,
+  RateLimitInfo,
+  RunStatus,
+} from '../ClaudeTypes/ClaudeTypes.ts'
+import {
+  getAccountLabel,
+  getAccountNotice,
+  getEntryErrorMessage,
+  getRateLimitNotice,
+  type Notice,
+} from '../Notices/Notices.ts'
 import {
   div,
   element,
@@ -11,11 +23,13 @@ import {
 } from '../VirtualDom/VirtualDom.ts'
 
 export interface ClaudeViewState {
+  account: AccountStatus | null
   activeRunId: string
   cwd: string
   entries: readonly ClaudeEntry[]
   error: string
   prompt: string
+  rateLimit: RateLimitInfo | null
   sessionId: string
   starting: boolean
   stopping: boolean
@@ -38,11 +52,43 @@ const button = (name: string, label: string, className: string): TreeNode =>
     title: label,
   })
 
-const renderHeader = (): TreeNode =>
+const renderAccount = (account: Readonly<AccountStatus> | null): TreeNode[] => {
+  const label = account ? getAccountLabel(account) : ''
+  return label ? [span('ClaudeAccount', label)] : []
+}
+
+const renderHeader = (state: Readonly<ClaudeViewState>): TreeNode =>
   element(VirtualDomElements.Header, 'ClaudeHeader', [
     element(VirtualDomElements.H2, 'ClaudeTitle', [textNode('Claude Code')]),
+    ...renderAccount(state.account),
     button('newChat', 'New chat', 'ClaudeButton ClaudeButtonSecondary'),
   ])
+
+const renderNotice = (notice: Readonly<Notice>): TreeNode =>
+  div(
+    `ClaudeNotice ClaudeNotice${notice.kind} ClaudeNotice-${notice.id}`,
+    [
+      element(VirtualDomElements.Strong, 'ClaudeNoticeTitle', [
+        textNode(notice.title),
+      ]),
+      paragraph('ClaudeNoticeMessage', notice.message),
+      ...(notice.action
+        ? [
+            button(
+              notice.action.name,
+              notice.action.label,
+              'ClaudeButton ClaudeButtonSecondary ClaudeNoticeAction',
+            ),
+          ]
+        : []),
+    ],
+    { role: 'alert' },
+  )
+
+const renderNotices = (state: Readonly<ClaudeViewState>): TreeNode[] =>
+  [getAccountNotice(state.account), getRateLimitNotice(state.rateLimit)]
+    .filter((notice): notice is Notice => Boolean(notice))
+    .map(renderNotice)
 
 const renderEmpty = (): TreeNode =>
   div('ClaudeEmpty', [
@@ -55,8 +101,33 @@ const renderEmpty = (): TreeNode =>
     ),
   ])
 
-const renderEntry = (entry: Readonly<ClaudeEntry>): TreeNode =>
-  div(`ClaudeEntry ClaudeEntry${entry.status}`, [
+const renderEntryError = (
+  entry: Readonly<ClaudeEntry>,
+  account: Readonly<AccountStatus> | null,
+): TreeNode[] => {
+  if (!entry.error) {
+    return []
+  }
+  return [
+    paragraph('ClaudeErrorMessage', getEntryErrorMessage(entry, account)),
+    ...(entry.errorDetail
+      ? [paragraph('ClaudeErrorDetail', entry.errorDetail)]
+      : []),
+  ]
+}
+
+const getEntryClassName = (entry: Readonly<ClaudeEntry>): string => {
+  const className = `ClaudeEntry ClaudeEntry${entry.status}`
+  return entry.errorKind
+    ? `${className} ClaudeEntryError-${entry.errorKind}`
+    : className
+}
+
+const renderEntry = (
+  entry: Readonly<ClaudeEntry>,
+  account: Readonly<AccountStatus> | null,
+): TreeNode =>
+  div(getEntryClassName(entry), [
     paragraph('ClaudeUserMessage', entry.prompt),
     element(
       VirtualDomElements.Pre,
@@ -67,13 +138,15 @@ const renderEntry = (entry: Readonly<ClaudeEntry>): TreeNode =>
       `ClaudeRunStatus ClaudeRunStatus${entry.status}`,
       statusLabels[entry.status],
     ),
-    ...(entry.error ? [paragraph('ClaudeErrorMessage', entry.error)] : []),
+    ...renderEntryError(entry, account),
   ])
 
 const renderTranscript = (state: Readonly<ClaudeViewState>): TreeNode =>
   div(
     'ClaudeTranscript',
-    state.entries.length > 0 ? state.entries.map(renderEntry) : [renderEmpty()],
+    state.entries.length > 0
+      ? state.entries.map((entry) => renderEntry(entry, state.account))
+      : [renderEmpty()],
   )
 
 const renderComposer = (state: Readonly<ClaudeViewState>): TreeNode => {
@@ -105,7 +178,8 @@ export const render = (
 ): ReturnType<typeof flatten> =>
   flatten(
     div('ClaudeRoot', [
-      renderHeader(),
+      renderHeader(state),
+      ...renderNotices(state),
       renderTranscript(state),
       renderComposer(state),
     ]),

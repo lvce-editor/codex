@@ -16,6 +16,10 @@ export const view: InstanceView<
       await instance.newChat()
       return instance
     },
+    'claude.refreshAccount': async (instance) => {
+      await instance.refreshAccount()
+      return instance
+    },
     'claude.stop': async (instance) => {
       await instance.stop()
       return instance
