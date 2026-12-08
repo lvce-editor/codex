@@ -104,6 +104,7 @@ export const createInstance = async (
   const applySnapshot = (snapshot: Readonly<RunSnapshot>): void => {
     updateEntry(snapshot.id, (entry) => ({
       ...entry,
+      blocks: snapshot.blocks,
       error: snapshot.error,
       errorDetail: snapshot.errorDetail,
       errorKind: snapshot.errorKind,
@@ -317,6 +318,7 @@ export const createInstance = async (
         state.entries = [
           ...state.entries,
           {
+            blocks: snapshot.blocks,
             error: snapshot.error,
             errorDetail: snapshot.errorDetail,
             errorKind: snapshot.errorKind,

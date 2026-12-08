@@ -9,7 +9,7 @@ export const test: Test = async ({ Command, expect, Locator, Main }) => {
   await useMockDataAndShowClaude(Command)
 
   const emptyTitle = Locator('.ClaudeEmptyTitle', {
-    hasText: 'Ask Claude Code',
+    hasText: 'Claude Code',
   })
   const prompt = Locator('textarea[name="prompt"]')
   const send = Locator('.ClaudeSubmitButton')

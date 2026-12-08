@@ -14,7 +14,7 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   })
   await submitPrompt(Command, 'Long task')
 
-  const output = Locator('pre.ClaudeOutput')
+  const output = Locator('.ClaudeAssistantText')
   const status = Locator('.ClaudeRunStatus')
   const stop = Locator('.ClaudeStopButton')
   await expect(output).toHaveText('Working on it')

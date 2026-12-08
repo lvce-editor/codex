@@ -27,8 +27,8 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   const entry = Locator('.ClaudeEntryError-notLoggedIn')
   const error = entry.locator('.ClaudeErrorMessage')
   const detail = entry.locator('.ClaudeErrorDetail')
-  const output = entry.locator('pre.ClaudeOutput')
+  const output = entry.locator('.ClaudeAssistantText')
   await expect(error).toContainText('Claude Code is not logged in')
   await expect(detail).toHaveText('Not logged in · Please run /login')
-  await expect(output).toHaveText('')
+  await expect(output).toHaveCount(0)
 }
