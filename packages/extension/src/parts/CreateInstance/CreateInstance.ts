@@ -15,6 +15,7 @@ import {
   getCurrentModelId,
   selectModel,
 } from '../ComposerSettings/ComposerSettings.ts'
+import { createMockCodexClient } from '../MockCodexClient/MockCodexClient.ts'
 import { render } from '../Render/Render.ts'
 import {
   findSlashCommand,
@@ -47,7 +48,7 @@ export interface ActiveCodexViewInstance extends VirtualDomViewInstance {
   readonly startSession: (promptOverride?: string) => Promise<void>
   readonly stopSession: (threadId?: string) => Promise<void>
   readonly submitPrompt: () => Promise<void>
-  readonly useMockData: (data: Readonly<MockCodexData>) => Promise<void>
+  readonly useClient: () => Promise<void>
 }
 
 type ClientFactory = () => Promise<CodexClient>
@@ -58,13 +59,17 @@ const dependencyState: { factory: ClientFactory } = {
 
 const activeInstances = new Set<ActiveCodexViewInstance>()
 
+/**
+Answers requests with mock data in this worker instead of the node process, so
+tests also work where there is no node process, for example on the web.
+*/
 export const useMockData = async (
   data: Readonly<MockCodexData>,
 ): Promise<void> => {
-  dependencyState.factory = (): Promise<CodexClient> =>
-    createCodexClient({ mockData: data })
+  dependencyState.factory = async (): Promise<CodexClient> =>
+    createMockCodexClient(data)
   await Promise.all(
-    Array.from(activeInstances, (instance) => instance.useMockData(data)),
+    Array.from(activeInstances, (instance) => instance.useClient()),
   )
 }
 
@@ -527,14 +532,14 @@ export const createInstance = async (
       }
       await instance.startSession()
     },
-    async useMockData(data: Readonly<MockCodexData>): Promise<void> {
+    async useClient(): Promise<void> {
       if (pollTimer) {
         clearInterval(pollTimer)
         pollTimer = undefined
       }
       await loadPromise
-      const client = await getClient()
-      await client.useMockData(data)
+      await disposeClient()
+      clientPromise = dependencyState.factory()
       const { cwd } = state
       state = { ...createInitialState(), cwd, loading: state.loading }
       await Promise.all([loadSessions(true), loadSettings()])

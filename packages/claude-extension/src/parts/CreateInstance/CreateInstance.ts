@@ -16,6 +16,7 @@ import {
   type ClaudeClient,
 } from '../ClaudeClient/ClaudeClient.ts'
 import { createInitialState } from '../InitialState/InitialState.ts'
+import { createMockClaudeClient } from '../MockClaudeClient/MockClaudeClient.ts'
 import { isBusy, render, type ClaudeViewState } from '../Render/Render.ts'
 
 export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
@@ -30,32 +31,52 @@ export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
 
 // All Claude views share one node process connection, so recreating a view
 // (for example after switching the side bar) does not restart that process.
-const clientState: { promise: Promise<ClaudeClient> | undefined } = {
+const clientState: {
+  generation: number
+  promise: Promise<ClaudeClient> | undefined
+} = {
+  generation: 0,
   promise: undefined,
 }
 
-const createSharedClient = async (): Promise<ClaudeClient> => {
+const createSharedClient = async (
+  generation: number,
+): Promise<ClaudeClient> => {
   try {
     return await createClaudeClient()
   } catch (error) {
-    // Allow the next prompt to retry starting the node process.
-    clientState.promise = undefined
+    // Allow the next prompt to retry starting the node process, unless mock
+    // data replaced the client in the meantime.
+    if (clientState.generation === generation) {
+      clientState.promise = undefined
+    }
     throw error
   }
 }
 
 const getSharedClient = (): Promise<ClaudeClient> => {
-  clientState.promise ||= createSharedClient()
+  clientState.promise ||= createSharedClient(clientState.generation)
   return clientState.promise
 }
 
 const activeInstances = new Set<ActiveClaudeViewInstance>()
 
+/**
+Answers prompts with mock data in this worker instead of the node process, so
+tests also work where there is no node process, for example on the web.
+*/
 export const useMockData = async (
   data: Readonly<MockClaudeData>,
 ): Promise<void> => {
-  const client = await getSharedClient()
-  await client.useMockData(data)
+  const previous = clientState.promise
+  clientState.generation++
+  clientState.promise = Promise.resolve(createMockClaudeClient(data))
+  try {
+    const client = await previous
+    await client?.dispose()
+  } catch {
+    // The previous client could not start, for example on the web.
+  }
   await Promise.all(Array.from(activeInstances, (instance) => instance.reset()))
 }
 

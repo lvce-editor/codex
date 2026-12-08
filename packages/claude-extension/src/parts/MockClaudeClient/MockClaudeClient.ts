@@ -1,0 +1,23 @@
+import type { ClaudeClient } from '../ClaudeClient/ClaudeClient.ts'
+import type { MockClaudeData } from '../ClaudeTypes/ClaudeTypes.ts'
+import { MockClaudeRunner } from '../../../../claude-node/src/parts/MockClaudeRunner/MockClaudeRunner.ts'
+
+/**
+A Claude client that answers with mock data in the extension worker, so tests
+do not need the node process. That process is not available on the web, for
+example on the GitHub Pages test site.
+*/
+export const createMockClaudeClient = (
+  data: Readonly<MockClaudeData>,
+): ClaudeClient => {
+  const runner = new MockClaudeRunner(data)
+  return {
+    dispose: async (): Promise<void> => {
+      runner.stopAll()
+    },
+    getAccount: () => runner.getAccount(),
+    readRun: (runId, afterVersion) => runner.read(runId, afterVersion),
+    startRun: async (options) => runner.start(options),
+    stopRun: async (runId) => runner.stop(runId),
+  }
+}
