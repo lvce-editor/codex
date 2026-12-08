@@ -132,3 +132,68 @@ void test('does not interrupt a session without an active turn', async () => {
   const session = await client.readSession('thread-1')
   assert.deepEqual(session.status, { type: 'idle' })
 })
+
+void test('passes the selected model and reasoning effort to turn/start', async () => {
+  const client = createClient({ threads: [] })
+  const started = await client.startSession({
+    cwd: '/workspace/new-project',
+    effort: 'high',
+    model: 'mock-codex',
+    prompt: 'Create a readme',
+  })
+  const session = await client.readSession(started.id)
+  const turn: Readonly<Record<string, unknown>> = { ...session.turns?.[0] }
+  assert.equal(turn.mockModel, 'mock-codex')
+  assert.equal(turn.mockEffort, 'high')
+})
+
+void test('lists models and reads settings', async () => {
+  const client = createClient({ threads: [] })
+  const models = await client.listModels()
+  assert.equal(models[0]?.displayName, 'Mock Codex')
+  assert.deepEqual(
+    models[0]?.supportedReasoningEfforts.map(
+      (option) => option.reasoningEffort,
+    ),
+    ['low', 'medium', 'high'],
+  )
+  const settings = await client.readSettings('/workspace')
+  assert.deepEqual(settings, {
+    approvalPolicy: 'never',
+    model: 'mock-codex',
+    reasoningEffort: null,
+    sandboxMode: 'danger-full-access',
+  })
+})
+
+void test('reads account rate limits', async () => {
+  const client = createClient({
+    rateLimits: {
+      limitName: null,
+      primary: {
+        resetsAt: 1_700_000_000,
+        usedPercent: 16,
+        windowDurationMins: 300,
+      },
+      secondary: null,
+    },
+    threads: [],
+  })
+  assert.deepEqual(await client.readRateLimits(), {
+    limitName: null,
+    primary: {
+      resetsAt: 1_700_000_000,
+      usedPercent: 16,
+      windowDurationMins: 300,
+    },
+    secondary: null,
+  })
+})
+
+void test('reports unavailable rate limits', async () => {
+  const client = createClient({ threads: [] })
+  await assert.rejects(
+    client.readRateLimits(),
+    new Error('Rate limits are unavailable for this account'),
+  )
+})

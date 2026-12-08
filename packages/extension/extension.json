@@ -36,16 +36,64 @@
     "onCommand:codex.openSession",
     "onCommand:codex.refresh",
     "onCommand:codex.show",
+    "onCommand:codex.slashCommands.accept",
+    "onCommand:codex.slashCommands.close",
+    "onCommand:codex.slashCommands.execute",
+    "onCommand:codex.slashCommands.selectNext",
+    "onCommand:codex.slashCommands.selectPrevious",
     "onCommand:codex.startSession",
-    "onCommand:codex.stopSession"
+    "onCommand:codex.stopSession",
+    "onCommand:codex.submitPrompt"
   ],
   "commands": [
-    { "id": "codex.show", "label": "Codex: Show Sessions" },
-    { "id": "codex.newSession", "label": "Codex: New Session" },
-    { "id": "codex.openSession", "label": "Codex: Open Session by ID" },
-    { "id": "codex.startSession", "label": "Codex: Start Session" },
-    { "id": "codex.stopSession", "label": "Codex: Stop Session" },
-    { "id": "codex.refresh", "label": "Codex: Refresh Sessions" }
+    {
+      "id": "codex.show",
+      "label": "Codex: Show Sessions"
+    },
+    {
+      "id": "codex.newSession",
+      "label": "Codex: New Session"
+    },
+    {
+      "id": "codex.openSession",
+      "label": "Codex: Open Session by ID"
+    },
+    {
+      "id": "codex.startSession",
+      "label": "Codex: Start Session"
+    },
+    {
+      "id": "codex.stopSession",
+      "label": "Codex: Stop Session"
+    },
+    {
+      "id": "codex.refresh",
+      "label": "Codex: Refresh Sessions"
+    },
+    {
+      "id": "codex.submitPrompt",
+      "label": "Codex: Send Prompt"
+    },
+    {
+      "id": "codex.slashCommands.accept",
+      "label": "Codex: Accept Slash Command"
+    },
+    {
+      "id": "codex.slashCommands.close",
+      "label": "Codex: Close Slash Commands"
+    },
+    {
+      "id": "codex.slashCommands.execute",
+      "label": "Codex: Run Slash Command"
+    },
+    {
+      "id": "codex.slashCommands.selectNext",
+      "label": "Codex: Select Next Slash Command"
+    },
+    {
+      "id": "codex.slashCommands.selectPrevious",
+      "label": "Codex: Select Previous Slash Command"
+    }
   ],
   "views": [
     {
@@ -68,6 +116,36 @@
       "key": "Escape",
       "command": "codex.show",
       "when": "codex.sessionDetailFocus"
+    },
+    {
+      "key": "DownArrow",
+      "command": "codex.slashCommands.selectNext",
+      "when": "codex.slashCommandsFocus"
+    },
+    {
+      "key": "UpArrow",
+      "command": "codex.slashCommands.selectPrevious",
+      "when": "codex.slashCommandsFocus"
+    },
+    {
+      "key": "Enter",
+      "command": "codex.slashCommands.accept",
+      "when": "codex.slashCommandsFocus"
+    },
+    {
+      "key": "Tab",
+      "command": "codex.slashCommands.accept",
+      "when": "codex.slashCommandsFocus"
+    },
+    {
+      "key": "Escape",
+      "command": "codex.slashCommands.close",
+      "when": "codex.slashCommandsFocus"
+    },
+    {
+      "key": "Enter",
+      "command": "codex.submitPrompt",
+      "when": "codex.composerFocus"
     }
   ]
 }

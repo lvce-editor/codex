@@ -1,13 +1,19 @@
 import { createNodeRpc, getPreference } from '@lvce-editor/api'
 import type {
+  CodexModel,
+  CodexSettings,
   CodexThread,
+  RateLimits,
   StartSessionOptions,
 } from '../CodexTypes/CodexTypes.ts'
 
 export interface CodexClient {
   readonly dispose: () => Promise<void>
+  readonly listModels: () => Promise<readonly CodexModel[]>
   readonly listSessions: () => Promise<readonly CodexThread[]>
+  readonly readRateLimits: () => Promise<RateLimits>
   readonly readSession: (threadId: string) => Promise<CodexThread>
+  readonly readSettings: (cwd: string) => Promise<CodexSettings>
   readonly startSession: (
     options: Readonly<StartSessionOptions>,
   ) => Promise<CodexThread>
@@ -50,10 +56,16 @@ export const createCodexClient = async (
   })
   return {
     dispose: () => rpc.dispose(),
+    listModels: async () =>
+      (await rpc.invoke('Codex.listModels')) as readonly CodexModel[],
     listSessions: async () =>
       (await rpc.invoke('Codex.listSessions')) as readonly CodexThread[],
+    readRateLimits: async () =>
+      (await rpc.invoke('Codex.readRateLimits')) as RateLimits,
     readSession: async (threadId) =>
       (await rpc.invoke('Codex.readSession', threadId)) as CodexThread,
+    readSettings: async (cwd) =>
+      (await rpc.invoke('Codex.readSettings', cwd)) as CodexSettings,
     startSession: async (startOptions) =>
       (await rpc.invoke('Codex.startSession', startOptions)) as CodexThread,
     stopSession: async (threadId): Promise<void> => {

@@ -1,10 +1,22 @@
 import type { MockThread } from '../../../../node/src/parts/MockCodexTypes/MockCodexTypes.ts'
 import type { CodexClient } from '../CodexClient/CodexClient.ts'
 import type {
+  CodexModel,
+  CodexSettings,
   CodexThread,
   MockCodexData,
+  RateLimits,
   ThreadStatus,
 } from '../CodexTypes/CodexTypes.ts'
+import {
+  toModels,
+  toRateLimits,
+  toSettings,
+} from '../../../../node/src/parts/AppServerSettings/AppServerSettings.ts'
+import {
+  getMockConfig,
+  getMockModels,
+} from '../../../../node/src/parts/MockSettings/MockSettings.ts'
 import { MockThreadStore } from '../../../../node/src/parts/MockThreadStore/MockThreadStore.ts'
 
 // Same limit as the node client, see maximumSessionCount in codexClient.ts.
@@ -37,6 +49,10 @@ export const createMockCodexClient = (
   const store = new MockThreadStore(threads)
   const pageSize = Math.max(1, Number(data.pageSize) || 100)
   const listDelayMs = Math.max(0, Number(data.listDelayMs) || 0)
+  const settingsData = {
+    ...(data.config && { config: data.config }),
+    ...(data.models && { models: data.models }),
+  }
 
   const readSession = async (threadId: string): Promise<CodexThread> => {
     const thread = store.read(threadId)
@@ -48,6 +64,8 @@ export const createMockCodexClient = (
 
   return {
     dispose: async (): Promise<void> => {},
+    listModels: async (): Promise<readonly CodexModel[]> =>
+      toModels({ data: getMockModels(settingsData) }),
     listSessions: async (): Promise<readonly CodexThread[]> => {
       const page = store.list(null, maximumSessionCount, pageSize, 'desc')
       if (listDelayMs) {
@@ -55,12 +73,25 @@ export const createMockCodexClient = (
       }
       return page.data.map(toThread)
     },
+    readRateLimits: async (): Promise<RateLimits> => {
+      if (!data.rateLimits) {
+        throw new Error('Rate limits are unavailable for this account')
+      }
+      return toRateLimits({ rateLimits: data.rateLimits })
+    },
     readSession,
+    readSettings: async (): Promise<CodexSettings> =>
+      toSettings({ config: getMockConfig(settingsData) }),
     startSession: async (options): Promise<CodexThread> => {
       const thread = toThread(store.start(options.cwd || undefined))
-      store.startTurn(thread.id, [
-        { text: options.prompt, text_elements: [], type: 'text' },
-      ])
+      store.startTurn(
+        thread.id,
+        [{ text: options.prompt, text_elements: [], type: 'text' }],
+        {
+          ...(options.effort && { effort: options.effort }),
+          ...(options.model && { model: options.model }),
+        },
+      )
       return { ...thread, status: activeStatus }
     },
     stopSession: async (threadId): Promise<void> => {

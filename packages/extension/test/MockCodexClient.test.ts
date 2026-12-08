@@ -49,3 +49,44 @@ test('limits sessions to the mock page size', async () => {
   const sessions = await client.listSessions()
   expect(sessions.map((session) => session.id)).toEqual(['thread-2'])
 })
+
+test('reads mock models, settings and rate limits', async () => {
+  const client = createMockCodexClient({})
+  const models = await client.listModels()
+  expect(models.map((model) => model.id)).toEqual(['mock-codex'])
+  expect(await client.readSettings('')).toEqual({
+    approvalPolicy: 'never',
+    model: 'mock-codex',
+    reasoningEffort: null,
+    sandboxMode: 'danger-full-access',
+  })
+  await expect(client.readRateLimits()).rejects.toThrow(
+    'Rate limits are unavailable for this account',
+  )
+
+  const limited = createMockCodexClient({
+    rateLimits: {
+      limitName: null,
+      primary: { resetsAt: null, usedPercent: 16, windowDurationMins: 1440 },
+      secondary: null,
+    },
+  })
+  const rateLimits = await limited.readRateLimits()
+  expect(rateLimits.primary?.usedPercent).toBe(16)
+})
+
+test('keeps the model and effort of a started session', async () => {
+  const client = createMockCodexClient({})
+  const started = await client.startSession({
+    cwd: '/workspace/project',
+    effort: 'high',
+    model: 'mock-codex',
+    prompt: 'Fix it',
+  })
+  const thread = await client.readSession(started.id)
+  expect(thread.cwd).toBe('/workspace/project')
+  expect(thread.turns[0]).toMatchObject({
+    mockEffort: 'high',
+    mockModel: 'mock-codex',
+  })
+})
