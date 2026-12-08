@@ -1,12 +1,49 @@
 export type RunStatus = 'completed' | 'failed' | 'running' | 'stopped'
 
+export type ErrorKind =
+  | ''
+  | 'billing'
+  | 'exitCode'
+  | 'malformedOutput'
+  | 'notInstalled'
+  | 'notLoggedIn'
+  | 'overloaded'
+  | 'unknown'
+  | 'usageLimit'
+
+export type RateLimitStatus = 'allowed' | 'allowed_warning' | 'rejected'
+
+export interface RateLimitInfo {
+  readonly rateLimitType: string
+  /**
+  Unix time in seconds, or 0 when unknown.
+  */
+  readonly resetsAt: number
+  readonly status: RateLimitStatus
+  /**
+  Share of the limit used, from 0 to 100, or -1 when unknown.
+  */
+  readonly utilization: number
+}
+
 export interface RunSnapshot {
   readonly error: string
+  readonly errorDetail: string
+  readonly errorKind: ErrorKind
   readonly id: string
   readonly output: string
+  readonly rateLimit: RateLimitInfo | null
   readonly sessionId: string
   readonly status: RunStatus
   readonly version: number
+}
+
+export interface AccountStatus {
+  readonly authMethod: string
+  readonly error: string
+  readonly installed: boolean
+  readonly loggedIn: boolean
+  readonly subscriptionType: string
 }
 
 export interface StartRunOptions {
@@ -15,12 +52,21 @@ export interface StartRunOptions {
   readonly sessionId: string
 }
 
+export interface MockAccount {
+  readonly authMethod?: string
+  readonly loggedIn?: boolean
+  readonly subscriptionType?: string | null
+}
+
 export interface MockClaudeData {
+  readonly account?: MockAccount
   readonly chunks?: readonly string[]
   readonly delayMs?: number
+  readonly events?: readonly unknown[]
   readonly exitCode?: number
   readonly hang?: boolean
   readonly isError?: boolean
+  readonly notInstalled?: boolean
   readonly resultText?: string
   readonly sessionId?: string
   readonly stderr?: string
@@ -28,8 +74,11 @@ export interface MockClaudeData {
 
 export interface ClaudeEntry {
   readonly error: string
+  readonly errorDetail: string
+  readonly errorKind: ErrorKind
   readonly id: string
   readonly output: string
   readonly prompt: string
+  readonly rateLimit: RateLimitInfo | null
   readonly status: RunStatus
 }

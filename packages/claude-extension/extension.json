@@ -28,6 +28,7 @@
   "activation": [
     "onView:claude.views.chat",
     "onCommand:claude.newChat",
+    "onCommand:claude.refreshAccount",
     "onCommand:claude.show",
     "onCommand:claude.stop",
     "onCommand:claude.submit"
@@ -35,6 +36,10 @@
   "commands": [
     { "id": "claude.show", "label": "Claude Code: Show Chat" },
     { "id": "claude.newChat", "label": "Claude Code: New Chat" },
+    {
+      "id": "claude.refreshAccount",
+      "label": "Claude Code: Refresh Login Status"
+    },
     { "id": "claude.submit", "label": "Claude Code: Send Prompt" },
     { "id": "claude.stop", "label": "Claude Code: Stop" }
   ],

@@ -5,13 +5,61 @@ import type {
 
 export type RunStatus = 'completed' | 'failed' | 'running' | 'stopped'
 
+/**
+Why a run failed, so the view can show a specific, actionable message.
+Empty when the run did not fail.
+*/
+export type ErrorKind =
+  | ''
+  | 'billing'
+  | 'exitCode'
+  | 'malformedOutput'
+  | 'notInstalled'
+  | 'notLoggedIn'
+  | 'overloaded'
+  | 'unknown'
+  | 'usageLimit'
+
+export type RateLimitStatus = 'allowed' | 'allowed_warning' | 'rejected'
+
+/**
+Subset of `rate_limit_event.rate_limit_info` from the Claude Code
+stream-json output (SDKRateLimitInfo in @anthropic-ai/claude-agent-sdk).
+*/
+export interface RateLimitInfo {
+  readonly rateLimitType: string
+  /**
+  Unix time in seconds, or 0 when unknown.
+  */
+  readonly resetsAt: number
+  readonly status: RateLimitStatus
+  /**
+  Share of the limit used, from 0 to 100, or -1 when unknown.
+  */
+  readonly utilization: number
+}
+
 export interface RunSnapshot {
   readonly error: string
+  readonly errorDetail: string
+  readonly errorKind: ErrorKind
   readonly id: string
   readonly output: string
+  readonly rateLimit: RateLimitInfo | null
   readonly sessionId: string
   readonly status: RunStatus
   readonly version: number
+}
+
+/**
+Result of `claude auth status --json`.
+*/
+export interface AccountStatus {
+  readonly authMethod: string
+  readonly error: string
+  readonly installed: boolean
+  readonly loggedIn: boolean
+  readonly subscriptionType: string
 }
 
 export interface StartRunOptions {
@@ -24,12 +72,31 @@ export interface ConfigureOptions {
   readonly executable?: string
 }
 
+export interface MockAccount {
+  readonly authMethod?: string
+  readonly loggedIn?: boolean
+  readonly subscriptionType?: string | null
+}
+
 export interface MockClaudeData {
+  /**
+  Reported by `claude auth status --json`. Defaults to a Pro login.
+  */
+  readonly account?: MockAccount
   readonly chunks?: readonly string[]
   readonly delayMs?: number
+  /**
+  Stream-json events written after the init event, instead of the default
+  text stream and result. Strings are written as raw lines.
+  */
+  readonly events?: readonly unknown[]
   readonly exitCode?: number
   readonly hang?: boolean
   readonly isError?: boolean
+  /**
+  Behave as if the claude executable does not exist.
+  */
+  readonly notInstalled?: boolean
   readonly resultText?: string
   readonly sessionId?: string
   readonly stderr?: string

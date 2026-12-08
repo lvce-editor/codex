@@ -7,16 +7,119 @@ interface ComponentInfo {
   readonly uid: number
 }
 
+export interface MockAccount {
+  readonly authMethod?: string
+  readonly loggedIn?: boolean
+  readonly subscriptionType?: string | null
+}
+
 export interface MockClaudeData {
+  /**
+  Reported by the mock `claude auth status --json`. Defaults to Pro.
+  */
+  readonly account?: MockAccount
   readonly chunks?: readonly string[]
   readonly delayMs?: number
+  /**
+  Stream-json events after the init event; strings are raw lines.
+  */
+  readonly events?: readonly unknown[]
   readonly exitCode?: number
   readonly hang?: boolean
   readonly isError?: boolean
+  readonly notInstalled?: boolean
   readonly resultText?: string
   readonly sessionId?: string
   readonly stderr?: string
 }
+
+// The events below follow `claude -p --output-format stream-json --verbose
+// --include-partial-messages`. The not logged in events were captured from
+// claude 2.1.339; rate limit and error codes follow SDKRateLimitEvent and
+// SDKAssistantMessageError in @anthropic-ai/claude-agent-sdk.
+
+export const textEvents = (text: string): readonly unknown[] => [
+  {
+    event: { message: { id: 'mock-message-1' }, type: 'message_start' },
+    type: 'stream_event',
+  },
+  {
+    event: {
+      content_block: { text: '', type: 'text' },
+      index: 0,
+      type: 'content_block_start',
+    },
+    type: 'stream_event',
+  },
+  {
+    event: {
+      delta: { text, type: 'text_delta' },
+      index: 0,
+      type: 'content_block_delta',
+    },
+    type: 'stream_event',
+  },
+]
+
+export const successResult = (text: string): unknown => ({
+  is_error: false,
+  result: text,
+  subtype: 'success',
+  type: 'result',
+})
+
+export const apiErrorEvents = (
+  error: string,
+  text: string,
+  apiError?: string,
+): readonly unknown[] => [
+  {
+    error,
+    is_api_error_message: true,
+    message: {
+      content: [{ text, type: 'text' }],
+      id: 'synthetic-message-1',
+      model: '<synthetic>',
+      role: 'assistant',
+      type: 'message',
+    },
+    parent_tool_use_id: null,
+    type: 'assistant',
+  },
+  {
+    ...(apiError && { api_error: apiError }),
+    is_error: true,
+    result: text,
+    subtype: 'success',
+    type: 'result',
+  },
+]
+
+export const notLoggedInEvents: readonly unknown[] = apiErrorEvents(
+  'authentication_failed',
+  'Not logged in · Please run /login',
+  'no_credential',
+)
+
+export const rateLimitEvent = (
+  info: Readonly<Record<string, unknown>>,
+): unknown => ({
+  rate_limit_info: info,
+  type: 'rate_limit_event',
+  uuid: 'mock-rate-limit-1',
+})
+
+export const usageLimitEvents = (
+  rateLimitType: string,
+  resetsAt?: number,
+): readonly unknown[] => [
+  rateLimitEvent({
+    rateLimitType,
+    ...(resetsAt && { resetsAt }),
+    status: 'rejected',
+  }),
+  ...apiErrorEvents('rate_limit', "You've hit your usage limit"),
+]
 
 export const setPrompt = async (
   Command: Command,

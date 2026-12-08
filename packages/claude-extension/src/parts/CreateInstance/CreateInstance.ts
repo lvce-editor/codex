@@ -7,6 +7,7 @@ import {
 } from '@lvce-editor/api'
 import type {
   ClaudeEntry,
+  ErrorKind,
   MockClaudeData,
   RunSnapshot,
 } from '../ClaudeTypes/ClaudeTypes.ts'
@@ -20,6 +21,7 @@ import { isBusy, render, type ClaudeViewState } from '../Render/Render.ts'
 export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
   readonly getComponentState: () => ClaudeViewState
   readonly newChat: () => Promise<void>
+  readonly refreshAccount: () => Promise<void>
   readonly reset: () => void
   readonly setComponentState: (state: Readonly<ClaudeViewState>) => void
   readonly stop: () => Promise<void>
@@ -68,6 +70,7 @@ export const createInstance = async (
   let state: ClaudeViewState = createInitialState()
   let disposed = false
   let followedRunId = ''
+  let accountRequest = 0
 
   const getClient = getSharedClient
 
@@ -87,15 +90,30 @@ export const createInstance = async (
     )
   }
 
+  const accountErrorKinds: readonly ErrorKind[] = [
+    'notInstalled',
+    'notLoggedIn',
+  ]
+
   const applySnapshot = (snapshot: Readonly<RunSnapshot>): void => {
     updateEntry(snapshot.id, (entry) => ({
       ...entry,
       error: snapshot.error,
+      errorDetail: snapshot.errorDetail,
+      errorKind: snapshot.errorKind,
       output: snapshot.output,
+      rateLimit: snapshot.rateLimit,
       status: snapshot.status,
     }))
     if (snapshot.sessionId) {
       state.sessionId = snapshot.sessionId
+    }
+    if (snapshot.rateLimit) {
+      state.rateLimit = snapshot.rateLimit
+    }
+    if (accountErrorKinds.includes(snapshot.errorKind)) {
+      // The login or installation changed since the account was last read.
+      void loadAccount()
     }
     if (snapshot.status === 'running' || state.activeRunId !== snapshot.id) {
       return
@@ -128,6 +146,7 @@ export const createInstance = async (
       updateEntry(runId, (entry) => ({
         ...entry,
         error: getErrorMessage(error),
+        errorKind: 'unknown',
         status: 'failed',
       }))
       if (state.activeRunId === runId) {
@@ -140,6 +159,23 @@ export const createInstance = async (
         followedRunId = ''
       }
     }
+  }
+
+  async function loadAccount(): Promise<void> {
+    const request = ++accountRequest
+    try {
+      const client = await getClient()
+      const account = await client.getAccount()
+      if (disposed || request !== accountRequest) {
+        return
+      }
+      state.account = account
+    } catch {
+      // Without a node process there is no account to show; prompts still
+      // report their own errors.
+      return
+    }
+    requestRerender()
   }
 
   const loadWorkspace = async (): Promise<void> => {
@@ -191,6 +227,9 @@ export const createInstance = async (
         case 'newChat':
           await instance.newChat()
           return
+        case 'refreshAccount':
+          await instance.refreshAccount()
+          return
         case 'stop':
           await instance.stop()
           return
@@ -205,6 +244,9 @@ export const createInstance = async (
       await instance.stop()
       instance.reset()
     },
+    async refreshAccount(): Promise<void> {
+      await loadAccount()
+    },
     render(): readonly VirtualDomNode[] {
       return render(state)
     },
@@ -212,6 +254,7 @@ export const createInstance = async (
       followedRunId = ''
       state = { ...createInitialState(), cwd: state.cwd }
       requestRerender()
+      void loadAccount()
     },
     setComponentState(newState: Readonly<ClaudeViewState>): void {
       state = { ...newState }
@@ -259,9 +302,12 @@ export const createInstance = async (
           ...state.entries,
           {
             error: snapshot.error,
+            errorDetail: snapshot.errorDetail,
+            errorKind: snapshot.errorKind,
             id: snapshot.id,
             output: snapshot.output,
             prompt,
+            rateLimit: snapshot.rateLimit,
             status: snapshot.status,
           },
         ]
@@ -281,5 +327,6 @@ export const createInstance = async (
 
   activeInstances.add(instance)
   void loadWorkspace()
+  void loadAccount()
   return instance
 }

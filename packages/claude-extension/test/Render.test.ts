@@ -41,9 +41,12 @@ test('renders output as preformatted text and a stop button while running', () =
     entries: [
       {
         error: '',
+        errorDetail: '',
+        errorKind: '',
         id: 'run-1',
         output: 'line 1\nline 2',
         prompt: 'Explain',
+        rateLimit: null,
         status: 'running',
       },
     ],
@@ -64,16 +67,68 @@ test('renders run errors', () => {
     ...createInitialState(),
     entries: [
       {
-        error: 'Not logged in',
+        error: 'Claude Code is not logged in.',
+        errorDetail: 'Not logged in · Please run /login',
+        errorKind: 'notLoggedIn',
         id: 'run-1',
         output: '',
         prompt: 'Hi',
+        rateLimit: null,
         status: 'failed',
       },
     ],
   }
 
   expect(getTexts(state)).toEqual(
-    expect.arrayContaining(['Failed', 'Not logged in']),
+    expect.arrayContaining([
+      'Failed',
+      'Claude Code is not logged in.',
+      'Not logged in · Please run /login',
+    ]),
+  )
+  expect(findByClass(state, 'ClaudeEntryError-notLoggedIn')).toHaveLength(1)
+})
+
+test('renders the account and login notices', () => {
+  const loggedIn: ClaudeViewState = {
+    ...createInitialState(),
+    account: {
+      authMethod: 'claude.ai',
+      error: '',
+      installed: true,
+      loggedIn: true,
+      subscriptionType: 'max',
+    },
+  }
+  const loggedOut: ClaudeViewState = {
+    ...loggedIn,
+    account: { ...loggedIn.account!, loggedIn: false },
+  }
+
+  expect(getTexts(loggedIn)).toContain('Claude Max')
+  expect(findByClass(loggedIn, 'ClaudeNotice')).toHaveLength(0)
+  expect(findByClass(loggedOut, 'ClaudeNotice-notLoggedIn')).toHaveLength(1)
+  expect(findByClass(loggedOut, 'ClaudeNoticeAction')[0]).toEqual(
+    expect.objectContaining({ name: 'refreshAccount' }),
+  )
+  expect(findByClass(loggedOut, 'ClaudeAccount')).toHaveLength(0)
+})
+
+test('renders a usage warning notice', () => {
+  const state: ClaudeViewState = {
+    ...createInitialState(),
+    rateLimit: {
+      rateLimitType: 'seven_day',
+      resetsAt: 0,
+      status: 'allowed_warning',
+      utilization: 90,
+    },
+  }
+
+  expect(getTexts(state)).toEqual(
+    expect.arrayContaining([
+      'Approaching usage limit',
+      "You've used 90% of your weekly limit.",
+    ]),
   )
 })

@@ -2,9 +2,13 @@
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types */
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process'
 import { existsSync, statSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type {
+  AccountStatus,
   ClaudeRunnerOptions,
+  ErrorKind,
   ConfigureOptions,
   MockClaudeData,
   RunSnapshot,
@@ -12,6 +16,7 @@ import type {
   SpawnProcess,
   StartRunOptions,
 } from '../ClaudeTypes/ClaudeTypes.ts'
+import { classifyRunError } from '../ClassifyError/ClassifyError.ts'
 import { JsonLineDecoder } from '../JsonLineDecoder/JsonLineDecoder.ts'
 import {
   createStreamState,
@@ -22,6 +27,8 @@ import {
 interface Run {
   child: ChildProcessWithoutNullStreams | undefined
   error: string
+  errorDetail: string
+  errorKind: ErrorKind
   readonly id: string
   status: RunStatus
   stderr: string
@@ -33,6 +40,8 @@ interface Run {
 const maximumErrorCharacters = 16_000
 const maximumFinishedRuns = 20
 const defaultWaitTimeout = 10_000
+const accountTimeout = 15_000
+const maximumAccountOutput = 64_000
 
 export const getClaudeArgs = (sessionId?: string): readonly string[] => [
   '-p',
@@ -55,17 +64,57 @@ const resolveCwd = (cwd: string | undefined): string | undefined => {
   }
 }
 
+const isNotFound = (error: unknown): boolean =>
+  Boolean(error) &&
+  typeof error === 'object' &&
+  error !== null &&
+  'code' in error &&
+  error.code === 'ENOENT'
+
 const getSpawnError = (executable: string, error: unknown): string => {
-  if (
-    error &&
-    typeof error === 'object' &&
-    'code' in error &&
-    error.code === 'ENOENT'
-  ) {
+  if (isNotFound(error)) {
     return `Could not find the Claude CLI at "${executable}". Install Claude Code or set the claude.path setting.`
   }
   const message = error instanceof Error ? error.message : String(error)
   return `Failed to start the Claude CLI: ${message}`
+}
+
+const getSpawnErrorKind = (error: unknown): ErrorKind =>
+  isNotFound(error) ? 'notInstalled' : 'unknown'
+
+type JsonRecord = Readonly<Record<string, unknown>>
+
+const isRecord = (value: unknown): value is JsonRecord =>
+  Boolean(value) && typeof value === 'object' && !Array.isArray(value)
+
+const getStringField = (record: JsonRecord, key: string): string => {
+  const value = record[key]
+  return typeof value === 'string' ? value : ''
+}
+
+export const parseAccountStatus = (stdout: string): AccountStatus => {
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(stdout)
+  } catch {
+    parsed = undefined
+  }
+  if (!isRecord(parsed) || typeof parsed.loggedIn !== 'boolean') {
+    return {
+      authMethod: '',
+      error: 'Could not read the login status from "claude auth status".',
+      installed: true,
+      loggedIn: false,
+      subscriptionType: '',
+    }
+  }
+  return {
+    authMethod: getStringField(parsed, 'authMethod'),
+    error: '',
+    installed: true,
+    loggedIn: parsed.loggedIn,
+    subscriptionType: getStringField(parsed, 'subscriptionType'),
+  }
 }
 
 const sourceIsTypeScript = import.meta.url.endsWith('.ts')
@@ -74,6 +123,13 @@ const mockClaudePath = fileURLToPath(
     sourceIsTypeScript ? '../../mockClaude.ts' : './mockClaude.js',
     import.meta.url,
   ),
+)
+
+// A path that does not exist, used to test a missing Claude CLI.
+const missingExecutable = join(
+  tmpdir(),
+  'lvce-claude-not-installed',
+  'claude-not-installed',
 )
 
 export class ClaudeRunner {
@@ -98,6 +154,12 @@ export class ClaudeRunner {
 
   useMockData(data: Readonly<MockClaudeData> = {}): void {
     this.stopAll()
+    if (data.notInstalled) {
+      this.executable = missingExecutable
+      this.prefixArgs = []
+      this.environment = {}
+      return
+    }
     this.executable = process.execPath
     this.prefixArgs = [
       mockClaudePath,
@@ -109,8 +171,11 @@ export class ClaudeRunner {
   private snapshot(run: Readonly<Run>): RunSnapshot {
     return {
       error: run.error,
+      errorDetail: run.errorDetail,
+      errorKind: run.errorKind,
       id: run.id,
       output: run.stream.output,
+      rateLimit: run.stream.rateLimit,
       sessionId: run.stream.sessionId,
       status: run.status,
       version: run.version,
@@ -126,12 +191,20 @@ export class ClaudeRunner {
     }
   }
 
-  private finish(run: Run, status: RunStatus, error = ''): void {
+  private finish(
+    run: Run,
+    status: RunStatus,
+    error = '',
+    errorKind: ErrorKind = '',
+    errorDetail = '',
+  ): void {
     if (run.status !== 'running') {
       return
     }
     run.status = status
     run.error = error
+    run.errorKind = error ? errorKind || 'unknown' : ''
+    run.errorDetail = errorDetail
     run.child = undefined
     this.notify(run)
     this.pruneRuns()
@@ -167,6 +240,8 @@ export class ClaudeRunner {
     const run: Run = {
       child: undefined,
       error: '',
+      errorDetail: '',
+      errorKind: '',
       id: `run-${this.nextRunId++}`,
       status: 'running',
       stderr: '',
@@ -190,7 +265,12 @@ export class ClaudeRunner {
         },
       )
     } catch (error) {
-      this.finish(run, 'failed', getSpawnError(executable, error))
+      this.finish(
+        run,
+        'failed',
+        getSpawnError(executable, error),
+        getSpawnErrorKind(error),
+      )
       return this.snapshot(run)
     }
     run.child = child
@@ -212,23 +292,81 @@ export class ClaudeRunner {
       // The exit or error handler reports why the process stopped reading.
     })
     child.on('error', (error) => {
-      this.finish(run, 'failed', getSpawnError(executable, error))
+      this.finish(
+        run,
+        'failed',
+        getSpawnError(executable, error),
+        getSpawnErrorKind(error),
+      )
     })
     child.on('close', (code, signal) => {
-      if (run.stream.isError) {
-        this.finish(run, 'failed', run.stream.error)
+      const error = classifyRunError(run.stream, {
+        code,
+        invalidLineCount: decoder.invalidLineCount,
+        signal,
+        stderr: run.stderr,
+      })
+      if (error) {
+        this.finish(run, 'failed', error.message, error.kind, error.detail)
         return
       }
-      if (code === 0) {
-        this.finish(run, 'completed')
-        return
-      }
-      const detail = run.stderr.trim()
-      const reason = signal ?? `code ${code ?? 'unknown'}`
-      this.finish(run, 'failed', detail || `Claude exited with ${reason}`)
+      this.finish(run, 'completed')
     })
     child.stdin.end(prompt)
     return this.snapshot(run)
+  }
+
+  /**
+  Reads the login state with `claude auth status --json`.
+  */
+  async getAccount(timeout = accountTimeout): Promise<AccountStatus> {
+    const { executable } = this
+    const { promise, resolve } = Promise.withResolvers<AccountStatus>()
+    let child: ChildProcessWithoutNullStreams
+    const fail = (error: unknown): AccountStatus => ({
+      authMethod: '',
+      error: getSpawnError(executable, error),
+      installed: !isNotFound(error),
+      loggedIn: false,
+      subscriptionType: '',
+    })
+    try {
+      child = this.spawnProcess(
+        executable,
+        [...this.prefixArgs, 'auth', 'status', '--json'],
+        {
+          env: { ...process.env, ...this.environment },
+          stdio: ['pipe', 'pipe', 'pipe'],
+        },
+      )
+    } catch (error) {
+      return fail(error)
+    }
+    let stdout = ''
+    const timer = setTimeout(() => {
+      child.kill()
+      resolve({
+        ...fail(new Error('"claude auth status" did not respond.')),
+        installed: true,
+      })
+    }, timeout)
+    child.stdout.setEncoding('utf8')
+    child.stdout.on('data', (chunk: string) => {
+      stdout = `${stdout}${chunk}`.slice(0, maximumAccountOutput)
+    })
+    child.stderr.resume()
+    child.stdin.on('error', () => {})
+    child.stdin.end()
+    child.on('error', (error) => {
+      resolve(fail(error))
+    })
+    child.on('close', () => {
+      // The CLI exits with code 1 when logged out but still prints JSON.
+      resolve(parseAccountStatus(stdout))
+    })
+    const result = await promise
+    clearTimeout(timer)
+    return result
   }
 
   async read(
