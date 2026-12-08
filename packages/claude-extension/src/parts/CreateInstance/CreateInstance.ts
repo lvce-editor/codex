@@ -104,6 +104,7 @@ export const createInstance = async (
   const applySnapshot = (snapshot: Readonly<RunSnapshot>): void => {
     updateEntry(snapshot.id, (entry) => ({
       ...entry,
+      blocks: snapshot.blocks,
       error: snapshot.error,
       errorDetail: snapshot.errorDetail,
       errorKind: snapshot.errorKind,
@@ -176,10 +177,13 @@ export const createInstance = async (
         return
       }
       state.account = account
-    } catch {
-      // Without a node process there is no account to show; prompts still
-      // report their own errors.
-      return
+      state.unavailable = ''
+    } catch (error) {
+      if (disposed || request !== accountRequest) {
+        return
+      }
+      // The node process cannot start, for example in a browser.
+      state.unavailable = getErrorMessage(error)
     }
     requestRerender()
   }
@@ -265,7 +269,11 @@ export const createInstance = async (
     setComponentState(newState: Readonly<ClaudeViewState>): void {
       // A saved login state can be stale, so keep the current one and read it
       // again.
-      state = { ...newState, account: state.account }
+      state = {
+        ...newState,
+        account: state.account,
+        unavailable: state.unavailable,
+      }
       if (state.activeRunId && state.activeRunId !== followedRunId) {
         void followRun(state.activeRunId)
       }
@@ -310,6 +318,7 @@ export const createInstance = async (
         state.entries = [
           ...state.entries,
           {
+            blocks: snapshot.blocks,
             error: snapshot.error,
             errorDetail: snapshot.errorDetail,
             errorKind: snapshot.errorKind,

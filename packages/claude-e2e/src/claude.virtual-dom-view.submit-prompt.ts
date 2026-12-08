@@ -16,7 +16,7 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   await submitPrompt(Command, 'Say hello')
 
   const userMessage = Locator('.ClaudeUserMessage')
-  const output = Locator('pre.ClaudeOutput')
+  const output = Locator('.ClaudeAssistantText')
   const status = Locator('.ClaudeRunStatus')
   const prompt = Locator('textarea[name="prompt"]')
   await expect(userMessage).toHaveText('Say hello')

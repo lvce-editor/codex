@@ -28,7 +28,7 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   const notice = Locator('.ClaudeNotice-usageWarning')
   const noticeTitle = notice.locator('.ClaudeNoticeTitle')
   const noticeMessage = notice.locator('.ClaudeNoticeMessage')
-  const output = Locator('pre.ClaudeOutput')
+  const output = Locator('.ClaudeAssistantText')
   const status = Locator('.ClaudeRunStatus')
   await expect(output).toHaveText('Still working')
   await expect(status).toHaveText('Done')

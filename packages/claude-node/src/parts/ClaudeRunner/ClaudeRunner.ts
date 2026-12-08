@@ -170,6 +170,7 @@ export class ClaudeRunner {
 
   private snapshot(run: Readonly<Run>): RunSnapshot {
     return {
+      blocks: run.stream.blocks,
       error: run.error,
       errorDetail: run.errorDetail,
       errorKind: run.errorKind,
