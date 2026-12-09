@@ -8,6 +8,13 @@ import {
 } from '@lvce-editor/api'
 import type { MockCodexData } from '../CodexTypes/CodexTypes.ts'
 import {
+  findAccessMode,
+  getAccessSessionOptions,
+  getInitialAccessIndex,
+  getSelectedAccessModeId,
+  moveAccessSelection,
+} from '../AccessModes/AccessModes.ts'
+import {
   createCodexClient,
   type CodexClient,
 } from '../CodexClient/CodexClient.ts'
@@ -41,23 +48,29 @@ import {
 } from '../ViewState/ViewState.ts'
 
 export interface ActiveCodexViewInstance extends VirtualDomViewInstance {
+  readonly acceptAccessMode: () => void
   readonly acceptRecentChat: () => Promise<void>
   readonly acceptSlashCommand: () => Promise<void>
+  readonly closeAccessMenu: () => void
   readonly closeRecentChats: () => void
   readonly closeSlashMenu: () => void
   readonly executeSlashCommand: (id: string) => Promise<void>
   readonly getComponentState: () => CodexViewState
+  readonly moveAccessSelection: (delta: number) => void
   readonly moveRecentChatSelection: (delta: number) => void
   readonly moveSlashSelection: (delta: number) => void
   readonly newSession: () => void
+  readonly openAccessMenu: () => void
   readonly openRecentChats: () => void
   readonly openSession: (threadId: string) => Promise<void>
   readonly refresh: () => Promise<void>
   readonly reload: () => Promise<void>
+  readonly selectAccessMode: (id: string) => void
   readonly setComponentState: (state: Readonly<CodexViewState>) => void
   readonly startSession: (promptOverride?: string) => Promise<void>
   readonly stopSession: (threadId?: string) => Promise<void>
   readonly submitPrompt: () => Promise<void>
+  readonly toggleAccessMenu: () => void
   readonly toggleRecentChats: () => void
   readonly useClient: () => Promise<void>
 }
@@ -95,6 +108,15 @@ const recentChatsFocusSelector = `[name="${recentChatsFilterName}"]`
 const recentChatsTriggerSelector = '[name="toggleRecentChats"]'
 
 const recentChatsContextKey = 'codex.recentChatsFocus'
+
+const accessMenuContextKey = 'codex.accessMenuFocus'
+
+const accessMenuTriggerSelector = '[name="toggleAccessMenu"]'
+
+// The menu is a div, which has no name attribute to select it by.
+const accessMenuFocusSelector = '.CodexAccessMenu'
+
+const closedAccessMenu = { selectedIndex: 0, visible: false } as const
 
 const getErrorMessage = (error: unknown): string =>
   error instanceof Error ? error.message : String(error)
@@ -222,6 +244,7 @@ export const createInstance = async (
   }
 
   const openSubmenu = (submenu: SlashSubmenu): void => {
+    state.accessMenu = closedAccessMenu
     state.mode = 'list'
     state.prompt = ''
     state.notice = ''
@@ -239,6 +262,7 @@ export const createInstance = async (
       return
     }
     state.notice = ''
+    state.accessMenu = closedAccessMenu
     state.slashMenu = {
       dismissedPrompt:
         value === state.slashMenu.dismissedPrompt
@@ -350,6 +374,10 @@ export const createInstance = async (
         await instance.submitPrompt()
         return true
       }
+      case 'toggleAccessMenu': {
+        instance.toggleAccessMenu()
+        return true
+      }
       case 'toggleRecentChats': {
         instance.toggleRecentChats()
         return true
@@ -364,7 +392,9 @@ export const createInstance = async (
     if (await handleNamedClick(name)) {
       return
     }
-    if (name.startsWith('recentChat:')) {
+    if (name.startsWith('access:')) {
+      instance.selectAccessMode(name.slice('access:'.length))
+    } else if (name.startsWith('recentChat:')) {
       instance.closeRecentChats()
       await instance.openSession(name.slice('recentChat:'.length))
     } else if (name.startsWith('slash:')) {
@@ -377,6 +407,11 @@ export const createInstance = async (
   }
 
   const instance: ActiveCodexViewInstance = {
+    acceptAccessMode(): void {
+      if (state.accessMenu.visible) {
+        instance.selectAccessMode(getSelectedAccessModeId(state))
+      }
+    },
     async acceptRecentChat(): Promise<void> {
       if (!isRecentChatsOpen(state)) {
         return
@@ -394,6 +429,9 @@ export const createInstance = async (
       if (item) {
         await instance.executeSlashCommand(item.id)
       }
+    },
+    closeAccessMenu(): void {
+      state.accessMenu = closedAccessMenu
     },
     closeRecentChats(): void {
       state.recentChats = closedRecentChats
@@ -433,16 +471,23 @@ export const createInstance = async (
     },
     getContext(): Readonly<Record<string, boolean>> {
       const recentChatsOpen = isRecentChatsOpen(state)
-      const slashMenuOpen = isSlashMenuOpen(state) && !recentChatsOpen
+      const accessMenuOpen =
+        state.accessMenu.visible && state.mode === 'list' && !recentChatsOpen
+      const slashMenuOpen =
+        isSlashMenuOpen(state) && !recentChatsOpen && !accessMenuOpen
       return {
+        [accessMenuContextKey]: accessMenuOpen,
         'codex.composerFocus':
           state.mode === 'list' &&
           state.composerFocused &&
           !slashMenuOpen &&
-          !recentChatsOpen,
+          !recentChatsOpen &&
+          !accessMenuOpen,
         'codex.recentChatsFocus': recentChatsOpen,
-        'codex.sessionDetailFocus': state.mode === 'detail' && !recentChatsOpen,
-        'codex.sessionsFocus': state.mode === 'list' && !recentChatsOpen,
+        'codex.sessionDetailFocus':
+          state.mode === 'detail' && !recentChatsOpen && !accessMenuOpen,
+        'codex.sessionsFocus':
+          state.mode === 'list' && !recentChatsOpen && !accessMenuOpen,
         'codex.slashCommandsFocus': slashMenuOpen && state.composerFocused,
       }
     },
@@ -483,6 +528,14 @@ export const createInstance = async (
         await handleClick(name)
       }
     },
+    moveAccessSelection(delta: number): void {
+      if (state.accessMenu.visible) {
+        state.accessMenu = {
+          ...state.accessMenu,
+          selectedIndex: moveAccessSelection(state, delta),
+        }
+      }
+    },
     moveRecentChatSelection(delta: number): void {
       if (isRecentChatsOpen(state)) {
         state.recentChats = {
@@ -500,20 +553,36 @@ export const createInstance = async (
       }
     },
     newSession(): void {
+      state.accessMenu = closedAccessMenu
       state.recentChats = closedRecentChats
       state.mode = 'new'
       state.error = ''
       state.prompt = ''
       requestRerender()
     },
+    openAccessMenu(): void {
+      state.recentChats = closedRecentChats
+      state.statusPanel = { ...state.statusPanel, visible: false }
+      state.slashMenu = {
+        dismissedPrompt: state.prompt,
+        selectedIndex: 0,
+        submenu: '',
+      }
+      state.accessMenu = {
+        selectedIndex: getInitialAccessIndex(state),
+        visible: true,
+      }
+    },
     openRecentChats(): void {
       if (state.mode === 'new') {
         state.mode = 'list'
       }
+      state.accessMenu = closedAccessMenu
       state.recentChats = { ...closedRecentChats, visible: true }
       void loadSessions(false)
     },
     async openSession(threadId: string): Promise<void> {
+      state.accessMenu = closedAccessMenu
       state.recentChats = closedRecentChats
       state.loading = true
       requestRerender()
@@ -559,6 +628,14 @@ export const createInstance = async (
       oldContext: Readonly<Record<string, boolean>>,
       newContext: Readonly<Record<string, boolean>>,
     ): string {
+      const accessMenuWasOpen = Boolean(oldContext[accessMenuContextKey])
+      const accessMenuIsOpen = Boolean(newContext[accessMenuContextKey])
+      if (!accessMenuWasOpen && accessMenuIsOpen) {
+        return accessMenuFocusSelector
+      }
+      if (accessMenuWasOpen && !accessMenuIsOpen) {
+        return state.mode === 'list' ? accessMenuTriggerSelector : ''
+      }
       const wasOpen = Boolean(oldContext[recentChatsContextKey])
       const isOpen = Boolean(newContext[recentChatsContextKey])
       if (!wasOpen && isOpen) {
@@ -568,6 +645,13 @@ export const createInstance = async (
         return recentChatsTriggerSelector
       }
       return ''
+    },
+    selectAccessMode(id: string): void {
+      const mode = findAccessMode(id)
+      state.accessMenu = closedAccessMenu
+      if (mode) {
+        state.selectedAccess = mode.id
+      }
     },
     setComponentState(newState: Readonly<CodexViewState>): void {
       state = newState
@@ -585,6 +669,7 @@ export const createInstance = async (
       try {
         const client = await getClient()
         const thread = await client.startSession({
+          ...getAccessSessionOptions(state),
           cwd: state.cwd,
           ...(state.selectedEffort && { effort: state.selectedEffort }),
           ...(state.selectedModel && {
@@ -636,6 +721,13 @@ export const createInstance = async (
         return
       }
       await instance.startSession()
+    },
+    toggleAccessMenu(): void {
+      if (state.accessMenu.visible) {
+        instance.closeAccessMenu()
+      } else {
+        instance.openAccessMenu()
+      }
     },
     toggleRecentChats(): void {
       if (isRecentChatsOpen(state)) {

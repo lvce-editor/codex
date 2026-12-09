@@ -83,7 +83,17 @@ export const createMockCodexClient = (
     readSettings: async (): Promise<CodexSettings> =>
       toSettings({ config: getMockConfig(settingsData) }),
     startSession: async (options): Promise<CodexThread> => {
-      const thread = toThread(store.start(options.cwd || undefined))
+      const thread = toThread(
+        store.start(options.cwd || undefined, {
+          ...(options.approvalPolicy && {
+            approvalPolicy: options.approvalPolicy,
+          }),
+          ...(options.approvalsReviewer && {
+            approvalsReviewer: options.approvalsReviewer,
+          }),
+          ...(options.sandbox && { sandbox: options.sandbox }),
+        }),
+      )
       store.startTurn(
         thread.id,
         [{ text: options.prompt, text_elements: [], type: 'text' }],

@@ -1,9 +1,15 @@
+// cspell:ignore menuitemradio
 import { VirtualDomElements } from '@lvce-editor/virtual-dom-worker'
 import type { CodexViewState } from '../ViewState/ViewState.ts'
 import {
+  accessMenuTitle,
   getAccessLabel,
-  getModelLabel,
-} from '../ComposerSettings/ComposerSettings.ts'
+  getAccessMenuItems,
+  getAccessMenuSelectedIndex,
+  getCurrentAccessMode,
+  type AccessMenuItem,
+} from '../AccessModes/AccessModes.ts'
+import { getModelLabel } from '../ComposerSettings/ComposerSettings.ts'
 import { getRateLimitRows } from '../RateLimitDisplay/RateLimitDisplay.ts'
 import {
   getSelectedIndex,
@@ -142,7 +148,7 @@ const renderStatusPanel = (state: Readonly<CodexViewState>): TreeNode[] => {
       [
         renderStatusPanelHeader(),
         ...renderSettingRow('Model:', getModelLabel(state)),
-        ...renderSettingRow('Access:', getAccessLabel(state.settings)),
+        ...renderSettingRow('Access:', getAccessLabel(state)),
         ...renderRateLimits(state),
       ],
       { ariaLabel: 'Codex status', role: 'region' },
@@ -172,14 +178,121 @@ const toolbarButton = (
     title: label,
   })
 
+const getAccessItemId = (id: string): string => `CodexAccessItem-${id}`
+
+/**
+The menu keeps the focus while the arrow keys move the highlight, like the
+recent chats search field, so that Enter accepts the highlighted mode.
+*/
+const renderAccessItem = (
+  item: Readonly<AccessMenuItem>,
+  selected: boolean,
+): TreeNode =>
+  element(
+    VirtualDomElements.Button,
+    [
+      'CodexAccessItem',
+      ...(selected ? ['CodexAccessItemSelected'] : []),
+      ...(item.checked ? ['CodexAccessItemChecked'] : []),
+    ].join(' '),
+    [
+      element(
+        VirtualDomElements.Span,
+        `CodexAccessIcon CodexAccessIcon-${item.id}`,
+        [],
+        { ariaHidden: true },
+      ),
+      div('CodexAccessText', [
+        span('CodexAccessItemLabel', item.label),
+        span('CodexAccessItemDescription', item.description),
+      ]),
+      ...(item.checked
+        ? [
+            element(VirtualDomElements.Span, 'CodexAccessCheck', [], {
+              ariaHidden: true,
+            }),
+          ]
+        : []),
+    ],
+    {
+      ariaChecked: item.checked,
+      id: getAccessItemId(item.id),
+      name: `access:${item.id}`,
+      onClick: 'handleClick',
+      role: 'menuitemradio',
+      tabIndex: -1,
+      title: `${item.label} — ${item.description}`,
+    },
+  )
+
+/**
+The access picker of the Codex VS Code extension: it chooses how Codex
+actions are approved in new chats.
+*/
+export const renderAccessMenu = (
+  state: Readonly<CodexViewState>,
+): readonly TreeNode[] => {
+  if (!state.accessMenu.visible) {
+    return []
+  }
+  const selectedIndex = getAccessMenuSelectedIndex(state)
+  const items = getAccessMenuItems(state)
+  return [
+    div(
+      'CodexAccessMenu',
+      [
+        div('CodexAccessMenuHeader', [
+          span('CodexAccessMenuTitle', accessMenuTitle),
+        ]),
+        ...items.map((item, index) =>
+          renderAccessItem(item, index === selectedIndex),
+        ),
+      ],
+      {
+        ariaActivedescendant: getAccessItemId(
+          items[selectedIndex]?.id || 'ask',
+        ),
+        ariaLabel: accessMenuTitle,
+        role: 'menu',
+        tabIndex: 0,
+      },
+    ),
+  ]
+}
+
+const renderAccessButton = (
+  state: Readonly<CodexViewState>,
+  accessLabel: string,
+): TreeNode => {
+  const mode = getCurrentAccessMode(state)
+  const className = [
+    'CodexAccessLabel',
+    ...(mode ? [`CodexAccessLabel-${mode}`] : []),
+    ...(state.accessMenu.visible ? ['CodexAccessLabelActive'] : []),
+  ].join(' ')
+  return element(
+    VirtualDomElements.Button,
+    className,
+    [textNode(accessLabel)],
+    {
+      ariaExpanded: state.accessMenu.visible,
+      ariaHasPopup: 'menu',
+      ariaLabel: `Access: ${accessLabel}`,
+      name: 'toggleAccessMenu',
+      onClick: 'handleClick',
+      title: 'Choose how Codex actions are approved',
+    },
+  )
+}
+
 const renderToolbar = (state: Readonly<CodexViewState>): TreeNode => {
-  const accessLabel = getAccessLabel(state.settings)
+  const accessLabel = getAccessLabel(state)
   const modelLabel = getModelLabel(state)
   return div('CodexComposerToolbar', [
     toolbarButton('openSlashMenu', 'CodexComposerAdd', 'Add commands', [
       span('CodexVisuallyHidden', 'Add commands'),
     ]),
-    ...(accessLabel ? [span('CodexAccessLabel', accessLabel)] : []),
+    ...(accessLabel ? [renderAccessButton(state, accessLabel)] : []),
     div('CodexComposerToolbarSpacer', []),
     ...(modelLabel
       ? [
@@ -200,7 +313,8 @@ const renderToolbar = (state: Readonly<CodexViewState>): TreeNode => {
 }
 
 export const renderComposer = (state: Readonly<CodexViewState>): TreeNode => {
-  const menu = renderSlashMenu(state)
+  const accessMenu = renderAccessMenu(state)
+  const menu = accessMenu.length > 0 ? accessMenu : renderSlashMenu(state)
   return div('CodexComposerArea', [
     ...(menu.length > 0 ? menu : [renderContextStrip(state)]),
     div('CodexComposerCard', [

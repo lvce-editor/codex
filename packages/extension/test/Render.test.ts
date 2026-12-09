@@ -85,6 +85,7 @@ test('renders the composer with work locally strip, placeholder and toolbar', ()
       prompt: 'Draft',
       settings: {
         approvalPolicy: 'never',
+        approvalsReviewer: null,
         model: 'test-model',
         reasoningEffort: null,
         sandboxMode: 'danger-full-access',
@@ -122,7 +123,7 @@ test('renders the composer with work locally strip, placeholder and toolbar', ()
 test('hides model and access labels when settings are unavailable', () => {
   const nodes = render(createState())
   expect(nodes).not.toContainEqual(
-    expect.objectContaining({ className: 'CodexAccessLabel' }),
+    expect.objectContaining({ name: 'toggleAccessMenu' }),
   )
   expect(nodes).not.toContainEqual(
     expect.objectContaining({ className: 'CodexModelLabel' }),
@@ -260,4 +261,57 @@ test('renders a loading spinner before sessions are available', () => {
     expect.objectContaining({ className: 'CodexSpinner' }),
   )
   expect(getText(nodes)).toContain('Loading sessions…')
+})
+
+const fullAccessSettings = {
+  approvalPolicy: 'never',
+  approvalsReviewer: null,
+  model: 'test-model',
+  reasoningEffort: null,
+  sandboxMode: 'danger-full-access',
+} as const
+
+test('renders the access picker button with the current access', () => {
+  const nodes = render(createState({ settings: fullAccessSettings }))
+  expect(nodes).toContainEqual(
+    expect.objectContaining({
+      ariaExpanded: false,
+      ariaHasPopup: 'menu',
+      className: 'CodexAccessLabel CodexAccessLabel-full',
+      name: 'toggleAccessMenu',
+    }),
+  )
+  expect(nodes).not.toContainEqual(
+    expect.objectContaining({ className: 'CodexAccessMenu' }),
+  )
+})
+
+test('renders the access picker menu with the current mode checked', () => {
+  const nodes = render(
+    createState({
+      accessMenu: { selectedIndex: 1, visible: true },
+      settings: fullAccessSettings,
+    }),
+  )
+  expect(nodes).toContainEqual(
+    expect.objectContaining({
+      ariaLabel: 'How should Codex actions be approved?',
+      className: 'CodexAccessMenu',
+      role: 'menu',
+    }),
+  )
+  const items = nodes.filter((node) => String(node.name).startsWith('access:'))
+  expect(items.map((node) => node.name)).toEqual([
+    'access:ask',
+    'access:auto',
+    'access:full',
+  ])
+  expect(items.map((node) => node.ariaChecked)).toEqual([false, false, true])
+  expect(items[1]?.className).toBe('CodexAccessItem CodexAccessItemSelected')
+  expect(getText(nodes)).toContain('Ask for approval')
+  expect(getText(nodes)).toContain(
+    'Only ask for actions detected as potentially unsafe',
+  )
+  // The menu replaces the context strip above the composer.
+  expect(getText(nodes)).not.toContain('Work locally')
 })

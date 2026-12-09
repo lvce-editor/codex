@@ -2,7 +2,6 @@
 import { expect, test } from '@jest/globals'
 import type { CodexModel } from '../src/parts/CodexTypes/CodexTypes.ts'
 import {
-  getAccessLabel,
   getEffortLabel,
   getModelLabel,
   selectModel,
@@ -30,24 +29,6 @@ const models = [
   createModel('b', ['low']),
 ]
 
-test('maps sandbox modes to access labels', () => {
-  const settings = {
-    approvalPolicy: null,
-    model: null,
-    reasoningEffort: null,
-  }
-  expect(getAccessLabel(undefined)).toBe('')
-  expect(
-    getAccessLabel({ ...settings, sandboxMode: 'danger-full-access' }),
-  ).toBe('Full access')
-  expect(getAccessLabel({ ...settings, sandboxMode: 'read-only' })).toBe(
-    'Read only',
-  )
-  expect(getAccessLabel({ ...settings, sandboxMode: null })).toBe(
-    'Default access',
-  )
-})
-
 test('labels reasoning efforts', () => {
   expect(getEffortLabel('xhigh')).toBe('Extra high')
   expect(getEffortLabel('custom')).toBe('Custom')
@@ -72,6 +53,7 @@ test('combines model and effort for the toolbar label', () => {
       models: [],
       settings: {
         approvalPolicy: null,
+        approvalsReviewer: null,
         model: 'custom-model',
         reasoningEffort: 'high',
         sandboxMode: null,

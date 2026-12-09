@@ -13,6 +13,11 @@ export interface SlashMenuState {
   readonly submenu: SlashSubmenu
 }
 
+export interface AccessMenuState {
+  readonly selectedIndex: number
+  readonly visible: boolean
+}
+
 export interface RecentChatsState {
   readonly filter: string
   readonly selectedIndex: number
@@ -27,6 +32,7 @@ export interface StatusPanelState {
 }
 
 export interface CodexViewState {
+  accessMenu: AccessMenuState
   composerFocused: boolean
   cwd: string
   error: string
@@ -36,6 +42,7 @@ export interface CodexViewState {
   notice: string
   prompt: string
   recentChats: RecentChatsState
+  selectedAccess: string
   selectedEffort: string
   selectedModel: string
   selectedSession: CodexThread | undefined
@@ -49,6 +56,7 @@ export interface CodexViewState {
 }
 
 export const createInitialState = (): CodexViewState => ({
+  accessMenu: { selectedIndex: 0, visible: false },
   composerFocused: false,
   cwd: '',
   error: '',
@@ -58,6 +66,7 @@ export const createInitialState = (): CodexViewState => ({
   notice: '',
   prompt: '',
   recentChats: { filter: '', selectedIndex: -1, visible: false },
+  selectedAccess: '',
   selectedEffort: '',
   selectedModel: '',
   selectedSession: undefined,

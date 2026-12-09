@@ -95,7 +95,14 @@ export class CodexAppServerClient {
   async startSession(
     options: Readonly<StartSessionOptions>,
   ): Promise<CodexThread> {
-    const startParams = options.cwd ? { cwd: options.cwd } : {}
+    const startParams = {
+      ...(options.approvalPolicy && { approvalPolicy: options.approvalPolicy }),
+      ...(options.approvalsReviewer && {
+        approvalsReviewer: options.approvalsReviewer,
+      }),
+      ...(options.cwd && { cwd: options.cwd }),
+      ...(options.sandbox && { sandbox: options.sandbox }),
+    }
     const response = await this.request<ThreadStartResponse>(
       'thread/start',
       startParams,

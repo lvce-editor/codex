@@ -99,6 +99,7 @@ export const toSettings = (response: unknown): CodexSettings => {
   if (!isRecord(config)) {
     return {
       approvalPolicy: null,
+      approvalsReviewer: null,
       model: null,
       reasoningEffort: null,
       sandboxMode: null,
@@ -106,6 +107,7 @@ export const toSettings = (response: unknown): CodexSettings => {
   }
   return {
     approvalPolicy: getApprovalPolicy(config.approval_policy),
+    approvalsReviewer: asNullableString(config.approvals_reviewer),
     model: asNullableString(config.model),
     reasoningEffort: asNullableString(config.model_reasoning_effort),
     sandboxMode: asNullableString(config.sandbox_mode),

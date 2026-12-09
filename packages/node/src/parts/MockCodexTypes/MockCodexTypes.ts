@@ -22,11 +22,20 @@ export interface MockStatus {
   readonly type: string
 }
 
+export interface MockThreadSettings {
+  readonly approvalPolicy?: string
+  readonly approvalsReviewer?: string
+  readonly sandbox?: string
+}
+
 export interface MockThread {
   readonly cliVersion: string
   readonly createdAt: number
   readonly cwd: string
   readonly id: string
+  readonly mockApprovalPolicy?: string
+  readonly mockApprovalsReviewer?: string
+  readonly mockSandbox?: string
   readonly name: string | null
   preview: string
   status: MockStatus
