@@ -28,10 +28,10 @@
     }
   },
   "devDependencies": {
-    "@jest/globals": "30.5.1",
-    "@lvce-editor/api": "^9.32.0",
-    "@lvce-editor/virtual-dom-worker": "^11.20.0",
-    "jest": "^30.5.1",
-    "ts-jest": "^29.4.12"
+    "@jest/globals": "30.5.2",
+    "@lvce-editor/api": "9.32.0",
+    "@lvce-editor/virtual-dom-worker": "^11.25.3",
+    "jest": "^30.5.2",
+    "ts-jest": "^29.4.15"
   }
 }
