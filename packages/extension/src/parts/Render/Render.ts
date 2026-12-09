@@ -108,6 +108,43 @@ const iconButton = (
     { ariaLabel: label, name, onClick: 'handleClick', title: label },
   )
 
+/**
+The detail header is a single line: a back icon, the title truncated with an
+ellipsis (the full title and working directory are in the tooltip), and the
+status and stop controls.
+*/
+const renderDetailHeader = (
+  state: Readonly<CodexViewState>,
+  thread: Readonly<CodexThread>,
+): TreeNode => {
+  const title = getTitle(thread)
+  return element(VirtualDomElements.Header, 'CodexHeader CodexDetailHeader', [
+    iconButton('back', 'Back', 'CodexBackButton'),
+    element(
+      VirtualDomElements.H2,
+      'CodexTitle CodexDetailTitle',
+      [textNode(title)],
+      { title: `${title} — ${thread.cwd}` },
+    ),
+    div('CodexHeaderActions', [
+      renderRecentChatsButton(state),
+      renderStatus(thread),
+      ...(isActive(thread.status)
+        ? [
+            button(
+              `stop:${thread.id}`,
+              state.stoppingThreadId ? 'Stopping…' : 'Stop',
+              'CodexButton CodexButtonDanger CodexDetailStop',
+            ),
+          ]
+        : []),
+    ]),
+  ])
+}
+
+const getTurnStatusLabel = (status: string): string =>
+  status === 'inProgress' ? 'In progress' : status
+
 const renderLoading = (): TreeNode =>
   div(
     'CodexLoading',
@@ -250,12 +287,20 @@ const renderItem = (item: Readonly<ThreadItem>): TreeNode =>
     paragraph('CodexTranscriptText', getItemText(item)),
   ])
 
+/**
+Completed turns are shown as plain transcript items; only turns that are still
+running or did not complete get a small status line.
+*/
 const renderTurn = (turn: Readonly<CodexTurn>): TreeNode =>
   div('CodexTurn', [
-    div('CodexTurnHeader', [
-      span('CodexTurnStatus', turn.status),
-      span('CodexTurnTime', formatTime(turn.startedAt || 0)),
-    ]),
+    ...(turn.status === 'completed'
+      ? []
+      : [
+          div('CodexTurnHeader', [
+            span('CodexTurnStatus', getTurnStatusLabel(turn.status)),
+            span('CodexTurnTime', formatTime(turn.startedAt || 0)),
+          ]),
+        ]),
     ...turn.items.map(renderItem),
     ...(turn.error?.message
       ? [paragraph('CodexErrorMessage', turn.error.message)]
@@ -268,21 +313,8 @@ const renderDetail = (state: Readonly<CodexViewState>): TreeNode => {
     return renderList(state)
   }
   return div('CodexRoot', [
-    renderHeader(getTitle(thread), [
-      renderRecentChatsButton(state),
-      button('back', 'Back', 'CodexButton CodexButtonSecondary'),
-      ...(isActive(thread.status)
-        ? [
-            button(
-              `stop:${thread.id}`,
-              state.stoppingThreadId ? 'Stopping…' : 'Stop',
-              'CodexButton CodexButtonDanger',
-            ),
-          ]
-        : []),
-    ]),
-    div('CodexDetailMeta', [
-      renderStatus(thread),
+    renderDetailHeader(state, thread),
+    div('CodexDetailMeta CodexVisuallyHidden', [
       paragraph('CodexDetailCwd', thread.cwd),
       span('CodexDetailId', thread.id),
     ]),
@@ -293,6 +325,7 @@ const renderDetail = (state: Readonly<CodexViewState>): TreeNode => {
         ? thread.turns.map(renderTurn)
         : [paragraph('CodexEmptyText', 'This session has no turns yet.')],
     ),
+    renderComposer(state),
     ...renderRecentChats(state),
   ])
 }
