@@ -147,6 +147,36 @@ void test('passes the selected model and reasoning effort to turn/start', async 
   assert.equal(turn.mockEffort, 'high')
 })
 
+void test('passes the selected access settings to thread/start', async () => {
+  const client = createClient({ threads: [] })
+  const started = await client.startSession({
+    approvalPolicy: 'never',
+    approvalsReviewer: 'user',
+    cwd: '/workspace/new-project',
+    prompt: 'Create a readme',
+    sandbox: 'danger-full-access',
+  })
+  const session: Readonly<Record<string, unknown>> = {
+    ...(await client.readSession(started.id)),
+  }
+  assert.equal(session.mockApprovalPolicy, 'never')
+  assert.equal(session.mockApprovalsReviewer, 'user')
+  assert.equal(session.mockSandbox, 'danger-full-access')
+})
+
+void test('does not override access settings without a selection', async () => {
+  const client = createClient({ threads: [] })
+  const started = await client.startSession({
+    cwd: '/workspace/new-project',
+    prompt: 'Create a readme',
+  })
+  const session: Readonly<Record<string, unknown>> = {
+    ...(await client.readSession(started.id)),
+  }
+  assert.equal(session.mockApprovalPolicy, undefined)
+  assert.equal(session.mockSandbox, undefined)
+})
+
 void test('lists models and reads settings', async () => {
   const client = createClient({ threads: [] })
   const models = await client.listModels()
@@ -160,6 +190,7 @@ void test('lists models and reads settings', async () => {
   const settings = await client.readSettings('/workspace')
   assert.deepEqual(settings, {
     approvalPolicy: 'never',
+    approvalsReviewer: null,
     model: 'mock-codex',
     reasoningEffort: null,
     sandboxMode: 'danger-full-access',

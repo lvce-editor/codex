@@ -24,28 +24,12 @@ const effortLabels: Readonly<Record<string, string>> = {
   xhigh: 'Extra high',
 }
 
-const accessLabels: Readonly<Record<string, string>> = {
-  'danger-full-access': 'Full access',
-  'read-only': 'Read only',
-  'workspace-write': 'Workspace write',
-}
-
 export const getEffortLabel = (effort: string): string => {
   if (!effort) {
     return ''
   }
   return (
     effortLabels[effort] || effort.charAt(0).toUpperCase() + effort.slice(1)
-  )
-}
-
-export const getAccessLabel = (settings: CodexSettings | undefined): string => {
-  if (!settings) {
-    return ''
-  }
-  return (
-    (settings.sandboxMode && accessLabels[settings.sandboxMode]) ||
-    'Default access'
   )
 }
 

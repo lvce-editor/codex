@@ -32,6 +32,11 @@
   ],
   "activation": [
     "onView:codex.views.sessions",
+    "onCommand:codex.accessMenu.accept",
+    "onCommand:codex.accessMenu.close",
+    "onCommand:codex.accessMenu.selectNext",
+    "onCommand:codex.accessMenu.selectPrevious",
+    "onCommand:codex.accessMenu.show",
     "onCommand:codex.newSession",
     "onCommand:codex.openSession",
     "onCommand:codex.recentChats.accept",
@@ -84,6 +89,26 @@
       "label": "Codex: Select Previous Recent Chat"
     },
     {
+      "id": "codex.accessMenu.show",
+      "label": "Codex: Choose Access"
+    },
+    {
+      "id": "codex.accessMenu.accept",
+      "label": "Codex: Accept Selected Access"
+    },
+    {
+      "id": "codex.accessMenu.close",
+      "label": "Codex: Close Access Picker"
+    },
+    {
+      "id": "codex.accessMenu.selectNext",
+      "label": "Codex: Select Next Access"
+    },
+    {
+      "id": "codex.accessMenu.selectPrevious",
+      "label": "Codex: Select Previous Access"
+    },
+    {
       "id": "codex.startSession",
       "label": "Codex: Start Session"
     },
@@ -132,6 +157,26 @@
     }
   ],
   "keybindings": [
+    {
+      "key": "DownArrow",
+      "command": "codex.accessMenu.selectNext",
+      "when": "codex.accessMenuFocus"
+    },
+    {
+      "key": "UpArrow",
+      "command": "codex.accessMenu.selectPrevious",
+      "when": "codex.accessMenuFocus"
+    },
+    {
+      "key": "Enter",
+      "command": "codex.accessMenu.accept",
+      "when": "codex.accessMenuFocus"
+    },
+    {
+      "key": "Escape",
+      "command": "codex.accessMenu.close",
+      "when": "codex.accessMenuFocus"
+    },
     {
       "key": "DownArrow",
       "command": "codex.recentChats.selectNext",

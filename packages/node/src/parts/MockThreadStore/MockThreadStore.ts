@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types */
 import type {
   MockThread,
+  MockThreadSettings,
   MockTurn,
   MockTurnSettings,
 } from '../MockCodexTypes/MockCodexTypes.ts'
@@ -71,13 +72,20 @@ export class MockThreadStore {
     return this.threads.find((thread) => thread.id === threadId)
   }
 
-  start(cwd: unknown): MockThread {
+  start(cwd: unknown, settings: Readonly<MockThreadSettings> = {}): MockThread {
     const now = Math.floor(Date.now() / 1000)
     const thread: MockThread = {
       cliVersion: 'mock-1.0.0',
       createdAt: now,
       cwd: typeof cwd === 'string' ? cwd : '/workspace',
       id: `thread-new-${this.counters.thread++}`,
+      ...(settings.approvalPolicy && {
+        mockApprovalPolicy: settings.approvalPolicy,
+      }),
+      ...(settings.approvalsReviewer && {
+        mockApprovalsReviewer: settings.approvalsReviewer,
+      }),
+      ...(settings.sandbox && { mockSandbox: settings.sandbox }),
       name: null,
       preview: 'New Codex session',
       status: { type: 'idle' },

@@ -602,10 +602,139 @@
 }
 
 .CodexAccessLabel {
-  color: var(--NotificationsWarningIconForeground, #cca700);
-  flex: 0 0 auto;
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  color: var(--DescriptionForeground, #9d9d9d);
+  cursor: pointer;
+  flex: 0 1 auto;
+  font: inherit;
   font-size: 12px;
+  min-width: 0;
+  outline: none;
+  overflow: hidden;
+  padding: 3px 6px;
+  text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.CodexAccessLabel:hover,
+.CodexAccessLabelActive {
+  background: var(--ToolbarHoverBackground, rgba(128, 128, 128, 0.18));
+  color: var(--WorkbenchForeground, #cccccc);
+}
+
+.CodexAccessLabel:focus-visible {
+  outline: 1px solid var(--FocusBorder, #007fd4);
+  outline-offset: -1px;
+}
+
+.CodexAccessLabel-full,
+.CodexAccessLabel-full:hover {
+  color: var(--NotificationsWarningIconForeground, #cca700);
+}
+
+.CodexAccessMenu {
+  background: var(--EditorWidgetBackground, #252526);
+  border: 1px solid var(--InputBorder, rgba(128, 128, 128, 0.28));
+  border-radius: 12px;
+  box-shadow: 0 4px 16px var(--WidgetShadow, rgba(0, 0, 0, 0.36));
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-bottom: 4px;
+  max-height: 320px;
+  overflow: auto;
+  padding: 4px;
+}
+
+.CodexAccessMenuHeader {
+  align-items: center;
+  display: flex;
+  gap: 8px;
+  padding: 4px 8px 2px;
+}
+
+.CodexAccessMenuTitle {
+  color: var(--DescriptionForeground, #9d9d9d);
+  flex: 1 1 auto;
+  font-size: 12px;
+  min-width: 0;
+}
+
+.CodexAccessItem {
+  align-items: center;
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  color: inherit;
+  cursor: pointer;
+  display: flex;
+  font: inherit;
+  gap: 8px;
+  min-width: 0;
+  outline: none;
+  padding: 4px 8px;
+  text-align: left;
+}
+
+.CodexAccessItem:hover {
+  background: var(--ListHoverBackground, rgba(128, 128, 128, 0.12));
+}
+
+.CodexAccessItemSelected,
+.CodexAccessItemSelected:hover {
+  background: var(--ListActiveSelectionBackground, rgba(128, 128, 128, 0.24));
+}
+
+.CodexAccessIcon {
+  color: var(--DescriptionForeground, #9d9d9d);
+  flex: 0 0 14px;
+  font-size: 12px;
+  text-align: center;
+}
+
+.CodexAccessIcon-ask::before {
+  content: '✋';
+}
+
+.CodexAccessIcon-auto::before {
+  content: '◐';
+}
+
+.CodexAccessIcon-full::before {
+  color: var(--NotificationsWarningIconForeground, #cca700);
+  content: 'ⓘ';
+}
+
+.CodexAccessText {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.CodexAccessItemLabel {
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.CodexAccessItemDescription {
+  color: var(--DescriptionForeground, #9d9d9d);
+  font-size: 11px;
+  line-height: 15px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.CodexAccessCheck {
+  color: var(--DescriptionForeground, #9d9d9d);
+  flex: 0 0 auto;
+}
+
+.CodexAccessCheck::before {
+  content: '✓';
 }
 
 .CodexModelLabel {
@@ -1082,4 +1211,8 @@
   justify-content: center;
   margin: 0;
   min-height: 120px;
+}
+
+.CodexAccessMenu:focus {
+  outline: none;
 }

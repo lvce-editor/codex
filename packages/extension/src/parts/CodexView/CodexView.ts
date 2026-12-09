@@ -12,6 +12,26 @@ export const view: InstanceView<
   Readonly<CodexViewState>
 > = {
   commands: {
+    'codex.accessMenu.accept': (instance) => {
+      instance.acceptAccessMode()
+      return instance
+    },
+    'codex.accessMenu.close': (instance) => {
+      instance.closeAccessMenu()
+      return instance
+    },
+    'codex.accessMenu.selectNext': (instance) => {
+      instance.moveAccessSelection(1)
+      return instance
+    },
+    'codex.accessMenu.selectPrevious': (instance) => {
+      instance.moveAccessSelection(-1)
+      return instance
+    },
+    'codex.accessMenu.show': (instance) => {
+      instance.openAccessMenu()
+      return instance
+    },
     'codex.newSession': (instance) => {
       instance.newSession()
       return instance

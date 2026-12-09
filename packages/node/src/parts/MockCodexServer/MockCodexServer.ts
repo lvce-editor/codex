@@ -3,9 +3,26 @@ import { createInterface } from 'node:readline'
 import type {
   IncomingMessage,
   MockData,
+  MockThreadSettings,
 } from '../MockCodexTypes/MockCodexTypes.ts'
 import { getMockConfig, getMockModels } from '../MockSettings/MockSettings.ts'
 import { MockThreadStore } from '../MockThreadStore/MockThreadStore.ts'
+
+const asOptionalString = (value: unknown): string | undefined =>
+  typeof value === 'string' && value ? value : undefined
+
+const getThreadSettings = (
+  params: Readonly<Record<string, unknown>>,
+): MockThreadSettings => {
+  const approvalPolicy = asOptionalString(params.approvalPolicy)
+  const approvalsReviewer = asOptionalString(params.approvalsReviewer)
+  const sandbox = asOptionalString(params.sandbox)
+  return {
+    ...(approvalPolicy && { approvalPolicy }),
+    ...(approvalsReviewer && { approvalsReviewer }),
+    ...(sandbox && { sandbox }),
+  }
+}
 
 export class MockCodexServer {
   private readonly data: Readonly<MockData>
@@ -90,9 +107,10 @@ export class MockCodexServer {
       return
     }
     if (method === 'thread/start') {
-      const thread = this.store.start(params.cwd)
+      const settings = getThreadSettings(params)
+      const thread = this.store.start(params.cwd, settings)
       this.sendResult(id, {
-        approvalPolicy: 'on-request',
+        approvalPolicy: settings.approvalPolicy || 'on-request',
         cwd: thread.cwd,
         model: 'mock-codex',
         modelProvider: 'mock',

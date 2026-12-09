@@ -54,10 +54,13 @@ export type SpawnProcess = (
 ) => ChildProcessWithoutNullStreams
 
 export interface StartSessionOptions {
+  readonly approvalPolicy?: string
+  readonly approvalsReviewer?: string
   readonly cwd: string
   readonly effort?: string
   readonly model?: string
   readonly prompt: string
+  readonly sandbox?: string
 }
 
 export interface RateLimitWindow {
@@ -89,6 +92,7 @@ export interface CodexModel {
 
 export interface CodexSettings {
   readonly approvalPolicy: string | null
+  readonly approvalsReviewer: string | null
   readonly model: string | null
   readonly reasoningEffort: string | null
   readonly sandboxMode: string | null

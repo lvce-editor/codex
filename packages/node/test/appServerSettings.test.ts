@@ -63,6 +63,7 @@ void test('reads access and model settings from config', () => {
     }),
     {
       approvalPolicy: 'granular',
+      approvalsReviewer: null,
       model: 'gpt-test',
       reasoningEffort: 'high',
       sandboxMode: 'workspace-write',
@@ -70,6 +71,7 @@ void test('reads access and model settings from config', () => {
   )
   assert.deepEqual(toSettings(undefined), {
     approvalPolicy: null,
+    approvalsReviewer: null,
     model: null,
     reasoningEffort: null,
     sandboxMode: null,

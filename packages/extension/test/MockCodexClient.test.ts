@@ -56,6 +56,7 @@ test('reads mock models, settings and rate limits', async () => {
   expect(models.map((model) => model.id)).toEqual(['mock-codex'])
   expect(await client.readSettings('')).toEqual({
     approvalPolicy: 'never',
+    approvalsReviewer: null,
     model: 'mock-codex',
     reasoningEffort: null,
     sandboxMode: 'danger-full-access',
@@ -88,5 +89,22 @@ test('keeps the model and effort of a started session', async () => {
   expect(thread.turns[0]).toMatchObject({
     mockEffort: 'high',
     mockModel: 'mock-codex',
+  })
+})
+
+test('keeps the access settings of a started session', async () => {
+  const client = createMockCodexClient({})
+  const started = await client.startSession({
+    approvalPolicy: 'on-request',
+    approvalsReviewer: 'auto_review',
+    cwd: '/workspace/project',
+    prompt: 'Fix it',
+    sandbox: 'workspace-write',
+  })
+  const thread = await client.readSession(started.id)
+  expect(thread).toMatchObject({
+    mockApprovalPolicy: 'on-request',
+    mockApprovalsReviewer: 'auto_review',
+    mockSandbox: 'workspace-write',
   })
 })
