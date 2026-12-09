@@ -31,6 +31,19 @@ export const setPrompt = async (
   )
 }
 
+export const setRecentChatsFilter = async (
+  Command: Command,
+  value: string,
+): Promise<void> => {
+  await Command.execute(
+    'Viewlet.executeViewletCommand',
+    await getViewUid(Command),
+    'handleInput',
+    'recentChatsFilter',
+    value,
+  )
+}
+
 export const focusComposer = async (Command: Command): Promise<void> => {
   await Command.execute(
     'Viewlet.executeViewletCommand',
@@ -144,6 +157,24 @@ export const createSession = (
         ]
       : [],
   updatedAt: 1_700_000_010 + number,
+})
+
+const daySeconds = 86_400
+
+/**
+A session that was last updated the given number of days ago, for checking
+the relative times of the recent chats picker.
+*/
+export const createSessionUpdatedDaysAgo = (
+  number: number,
+  name: string,
+  daysAgo: number,
+  status: MockStatus = finishedStatus,
+): MockThread => ({
+  ...createSession(number, status),
+  name,
+  preview: name,
+  updatedAt: Math.floor(Date.now() / 1000) - daysAgo * daySeconds,
 })
 
 export const createSessions = (

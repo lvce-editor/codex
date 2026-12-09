@@ -22,6 +22,26 @@ export const view: InstanceView<
       }
       return instance
     },
+    'codex.recentChats.accept': async (instance) => {
+      await instance.acceptRecentChat()
+      return instance
+    },
+    'codex.recentChats.close': (instance) => {
+      instance.closeRecentChats()
+      return instance
+    },
+    'codex.recentChats.selectNext': (instance) => {
+      instance.moveRecentChatSelection(1)
+      return instance
+    },
+    'codex.recentChats.selectPrevious': (instance) => {
+      instance.moveRecentChatSelection(-1)
+      return instance
+    },
+    'codex.recentChats.show': (instance) => {
+      instance.openRecentChats()
+      return instance
+    },
     'codex.refresh': async (instance) => {
       await instance.refresh()
       return instance
