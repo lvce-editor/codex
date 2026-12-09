@@ -254,6 +254,67 @@ test('renders a session transcript', () => {
   expect(getText(nodes)).toContain('Finished')
 })
 
+test('renders a single-line detail header with a truncated title and icon back button', () => {
+  const longTitle =
+    'Please review every file in the repository and explain how the build works step by step'
+  const selectedSession: CodexThread = {
+    ...thread,
+    name: longTitle,
+    status: { activeFlags: [], type: 'active' },
+    turns: [
+      {
+        completedAt: 1_700_000_003,
+        error: null,
+        id: 'turn-1',
+        items: [
+          {
+            content: [{ text: longTitle, type: 'text' }],
+            id: 'user-1',
+            type: 'userMessage',
+          },
+          {
+            id: 'agent-1',
+            text: 'The build runs in steps.',
+            type: 'agentMessage',
+          },
+        ],
+        startedAt: 1_700_000_002,
+        status: 'inProgress',
+      },
+    ],
+  }
+  const nodes = render(
+    createState({
+      mode: 'detail',
+      selectedSession,
+      sessions: [selectedSession],
+    }),
+  )
+
+  expect(nodes).toContainEqual(
+    expect.objectContaining({
+      ariaLabel: 'Back',
+      className: 'CodexIconButton CodexBackButton',
+      name: 'back',
+    }),
+  )
+  expect(nodes).toContainEqual(
+    expect.objectContaining({
+      className: 'CodexTitle CodexDetailTitle',
+      title: `${longTitle} — /workspace/project`,
+    }),
+  )
+  expect(nodes).toContainEqual(
+    expect.objectContaining({
+      className: 'CodexButton CodexButtonDanger CodexDetailStop',
+      name: 'stop:thread-1',
+    }),
+  )
+  expect(getText(nodes)).toContain('In progress')
+  expect(getText(nodes)).not.toContain('inProgress')
+  expect(nodes).toContainEqual(expect.objectContaining({ name: 'prompt' }))
+})
+
 test('renders a loading spinner before sessions are available', () => {
   const nodes = render(createState({ loading: true }))
 
