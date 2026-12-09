@@ -7,6 +7,10 @@ import type {
 } from '../CodexTypes/CodexTypes.ts'
 import type { CodexViewState } from '../ViewState/ViewState.ts'
 import { renderComposer } from '../RenderComposer/RenderComposer.ts'
+import {
+  renderRecentChats,
+  renderRecentChatsButton,
+} from '../RenderRecentChats/RenderRecentChats.ts'
 import { getDisplayStatus, isActive } from '../Status/Status.ts'
 import {
   button,
@@ -157,6 +161,7 @@ const renderList = (state: Readonly<CodexViewState>): TreeNode => {
         ])
   return div('CodexRoot', [
     renderHeader('Chats', [
+      renderRecentChatsButton(state),
       iconButton('refresh', 'Refresh sessions', 'CodexRefreshButton'),
       iconButton('newSession', 'New session', 'CodexNewSessionButton'),
     ]),
@@ -167,6 +172,7 @@ const renderList = (state: Readonly<CodexViewState>): TreeNode => {
     ...(!state.loading || state.sessions.length > 0
       ? [renderComposer(state)]
       : []),
+    ...renderRecentChats(state),
   ])
 }
 
@@ -263,6 +269,7 @@ const renderDetail = (state: Readonly<CodexViewState>): TreeNode => {
   }
   return div('CodexRoot', [
     renderHeader(getTitle(thread), [
+      renderRecentChatsButton(state),
       button('back', 'Back', 'CodexButton CodexButtonSecondary'),
       ...(isActive(thread.status)
         ? [
@@ -286,6 +293,7 @@ const renderDetail = (state: Readonly<CodexViewState>): TreeNode => {
         ? thread.turns.map(renderTurn)
         : [paragraph('CodexEmptyText', 'This session has no turns yet.')],
     ),
+    ...renderRecentChats(state),
   ])
 }
 

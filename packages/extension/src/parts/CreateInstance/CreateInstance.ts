@@ -16,7 +16,13 @@ import {
   selectModel,
 } from '../ComposerSettings/ComposerSettings.ts'
 import { createMockCodexClient } from '../MockCodexClient/MockCodexClient.ts'
+import {
+  getRecentChatToOpen,
+  isRecentChatsOpen,
+  moveRecentChatsSelection,
+} from '../RecentChats/RecentChats.ts'
 import { render } from '../Render/Render.ts'
+import { recentChatsFilterName } from '../RenderRecentChats/RenderRecentChats.ts'
 import {
   findSlashCommand,
   getSelectedIndex,
@@ -35,12 +41,16 @@ import {
 } from '../ViewState/ViewState.ts'
 
 export interface ActiveCodexViewInstance extends VirtualDomViewInstance {
+  readonly acceptRecentChat: () => Promise<void>
   readonly acceptSlashCommand: () => Promise<void>
+  readonly closeRecentChats: () => void
   readonly closeSlashMenu: () => void
   readonly executeSlashCommand: (id: string) => Promise<void>
   readonly getComponentState: () => CodexViewState
+  readonly moveRecentChatSelection: (delta: number) => void
   readonly moveSlashSelection: (delta: number) => void
   readonly newSession: () => void
+  readonly openRecentChats: () => void
   readonly openSession: (threadId: string) => Promise<void>
   readonly refresh: () => Promise<void>
   readonly reload: () => Promise<void>
@@ -48,6 +58,7 @@ export interface ActiveCodexViewInstance extends VirtualDomViewInstance {
   readonly startSession: (promptOverride?: string) => Promise<void>
   readonly stopSession: (threadId?: string) => Promise<void>
   readonly submitPrompt: () => Promise<void>
+  readonly toggleRecentChats: () => void
   readonly useClient: () => Promise<void>
 }
 
@@ -72,6 +83,18 @@ export const useMockData = async (
     Array.from(activeInstances, (instance) => instance.useClient()),
   )
 }
+
+const closedRecentChats = {
+  filter: '',
+  selectedIndex: -1,
+  visible: false,
+} as const
+
+const recentChatsFocusSelector = `[name="${recentChatsFilterName}"]`
+
+const recentChatsTriggerSelector = '[name="toggleRecentChats"]'
+
+const recentChatsContextKey = 'codex.recentChatsFocus'
 
 const getErrorMessage = (error: unknown): string =>
   error instanceof Error ? error.message : String(error)
@@ -278,6 +301,18 @@ export const createInstance = async (
         requestRerender()
         return true
       }
+      case 'clearRecentChatsFilter': {
+        state.recentChats = {
+          ...state.recentChats,
+          filter: '',
+          selectedIndex: -1,
+        }
+        return true
+      }
+      case 'closeRecentChats': {
+        instance.closeRecentChats()
+        return true
+      }
       case 'closeStatus': {
         state.statusPanel = { ...state.statusPanel, visible: false }
         return true
@@ -315,6 +350,10 @@ export const createInstance = async (
         await instance.submitPrompt()
         return true
       }
+      case 'toggleRecentChats': {
+        instance.toggleRecentChats()
+        return true
+      }
       default: {
         return false
       }
@@ -325,7 +364,10 @@ export const createInstance = async (
     if (await handleNamedClick(name)) {
       return
     }
-    if (name.startsWith('slash:')) {
+    if (name.startsWith('recentChat:')) {
+      instance.closeRecentChats()
+      await instance.openSession(name.slice('recentChat:'.length))
+    } else if (name.startsWith('slash:')) {
       await instance.executeSlashCommand(name.slice('slash:'.length))
     } else if (name.startsWith('session:')) {
       await instance.openSession(name.slice('session:'.length))
@@ -335,12 +377,26 @@ export const createInstance = async (
   }
 
   const instance: ActiveCodexViewInstance = {
+    async acceptRecentChat(): Promise<void> {
+      if (!isRecentChatsOpen(state)) {
+        return
+      }
+      const threadId = getRecentChatToOpen(state)
+      if (!threadId) {
+        return
+      }
+      instance.closeRecentChats()
+      await instance.openSession(threadId)
+    },
     async acceptSlashCommand(): Promise<void> {
       const items = getSlashMenuItems(state)
       const item = items[getSelectedIndex(state)]
       if (item) {
         await instance.executeSlashCommand(item.id)
       }
+    },
+    closeRecentChats(): void {
+      state.recentChats = closedRecentChats
     },
     closeSlashMenu(): void {
       state.slashMenu = {
@@ -376,12 +432,17 @@ export const createInstance = async (
       return state
     },
     getContext(): Readonly<Record<string, boolean>> {
-      const slashMenuOpen = isSlashMenuOpen(state)
+      const recentChatsOpen = isRecentChatsOpen(state)
+      const slashMenuOpen = isSlashMenuOpen(state) && !recentChatsOpen
       return {
         'codex.composerFocus':
-          state.mode === 'list' && state.composerFocused && !slashMenuOpen,
-        'codex.sessionDetailFocus': state.mode === 'detail',
-        'codex.sessionsFocus': state.mode === 'list',
+          state.mode === 'list' &&
+          state.composerFocused &&
+          !slashMenuOpen &&
+          !recentChatsOpen,
+        'codex.recentChatsFocus': recentChatsOpen,
+        'codex.sessionDetailFocus': state.mode === 'detail' && !recentChatsOpen,
+        'codex.sessionsFocus': state.mode === 'list' && !recentChatsOpen,
         'codex.slashCommandsFocus': slashMenuOpen && state.composerFocused,
       }
     },
@@ -391,10 +452,23 @@ export const createInstance = async (
       const name = event.name || ''
       if (event.type === 'input') {
         const value = typeof event.value === 'string' ? event.value : ''
-        if (name === 'prompt') {
-          updatePrompt(value)
-        } else if (name === 'cwd') {
-          state.cwd = value
+        switch (name) {
+          case 'cwd': {
+            state.cwd = value
+            break
+          }
+          case 'prompt': {
+            updatePrompt(value)
+            break
+          }
+          case recentChatsFilterName: {
+            state.recentChats = {
+              ...state.recentChats,
+              filter: value,
+              selectedIndex: -1,
+            }
+            break
+          }
         }
         return
       }
@@ -409,6 +483,14 @@ export const createInstance = async (
         await handleClick(name)
       }
     },
+    moveRecentChatSelection(delta: number): void {
+      if (isRecentChatsOpen(state)) {
+        state.recentChats = {
+          ...state.recentChats,
+          selectedIndex: moveRecentChatsSelection(state, delta),
+        }
+      }
+    },
     moveSlashSelection(delta: number): void {
       if (isSlashMenuOpen(state)) {
         state.slashMenu = {
@@ -418,12 +500,21 @@ export const createInstance = async (
       }
     },
     newSession(): void {
+      state.recentChats = closedRecentChats
       state.mode = 'new'
       state.error = ''
       state.prompt = ''
       requestRerender()
     },
+    openRecentChats(): void {
+      if (state.mode === 'new') {
+        state.mode = 'list'
+      }
+      state.recentChats = { ...closedRecentChats, visible: true }
+      void loadSessions(false)
+    },
     async openSession(threadId: string): Promise<void> {
+      state.recentChats = closedRecentChats
       state.loading = true
       requestRerender()
       try {
@@ -463,6 +554,20 @@ export const createInstance = async (
     },
     render(): readonly VirtualDomNode[] {
       return render(state)
+    },
+    renderFocus(
+      oldContext: Readonly<Record<string, boolean>>,
+      newContext: Readonly<Record<string, boolean>>,
+    ): string {
+      const wasOpen = Boolean(oldContext[recentChatsContextKey])
+      const isOpen = Boolean(newContext[recentChatsContextKey])
+      if (!wasOpen && isOpen) {
+        return recentChatsFocusSelector
+      }
+      if (wasOpen && !isOpen && state.mode !== 'new') {
+        return recentChatsTriggerSelector
+      }
+      return ''
     },
     setComponentState(newState: Readonly<CodexViewState>): void {
       state = newState
@@ -531,6 +636,13 @@ export const createInstance = async (
         return
       }
       await instance.startSession()
+    },
+    toggleRecentChats(): void {
+      if (isRecentChatsOpen(state)) {
+        instance.closeRecentChats()
+      } else {
+        instance.openRecentChats()
+      }
     },
     async useClient(): Promise<void> {
       if (pollTimer) {

@@ -13,6 +13,12 @@ export interface SlashMenuState {
   readonly submenu: SlashSubmenu
 }
 
+export interface RecentChatsState {
+  readonly filter: string
+  readonly selectedIndex: number
+  readonly visible: boolean
+}
+
 export interface StatusPanelState {
   readonly error: string
   readonly loading: boolean
@@ -29,6 +35,7 @@ export interface CodexViewState {
   models: readonly CodexModel[]
   notice: string
   prompt: string
+  recentChats: RecentChatsState
   selectedEffort: string
   selectedModel: string
   selectedSession: CodexThread | undefined
@@ -50,6 +57,7 @@ export const createInitialState = (): CodexViewState => ({
   models: [],
   notice: '',
   prompt: '',
+  recentChats: { filter: '', selectedIndex: -1, visible: false },
   selectedEffort: '',
   selectedModel: '',
   selectedSession: undefined,

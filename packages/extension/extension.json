@@ -34,6 +34,11 @@
     "onView:codex.views.sessions",
     "onCommand:codex.newSession",
     "onCommand:codex.openSession",
+    "onCommand:codex.recentChats.accept",
+    "onCommand:codex.recentChats.close",
+    "onCommand:codex.recentChats.selectNext",
+    "onCommand:codex.recentChats.selectPrevious",
+    "onCommand:codex.recentChats.show",
     "onCommand:codex.refresh",
     "onCommand:codex.show",
     "onCommand:codex.slashCommands.accept",
@@ -57,6 +62,26 @@
     {
       "id": "codex.openSession",
       "label": "Codex: Open Session by ID"
+    },
+    {
+      "id": "codex.recentChats.show",
+      "label": "Codex: Show Recent Chats"
+    },
+    {
+      "id": "codex.recentChats.accept",
+      "label": "Codex: Open Selected Recent Chat"
+    },
+    {
+      "id": "codex.recentChats.close",
+      "label": "Codex: Close Recent Chats"
+    },
+    {
+      "id": "codex.recentChats.selectNext",
+      "label": "Codex: Select Next Recent Chat"
+    },
+    {
+      "id": "codex.recentChats.selectPrevious",
+      "label": "Codex: Select Previous Recent Chat"
     },
     {
       "id": "codex.startSession",
@@ -107,6 +132,26 @@
     }
   ],
   "keybindings": [
+    {
+      "key": "DownArrow",
+      "command": "codex.recentChats.selectNext",
+      "when": "codex.recentChatsFocus"
+    },
+    {
+      "key": "UpArrow",
+      "command": "codex.recentChats.selectPrevious",
+      "when": "codex.recentChatsFocus"
+    },
+    {
+      "key": "Enter",
+      "command": "codex.recentChats.accept",
+      "when": "codex.recentChatsFocus"
+    },
+    {
+      "key": "Escape",
+      "command": "codex.recentChats.close",
+      "when": "codex.recentChatsFocus"
+    },
     {
       "key": "Ctrl+N",
       "command": "codex.newSession",

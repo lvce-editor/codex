@@ -19,7 +19,7 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   await expect(sessions).toHaveCount(1)
   await expect(title).toBeVisible()
   await expect(cwd).toHaveCount(1)
-  await expect(toolbarActions).toHaveCount(2)
+  await expect(toolbarActions).toHaveCount(3)
   await expect(composer).toBeVisible()
   await expect(composer).toHaveAttribute('placeholder', 'Do anything')
   await expect(viewAll).toHaveCount(0)
