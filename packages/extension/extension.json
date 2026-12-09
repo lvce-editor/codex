@@ -32,20 +32,118 @@
   ],
   "activation": [
     "onView:codex.views.sessions",
+    "onCommand:codex.accessMenu.accept",
+    "onCommand:codex.accessMenu.close",
+    "onCommand:codex.accessMenu.selectNext",
+    "onCommand:codex.accessMenu.selectPrevious",
+    "onCommand:codex.accessMenu.show",
     "onCommand:codex.newSession",
     "onCommand:codex.openSession",
+    "onCommand:codex.recentChats.accept",
+    "onCommand:codex.recentChats.close",
+    "onCommand:codex.recentChats.selectNext",
+    "onCommand:codex.recentChats.selectPrevious",
+    "onCommand:codex.recentChats.show",
     "onCommand:codex.refresh",
     "onCommand:codex.show",
+    "onCommand:codex.slashCommands.accept",
+    "onCommand:codex.slashCommands.close",
+    "onCommand:codex.slashCommands.execute",
+    "onCommand:codex.slashCommands.selectNext",
+    "onCommand:codex.slashCommands.selectPrevious",
     "onCommand:codex.startSession",
-    "onCommand:codex.stopSession"
+    "onCommand:codex.stopSession",
+    "onCommand:codex.submitPrompt"
   ],
   "commands": [
-    { "id": "codex.show", "label": "Codex: Show Sessions" },
-    { "id": "codex.newSession", "label": "Codex: New Session" },
-    { "id": "codex.openSession", "label": "Codex: Open Session by ID" },
-    { "id": "codex.startSession", "label": "Codex: Start Session" },
-    { "id": "codex.stopSession", "label": "Codex: Stop Session" },
-    { "id": "codex.refresh", "label": "Codex: Refresh Sessions" }
+    {
+      "id": "codex.show",
+      "label": "Codex: Show Sessions"
+    },
+    {
+      "id": "codex.newSession",
+      "label": "Codex: New Session"
+    },
+    {
+      "id": "codex.openSession",
+      "label": "Codex: Open Session by ID"
+    },
+    {
+      "id": "codex.recentChats.show",
+      "label": "Codex: Show Recent Chats"
+    },
+    {
+      "id": "codex.recentChats.accept",
+      "label": "Codex: Open Selected Recent Chat"
+    },
+    {
+      "id": "codex.recentChats.close",
+      "label": "Codex: Close Recent Chats"
+    },
+    {
+      "id": "codex.recentChats.selectNext",
+      "label": "Codex: Select Next Recent Chat"
+    },
+    {
+      "id": "codex.recentChats.selectPrevious",
+      "label": "Codex: Select Previous Recent Chat"
+    },
+    {
+      "id": "codex.accessMenu.show",
+      "label": "Codex: Choose Access"
+    },
+    {
+      "id": "codex.accessMenu.accept",
+      "label": "Codex: Accept Selected Access"
+    },
+    {
+      "id": "codex.accessMenu.close",
+      "label": "Codex: Close Access Picker"
+    },
+    {
+      "id": "codex.accessMenu.selectNext",
+      "label": "Codex: Select Next Access"
+    },
+    {
+      "id": "codex.accessMenu.selectPrevious",
+      "label": "Codex: Select Previous Access"
+    },
+    {
+      "id": "codex.startSession",
+      "label": "Codex: Start Session"
+    },
+    {
+      "id": "codex.stopSession",
+      "label": "Codex: Stop Session"
+    },
+    {
+      "id": "codex.refresh",
+      "label": "Codex: Refresh Sessions"
+    },
+    {
+      "id": "codex.submitPrompt",
+      "label": "Codex: Send Prompt"
+    },
+    {
+      "id": "codex.slashCommands.accept",
+      "label": "Codex: Accept Slash Command"
+    },
+    {
+      "id": "codex.slashCommands.close",
+      "label": "Codex: Close Slash Commands"
+    },
+    {
+      "id": "codex.slashCommands.execute",
+      "label": "Codex: Run Slash Command"
+    },
+    {
+      "id": "codex.slashCommands.selectNext",
+      "label": "Codex: Select Next Slash Command"
+    },
+    {
+      "id": "codex.slashCommands.selectPrevious",
+      "label": "Codex: Select Previous Slash Command"
+    }
   ],
   "views": [
     {
@@ -60,6 +158,46 @@
   ],
   "keybindings": [
     {
+      "key": "DownArrow",
+      "command": "codex.accessMenu.selectNext",
+      "when": "codex.accessMenuFocus"
+    },
+    {
+      "key": "UpArrow",
+      "command": "codex.accessMenu.selectPrevious",
+      "when": "codex.accessMenuFocus"
+    },
+    {
+      "key": "Enter",
+      "command": "codex.accessMenu.accept",
+      "when": "codex.accessMenuFocus"
+    },
+    {
+      "key": "Escape",
+      "command": "codex.accessMenu.close",
+      "when": "codex.accessMenuFocus"
+    },
+    {
+      "key": "DownArrow",
+      "command": "codex.recentChats.selectNext",
+      "when": "codex.recentChatsFocus"
+    },
+    {
+      "key": "UpArrow",
+      "command": "codex.recentChats.selectPrevious",
+      "when": "codex.recentChatsFocus"
+    },
+    {
+      "key": "Enter",
+      "command": "codex.recentChats.accept",
+      "when": "codex.recentChatsFocus"
+    },
+    {
+      "key": "Escape",
+      "command": "codex.recentChats.close",
+      "when": "codex.recentChatsFocus"
+    },
+    {
       "key": "Ctrl+N",
       "command": "codex.newSession",
       "when": "codex.sessionsFocus"
@@ -68,6 +206,36 @@
       "key": "Escape",
       "command": "codex.show",
       "when": "codex.sessionDetailFocus"
+    },
+    {
+      "key": "DownArrow",
+      "command": "codex.slashCommands.selectNext",
+      "when": "codex.slashCommandsFocus"
+    },
+    {
+      "key": "UpArrow",
+      "command": "codex.slashCommands.selectPrevious",
+      "when": "codex.slashCommandsFocus"
+    },
+    {
+      "key": "Enter",
+      "command": "codex.slashCommands.accept",
+      "when": "codex.slashCommandsFocus"
+    },
+    {
+      "key": "Tab",
+      "command": "codex.slashCommands.accept",
+      "when": "codex.slashCommandsFocus"
+    },
+    {
+      "key": "Escape",
+      "command": "codex.slashCommands.close",
+      "when": "codex.slashCommandsFocus"
+    },
+    {
+      "key": "Enter",
+      "command": "codex.submitPrompt",
+      "when": "codex.composerFocus"
     }
   ]
 }

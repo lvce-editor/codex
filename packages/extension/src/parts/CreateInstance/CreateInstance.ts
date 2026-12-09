@@ -8,21 +8,71 @@ import {
 } from '@lvce-editor/api'
 import type { MockCodexData } from '../CodexTypes/CodexTypes.ts'
 import {
+  findAccessMode,
+  getAccessSessionOptions,
+  getInitialAccessIndex,
+  getSelectedAccessModeId,
+  moveAccessSelection,
+} from '../AccessModes/AccessModes.ts'
+import {
   createCodexClient,
   type CodexClient,
 } from '../CodexClient/CodexClient.ts'
-import { render, type CodexViewState } from '../Render/Render.ts'
+import {
+  getCurrentModelId,
+  selectModel,
+} from '../ComposerSettings/ComposerSettings.ts'
+import { createMockCodexClient } from '../MockCodexClient/MockCodexClient.ts'
+import {
+  getRecentChatToOpen,
+  isRecentChatsOpen,
+  moveRecentChatsSelection,
+} from '../RecentChats/RecentChats.ts'
+import { render } from '../Render/Render.ts'
+import { recentChatsFilterName } from '../RenderRecentChats/RenderRecentChats.ts'
+import {
+  findSlashCommand,
+  getSelectedIndex,
+  getSlashMenuItems,
+  getSubmenuSelectedIndex,
+  initPrompt,
+  isSlashMenuOpen,
+  moveSelection,
+  slashCommands,
+  type SlashCommandId,
+} from '../SlashCommands/SlashCommands.ts'
+import {
+  createInitialState,
+  type CodexViewState,
+  type SlashSubmenu,
+} from '../ViewState/ViewState.ts'
 
 export interface ActiveCodexViewInstance extends VirtualDomViewInstance {
+  readonly acceptAccessMode: () => void
+  readonly acceptRecentChat: () => Promise<void>
+  readonly acceptSlashCommand: () => Promise<void>
+  readonly closeAccessMenu: () => void
+  readonly closeRecentChats: () => void
+  readonly closeSlashMenu: () => void
+  readonly executeSlashCommand: (id: string) => Promise<void>
   readonly getComponentState: () => CodexViewState
+  readonly moveAccessSelection: (delta: number) => void
+  readonly moveRecentChatSelection: (delta: number) => void
+  readonly moveSlashSelection: (delta: number) => void
   readonly newSession: () => void
+  readonly openAccessMenu: () => void
+  readonly openRecentChats: () => void
   readonly openSession: (threadId: string) => Promise<void>
   readonly refresh: () => Promise<void>
   readonly reload: () => Promise<void>
+  readonly selectAccessMode: (id: string) => void
   readonly setComponentState: (state: Readonly<CodexViewState>) => void
-  readonly startSession: () => Promise<void>
+  readonly startSession: (promptOverride?: string) => Promise<void>
   readonly stopSession: (threadId?: string) => Promise<void>
-  readonly useMockData: (data: Readonly<MockCodexData>) => Promise<void>
+  readonly submitPrompt: () => Promise<void>
+  readonly toggleAccessMenu: () => void
+  readonly toggleRecentChats: () => void
+  readonly useClient: () => Promise<void>
 }
 
 type ClientFactory = () => Promise<CodexClient>
@@ -33,15 +83,40 @@ const dependencyState: { factory: ClientFactory } = {
 
 const activeInstances = new Set<ActiveCodexViewInstance>()
 
+/**
+Answers requests with mock data in this worker instead of the node process, so
+tests also work where there is no node process, for example on the web.
+*/
 export const useMockData = async (
   data: Readonly<MockCodexData>,
 ): Promise<void> => {
-  dependencyState.factory = (): Promise<CodexClient> =>
-    createCodexClient({ mockData: data })
+  dependencyState.factory = async (): Promise<CodexClient> =>
+    createMockCodexClient(data)
   await Promise.all(
-    Array.from(activeInstances, (instance) => instance.useMockData(data)),
+    Array.from(activeInstances, (instance) => instance.useClient()),
   )
 }
+
+const closedRecentChats = {
+  filter: '',
+  selectedIndex: -1,
+  visible: false,
+} as const
+
+const recentChatsFocusSelector = `[name="${recentChatsFilterName}"]`
+
+const recentChatsTriggerSelector = '[name="toggleRecentChats"]'
+
+const recentChatsContextKey = 'codex.recentChatsFocus'
+
+const accessMenuContextKey = 'codex.accessMenuFocus'
+
+const accessMenuTriggerSelector = '[name="toggleAccessMenu"]'
+
+// The menu is a div, which has no name attribute to select it by.
+const accessMenuFocusSelector = '.CodexAccessMenu'
+
+const closedAccessMenu = { selectedIndex: 0, visible: false } as const
 
 const getErrorMessage = (error: unknown): string =>
   error instanceof Error ? error.message : String(error)
@@ -54,17 +129,7 @@ const getRefreshInterval = async (): Promise<number> => {
 export const createInstance = async (
   context?: ViewContext,
 ): Promise<ActiveCodexViewInstance> => {
-  let state: CodexViewState = {
-    cwd: '',
-    error: '',
-    loading: true,
-    mode: 'list',
-    prompt: '',
-    selectedSession: undefined,
-    sessions: [],
-    starting: false,
-    stoppingThreadId: '',
-  }
+  let state: CodexViewState = createInitialState()
   let clientPromise = dependencyState.factory()
   let disposed = false
   let loadPromise: Promise<void> | undefined
@@ -130,6 +195,113 @@ export const createInstance = async (
     }
   }
 
+  const loadSettings = async (): Promise<void> => {
+    try {
+      const client = await getClient()
+      const [models, settings] = await Promise.all([
+        client.listModels(),
+        client.readSettings(state.cwd),
+      ])
+      state.models = models
+      state.settings = settings
+    } catch {
+      // Model and access labels are optional; the composer works without them.
+      state.models = []
+      state.settings = undefined
+    }
+    requestRerender()
+  }
+
+  const loadRateLimits = async (): Promise<void> => {
+    state.statusPanel = {
+      error: '',
+      loading: true,
+      rateLimits: undefined,
+      visible: true,
+    }
+    requestRerender()
+    try {
+      const client = await getClient()
+      const rateLimits = await client.readRateLimits()
+      if (state.statusPanel.visible) {
+        state.statusPanel = { ...state.statusPanel, loading: false, rateLimits }
+      }
+    } catch (error) {
+      if (state.statusPanel.visible) {
+        state.statusPanel = {
+          ...state.statusPanel,
+          error: getErrorMessage(error),
+          loading: false,
+        }
+      }
+    }
+    requestRerender()
+  }
+
+  const resetComposer = (): void => {
+    state.prompt = ''
+    state.slashMenu = { dismissedPrompt: '', selectedIndex: 0, submenu: '' }
+  }
+
+  const openSubmenu = (submenu: SlashSubmenu): void => {
+    state.accessMenu = closedAccessMenu
+    state.mode = 'list'
+    state.prompt = ''
+    state.notice = ''
+    state.slashMenu = { dismissedPrompt: '', selectedIndex: 0, submenu }
+    state.slashMenu = {
+      ...state.slashMenu,
+      selectedIndex: getSubmenuSelectedIndex(state),
+    }
+  }
+
+  const updatePrompt = (value: string): void => {
+    const promptChanged = value !== state.prompt
+    state.prompt = value
+    if (!promptChanged) {
+      return
+    }
+    state.notice = ''
+    state.accessMenu = closedAccessMenu
+    state.slashMenu = {
+      dismissedPrompt:
+        value === state.slashMenu.dismissedPrompt
+          ? state.slashMenu.dismissedPrompt
+          : '',
+      selectedIndex: 0,
+      submenu: '',
+    }
+  }
+
+  const runSlashCommand = async (id: SlashCommandId): Promise<void> => {
+    const command = slashCommands.find((candidate) => candidate.id === id)
+    if (!command) {
+      return
+    }
+    switch (id) {
+      case 'init': {
+        resetComposer()
+        await instance.startSession(initPrompt)
+        return
+      }
+      case 'model':
+      case 'reasoning': {
+        openSubmenu(id)
+        return
+      }
+      case 'status': {
+        resetComposer()
+        state.notice = ''
+        await loadRateLimits()
+        return
+      }
+      default: {
+        resetComposer()
+        state.notice = `${command.label} is not available in Lvce Editor yet.`
+      }
+    }
+  }
+
   const startPolling = async (): Promise<void> => {
     const interval = await getRefreshInterval()
     pollTimer = globalThis.setInterval(() => void loadSessions(false), interval)
@@ -144,7 +316,133 @@ export const createInstance = async (
     }
   }
 
+  const handleNamedClick = async (name: string): Promise<boolean> => {
+    switch (name) {
+      case 'back':
+      case 'cancelNewSession': {
+        state.mode = 'list'
+        state.error = ''
+        requestRerender()
+        return true
+      }
+      case 'clearRecentChatsFilter': {
+        state.recentChats = {
+          ...state.recentChats,
+          filter: '',
+          selectedIndex: -1,
+        }
+        return true
+      }
+      case 'closeRecentChats': {
+        instance.closeRecentChats()
+        return true
+      }
+      case 'closeStatus': {
+        state.statusPanel = { ...state.statusPanel, visible: false }
+        return true
+      }
+      case 'newSession': {
+        instance.newSession()
+        return true
+      }
+      case 'openModelMenu': {
+        openSubmenu('model')
+        return true
+      }
+      case 'openSlashMenu': {
+        if (isSlashMenuOpen(state)) {
+          instance.closeSlashMenu()
+        } else if (!state.prompt.trim()) {
+          updatePrompt('/')
+        }
+        return true
+      }
+      case 'refresh': {
+        await instance.refresh()
+        return true
+      }
+      case 'showFewerSessions':
+      case 'viewAllSessions': {
+        state.showAllSessions = name === 'viewAllSessions'
+        return true
+      }
+      case 'startSession': {
+        await instance.startSession()
+        return true
+      }
+      case 'submitPrompt': {
+        await instance.submitPrompt()
+        return true
+      }
+      case 'toggleAccessMenu': {
+        instance.toggleAccessMenu()
+        return true
+      }
+      case 'toggleRecentChats': {
+        instance.toggleRecentChats()
+        return true
+      }
+      default: {
+        return false
+      }
+    }
+  }
+
+  const handleClick = async (name: string): Promise<void> => {
+    if (await handleNamedClick(name)) {
+      return
+    }
+    if (name.startsWith('access:')) {
+      instance.selectAccessMode(name.slice('access:'.length))
+    } else if (name.startsWith('recentChat:')) {
+      instance.closeRecentChats()
+      await instance.openSession(name.slice('recentChat:'.length))
+    } else if (name.startsWith('slash:')) {
+      await instance.executeSlashCommand(name.slice('slash:'.length))
+    } else if (name.startsWith('session:')) {
+      await instance.openSession(name.slice('session:'.length))
+    } else if (name.startsWith('stop:')) {
+      await instance.stopSession(name.slice('stop:'.length))
+    }
+  }
+
   const instance: ActiveCodexViewInstance = {
+    acceptAccessMode(): void {
+      if (state.accessMenu.visible) {
+        instance.selectAccessMode(getSelectedAccessModeId(state))
+      }
+    },
+    async acceptRecentChat(): Promise<void> {
+      if (!isRecentChatsOpen(state)) {
+        return
+      }
+      const threadId = getRecentChatToOpen(state)
+      if (!threadId) {
+        return
+      }
+      instance.closeRecentChats()
+      await instance.openSession(threadId)
+    },
+    async acceptSlashCommand(): Promise<void> {
+      const items = getSlashMenuItems(state)
+      const item = items[getSelectedIndex(state)]
+      if (item) {
+        await instance.executeSlashCommand(item.id)
+      }
+    },
+    closeAccessMenu(): void {
+      state.accessMenu = closedAccessMenu
+    },
+    closeRecentChats(): void {
+      state.recentChats = closedRecentChats
+    },
+    closeSlashMenu(): void {
+      state.slashMenu = {
+        dismissedPrompt: state.prompt,
+        selectedIndex: 0,
+        submenu: '',
+      }
+    },
     async dispose(): Promise<void> {
       disposed = true
       activeInstances.delete(instance)
@@ -153,13 +451,44 @@ export const createInstance = async (
       }
       await disposeClient()
     },
+    async executeSlashCommand(id: string): Promise<void> {
+      if (id.startsWith('model:')) {
+        const selection = selectModel(state, id.slice('model:'.length))
+        state.selectedModel = selection.selectedModel
+        state.selectedEffort = selection.selectedEffort
+        resetComposer()
+        return
+      }
+      if (id.startsWith('reasoning:')) {
+        state.selectedEffort = id.slice('reasoning:'.length)
+        resetComposer()
+        return
+      }
+      await runSlashCommand(id as SlashCommandId)
+    },
     getComponentState(): CodexViewState {
       return state
     },
     getContext(): Readonly<Record<string, boolean>> {
+      const recentChatsOpen = isRecentChatsOpen(state)
+      const accessMenuOpen =
+        state.accessMenu.visible && state.mode === 'list' && !recentChatsOpen
+      const slashMenuOpen =
+        isSlashMenuOpen(state) && !recentChatsOpen && !accessMenuOpen
       return {
-        'codex.sessionDetailFocus': state.mode === 'detail',
-        'codex.sessionsFocus': state.mode === 'list',
+        [accessMenuContextKey]: accessMenuOpen,
+        'codex.composerFocus':
+          state.mode === 'list' &&
+          state.composerFocused &&
+          !slashMenuOpen &&
+          !recentChatsOpen &&
+          !accessMenuOpen,
+        'codex.recentChatsFocus': recentChatsOpen,
+        'codex.sessionDetailFocus':
+          state.mode === 'detail' && !recentChatsOpen && !accessMenuOpen,
+        'codex.sessionsFocus':
+          state.mode === 'list' && !recentChatsOpen && !accessMenuOpen,
+        'codex.slashCommandsFocus': slashMenuOpen && state.composerFocused,
       }
     },
     async handleEvent(event: Readonly<ViewEvent>): Promise<void> {
@@ -168,50 +497,93 @@ export const createInstance = async (
       const name = event.name || ''
       if (event.type === 'input') {
         const value = typeof event.value === 'string' ? event.value : ''
-        if (name === 'prompt') {
-          state.prompt = value
-        } else if (name === 'cwd') {
-          state.cwd = value
+        switch (name) {
+          case 'cwd': {
+            state.cwd = value
+            break
+          }
+          case 'prompt': {
+            updatePrompt(value)
+            break
+          }
+          case recentChatsFilterName: {
+            state.recentChats = {
+              ...state.recentChats,
+              filter: value,
+              selectedIndex: -1,
+            }
+            break
+          }
         }
         return
       }
-      if (event.type !== 'click') {
+      if (
+        name === 'prompt' &&
+        (event.type === 'focus' || event.type === 'blur')
+      ) {
+        state.composerFocused = event.type === 'focus'
         return
       }
-      switch (name) {
-        case 'back':
-        case 'cancelNewSession': {
-          state.mode = 'list'
-          state.error = ''
-          requestRerender()
-          return
-        }
-        case 'newSession': {
-          instance.newSession()
-          return
-        }
-        case 'refresh': {
-          await instance.refresh()
-          return
-        }
-        case 'startSession': {
-          await instance.startSession()
-          return
+      if (event.type === 'click') {
+        await handleClick(name)
+      }
+    },
+    moveAccessSelection(delta: number): void {
+      if (state.accessMenu.visible) {
+        state.accessMenu = {
+          ...state.accessMenu,
+          selectedIndex: moveAccessSelection(state, delta),
         }
       }
-      if (name.startsWith('session:')) {
-        await instance.openSession(name.slice('session:'.length))
-      } else if (name.startsWith('stop:')) {
-        await instance.stopSession(name.slice('stop:'.length))
+    },
+    moveRecentChatSelection(delta: number): void {
+      if (isRecentChatsOpen(state)) {
+        state.recentChats = {
+          ...state.recentChats,
+          selectedIndex: moveRecentChatsSelection(state, delta),
+        }
+      }
+    },
+    moveSlashSelection(delta: number): void {
+      if (isSlashMenuOpen(state)) {
+        state.slashMenu = {
+          ...state.slashMenu,
+          selectedIndex: moveSelection(state, delta),
+        }
       }
     },
     newSession(): void {
+      state.accessMenu = closedAccessMenu
+      state.recentChats = closedRecentChats
       state.mode = 'new'
       state.error = ''
       state.prompt = ''
       requestRerender()
     },
+    openAccessMenu(): void {
+      state.recentChats = closedRecentChats
+      state.statusPanel = { ...state.statusPanel, visible: false }
+      state.slashMenu = {
+        dismissedPrompt: state.prompt,
+        selectedIndex: 0,
+        submenu: '',
+      }
+      state.accessMenu = {
+        selectedIndex: getInitialAccessIndex(state),
+        visible: true,
+      }
+    },
+    openRecentChats(): void {
+      if (state.mode === 'new') {
+        state.mode = 'list'
+      }
+      state.accessMenu = closedAccessMenu
+      state.recentChats = { ...closedRecentChats, visible: true }
+      void loadSessions(false)
+    },
     async openSession(threadId: string): Promise<void> {
+      state.accessMenu = closedAccessMenu
+      state.recentChats = closedRecentChats
       state.loading = true
       requestRerender()
       try {
@@ -247,16 +619,45 @@ export const createInstance = async (
       clientPromise = dependencyState.factory()
       state.mode = 'list'
       state.selectedSession = undefined
-      await loadSessions(true)
+      await Promise.all([loadSessions(true), loadSettings()])
     },
     render(): readonly VirtualDomNode[] {
       return render(state)
     },
+    renderFocus(
+      oldContext: Readonly<Record<string, boolean>>,
+      newContext: Readonly<Record<string, boolean>>,
+    ): string {
+      const accessMenuWasOpen = Boolean(oldContext[accessMenuContextKey])
+      const accessMenuIsOpen = Boolean(newContext[accessMenuContextKey])
+      if (!accessMenuWasOpen && accessMenuIsOpen) {
+        return accessMenuFocusSelector
+      }
+      if (accessMenuWasOpen && !accessMenuIsOpen) {
+        return state.mode === 'list' ? accessMenuTriggerSelector : ''
+      }
+      const wasOpen = Boolean(oldContext[recentChatsContextKey])
+      const isOpen = Boolean(newContext[recentChatsContextKey])
+      if (!wasOpen && isOpen) {
+        return recentChatsFocusSelector
+      }
+      if (wasOpen && !isOpen && state.mode !== 'new') {
+        return recentChatsTriggerSelector
+      }
+      return ''
+    },
+    selectAccessMode(id: string): void {
+      const mode = findAccessMode(id)
+      state.accessMenu = closedAccessMenu
+      if (mode) {
+        state.selectedAccess = mode.id
+      }
+    },
     setComponentState(newState: Readonly<CodexViewState>): void {
       state = newState
     },
-    async startSession(): Promise<void> {
-      const prompt = state.prompt.trim()
+    async startSession(promptOverride?: string): Promise<void> {
+      const prompt = (promptOverride || state.prompt).trim()
       if (!prompt) {
         state.error = 'Enter a task for Codex.'
         requestRerender()
@@ -267,7 +668,15 @@ export const createInstance = async (
       requestRerender()
       try {
         const client = await getClient()
-        const thread = await client.startSession({ cwd: state.cwd, prompt })
+        const thread = await client.startSession({
+          ...getAccessSessionOptions(state),
+          cwd: state.cwd,
+          ...(state.selectedEffort && { effort: state.selectedEffort }),
+          ...(state.selectedModel && {
+            model: getCurrentModelId(state) || state.selectedModel,
+          }),
+          prompt,
+        })
         state.selectedSession = await client.readSession(thread.id)
         state.mode = 'detail'
         state.prompt = ''
@@ -301,23 +710,53 @@ export const createInstance = async (
         requestRerender()
       }
     },
-    async useMockData(data: Readonly<MockCodexData>): Promise<void> {
+    async submitPrompt(): Promise<void> {
+      if (isSlashMenuOpen(state)) {
+        await instance.acceptSlashCommand()
+        return
+      }
+      const command = findSlashCommand(state.prompt)
+      if (command) {
+        await runSlashCommand(command.id)
+        return
+      }
+      await instance.startSession()
+    },
+    toggleAccessMenu(): void {
+      if (state.accessMenu.visible) {
+        instance.closeAccessMenu()
+      } else {
+        instance.openAccessMenu()
+      }
+    },
+    toggleRecentChats(): void {
+      if (isRecentChatsOpen(state)) {
+        instance.closeRecentChats()
+      } else {
+        instance.openRecentChats()
+      }
+    },
+    async useClient(): Promise<void> {
       if (pollTimer) {
         clearInterval(pollTimer)
         pollTimer = undefined
       }
       await loadPromise
-      const client = await getClient()
-      await client.useMockData(data)
-      state.mode = 'list'
-      state.selectedSession = undefined
-      await loadSessions(true)
+      await disposeClient()
+      clientPromise = dependencyState.factory()
+      const { cwd } = state
+      state = { ...createInitialState(), cwd, loading: state.loading }
+      await Promise.all([loadSessions(true), loadSettings()])
     },
   }
 
   activeInstances.add(instance)
   void (async (): Promise<void> => {
-    await Promise.all([loadWorkspace(), loadSessions(false)])
+    const loadWorkspaceAndSettings = async (): Promise<void> => {
+      await loadWorkspace()
+      await loadSettings()
+    }
+    await Promise.all([loadWorkspaceAndSettings(), loadSessions(false)])
     if (!disposed) {
       await startPolling()
     }

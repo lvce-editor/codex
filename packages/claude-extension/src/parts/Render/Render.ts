@@ -2,16 +2,24 @@ import { VirtualDomElements } from '@lvce-editor/virtual-dom-worker'
 import type {
   AccountStatus,
   ClaudeEntry,
+  OutputBlock,
   RateLimitInfo,
   RunStatus,
+  ToolBlock,
 } from '../ClaudeTypes/ClaudeTypes.ts'
+import { renderMarkdown } from '../Markdown/Markdown.ts'
 import {
   getAccountLabel,
   getAccountNotice,
   getEntryErrorMessage,
   getRateLimitNotice,
+  getUnavailableNotice,
   type Notice,
 } from '../Notices/Notices.ts'
+import {
+  getToolResultPreview,
+  getToolSummary,
+} from '../ToolSummary/ToolSummary.ts'
 import {
   div,
   element,
@@ -33,6 +41,8 @@ export interface ClaudeViewState {
   sessionId: string
   starting: boolean
   stopping: boolean
+  // Why the Claude CLI cannot be used at all, such as a missing node process.
+  unavailable: string
 }
 
 const statusLabels: Readonly<Record<RunStatus, string>> = {
@@ -52,6 +62,14 @@ const button = (name: string, label: string, className: string): TreeNode =>
     title: label,
   })
 
+const iconButton = (name: string, label: string, className: string): TreeNode =>
+  element(
+    VirtualDomElements.Button,
+    className,
+    [span('ClaudeVisuallyHidden', label)],
+    { ariaLabel: label, name, onClick: 'handleClick', title: label },
+  )
+
 const renderAccount = (account: Readonly<AccountStatus> | null): TreeNode[] => {
   const label = account ? getAccountLabel(account) : ''
   return label ? [span('ClaudeAccount', label)] : []
@@ -61,7 +79,7 @@ const renderHeader = (state: Readonly<ClaudeViewState>): TreeNode =>
   element(VirtualDomElements.Header, 'ClaudeHeader', [
     element(VirtualDomElements.H2, 'ClaudeTitle', [textNode('Claude Code')]),
     ...renderAccount(state.account),
-    button('newChat', 'New chat', 'ClaudeButton ClaudeButtonSecondary'),
+    iconButton('newChat', 'New chat', 'ClaudeHeaderButton ClaudeNewChatButton'),
   ])
 
 const renderNotice = (notice: Readonly<Notice>): TreeNode =>
@@ -86,20 +104,91 @@ const renderNotice = (notice: Readonly<Notice>): TreeNode =>
   )
 
 const renderNotices = (state: Readonly<ClaudeViewState>): TreeNode[] =>
-  [getAccountNotice(state.account), getRateLimitNotice(state.rateLimit)]
+  [
+    getUnavailableNotice(state.unavailable),
+    getAccountNotice(state.account),
+    getRateLimitNotice(state.rateLimit),
+  ]
     .filter((notice): notice is Notice => Boolean(notice))
     .map(renderNotice)
 
 const renderEmpty = (): TreeNode =>
   div('ClaudeEmpty', [
     element(VirtualDomElements.H3, 'ClaudeEmptyTitle', [
-      textNode('Ask Claude Code'),
+      textNode('Claude Code'),
     ]),
     paragraph(
       'ClaudeEmptyText',
-      'Claude runs locally through the claude CLI in this workspace.',
+      'Ask Claude to explain, fix or write code in this workspace. It runs locally through the claude CLI.',
     ),
   ])
+
+const toolDotClasses: Readonly<Record<ToolBlock['status'], string>> = {
+  done: 'ClaudeDotSuccess',
+  error: 'ClaudeDotFailure',
+  running: 'ClaudeDotProgress',
+}
+
+const renderToolCall = (
+  block: Readonly<ToolBlock>,
+  entryStatus: RunStatus,
+): TreeNode => {
+  // A tool that never reported a result ended with its run.
+  const status =
+    entryStatus !== 'running' && block.status === 'running'
+      ? 'done'
+      : block.status
+  const summary = getToolSummary(block.input)
+  const result = block.result ? getToolResultPreview(block.result) : ''
+  const toolName = element(VirtualDomElements.Strong, 'ClaudeToolName', [
+    textNode(block.name),
+  ])
+  return div(
+    `ClaudeTimelineItem ClaudeToolCall ClaudeToolCall${status} ${toolDotClasses[status]}`,
+    [
+      div('ClaudeToolHeader', [
+        toolName,
+        ...(summary ? [span('ClaudeToolSummary', summary)] : []),
+      ]),
+      ...(result
+        ? [
+            element(VirtualDomElements.Pre, 'ClaudeToolResult', [
+              textNode(result),
+            ]),
+          ]
+        : []),
+    ],
+  )
+}
+
+const renderBlock = (
+  block: Readonly<OutputBlock>,
+  isLast: boolean,
+  entryStatus: RunStatus,
+): TreeNode => {
+  if (block.type === 'tool') {
+    return renderToolCall(block, entryStatus)
+  }
+  const dot = isLast && entryStatus === 'running' ? ' ClaudeDotProgress' : ''
+  return div(
+    `ClaudeTimelineItem ClaudeAssistantText${dot}`,
+    renderMarkdown(block.text),
+  )
+}
+
+const renderTimeline = (entry: Readonly<ClaudeEntry>): TreeNode[] => {
+  if (entry.blocks.length === 0) {
+    return []
+  }
+  return [
+    div(
+      'ClaudeTimeline',
+      entry.blocks.map((block, index) =>
+        renderBlock(block, index === entry.blocks.length - 1, entry.status),
+      ),
+    ),
+  ]
+}
 
 const renderEntryError = (
   entry: Readonly<ClaudeEntry>,
@@ -129,11 +218,7 @@ const renderEntry = (
 ): TreeNode =>
   div(getEntryClassName(entry), [
     paragraph('ClaudeUserMessage', entry.prompt),
-    element(
-      VirtualDomElements.Pre,
-      'ClaudeOutput',
-      entry.output ? [textNode(entry.output)] : [],
-    ),
+    ...renderTimeline(entry),
     span(
       `ClaudeRunStatus ClaudeRunStatus${entry.status}`,
       statusLabels[entry.status],
@@ -149,10 +234,31 @@ const renderTranscript = (state: Readonly<ClaudeViewState>): TreeNode =>
       : [renderEmpty()],
   )
 
+const isSeparator = (character: string | undefined): boolean =>
+  character === '/' || character === '\\'
+
+const getFolderName = (cwd: string): string => {
+  let end = cwd.length
+  while (end > 0 && isSeparator(cwd[end - 1])) {
+    end--
+  }
+  const trimmed = cwd.slice(0, end)
+  const start = Math.max(trimmed.lastIndexOf('/'), trimmed.lastIndexOf('\\'))
+  return trimmed.slice(start + 1)
+}
+
+const renderContextPill = (folder: string, cwd: string): TreeNode => {
+  const label = textNode(folder)
+  return element(VirtualDomElements.Span, 'ClaudeContextPill', [label], {
+    title: cwd,
+  })
+}
+
 const renderComposer = (state: Readonly<ClaudeViewState>): TreeNode => {
   const busy = isBusy(state)
   const stopLabel = state.stopping ? 'Stopping…' : 'Stop'
-  return div('ClaudeComposer', [
+  const folder = getFolderName(state.cwd)
+  return div(busy ? 'ClaudeComposer ClaudeComposerBusy' : 'ClaudeComposer', [
     element(VirtualDomElements.TextArea, 'ClaudeInput', [], {
       ariaLabel: 'Prompt for Claude',
       name: 'prompt',
@@ -162,13 +268,14 @@ const renderComposer = (state: Readonly<ClaudeViewState>): TreeNode => {
     }),
     ...(state.error ? [paragraph('ClaudeErrorMessage', state.error)] : []),
     div('ClaudeComposerFooter', [
+      ...(folder ? [renderContextPill(folder, state.cwd)] : []),
       busy
-        ? button(
-            'stop',
-            stopLabel,
-            'ClaudeButton ClaudeButtonDanger ClaudeStopButton',
-          )
-        : button('submit', 'Send', 'ClaudeButton ClaudeSubmitButton'),
+        ? iconButton('stop', stopLabel, 'ClaudeIconButton ClaudeStopButton')
+        : iconButton(
+            'submit',
+            'Send',
+            'ClaudeIconButton ClaudeSendButton ClaudeSubmitButton',
+          ),
     ]),
   ])
 }

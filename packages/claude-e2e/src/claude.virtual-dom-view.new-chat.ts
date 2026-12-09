@@ -10,7 +10,7 @@ export const name = 'claude.virtual-dom-view.new-chat'
 export const test: Test = async ({ Command, expect, Locator }) => {
   await useMockDataAndShowClaude(Command)
   await submitPrompt(Command, 'Hello')
-  const output = Locator('pre.ClaudeOutput')
+  const output = Locator('.ClaudeAssistantText')
   await expect(output).toHaveText('Mock Claude received: Hello')
 
   await Command.executeExtensionCommand('claude.newChat')

@@ -26,6 +26,10 @@
 }
 
 .ClaudeAccount {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   border: 1px solid var(--InputBorder, #3c3c3c);
   border-radius: 10px;
   color: var(--DescriptionForeground, #9d9d9d);
@@ -36,7 +40,34 @@
   white-space: nowrap;
 }
 
+.ClaudeHeaderButton {
+  align-items: center;
+  background: transparent;
+  border: none;
+  border-radius: 5px;
+  color: var(--WorkbenchForeground, #cccccc);
+  cursor: pointer;
+  display: flex;
+  flex: 0 0 auto;
+  height: 24px;
+  justify-content: center;
+  padding: 0;
+  width: 24px;
+}
+
+.ClaudeHeaderButton:hover {
+  background: var(--ToolbarHoverBackground, rgba(90, 93, 94, 0.31));
+}
+
+.ClaudeNewChatButton::before {
+  content: '+';
+  font-size: 18px;
+  line-height: 1;
+}
+
 .ClaudeTitle {
+  flex: 0 0 auto;
+  white-space: nowrap;
   color: var(--DescriptionForeground, #9d9d9d);
   font-size: 12px;
   font-weight: 400;
@@ -95,46 +126,165 @@
 }
 
 .ClaudeEmpty {
+  align-items: center;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
   margin: auto 0;
+  padding: 24px 12px;
   text-align: center;
 }
 
 .ClaudeEmptyTitle {
-  font-size: 13px;
-  font-weight: 500;
-  line-height: 20px;
-  margin: 0 0 4px;
+  align-items: center;
+  display: flex;
+  font-family: var(--SerifFontFamily, Georgia, 'Times New Roman', serif);
+  font-size: 20px;
+  font-weight: 400;
+  gap: 6px;
+  line-height: 28px;
+  margin: 0;
 }
 
 .ClaudeEmptyText {
   color: var(--DescriptionForeground, #9d9d9d);
   margin: 0;
+  max-width: 280px;
 }
 
 .ClaudeEntry {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
 }
 
 .ClaudeUserMessage {
-  align-self: flex-end;
   background: var(--InputBackground, #313131);
-  border-radius: 8px;
+  border: 1px solid var(--InputBorder, #3c3c3c);
+  border-radius: 6px;
   margin: 0;
-  max-width: 90%;
   padding: 6px 10px;
   white-space: pre-wrap;
   word-break: break-word;
 }
 
-.ClaudeOutput {
+.ClaudeEmptyTitle::before {
+  color: var(--ClaudeAccent, #c6613f);
+  content: '✳';
+  font-family: var(--FontFamily, system-ui, sans-serif);
+}
+
+.ClaudeTimeline {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ClaudeTimelineItem {
+  line-height: 1.5;
+  padding-left: 18px;
+  position: relative;
+}
+
+.ClaudeTimelineItem::before {
+  background: var(--DescriptionForeground, #9d9d9d);
+  border-radius: 50%;
+  content: '';
+  height: 7px;
+  left: 3px;
+  position: absolute;
+  top: 7px;
+  width: 7px;
+}
+
+.ClaudeDotSuccess::before {
+  background: #74c991;
+}
+
+.ClaudeDotFailure::before {
+  background: #c74e39;
+}
+
+.ClaudeDotProgress::before {
+  animation: ClaudeBlink 1s linear infinite;
+}
+
+@keyframes ClaudeBlink {
+  50% {
+    opacity: 0.2;
+  }
+}
+
+.ClaudeAssistantText {
+  word-break: break-word;
+}
+
+.ClaudeMarkdownParagraph,
+.ClaudeMarkdownList {
+  margin: 0 0 6px;
+  white-space: pre-wrap;
+}
+
+.ClaudeMarkdownList {
+  padding-left: 18px;
+}
+
+.ClaudeMarkdownHeading {
+  font-size: 13px;
+  font-weight: 600;
+  margin: 8px 0 4px;
+}
+
+.ClaudeInlineCode {
+  background: var(--TextCodeBlockBackground, rgba(255, 255, 255, 0.08));
+  border-radius: 3px;
+  font-family: var(--EditorFontFamily, monospace);
+  font-size: 12px;
+  padding: 0 3px;
+}
+
+.ClaudeCodeBlock,
+.ClaudeToolResult {
+  background: var(--TextCodeBlockBackground, rgba(255, 255, 255, 0.05));
+  border: 1px solid var(--InputBorder, #3c3c3c);
+  border-radius: 6px;
   font-family: var(--EditorFontFamily, monospace);
   font-size: 12px;
   line-height: 18px;
-  margin: 0;
-  white-space: pre-wrap;
-  word-break: break-word;
+  margin: 0 0 6px;
+  overflow-x: auto;
+  padding: 6px 8px;
+  white-space: pre;
+}
+
+.ClaudeToolHeader {
+  display: flex;
+  gap: 6px;
+  min-width: 0;
+}
+
+.ClaudeToolName {
+  flex: 0 0 auto;
+  font-weight: 600;
+}
+
+.ClaudeToolSummary {
+  color: var(--DescriptionForeground, #9d9d9d);
+  font-family: var(--EditorFontFamily, monospace);
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ClaudeToolResult {
+  margin-top: 4px;
+  max-height: 220px;
+  overflow: auto;
+}
+
+.ClaudeToolCallerror .ClaudeToolResult {
+  color: var(--ErrorForeground, #f48771);
 }
 
 .ClaudeRunStatus {
@@ -158,14 +308,14 @@
 }
 
 .ClaudeComposer {
+  background: var(--InputBackground, #313131);
   border: 1px solid var(--InputBorder, #3c3c3c);
   border-radius: 8px;
   display: flex;
   flex: 0 0 auto;
   flex-direction: column;
-  gap: 6px;
   margin: 0 8px 8px;
-  padding: 6px;
+  overflow: hidden;
 }
 
 .ClaudeInput {
@@ -173,18 +323,97 @@
   border: none;
   box-sizing: border-box;
   color: inherit;
+  line-height: 1.5;
   min-height: 56px;
   outline: none;
+  padding: 8px 10px;
   resize: vertical;
   width: 100%;
 }
 
+.ClaudeComposer:focus-within {
+  border-color: var(--ClaudeAccent, #c6613f);
+}
+
+.ClaudeComposer .ClaudeErrorMessage {
+  padding: 0 10px 6px;
+}
+
 .ClaudeComposerFooter {
+  align-items: center;
+  border-top: 1px solid var(--InputBorder, #3c3c3c);
   display: flex;
-  justify-content: flex-end;
+  gap: 6px;
+  min-height: 34px;
+  padding: 4px 4px 4px 8px;
+}
+
+.ClaudeContextPill {
+  color: var(--DescriptionForeground, #9d9d9d);
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ClaudeContextPill::before {
+  content: '</> ';
+}
+
+.ClaudeIconButton {
+  align-items: center;
+  border: none;
+  border-radius: 5px;
+  color: #faf9f5;
+  cursor: pointer;
+  display: flex;
+  flex: 0 0 auto;
+  height: 26px;
+  justify-content: center;
+  margin-left: auto;
+  padding: 0;
+  width: 26px;
+}
+
+.ClaudeSendButton {
+  background: var(--ClaudeAccent, #c6613f);
+}
+
+.ClaudeSendButton::before {
+  content: '↑';
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.ClaudeStopButton {
+  background: var(--ButtonSecondaryBackground, #5a5d5e);
+}
+
+.ClaudeStopButton::before {
+  background: currentColor;
+  border-radius: 1px;
+  content: '';
+  height: 9px;
+  width: 9px;
+}
+
+.ClaudeIconButton:hover {
+  filter: brightness(1.1);
+}
+
+.ClaudeVisuallyHidden {
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  height: 1px;
+  overflow: hidden;
+  position: absolute;
+  white-space: nowrap;
+  width: 1px;
 }
 
 .ClaudeButton {
+  flex: 0 0 auto;
+  white-space: nowrap;
   background: var(--ButtonBackground, #0e639c);
   border: 1px solid transparent;
   border-radius: 6px;
@@ -207,8 +436,4 @@
 
 .ClaudeButtonSecondary:hover {
   background: var(--ToolbarHoverBackground, rgba(90, 93, 94, 0.31));
-}
-
-.ClaudeButtonDanger {
-  background: var(--ErrorForeground, #a1260d);
 }

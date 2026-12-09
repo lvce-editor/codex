@@ -39,7 +39,27 @@ export interface RateLimitInfo {
   readonly utilization: number
 }
 
+export type ToolStatus = 'done' | 'error' | 'running'
+
+export interface TextBlock {
+  readonly text: string
+  readonly type: 'text'
+}
+
+export interface ToolBlock {
+  readonly id: string
+  // The tool input as JSON text, possibly incomplete while it streams.
+  readonly input: string
+  readonly name: string
+  readonly result: string
+  readonly status: ToolStatus
+  readonly type: 'tool'
+}
+
+export type OutputBlock = TextBlock | ToolBlock
+
 export interface RunSnapshot {
+  readonly blocks: readonly OutputBlock[]
   readonly error: string
   readonly errorDetail: string
   readonly errorKind: ErrorKind

@@ -38,9 +38,12 @@ export interface MockClaudeData {
 // claude 2.1.339; rate limit and error codes follow SDKRateLimitEvent and
 // SDKAssistantMessageError in @anthropic-ai/claude-agent-sdk.
 
-export const textEvents = (text: string): readonly unknown[] => [
+export const textEvents = (
+  text: string,
+  messageId = 'mock-message-1',
+): readonly unknown[] => [
   {
-    event: { message: { id: 'mock-message-1' }, type: 'message_start' },
+    event: { message: { id: messageId }, type: 'message_start' },
     type: 'stream_event',
   },
   {
@@ -60,6 +63,49 @@ export const textEvents = (text: string): readonly unknown[] => [
     type: 'stream_event',
   },
 ]
+
+// A tool call streamed as the second content block of a message.
+export const toolUseEvents = (
+  id: string,
+  name: string,
+  input: Readonly<Record<string, unknown>>,
+): readonly unknown[] => [
+  {
+    event: {
+      content_block: { id, input: {}, name, type: 'tool_use' },
+      index: 1,
+      type: 'content_block_start',
+    },
+    type: 'stream_event',
+  },
+  {
+    event: {
+      delta: { partial_json: JSON.stringify(input), type: 'input_json_delta' },
+      index: 1,
+      type: 'content_block_delta',
+    },
+    type: 'stream_event',
+  },
+]
+
+export const toolResultEvent = (
+  id: string,
+  content: string,
+  isError = false,
+): unknown => ({
+  message: {
+    content: [
+      {
+        content,
+        ...(isError && { is_error: true }),
+        tool_use_id: id,
+        type: 'tool_result',
+      },
+    ],
+    role: 'user',
+  },
+  type: 'user',
+})
 
 export const successResult = (text: string): unknown => ({
   is_error: false,

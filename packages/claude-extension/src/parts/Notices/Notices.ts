@@ -56,6 +56,19 @@ export const getAccountLabel = (account: Readonly<AccountStatus>): string => {
 export const notLoggedInMessage =
   'Run "claude auth login" in a terminal to log in with your Claude account or an API key, then click Retry.'
 
+export const getUnavailableNotice = (reason: string): Notice | undefined => {
+  if (!reason) {
+    return undefined
+  }
+  return {
+    action: retry,
+    id: 'unavailable',
+    kind: 'error',
+    message: `Claude Code runs the claude CLI through Node.js, which is not available here. Use the Lvce Editor desktop app or a server. (${reason})`,
+    title: 'Claude Code is not available',
+  }
+}
+
 export const getAccountNotice = (
   account: Readonly<AccountStatus> | null,
 ): Notice | undefined => {

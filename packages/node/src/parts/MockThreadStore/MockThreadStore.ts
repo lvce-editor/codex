@@ -1,5 +1,10 @@
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types */
-import type { MockThread, MockTurn } from '../MockCodexTypes/MockCodexTypes.ts'
+import type {
+  MockThread,
+  MockThreadSettings,
+  MockTurn,
+  MockTurnSettings,
+} from '../MockCodexTypes/MockCodexTypes.ts'
 
 interface MockThreadPage {
   readonly backwardsCursor: string | null
@@ -67,13 +72,20 @@ export class MockThreadStore {
     return this.threads.find((thread) => thread.id === threadId)
   }
 
-  start(cwd: unknown): MockThread {
+  start(cwd: unknown, settings: Readonly<MockThreadSettings> = {}): MockThread {
     const now = Math.floor(Date.now() / 1000)
     const thread: MockThread = {
       cliVersion: 'mock-1.0.0',
       createdAt: now,
       cwd: typeof cwd === 'string' ? cwd : '/workspace',
       id: `thread-new-${this.counters.thread++}`,
+      ...(settings.approvalPolicy && {
+        mockApprovalPolicy: settings.approvalPolicy,
+      }),
+      ...(settings.approvalsReviewer && {
+        mockApprovalsReviewer: settings.approvalsReviewer,
+      }),
+      ...(settings.sandbox && { mockSandbox: settings.sandbox }),
       name: null,
       preview: 'New Codex session',
       status: { type: 'idle' },
@@ -84,7 +96,11 @@ export class MockThreadStore {
     return thread
   }
 
-  startTurn(threadId: unknown, input: unknown): MockTurnResult | undefined {
+  startTurn(
+    threadId: unknown,
+    input: unknown,
+    settings: Readonly<MockTurnSettings> = {},
+  ): MockTurnResult | undefined {
     const thread = this.read(threadId)
     if (!thread) {
       return undefined
@@ -117,6 +133,8 @@ export class MockThreadStore {
       ],
       startedAt: now,
       status: 'inProgress',
+      ...(settings.model && { mockModel: settings.model }),
+      ...(settings.effort && { mockEffort: settings.effort }),
     }
     thread.preview = text
     thread.status = { activeFlags: [], type: 'active' }

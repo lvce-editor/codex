@@ -27,18 +27,3 @@ test('uses the declared node rpc for session operations', async () => {
   expect(invoke).toHaveBeenCalledWith('Codex.stopSession', 'thread-1')
   expect(dispose).toHaveBeenCalledTimes(1)
 })
-
-test('configures the standalone mock through the node rpc', async () => {
-  const invoke = jest.fn(async (..._params: readonly unknown[]) => [])
-  await createCodexClient({
-    createRpc: async (): Promise<{
-      readonly dispose: () => Promise<void>
-      readonly invoke: typeof invoke
-    }> => ({ dispose: async (): Promise<void> => {}, invoke }),
-    mockData: { threads: [] },
-  })
-
-  expect(invoke).toHaveBeenCalledWith('Codex.test.useMockData', {
-    threads: [],
-  })
-})

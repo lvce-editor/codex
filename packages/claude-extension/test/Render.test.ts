@@ -34,17 +34,29 @@ test('renders the empty state with a prompt input and send button', () => {
   expect(findByClass(state, 'ClaudeStopButton')).toHaveLength(0)
 })
 
-test('renders output as preformatted text and a stop button while running', () => {
+test('renders markdown text, tool calls and a stop button while running', () => {
   const state: ClaudeViewState = {
     ...createInitialState(),
     activeRunId: 'run-1',
     entries: [
       {
+        blocks: [
+          { text: 'Checking files', type: 'text' },
+          {
+            id: 'tool-1',
+            input: '{"command":"ls -la"}',
+            name: 'Bash',
+            result: 'a.txt',
+            status: 'done',
+            type: 'tool',
+          },
+          { text: '## Result\n- one `a.txt`', type: 'text' },
+        ],
         error: '',
         errorDetail: '',
         errorKind: '',
         id: 'run-1',
-        output: 'line 1\nline 2',
+        output: '',
         prompt: 'Explain',
         rateLimit: null,
         status: 'running',
@@ -52,11 +64,33 @@ test('renders output as preformatted text and a stop button while running', () =
     ],
   }
 
-  expect(findByClass(state, 'ClaudeOutput')[0]).toEqual(
-    expect.objectContaining({ type: VirtualDomElements.Pre }),
+  expect(findByClass(state, 'ClaudeAssistantText')).toHaveLength(2)
+  expect(findByClass(state, 'ClaudeToolCall')[0]).toEqual(
+    expect.objectContaining({
+      className: expect.stringContaining('ClaudeDotSuccess'),
+    }),
+  )
+  expect(findByClass(state, 'ClaudeMarkdownHeading')).toHaveLength(1)
+  expect(findByClass(state, 'ClaudeInlineCode')).toHaveLength(1)
+  expect(findByClass(state, 'ClaudeAssistantText')[1]).toEqual(
+    expect.objectContaining({
+      className: expect.stringContaining('ClaudeDotProgress'),
+    }),
   )
   expect(getTexts(state)).toEqual(
-    expect.arrayContaining(['Explain', 'line 1\nline 2', 'Running…', 'Stop']),
+    expect.arrayContaining([
+      'Explain',
+      'Checking files',
+      'Bash',
+      'ls -la',
+      'a.txt',
+      'Result',
+      'Running…',
+      'Stop',
+    ]),
+  )
+  expect(findByClass(state, 'ClaudeStopButton')[0]).toEqual(
+    expect.objectContaining({ ariaLabel: 'Stop', name: 'stop' }),
   )
   expect(findByClass(state, 'ClaudeSubmitButton')).toHaveLength(0)
   expect(findByClass(state, 'ClaudeEmptyTitle')).toHaveLength(0)
@@ -67,6 +101,7 @@ test('renders run errors', () => {
     ...createInitialState(),
     entries: [
       {
+        blocks: [],
         error: 'Claude Code is not logged in.',
         errorDetail: 'Not logged in · Please run /login',
         errorKind: 'notLoggedIn',
@@ -131,4 +166,14 @@ test('renders a usage warning notice', () => {
       "You've used 90% of your weekly limit.",
     ]),
   )
+})
+
+test('renders a notice when Claude is not available', () => {
+  const state: ClaudeViewState = {
+    ...createInitialState(),
+    unavailable: 'Node rpc is not available on this platform',
+  }
+
+  expect(findByClass(state, 'ClaudeNotice-unavailable')).toHaveLength(1)
+  expect(getTexts(state)).toContain('Claude Code is not available')
 })

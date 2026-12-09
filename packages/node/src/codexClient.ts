@@ -2,9 +2,12 @@
 import { fileURLToPath } from 'node:url'
 import type {
   CodexAppServerClientOptions,
+  CodexModel,
+  CodexSettings,
   CodexThread,
   ConfigureOptions,
   MockCodexData,
+  RateLimits,
   SpawnProcess,
   StartSessionOptions,
   ThreadListResponse,
@@ -13,6 +16,11 @@ import type {
 } from './parts/AppServerTypes/AppServerTypes.ts'
 import { AppServerConnection } from './parts/AppServerConnection/AppServerConnection.ts'
 import { asThread } from './parts/AppServerProtocol/AppServerProtocol.ts'
+import {
+  toModels,
+  toRateLimits,
+  toSettings,
+} from './parts/AppServerSettings/AppServerSettings.ts'
 import { ThreadStatuses } from './parts/ThreadStatuses/ThreadStatuses.ts'
 
 const sourceIsTypeScript = import.meta.url.endsWith('.ts')
@@ -87,20 +95,41 @@ export class CodexAppServerClient {
   async startSession(
     options: Readonly<StartSessionOptions>,
   ): Promise<CodexThread> {
-    const startParams = options.cwd ? { cwd: options.cwd } : {}
+    const startParams = {
+      ...(options.approvalPolicy && { approvalPolicy: options.approvalPolicy }),
+      ...(options.approvalsReviewer && {
+        approvalsReviewer: options.approvalsReviewer,
+      }),
+      ...(options.cwd && { cwd: options.cwd }),
+      ...(options.sandbox && { sandbox: options.sandbox }),
+    }
     const response = await this.request<ThreadStartResponse>(
       'thread/start',
       startParams,
     )
     const thread = asThread(response.thread)
     await this.request('turn/start', {
+      ...(options.effort && { effort: options.effort }),
       input: [
         { text: options.prompt, text_elements: [], type: 'text' as const },
       ],
+      ...(options.model && { model: options.model }),
       threadId: thread.id,
     })
     this.statuses.setActive(thread.id)
     return this.statuses.merge(thread)
+  }
+
+  async listModels(): Promise<readonly CodexModel[]> {
+    return toModels(await this.request('model/list', { includeHidden: false }))
+  }
+
+  async readRateLimits(): Promise<RateLimits> {
+    return toRateLimits(await this.request('account/rateLimits/read'))
+  }
+
+  async readSettings(cwd = ''): Promise<CodexSettings> {
+    return toSettings(await this.request('config/read', cwd ? { cwd } : {}))
   }
 
   async stopSession(threadId: string): Promise<void> {
@@ -137,10 +166,14 @@ const client = new CodexAppServerClient()
 export const commandMap = {
   'Codex.configure': (options: Readonly<ConfigureOptions>): void =>
     client.configure(options),
+  'Codex.listModels': (): Promise<readonly CodexModel[]> => client.listModels(),
   'Codex.listSessions': (): Promise<readonly CodexThread[]> =>
     client.listSessions(),
+  'Codex.readRateLimits': (): Promise<RateLimits> => client.readRateLimits(),
   'Codex.readSession': (threadId: string): Promise<CodexThread> =>
     client.readSession(threadId),
+  'Codex.readSettings': (cwd?: string): Promise<CodexSettings> =>
+    client.readSettings(cwd),
   'Codex.startSession': (
     options: Readonly<StartSessionOptions>,
   ): Promise<CodexThread> => client.startSession(options),

@@ -1,5 +1,6 @@
 .CodexRoot {
   box-sizing: border-box;
+  position: relative;
   color: var(--WorkbenchForeground, #cccccc);
   display: flex;
   flex-direction: column;
@@ -92,7 +93,14 @@
 .CodexButton:focus-visible,
 .CodexIconButton:focus-visible,
 .CodexSessionOpen:focus-visible,
-.CodexQuickComposer:focus-visible {
+.CodexViewAll:focus-visible,
+.CodexSlashItem:focus-visible,
+.CodexComposerAdd:focus-visible,
+.CodexModelLabel:focus-visible,
+.CodexSendButton:focus-visible,
+.CodexStatusPanelClose:focus-visible,
+.CodexRecentChatsItem:focus-visible,
+.CodexRecentChatsClear:focus-visible {
   outline: 1px solid var(--FocusBorder, #007fd4);
   outline-offset: -1px;
 }
@@ -126,8 +134,8 @@
 }
 
 .CodexNewSessionButton::before {
-  content: '+';
-  font-size: 20px;
+  content: '✎';
+  font-size: 15px;
 }
 
 .CodexVisuallyHidden {
@@ -280,64 +288,6 @@
 .CodexSession:has(.CodexSessionStop):hover .CodexStatus,
 .CodexSession:has(.CodexSessionStop):focus-within .CodexStatus {
   visibility: hidden;
-}
-
-.CodexQuickComposer {
-  align-items: stretch;
-  background: var(--InputBackground, rgba(128, 128, 128, 0.08));
-  border: 1px solid var(--InputBorder, rgba(128, 128, 128, 0.28));
-  border-radius: 16px;
-  color: inherit;
-  cursor: text;
-  display: flex;
-  flex: 0 0 auto;
-  flex-direction: column;
-  margin: 10px 12px 14px;
-  min-height: 96px;
-  outline: none;
-  padding: 12px;
-  text-align: left;
-}
-
-.CodexQuickComposer:hover {
-  border-color: var(--DescriptionForeground, #9d9d9d);
-}
-
-.CodexQuickComposerPlaceholder {
-  color: var(--InputPlaceholderForeground, #a6a6a6);
-  line-height: 20px;
-}
-
-.CodexQuickComposerFooter {
-  align-items: center;
-  display: flex;
-  gap: 8px;
-  margin-top: auto;
-}
-
-.CodexQuickComposerAdd {
-  color: var(--DescriptionForeground, #9d9d9d);
-  font-size: 20px;
-  font-weight: 300;
-  line-height: 20px;
-}
-
-.CodexQuickComposerHint {
-  color: var(--DescriptionForeground, #9d9d9d);
-  flex: 1;
-  font-size: 11px;
-}
-
-.CodexQuickComposerSubmit {
-  align-items: center;
-  background: var(--ButtonBackground, #0e639c);
-  border-radius: 50%;
-  color: var(--ButtonForeground, #ffffff);
-  display: flex;
-  font-size: 14px;
-  height: 26px;
-  justify-content: center;
-  width: 26px;
 }
 
 .CodexEmpty,
@@ -494,4 +444,775 @@
   margin: 5px 0 0;
   overflow-wrap: anywhere;
   white-space: pre-wrap;
+}
+
+.CodexViewAll {
+  align-self: flex-start;
+  background: transparent;
+  border: 0;
+  color: var(--DescriptionForeground, #9d9d9d);
+  cursor: pointer;
+  font: inherit;
+  font-size: 11px;
+  margin: 2px 0 0;
+  opacity: 0.8;
+  outline: none;
+  padding: 4px 8px;
+}
+
+.CodexViewAll:hover {
+  color: var(--WorkbenchForeground, #cccccc);
+  opacity: 1;
+}
+
+.CodexComposerArea {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  margin: 8px 8px 10px;
+  min-width: 0;
+}
+
+.CodexComposerContext {
+  background: var(--EditorWidgetBackground, rgba(128, 128, 128, 0.12));
+  border: 1px solid var(--InputBorder, rgba(128, 128, 128, 0.2));
+  border-bottom: 0;
+  border-radius: 12px 12px 0 0;
+  display: flex;
+  flex-direction: column;
+  margin: 0 12px;
+  min-width: 0;
+}
+
+.CodexWorkLocally {
+  align-items: center;
+  color: var(--DescriptionForeground, #9d9d9d);
+  display: flex;
+  font-size: 12px;
+  gap: 8px;
+  min-height: 30px;
+  padding: 4px 12px;
+}
+
+.CodexWorkLocallyIcon {
+  border: 1px solid currentColor;
+  border-radius: 2px;
+  box-sizing: border-box;
+  height: 9px;
+  position: relative;
+  width: 13px;
+}
+
+.CodexWorkLocallyIcon::after {
+  border-top: 1px solid currentColor;
+  bottom: -3px;
+  content: '';
+  left: -3px;
+  position: absolute;
+  right: -3px;
+}
+
+.CodexComposerCard {
+  background: var(--InputBackground, rgba(128, 128, 128, 0.1));
+  border: 1px solid var(--InputBorder, rgba(128, 128, 128, 0.28));
+  border-radius: 14px;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 10px 10px 8px 12px;
+}
+
+.CodexComposerCard:focus-within {
+  border-color: var(--FocusBorder, rgba(128, 128, 128, 0.5));
+}
+
+.CodexComposerInput {
+  background: transparent;
+  border: 0;
+  box-sizing: border-box;
+  color: var(--InputForeground, #cccccc);
+  font: inherit;
+  line-height: 20px;
+  max-height: 200px;
+  min-height: 44px;
+  outline: none;
+  padding: 0;
+  resize: none;
+  width: 100%;
+}
+
+.CodexComposerInput::placeholder {
+  color: var(--InputPlaceholderForeground, #a6a6a6);
+  opacity: 0.8;
+}
+
+.CodexComposerNotice {
+  color: var(--DescriptionForeground, #9d9d9d);
+  font-size: 12px;
+  line-height: 1.4;
+  margin: 4px 0 0;
+}
+
+.CodexComposerToolbar {
+  align-items: center;
+  display: flex;
+  gap: 6px;
+  margin-top: 6px;
+  min-width: 0;
+}
+
+.CodexComposerToolbarSpacer {
+  flex: 1;
+}
+
+.CodexComposerAdd,
+.CodexModelLabel,
+.CodexSendButton,
+.CodexStatusPanelClose,
+.CodexSlashItem {
+  border: 0;
+  cursor: pointer;
+  font: inherit;
+  outline: none;
+}
+
+.CodexComposerAdd {
+  align-items: center;
+  background: transparent;
+  border-radius: 6px;
+  color: var(--DescriptionForeground, #9d9d9d);
+  display: inline-flex;
+  height: 24px;
+  justify-content: center;
+  padding: 0;
+  width: 24px;
+}
+
+.CodexComposerAdd::before {
+  content: '+';
+  font-size: 20px;
+  font-weight: 300;
+  line-height: 1;
+}
+
+.CodexComposerAdd:hover,
+.CodexModelLabel:hover {
+  background: var(--ToolbarHoverBackground, rgba(128, 128, 128, 0.18));
+  color: var(--WorkbenchForeground, #cccccc);
+}
+
+.CodexAccessLabel {
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  color: var(--DescriptionForeground, #9d9d9d);
+  cursor: pointer;
+  flex: 0 1 auto;
+  font: inherit;
+  font-size: 12px;
+  min-width: 0;
+  outline: none;
+  overflow: hidden;
+  padding: 3px 6px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.CodexAccessLabel:hover,
+.CodexAccessLabelActive {
+  background: var(--ToolbarHoverBackground, rgba(128, 128, 128, 0.18));
+  color: var(--WorkbenchForeground, #cccccc);
+}
+
+.CodexAccessLabel:focus-visible {
+  outline: 1px solid var(--FocusBorder, #007fd4);
+  outline-offset: -1px;
+}
+
+.CodexAccessLabel-full,
+.CodexAccessLabel-full:hover {
+  color: var(--NotificationsWarningIconForeground, #cca700);
+}
+
+.CodexAccessMenu {
+  background: var(--EditorWidgetBackground, #252526);
+  border: 1px solid var(--InputBorder, rgba(128, 128, 128, 0.28));
+  border-radius: 12px;
+  box-shadow: 0 4px 16px var(--WidgetShadow, rgba(0, 0, 0, 0.36));
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-bottom: 4px;
+  max-height: 320px;
+  overflow: auto;
+  padding: 4px;
+}
+
+.CodexAccessMenuHeader {
+  align-items: center;
+  display: flex;
+  gap: 8px;
+  padding: 4px 8px 2px;
+}
+
+.CodexAccessMenuTitle {
+  color: var(--DescriptionForeground, #9d9d9d);
+  flex: 1 1 auto;
+  font-size: 12px;
+  min-width: 0;
+}
+
+.CodexAccessItem {
+  align-items: center;
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  color: inherit;
+  cursor: pointer;
+  display: flex;
+  font: inherit;
+  gap: 8px;
+  min-width: 0;
+  outline: none;
+  padding: 4px 8px;
+  text-align: left;
+}
+
+.CodexAccessItem:hover {
+  background: var(--ListHoverBackground, rgba(128, 128, 128, 0.12));
+}
+
+.CodexAccessItemSelected,
+.CodexAccessItemSelected:hover {
+  background: var(--ListActiveSelectionBackground, rgba(128, 128, 128, 0.24));
+}
+
+.CodexAccessIcon {
+  color: var(--DescriptionForeground, #9d9d9d);
+  flex: 0 0 14px;
+  font-size: 12px;
+  text-align: center;
+}
+
+.CodexAccessIcon-ask::before {
+  content: '✋';
+}
+
+.CodexAccessIcon-auto::before {
+  content: '◐';
+}
+
+.CodexAccessIcon-full::before {
+  color: var(--NotificationsWarningIconForeground, #cca700);
+  content: 'ⓘ';
+}
+
+.CodexAccessText {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.CodexAccessItemLabel {
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.CodexAccessItemDescription {
+  color: var(--DescriptionForeground, #9d9d9d);
+  font-size: 11px;
+  line-height: 15px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.CodexAccessCheck {
+  color: var(--DescriptionForeground, #9d9d9d);
+  flex: 0 0 auto;
+}
+
+.CodexAccessCheck::before {
+  content: '✓';
+}
+
+.CodexModelLabel {
+  background: transparent;
+  flex: 0 1 auto;
+  min-width: 0;
+  border-radius: 6px;
+  color: var(--DescriptionForeground, #9d9d9d);
+  font-size: 12px;
+  overflow: hidden;
+  padding: 3px 6px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.CodexSendButton {
+  align-items: center;
+  background: var(--ButtonBackground, #0e639c);
+  border-radius: 50%;
+  color: var(--ButtonForeground, #ffffff);
+  display: inline-flex;
+  flex: 0 0 auto;
+  height: 26px;
+  justify-content: center;
+  padding: 0;
+  width: 26px;
+}
+
+.CodexSendButton::before {
+  content: '↑';
+  font-size: 15px;
+  line-height: 1;
+}
+
+.CodexSendButton:hover {
+  background: var(--ButtonHoverBackground, #1177bb);
+}
+
+.CodexSendButtonBusy {
+  opacity: 0.6;
+}
+
+.CodexSlashMenu {
+  background: var(--EditorWidgetBackground, #252526);
+  border: 1px solid var(--InputBorder, rgba(128, 128, 128, 0.28));
+  border-radius: 12px;
+  box-shadow: 0 4px 16px var(--WidgetShadow, rgba(0, 0, 0, 0.36));
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 4px;
+  max-height: 320px;
+  overflow: auto;
+  padding: 4px;
+}
+
+.CodexSlashItem {
+  align-items: center;
+  background: transparent;
+  border-radius: 6px;
+  color: inherit;
+  display: flex;
+  font-size: 12px;
+  gap: 8px;
+  min-height: 25px;
+  min-width: 0;
+  padding: 3px 8px;
+  text-align: left;
+}
+
+.CodexSlashItem:hover {
+  background: var(--ListHoverBackground, rgba(128, 128, 128, 0.12));
+}
+
+.CodexSlashItemSelected,
+.CodexSlashItemSelected:hover {
+  background: var(--ListActiveSelectionBackground, rgba(128, 128, 128, 0.24));
+}
+
+.CodexSlashIcon {
+  color: var(--DescriptionForeground, #9d9d9d);
+  flex: 0 0 14px;
+  font-size: 12px;
+  text-align: center;
+}
+
+.CodexSlashIcon::before {
+  content: '•';
+}
+
+.CodexSlashIcon-review::before {
+  content: '⌥';
+}
+
+.CodexSlashIcon-feedback::before {
+  content: '✉';
+}
+
+.CodexSlashIcon-goal::before {
+  content: '◎';
+}
+
+.CodexSlashIcon-ide-context::before {
+  content: '⌗';
+}
+
+.CodexSlashIcon-init::before {
+  content: '▤';
+}
+
+.CodexSlashIcon-mcp::before {
+  content: '◇';
+}
+
+.CodexSlashIcon-model::before {
+  content: '⬡';
+}
+
+.CodexSlashIcon-plan::before {
+  content: '☼';
+}
+
+.CodexSlashIcon-reasoning::before {
+  content: 'ⓘ';
+}
+
+.CodexSlashIcon-sketch::before {
+  content: '✎';
+}
+
+.CodexSlashIcon-status::before {
+  content: '◔';
+}
+
+.CodexSlashLabel {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+.CodexSlashDescription {
+  color: var(--DescriptionForeground, #9d9d9d);
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.CodexSlashChevron,
+.CodexSlashCheck {
+  color: var(--DescriptionForeground, #9d9d9d);
+  flex: 0 0 auto;
+}
+
+.CodexStatusPanel {
+  border-bottom: 1px solid var(--InputBorder, rgba(128, 128, 128, 0.2));
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 12px 10px;
+}
+
+.CodexStatusPanelHeader {
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+}
+
+.CodexStatusPanelTitle {
+  color: var(--DescriptionForeground, #9d9d9d);
+  font-size: 12px;
+}
+
+.CodexStatusPanelClose {
+  background: transparent;
+  border-radius: 4px;
+  color: var(--DescriptionForeground, #9d9d9d);
+  font-size: 11px;
+  padding: 2px 6px;
+}
+
+.CodexStatusPanelClose:hover {
+  color: var(--WorkbenchForeground, #cccccc);
+}
+
+.CodexStatusPanelRow {
+  align-items: center;
+  color: var(--DescriptionForeground, #9d9d9d);
+  column-gap: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  font-family: var(--EditorFontFamily, monospace);
+  font-size: 11px;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.CodexRateLimitLabel {
+  flex: 0 0 auto;
+}
+
+.CodexRateLimitBar {
+  display: inline-flex;
+  flex: 0 0 auto;
+  gap: 1px;
+}
+
+.CodexRateLimitCell {
+  background: var(--DescriptionForeground, #9d9d9d);
+  border-radius: 1px;
+  display: inline-block;
+  font-size: 0;
+  height: 10px;
+  opacity: 0.25;
+  width: 5px;
+}
+
+.CodexRateLimitCellFilled {
+  background: var(--WorkbenchForeground, #cccccc);
+  opacity: 0.75;
+}
+
+.CodexRateLimitRemaining {
+  color: var(--WorkbenchForeground, #cccccc);
+  flex: 0 0 auto;
+}
+
+.CodexRateLimitReset {
+  flex: 0 0 auto;
+}
+
+.CodexStatusSettingValue {
+  color: var(--WorkbenchForeground, #cccccc);
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.CodexStatusPanelMessage {
+  color: var(--DescriptionForeground, #9d9d9d);
+  font-size: 12px;
+  margin: 0;
+}
+
+.CodexStatusPanelError {
+  color: var(--ErrorForeground, #f48771);
+}
+
+/* Recent chats, like the chat history menu of the Codex VS Code extension. */
+
+.CodexRecentChatsButton {
+  position: relative;
+}
+
+.CodexRecentChatsButton::before {
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  box-sizing: border-box;
+  content: '';
+  height: 14px;
+  width: 14px;
+}
+
+.CodexRecentChatsButton::after {
+  border-bottom: 1.5px solid currentColor;
+  border-left: 1.5px solid currentColor;
+  box-sizing: border-box;
+  content: '';
+  height: 4px;
+  left: 12.5px;
+  position: absolute;
+  top: 9px;
+  width: 3.5px;
+}
+
+.CodexRecentChatsButtonBusy::before {
+  animation: CodexSpinnerRotate 0.8s linear infinite;
+  border-right-color: transparent;
+  height: 12px;
+  width: 12px;
+}
+
+.CodexRecentChatsButtonBusy::after {
+  display: none;
+}
+
+.CodexIconButtonActive {
+  background: var(--ToolbarActiveBackground, rgba(128, 128, 128, 0.24));
+  color: var(--WorkbenchForeground, #cccccc);
+}
+
+.CodexRecentChatsOverlay {
+  inset: 0;
+  position: absolute;
+  z-index: 10;
+}
+
+.CodexRecentChatsBackdrop {
+  inset: 0;
+  position: absolute;
+}
+
+.CodexRecentChats {
+  background: var(--EditorWidgetBackground, #252526);
+  border: 1px solid var(--InputBorder, rgba(128, 128, 128, 0.28));
+  border-radius: 12px;
+  box-shadow: 0 4px 16px var(--WidgetShadow, rgba(0, 0, 0, 0.36));
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  left: 8px;
+  max-height: min(300px, calc(100% - 46px));
+  position: absolute;
+  right: 8px;
+  top: 38px;
+}
+
+.CodexRecentChatsSearch {
+  align-items: center;
+  display: flex;
+  flex: 0 0 auto;
+  gap: 6px;
+  padding: 6px 10px 2px;
+}
+
+.CodexRecentChatsSearchIcon {
+  border: 1.5px solid var(--DescriptionForeground, #9d9d9d);
+  border-radius: 50%;
+  box-sizing: border-box;
+  flex: 0 0 auto;
+  height: 10px;
+  margin: 0 2px 2px 0;
+  position: relative;
+  width: 10px;
+}
+
+.CodexRecentChatsSearchIcon::after {
+  background: var(--DescriptionForeground, #9d9d9d);
+  content: '';
+  height: 1.5px;
+  left: 6.5px;
+  position: absolute;
+  top: 8px;
+  transform: rotate(45deg);
+  width: 4px;
+}
+
+.CodexRecentChatsInput {
+  background: transparent;
+  border: 0;
+  color: var(--InputForeground, #cccccc);
+  flex: 1 1 auto;
+  font-size: 12px;
+  line-height: 20px;
+  min-width: 0;
+  outline: none;
+  padding: 0;
+}
+
+.CodexRecentChatsInput::placeholder {
+  color: var(--InputPlaceholderForeground, #8b8b8b);
+}
+
+.CodexRecentChatsInput::-webkit-search-cancel-button {
+  appearance: none;
+}
+
+.CodexRecentChatsClear {
+  align-items: center;
+  background: transparent;
+  border: 0;
+  border-radius: 4px;
+  color: var(--DescriptionForeground, #9d9d9d);
+  cursor: pointer;
+  display: inline-flex;
+  flex: 0 0 auto;
+  height: 18px;
+  justify-content: center;
+  padding: 0;
+  width: 18px;
+}
+
+.CodexRecentChatsClear::before {
+  content: '×';
+  font-size: 14px;
+  line-height: 1;
+}
+
+.CodexRecentChatsClear:hover {
+  color: var(--WorkbenchForeground, #cccccc);
+}
+
+.CodexRecentChatsDivider {
+  border-top: 0.5px solid var(--InputBorder, rgba(128, 128, 128, 0.28));
+  flex: 0 0 auto;
+  margin: 0 8px;
+}
+
+.CodexRecentChatsList {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0 4px 4px;
+}
+
+.CodexRecentChatsItem {
+  align-items: center;
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  color: inherit;
+  cursor: pointer;
+  display: flex;
+  flex: 0 0 auto;
+  font-size: 13px;
+  gap: 8px;
+  min-height: 28px;
+  min-width: 0;
+  padding: 4px 10px;
+  text-align: left;
+}
+
+.CodexRecentChatsItem * {
+  pointer-events: none;
+}
+
+.CodexRecentChatsItem:hover {
+  background: var(--ListHoverBackground, rgba(128, 128, 128, 0.12));
+}
+
+.CodexRecentChatsItemCurrent {
+  background: var(--ListInactiveSelectionBackground, rgba(128, 128, 128, 0.16));
+}
+
+.CodexRecentChatsItemSelected,
+.CodexRecentChatsItemSelected:hover {
+  background: var(--ListActiveSelectionBackground, rgba(128, 128, 128, 0.24));
+}
+
+.CodexRecentChatsTitle {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.CodexRecentChatsProgress {
+  animation: CodexSpinnerRotate 0.8s linear infinite;
+  border: 1.5px solid var(--DescriptionForeground, #9d9d9d);
+  border-radius: 50%;
+  border-right-color: transparent;
+  box-sizing: border-box;
+  flex: 0 0 auto;
+  height: 10px;
+  width: 10px;
+}
+
+.CodexRecentChatsTime {
+  color: var(--DescriptionForeground, #9d9d9d);
+  flex: 0 0 auto;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.CodexRecentChatsEmpty {
+  align-items: center;
+  color: var(--DescriptionForeground, #9d9d9d);
+  display: flex;
+  font-size: 12px;
+  justify-content: center;
+  margin: 0;
+  min-height: 120px;
+}
+
+.CodexAccessMenu:focus {
+  outline: none;
 }
