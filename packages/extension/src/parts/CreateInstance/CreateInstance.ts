@@ -432,6 +432,7 @@ export const createInstance = async (
     },
     closeAccessMenu(): void {
       state.accessMenu = closedAccessMenu
+      requestRerender()
     },
     closeRecentChats(): void {
       state.recentChats = closedRecentChats
@@ -652,6 +653,7 @@ export const createInstance = async (
       if (mode) {
         state.selectedAccess = mode.id
       }
+      requestRerender()
     },
     setComponentState(newState: Readonly<CodexViewState>): void {
       state = newState
