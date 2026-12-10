@@ -68,6 +68,30 @@ export const textEvents = (
   },
 ]
 
+// The usage of a request that wrote the prompt cache with a one hour lifetime,
+// as reported by the Messages API when the response starts.
+export const oneHourCacheUsage: Readonly<Record<string, unknown>> = {
+  cache_creation: {
+    ephemeral_1h_input_tokens: 2048,
+    ephemeral_5m_input_tokens: 0,
+  },
+  cache_creation_input_tokens: 2048,
+  cache_read_input_tokens: 0,
+  input_tokens: 4,
+  output_tokens: 1,
+}
+
+export const textEventsWithUsage = (
+  text: string,
+  usage: Readonly<Record<string, unknown>>,
+): readonly unknown[] => [
+  {
+    event: { message: { id: 'mock-message-1', usage }, type: 'message_start' },
+    type: 'stream_event',
+  },
+  ...textEvents(text).slice(1),
+]
+
 // A tool call streamed as the second content block of a message.
 export const toolUseEvents = (
   id: string,

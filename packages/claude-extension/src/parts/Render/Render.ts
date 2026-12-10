@@ -34,6 +34,7 @@ import {
   type PermissionMenuItem,
   type PermissionMenuState,
 } from '../PermissionModes/PermissionModes.ts'
+import { getPromptCacheStatus } from '../PromptCache/PromptCache.ts'
 import {
   getToolResultPreview,
   getToolSummary,
@@ -60,7 +61,13 @@ export interface ClaudeViewState {
   entries: readonly ClaudeEntry[]
   error: string
   permissionMenu: PermissionMenuState
+  // Whether the file picker of the + button is open.
+  pickingFile: boolean
   prompt: string
+  // When the prompt cache expires in milliseconds, or 0 when it is cold.
+  promptCacheExpiresAt: number
+  // The last reported prompt cache lifetime in seconds, or 0 when unknown.
+  promptCacheTtlSeconds: number
   rateLimit: RateLimitInfo | null
   // The mode chosen in the Modes picker, or an empty string for the CLI default.
   selectedPermissionMode: string
@@ -317,6 +324,28 @@ const renderContextPill = (folder: string, cwd: string): TreeNode => {
   })
 }
 
+/**
+Like the clock in the Claude Code VS Code extension: how long a follow-up
+prompt can reuse the cached conversation.
+*/
+const renderPromptCache = (
+  state: Readonly<ClaudeViewState>,
+  now: number,
+): TreeNode[] => {
+  const status = getPromptCacheStatus(state.promptCacheExpiresAt, now)
+  if (!status) {
+    return []
+  }
+  return [
+    element(
+      VirtualDomElements.Span,
+      'ClaudePromptCache',
+      [textNode(status.label)],
+      { title: status.title },
+    ),
+  ]
+}
+
 const getPermissionItemId = (id: string): string => `ClaudePermissionItem-${id}`
 
 const renderPermissionItem = (
@@ -455,7 +484,7 @@ const renderAddMenu = (state: Readonly<ClaudeViewState>): TreeNode[] => {
 const renderAddButton = (state: Readonly<ClaudeViewState>): TreeNode =>
   element(
     VirtualDomElements.Button,
-    state.addMenu.visible
+    state.addMenu.visible || state.pickingFile
       ? 'ClaudeAddButton ClaudeAddButtonActive'
       : 'ClaudeAddButton',
     [span('ClaudeVisuallyHidden', addMenuTitle)],
@@ -490,7 +519,10 @@ const renderComposerAttachments = (
       ]
     : []
 
-const renderComposer = (state: Readonly<ClaudeViewState>): TreeNode => {
+const renderComposer = (
+  state: Readonly<ClaudeViewState>,
+  now: number,
+): TreeNode => {
   const busy = isBusy(state)
   const stopLabel = state.stopping ? 'Stopping…' : 'Stop'
   const folder = getFolderName(state.cwd)
@@ -509,6 +541,7 @@ const renderComposer = (state: Readonly<ClaudeViewState>): TreeNode => {
     div('ClaudeComposerFooter', [
       renderAddButton(state),
       ...(folder ? [renderContextPill(folder, state.cwd)] : []),
+      ...renderPromptCache(state, now),
       renderPermissionButton(state),
       div('ClaudeComposerFooterSpacer', []),
       busy
@@ -524,6 +557,7 @@ const renderComposer = (state: Readonly<ClaudeViewState>): TreeNode => {
 
 export const render = (
   state: Readonly<ClaudeViewState>,
+  now: number = Date.now(),
 ): ReturnType<typeof flatten> =>
   flatten(
     div('ClaudeRoot', [
@@ -531,6 +565,6 @@ export const render = (
       ...renderNotices(state),
       renderTranscript(state),
       ...renderUsageWarning(state),
-      renderComposer(state),
+      renderComposer(state, now),
     ]),
   )

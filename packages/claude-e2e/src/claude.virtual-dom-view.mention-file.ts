@@ -13,6 +13,7 @@ export const test: Test = async ({ Command, expect, Locator, QuickPick }) => {
     files: ['README.md', 'docs/My Notes.md'],
   })
   const prompt = Locator('textarea[name="prompt"]')
+  const addButton = Locator('.ClaudeAddButton')
   const quickPickItems = Locator('.QuickPickItem')
   const attachments = Locator('.ClaudeComposerAttachments')
 
@@ -24,6 +25,9 @@ export const test: Test = async ({ Command, expect, Locator, QuickPick }) => {
   await QuickPick.selectItem('docs/My Notes.md')
 
   // Mention file adds an @ mention to the prompt instead of an attachment.
+  // The value is not a DOM mutation the assertion waits for, but the + button
+  // stops being highlighted in the same render.
   await expect(prompt).toHaveValue('Summarize @"docs/My Notes.md" ')
+  await expect(addButton).toHaveAttribute('class', 'ClaudeAddButton')
   await expect(attachments).toHaveCount(0)
 }

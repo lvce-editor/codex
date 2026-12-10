@@ -311,6 +311,12 @@ test('renders the add button, its menu and attached files', () => {
   )
 })
 
+test('highlights the add button while its file picker is open', () => {
+  const state: ClaudeViewState = { ...createInitialState(), pickingFile: true }
+  expect(findByClass(state, 'ClaudeAddButtonActive')).toHaveLength(1)
+  expect(findByClass(state, 'ClaudeAddMenu')).toHaveLength(0)
+})
+
 test('renders the files attached to a sent prompt', () => {
   const state: ClaudeViewState = {
     ...createInitialState(),
@@ -345,4 +351,31 @@ test('renders the files attached to a sent prompt', () => {
   expect(findByClass(state, 'ClaudeAttachmentLabel')).toEqual([
     expect.objectContaining({ title: 'src/main.ts' }),
   ])
+})
+
+test('renders the prompt cache indicator while the cache is warm', () => {
+  const now = 1_800_000_000_000
+  const state: ClaudeViewState = {
+    ...createInitialState(),
+    promptCacheExpiresAt: now + 41 * 60_000,
+  }
+
+  const indicator = render(state, now).find(
+    (node) => node.className === 'ClaudePromptCache',
+  )
+  expect(indicator).toEqual(
+    expect.objectContaining({
+      title: 'Prompt cache warm, about 41 min left.',
+      type: VirtualDomElements.Span,
+    }),
+  )
+  expect(render(state, now)).toContainEqual(
+    expect.objectContaining({ text: '41m' }),
+  )
+  expect(
+    render(state, now + 41 * 60_000).some(
+      (node) => node.className === 'ClaudePromptCache',
+    ),
+  ).toBe(false)
+  expect(findByClass(createInitialState(), 'ClaudePromptCache')).toHaveLength(0)
 })

@@ -58,6 +58,24 @@ export interface ToolBlock {
 
 export type OutputBlock = TextBlock | ToolBlock
 
+/**
+How long the prompt cache of the conversation stays warm. Anthropic keeps a
+cached prompt for its lifetime after the latest request that read or wrote it.
+*/
+export interface PromptCacheInfo {
+  /**
+  Milliseconds between that request and the snapshot. An age instead of a
+  time keeps it correct when the node process runs on a remote machine with a
+  different clock.
+  */
+  readonly ageMs: number
+  /**
+  The cache lifetime in seconds, 300 or 3600, or 0 when the CLI did not report
+  it.
+  */
+  readonly ttlSeconds: number
+}
+
 export interface RunSnapshot {
   readonly blocks: readonly OutputBlock[]
   readonly error: string
@@ -65,6 +83,7 @@ export interface RunSnapshot {
   readonly errorKind: ErrorKind
   readonly id: string
   readonly output: string
+  readonly promptCache: PromptCacheInfo | null
   readonly rateLimit: RateLimitInfo | null
   readonly sessionId: string
   readonly status: RunStatus

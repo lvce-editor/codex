@@ -99,3 +99,40 @@ test('rejects an incompatible renderer bundle', () => {
     /assertion functions not found/,
   )
 })
+
+test('maps numeric condition types to renderer condition names', async () => {
+  const renderer = `const conditionNames = { 2: 'toBeVisible', 3: 'toHaveCount' };
+const getConditionName = condition => {
+  return typeof condition === 'string' ? condition : conditionNames[condition];
+};
+const SingleElementConditions = { toBeVisible: element => element.visible };
+const MultiElementConditions = {
+  toHaveCount: (elements, { count }) => elements.length === count,
+};
+const getParsedSelector = locator => locator;
+const querySelectorOne = () => ({ visible: true });
+const querySelector = () => [1, 2];
+${original}`
+  const { checkMultiElementCondition, checkSingleElementCondition } =
+    runInNewContext(
+      `${patchWaitingAssertions(renderer)}\n({ checkMultiElementCondition, checkSingleElementCondition })`,
+      {
+        clearTimeout: () => {},
+        document: { documentElement: {} },
+        MutationObserver: class {
+          observe() {}
+          disconnect() {}
+        },
+        setTimeout: () => 1,
+      },
+    )
+  assert.equal((await checkSingleElementCondition('.Item', 2)).error, false)
+  assert.equal(
+    (await checkSingleElementCondition('.Item', 'toBeVisible')).error,
+    false,
+  )
+  assert.equal(
+    (await checkMultiElementCondition('.Item', 3, { count: 2 })).error,
+    false,
+  )
+})

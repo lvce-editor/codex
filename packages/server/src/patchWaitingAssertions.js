@@ -9,7 +9,11 @@ export const patchWaitingAssertions = (content) => {
   if (start === -1 || end === -1) {
     throw new Error('renderer process assertion functions not found')
   }
-  const implementation = `const waitForTestCondition = check => {
+  // Newer test workers send numeric condition types that the renderer maps to names.
+  const implementation = `const getTestConditionName = fnName => {
+  return typeof getConditionName === 'function' ? getConditionName(fnName) : fnName;
+};
+const waitForTestCondition = check => {
   return new Promise((resolve, reject) => {
     const finish = error => {
       observer.disconnect();
@@ -34,7 +38,7 @@ export const patchWaitingAssertions = (content) => {
   });
 };
 const checkSingleElementCondition = async (locator, fnName, options) => {
-  const fn = SingleElementConditions[fnName];
+  const fn = SingleElementConditions[getTestConditionName(fnName)];
   const parsedSelector = getParsedSelector(locator);
   return waitForTestCondition(() => {
     const element = querySelectorOne(parsedSelector);
@@ -42,7 +46,7 @@ const checkSingleElementCondition = async (locator, fnName, options) => {
   });
 };
 const checkMultiElementCondition = async (locator, fnName, options) => {
-  const fn = MultiElementConditions[fnName];
+  const fn = MultiElementConditions[getTestConditionName(fnName)];
   const parsedSelector = getParsedSelector(locator);
   return waitForTestCondition(() => fn(querySelector(parsedSelector), options));
 };

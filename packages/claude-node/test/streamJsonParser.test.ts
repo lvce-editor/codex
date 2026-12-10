@@ -2,6 +2,8 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
   createStreamState,
+  getPromptCacheInfo,
+  getPromptCacheTtl,
   handleClaudeEvent,
   type StreamState,
 } from '../src/parts/StreamJsonParser/StreamJsonParser.ts'
@@ -217,4 +219,81 @@ void test('marks failed tool calls and reads complete messages', () => {
       type: 'tool',
     },
   ])
+})
+
+void test('records the prompt cache lifetime and the latest cache use', () => {
+  const state = apply([
+    streamEvent({
+      message: {
+        id: 'message-1',
+        usage: {
+          cache_creation: {
+            ephemeral_1h_input_tokens: 1200,
+            ephemeral_5m_input_tokens: 0,
+          },
+          cache_creation_input_tokens: 1200,
+          cache_read_input_tokens: 0,
+        },
+      },
+      type: 'message_start',
+    }),
+  ])
+  const later = handleClaudeEvent(
+    state,
+    streamEvent({
+      message: {
+        id: 'message-2',
+        usage: { cache_creation_input_tokens: 0, cache_read_input_tokens: 900 },
+      },
+      type: 'message_start',
+    }),
+    5000,
+  )
+
+  assert.equal(state.promptCacheTtlSeconds, 3600)
+  // A read without cache writes keeps the lifetime reported before.
+  assert.equal(later.promptCacheTtlSeconds, 3600)
+  assert.equal(later.promptCacheUsedAt, 5000)
+  assert.deepEqual(getPromptCacheInfo(later, 8000), {
+    ageMs: 3000,
+    ttlSeconds: 3600,
+  })
+})
+
+void test('reads the prompt cache usage of complete assistant messages', () => {
+  const state = handleClaudeEvent(
+    createStreamState(),
+    {
+      message: {
+        content: [{ text: 'Hi', type: 'text' }],
+        id: 'message-1',
+        usage: {
+          cache_creation: { ephemeral_5m_input_tokens: 300 },
+          cache_creation_input_tokens: 300,
+        },
+      },
+      type: 'assistant',
+    },
+    1000,
+  )
+
+  assert.deepEqual(getPromptCacheInfo(state, 1000), {
+    ageMs: 0,
+    ttlSeconds: 300,
+  })
+})
+
+void test('reports no prompt cache when no response used it', () => {
+  const state = handleClaudeEvent(
+    createStreamState(),
+    streamEvent({
+      message: { id: 'message-1', usage: { input_tokens: 10 } },
+      type: 'message_start',
+    }),
+    1000,
+  )
+
+  assert.equal(getPromptCacheInfo(state, 2000), null)
+  assert.equal(getPromptCacheTtl(undefined), -1)
+  assert.equal(getPromptCacheTtl({ cache_read_input_tokens: 5 }), 0)
 })

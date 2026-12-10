@@ -44,6 +44,21 @@ export interface ToolBlock {
 
 export type OutputBlock = TextBlock | ToolBlock
 
+/**
+How long the prompt cache of the conversation stays warm, see the node
+package.
+*/
+export interface PromptCacheInfo {
+  /**
+  Milliseconds since the latest request that read or wrote the cache.
+  */
+  readonly ageMs: number
+  /**
+  The cache lifetime in seconds, or 0 when unknown.
+  */
+  readonly ttlSeconds: number
+}
+
 export interface RunSnapshot {
   readonly blocks: readonly OutputBlock[]
   readonly error: string
@@ -51,6 +66,10 @@ export interface RunSnapshot {
   readonly errorKind: ErrorKind
   readonly id: string
   readonly output: string
+  /**
+  Missing from a node process older than the prompt cache indicator.
+  */
+  readonly promptCache?: PromptCacheInfo | null
   readonly rateLimit: RateLimitInfo | null
   readonly sessionId: string
   readonly status: RunStatus

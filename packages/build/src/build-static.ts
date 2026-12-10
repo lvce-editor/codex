@@ -98,7 +98,8 @@ const assertStaticRuntime = async (commitHash: string): Promise<void> => {
   const worker = await readFile(workerPath, 'utf8')
   const requiredRuntimeContext = [
     `return typeof assetDir !== 'string' || assetDir.length === 0;`,
-    `const getRuntimeContext = async (assetDir, platform) => {`,
+    // Newer workers take extra parameters after platform.
+    `const getRuntimeContext = async (assetDir, platform`,
     `isHttpLocation() && isStaticHttpAssetDir(resolvedAssetDir)`,
     `platform: Web`,
   ]
