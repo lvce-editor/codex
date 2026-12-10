@@ -149,7 +149,7 @@ test('renders the account and login notices', () => {
   expect(findByClass(loggedOut, 'ClaudeAccount')).toHaveLength(0)
 })
 
-test('renders a usage warning notice', () => {
+test('renders a usage warning above the composer with actions and dismiss', () => {
   const state: ClaudeViewState = {
     ...createInitialState(),
     rateLimit: {
@@ -160,12 +160,54 @@ test('renders a usage warning notice', () => {
     },
   }
 
+  expect(findByClass(state, 'ClaudeUsageWarning')).toHaveLength(1)
   expect(getTexts(state)).toEqual(
     expect.arrayContaining([
-      'Approaching usage limit',
-      "You've used 90% of your weekly limit.",
+      "You've used 90% of your weekly limit",
+      'Get more usage',
+      'View usage',
     ]),
   )
+  expect(findByClass(state, 'ClaudeUsageWarningDismiss')[0]).toEqual(
+    expect.objectContaining({ name: 'dismissUsageWarning' }),
+  )
+})
+
+test('hides the usage warning once it is dismissed', () => {
+  const rateLimit = {
+    rateLimitType: 'five_hour',
+    resetsAt: 1_800_000_000,
+    status: 'allowed_warning',
+    utilization: 77,
+  } as const
+  const dismissed: ClaudeViewState = {
+    ...createInitialState(),
+    dismissedUsageWarning: 'five_hour:1800000000',
+    rateLimit,
+  }
+  const nextWindow: ClaudeViewState = {
+    ...dismissed,
+    rateLimit: { ...rateLimit, resetsAt: 1_800_604_800 },
+  }
+
+  expect(findByClass(dismissed, 'ClaudeUsageWarning')).toHaveLength(0)
+  expect(findByClass(nextWindow, 'ClaudeUsageWarning')).toHaveLength(1)
+})
+
+test('shows no usage warning when the limit is allowed or unknown', () => {
+  expect(findByClass(createInitialState(), 'ClaudeUsageWarning')).toHaveLength(
+    0,
+  )
+  const allowed: ClaudeViewState = {
+    ...createInitialState(),
+    rateLimit: {
+      rateLimitType: 'five_hour',
+      resetsAt: 0,
+      status: 'allowed',
+      utilization: 10,
+    },
+  }
+  expect(findByClass(allowed, 'ClaudeUsageWarning')).toHaveLength(0)
 })
 
 test('renders a notice when Claude is not available', () => {

@@ -1,6 +1,7 @@
 import type { VirtualDomNode } from '@lvce-editor/virtual-dom-worker'
 import {
   getWorkspaceFolder,
+  openUri,
   type ViewContext,
   type ViewEvent,
   type VirtualDomViewInstance,
@@ -17,6 +18,7 @@ import {
 } from '../ClaudeClient/ClaudeClient.ts'
 import { createInitialState } from '../InitialState/InitialState.ts'
 import { createMockClaudeClient } from '../MockClaudeClient/MockClaudeClient.ts'
+import { getUsageWarning, upgradeUrl, usageUrl } from '../Notices/Notices.ts'
 import {
   findPermissionMode,
   getNextPermissionModeId,
@@ -139,6 +141,15 @@ export const createInstance = async (
     state.entries = state.entries.map((entry) =>
       entry.id === runId ? update(entry) : entry,
     )
+  }
+
+  const openUsageLink = async (url: string): Promise<void> => {
+    try {
+      await openUri(url)
+    } catch (error) {
+      state.error = getErrorMessage(error)
+      requestRerender()
+    }
   }
 
   const accountErrorKinds: readonly ErrorKind[] = [
@@ -297,8 +308,19 @@ export const createInstance = async (
         return
       }
       switch (name) {
+        case 'dismissUsageWarning':
+          state.dismissedUsageWarning =
+            getUsageWarning(state.rateLimit)?.key || ''
+          requestRerender()
+          return
         case 'newChat':
           await instance.newChat()
+          return
+        case 'openUpgradePage':
+          await openUsageLink(upgradeUrl)
+          return
+        case 'openUsagePage':
+          await openUsageLink(usageUrl)
           return
         case 'refreshAccount':
           await instance.refreshAccount()
