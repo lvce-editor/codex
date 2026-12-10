@@ -113,6 +113,11 @@ export interface MockClaudeData {
 
 export interface ClaudeEntry {
   readonly blocks: readonly OutputBlock[]
+  /**
+  When the prompt was sent, in milliseconds. Missing from entries saved before
+  the date separator.
+  */
+  readonly createdAt?: number
   readonly error: string
   readonly errorDetail: string
   readonly errorKind: ErrorKind

@@ -24,3 +24,18 @@ test('keeps each prompt sticky at the top of its turn with an opaque background'
   expect(rule).toContain('max-height: 40vh;')
   expect(css).not.toMatch(entryRulePattern)
 })
+
+test('draws the wavy date separator lines in the theme color without images', async () => {
+  const stylesheetUrl = new URL('../media/claude.css', import.meta.url)
+  const css = await readFile(stylesheetUrl, 'utf8')
+  const separator = getRuleBody(css, '.ClaudeDateSeparator')
+  const line = getRuleBody(css, '.ClaudeDateSeparatorLine')
+
+  expect(separator).toContain('display: flex;')
+  expect(separator).toContain('color: var(--DescriptionForeground')
+  expect(line).toContain('background: currentColor;')
+  expect(line).toContain('mask-image:')
+  expect(line).toContain('radial-gradient(')
+  expect(line).toContain('mask-repeat: repeat-x;')
+  expect(line).not.toContain('url(')
+})
