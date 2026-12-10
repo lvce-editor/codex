@@ -1,5 +1,6 @@
 import { expect, test } from '@jest/globals'
 import { VirtualDomElements } from '@lvce-editor/virtual-dom-worker'
+import type { ClaudeEntry } from '../src/parts/ClaudeTypes/ClaudeTypes.ts'
 import type { ClaudeViewState } from '../src/parts/Render/Render.ts'
 import { createInitialState } from '../src/parts/InitialState/InitialState.ts'
 import { render } from '../src/parts/Render/Render.ts'
@@ -378,4 +379,44 @@ test('renders the prompt cache indicator while the cache is warm', () => {
     ),
   ).toBe(false)
   expect(findByClass(createInitialState(), 'ClaudePromptCache')).toHaveLength(0)
+})
+
+const createTurn = (id: string, prompt: string): ClaudeEntry => ({
+  blocks: [{ text: `Reply to ${prompt}`, type: 'text' }],
+  error: '',
+  errorDetail: '',
+  errorKind: '',
+  id,
+  output: '',
+  prompt,
+  rateLimit: null,
+  status: 'completed',
+})
+
+test('renders each prompt as the first child of its own turn so it can stay sticky', () => {
+  const state: ClaudeViewState = {
+    ...createInitialState(),
+    entries: [createTurn('turn-1', 'First'), createTurn('turn-2', 'Second')],
+  }
+
+  const nodes = render(state)
+  const entryIndexes = nodes
+    .map((node, index) =>
+      typeof node.className === 'string' &&
+      node.className.split(' ').includes('ClaudeEntry')
+        ? index
+        : -1,
+    )
+    .filter((index) => index !== -1)
+  expect(entryIndexes).toHaveLength(2)
+  for (const [turn, index] of entryIndexes.entries()) {
+    const prompt = turn === 0 ? 'First' : 'Second'
+    expect(nodes[index + 1]).toEqual(
+      expect.objectContaining({
+        childCount: 1,
+        className: 'ClaudeUserMessage',
+      }),
+    )
+    expect(nodes[index + 2]).toEqual(expect.objectContaining({ text: prompt }))
+  }
 })
