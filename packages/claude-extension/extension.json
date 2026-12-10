@@ -31,7 +31,9 @@
     "onCommand:claude.refreshAccount",
     "onCommand:claude.show",
     "onCommand:claude.stop",
-    "onCommand:claude.submit"
+    "onCommand:claude.submit",
+    "onCommand:claude.toggleBookmark",
+    "onCommand:claude.toggleHistory"
   ],
   "commands": [
     { "id": "claude.show", "label": "Claude Code: Show Chat" },
@@ -41,7 +43,15 @@
       "label": "Claude Code: Refresh Login Status"
     },
     { "id": "claude.submit", "label": "Claude Code: Send Prompt" },
-    { "id": "claude.stop", "label": "Claude Code: Stop" }
+    { "id": "claude.stop", "label": "Claude Code: Stop" },
+    {
+      "id": "claude.toggleBookmark",
+      "label": "Claude Code: Toggle Bookmark"
+    },
+    {
+      "id": "claude.toggleHistory",
+      "label": "Claude Code: Toggle Session History"
+    }
   ],
   "views": [
     {

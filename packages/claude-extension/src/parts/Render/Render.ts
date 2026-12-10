@@ -8,6 +8,12 @@ import type {
   RunStatus,
   ToolBlock,
 } from '../ClaudeTypes/ClaudeTypes.ts'
+import {
+  getChatHistorySections,
+  type ChatHistoryItem,
+  type ChatHistorySection,
+  type ClaudeChat,
+} from '../ChatHistory/ChatHistory.ts'
 import { getDateSeparatorLabels } from '../DateSeparator/DateSeparator.ts'
 import { renderMarkdown } from '../Markdown/Markdown.ts'
 import {
@@ -45,11 +51,21 @@ import {
 export interface ClaudeViewState {
   account: AccountStatus | null
   activeRunId: string
+  // Whether the open chat is bookmarked.
+  bookmarked: boolean
+  // The id of the open chat in the session history, or an empty string for a
+  // chat that was not opened from there.
+  chatId: string
+  // When the latest prompt of the open chat was sent, or 0.
+  chatUpdatedAt: number
   cwd: string
   // The usage warning key the user closed; see getUsageWarning.
   dismissedUsageWarning: string
   entries: readonly ClaudeEntry[]
   error: string
+  // Previous chats, without the open chat.
+  history: readonly ClaudeChat[]
+  historyVisible: boolean
   permissionMenu: PermissionMenuState
   prompt: string
   // When the prompt cache expires in milliseconds, or 0 when it is cold.
@@ -96,12 +112,133 @@ const renderAccount = (account: Readonly<AccountStatus> | null): TreeNode[] => {
   return label ? [span('ClaudeAccount', label)] : []
 }
 
+const headerButton = (
+  name: string,
+  label: string,
+  className: string,
+  properties: Readonly<Record<string, unknown>> = {},
+): TreeNode =>
+  element(
+    VirtualDomElements.Button,
+    `ClaudeHeaderButton ${className}`,
+    [span('ClaudeVisuallyHidden', label)],
+    {
+      ariaLabel: label,
+      name,
+      onClick: 'handleClick',
+      title: label,
+      ...properties,
+    },
+  )
+
+/**
+The buttons of the Claude Code VS Code extension header: bookmark, session
+history and new chat.
+*/
+const renderHeaderActions = (state: Readonly<ClaudeViewState>): TreeNode =>
+  div(
+    'ClaudeHeaderActions',
+    [
+      headerButton(
+        'toggleBookmark',
+        state.bookmarked ? 'Remove bookmark' : 'Bookmark chat',
+        state.bookmarked
+          ? 'ClaudeBookmarkButton ClaudeBookmarkButtonActive'
+          : 'ClaudeBookmarkButton',
+        { ariaPressed: state.bookmarked },
+      ),
+      headerButton(
+        'toggleHistory',
+        'Session history',
+        state.historyVisible
+          ? 'ClaudeHistoryButton ClaudeHeaderButtonActive'
+          : 'ClaudeHistoryButton',
+        { ariaExpanded: state.historyVisible, ariaHasPopup: 'menu' },
+      ),
+      headerButton('newChat', 'New chat', 'ClaudeNewChatButton'),
+    ],
+    { ariaLabel: 'Chat actions', role: 'toolbar' },
+  )
+
 const renderHeader = (state: Readonly<ClaudeViewState>): TreeNode =>
   element(VirtualDomElements.Header, 'ClaudeHeader', [
     element(VirtualDomElements.H2, 'ClaudeTitle', [textNode('Claude Code')]),
     ...renderAccount(state.account),
-    iconButton('newChat', 'New chat', 'ClaudeHeaderButton ClaudeNewChatButton'),
+    renderHeaderActions(state),
   ])
+
+const renderHistoryItem = (item: Readonly<ChatHistoryItem>): TreeNode => {
+  const label = item.current ? `${item.title} (current)` : item.title
+  return element(
+    VirtualDomElements.Button,
+    [
+      'ClaudeHistoryItem',
+      ...(item.current ? ['ClaudeHistoryItemCurrent'] : []),
+      ...(item.bookmarked ? ['ClaudeHistoryItemBookmarked'] : []),
+    ].join(' '),
+    [
+      span('ClaudeHistoryItemTitle', item.title),
+      ...(item.time ? [span('ClaudeHistoryItemTime', item.time)] : []),
+    ],
+    {
+      ...(item.current && { ariaCurrent: 'true' }),
+      name: `history:${item.id}`,
+      onClick: 'handleClick',
+      role: 'menuitem',
+      title: label,
+    },
+  )
+}
+
+const renderHistorySection = (
+  section: Readonly<ChatHistorySection>,
+): TreeNode =>
+  div('ClaudeHistorySection', [
+    span('ClaudeHistorySectionTitle', section.title),
+    ...section.items.map(renderHistoryItem),
+  ])
+
+export const getCurrentChat = (
+  state: Readonly<ClaudeViewState>,
+): ClaudeChat => ({
+  bookmarked: state.bookmarked,
+  entries: state.entries,
+  id: state.chatId,
+  sessionId: state.sessionId,
+  updatedAt: state.chatUpdatedAt,
+})
+
+/**
+The session history menu below the header, like the past conversations of
+the Claude Code VS Code extension.
+*/
+const renderHistory = (
+  state: Readonly<ClaudeViewState>,
+  now: number,
+): TreeNode[] => {
+  if (!state.historyVisible) {
+    return []
+  }
+  const sections = getChatHistorySections(
+    state.history,
+    getCurrentChat(state),
+    now,
+  )
+  return [
+    div(
+      'ClaudeHistory',
+      [
+        div('ClaudeHistoryHeader', [
+          span('ClaudeHistoryTitle', 'Session history'),
+        ]),
+        ...(sections.length > 0
+          ? sections.map(renderHistorySection)
+          : [paragraph('ClaudeHistoryEmpty', 'No previous chats')]),
+      ],
+      { ariaLabel: 'Session history', role: 'menu' },
+    ),
+  ]
+}
 
 const renderNotice = (notice: Readonly<Notice>): TreeNode =>
   div(
@@ -458,6 +595,7 @@ export const render = (
   flatten(
     div('ClaudeRoot', [
       renderHeader(state),
+      ...renderHistory(state, now),
       ...renderNotices(state),
       renderTranscript(state),
       ...renderUsageWarning(state),

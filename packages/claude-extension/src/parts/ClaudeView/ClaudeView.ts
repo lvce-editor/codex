@@ -48,6 +48,14 @@ export const view: InstanceView<
       await instance.submit()
       return instance
     },
+    'claude.toggleBookmark': (instance) => {
+      instance.toggleBookmark()
+      return instance
+    },
+    'claude.toggleHistory': (instance) => {
+      instance.toggleHistory()
+      return instance
+    },
   },
   create: createInstance,
   displayName: 'Claude Code',

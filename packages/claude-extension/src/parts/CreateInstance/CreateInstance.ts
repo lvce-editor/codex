@@ -13,6 +13,12 @@ import type {
   RunSnapshot,
 } from '../ClaudeTypes/ClaudeTypes.ts'
 import {
+  addChat,
+  createChatId,
+  currentChatId,
+  removeChat,
+} from '../ChatHistory/ChatHistory.ts'
+import {
   createClaudeClient,
   type ClaudeClient,
 } from '../ClaudeClient/ClaudeClient.ts'
@@ -31,7 +37,12 @@ import {
   getPromptCacheExpiresAt,
   getPromptCacheRefreshDelay,
 } from '../PromptCache/PromptCache.ts'
-import { isBusy, render, type ClaudeViewState } from '../Render/Render.ts'
+import {
+  getCurrentChat,
+  isBusy,
+  render,
+  type ClaudeViewState,
+} from '../Render/Render.ts'
 
 export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
   readonly acceptPermissionMode: () => void
@@ -40,6 +51,7 @@ export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
   readonly getComponentState: () => ClaudeViewState
   readonly movePermissionSelection: (delta: number) => void
   readonly newChat: () => Promise<void>
+  readonly openChat: (id: string) => Promise<void>
   readonly openPermissionMenu: () => void
   readonly refreshAccount: () => Promise<void>
   readonly renderFocus: (
@@ -51,6 +63,8 @@ export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
   readonly setComponentState: (state: Readonly<ClaudeViewState>) => void
   readonly stop: () => Promise<void>
   readonly submit: () => Promise<void>
+  readonly toggleBookmark: () => void
+  readonly toggleHistory: () => void
   readonly togglePermissionMenu: () => void
 }
 
@@ -291,6 +305,42 @@ export const createInstance = async (
     }
   }
 
+  // Moves the open chat into the session history and returns the history.
+  const archiveCurrentChat = (): ClaudeViewState['history'] => {
+    const chat = getCurrentChat(state)
+    return addChat(state.history, {
+      ...chat,
+      id: chat.id || createChatId(state.history.map((item) => item.id)),
+    })
+  }
+
+  // Shows a chat, keeping the history, workspace, login, usage limit and
+  // chosen mode. Those belong to the account rather than to a chat.
+  const showChat = (
+    chat: Readonly<
+      Pick<
+        ClaudeViewState,
+        'bookmarked' | 'chatId' | 'chatUpdatedAt' | 'entries' | 'sessionId'
+      >
+    >,
+    history: ClaudeViewState['history'],
+  ): void => {
+    followedRunId = ''
+    state = {
+      ...createInitialState(),
+      ...chat,
+      account: state.account,
+      cwd: state.cwd,
+      dismissedUsageWarning: state.dismissedUsageWarning,
+      history,
+      rateLimit: state.rateLimit,
+      selectedPermissionMode: state.selectedPermissionMode,
+      unavailable: state.unavailable,
+    }
+    schedulePromptCacheRerender()
+    requestRerender()
+  }
+
   const instance: ActiveClaudeViewInstance = {
     acceptPermissionMode(): void {
       if (state.permissionMenu.visible) {
@@ -372,12 +422,20 @@ export const createInstance = async (
         case 'submit':
           await instance.submit()
           return
+        case 'toggleBookmark':
+          instance.toggleBookmark()
+          return
+        case 'toggleHistory':
+          instance.toggleHistory()
+          return
         case 'togglePermissionMenu':
           instance.togglePermissionMenu()
           return
         default:
           if (name.startsWith('permission:')) {
             instance.selectPermissionMode(name.slice('permission:'.length))
+          } else if (name.startsWith('history:')) {
+            await instance.openChat(name.slice('history:'.length))
           }
           return
       }
@@ -398,9 +456,45 @@ export const createInstance = async (
     },
     async newChat(): Promise<void> {
       await instance.stop()
-      await instance.reset()
+      // The previous chat stays available in the session history.
+      showChat(
+        {
+          bookmarked: false,
+          chatId: '',
+          chatUpdatedAt: 0,
+          entries: [],
+          sessionId: '',
+        },
+        archiveCurrentChat(),
+      )
+      await loadAccount()
+    },
+    async openChat(id: string): Promise<void> {
+      if (id === currentChatId || id === state.chatId) {
+        state.historyVisible = false
+        requestRerender()
+        return
+      }
+      const chat = state.history.find((item) => item.id === id)
+      // A prompt that is still starting would be added to the wrong chat.
+      if (!chat || state.starting) {
+        return
+      }
+      await instance.stop()
+      // A follow-up prompt resumes the Claude session of the chat.
+      showChat(
+        {
+          bookmarked: chat.bookmarked,
+          chatId: chat.id,
+          chatUpdatedAt: chat.updatedAt,
+          entries: chat.entries,
+          sessionId: chat.sessionId,
+        },
+        removeChat(archiveCurrentChat(), chat.id),
+      )
     },
     openPermissionMenu(): void {
+      state.historyVisible = false
       state.permissionMenu = {
         selectedIndex: getInitialPermissionIndex(state.selectedPermissionMode),
         visible: true,
@@ -427,6 +521,7 @@ export const createInstance = async (
       }
       return ''
     },
+    // Forgets all chats, for example when tests use new mock data.
     async reset(): Promise<void> {
       followedRunId = ''
       // Starting a new chat keeps the chosen mode, like the Modes picker of
@@ -454,6 +549,7 @@ export const createInstance = async (
         ...createInitialState(),
         ...newState,
         account: state.account,
+        historyVisible: false,
         permissionMenu: closedPermissionMenu,
         unavailable: state.unavailable,
       }
@@ -503,6 +599,7 @@ export const createInstance = async (
           sessionId: state.sessionId,
           ...(permissionMode && { permissionMode }),
         })
+        state.chatUpdatedAt = Date.now()
         state.entries = [
           ...state.entries,
           {
@@ -529,6 +626,17 @@ export const createInstance = async (
         state.starting = false
         requestRerender()
       }
+    },
+    toggleBookmark(): void {
+      state.bookmarked = !state.bookmarked
+      requestRerender()
+    },
+    toggleHistory(): void {
+      state.historyVisible = !state.historyVisible
+      if (state.historyVisible) {
+        state.permissionMenu = closedPermissionMenu
+      }
+      requestRerender()
     },
     togglePermissionMenu(): void {
       if (state.permissionMenu.visible) {
