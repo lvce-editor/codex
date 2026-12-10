@@ -2,6 +2,7 @@ import type { VirtualDomNode } from '@lvce-editor/virtual-dom-worker'
 import {
   getWorkspaceFolder,
   openUri,
+  showQuickPick,
   type ViewContext,
   type ViewEvent,
   type VirtualDomViewInstance,
@@ -12,6 +13,18 @@ import type {
   MockClaudeData,
   RunSnapshot,
 } from '../ClaudeTypes/ClaudeTypes.ts'
+import {
+  addAttachment,
+  closedAddMenu,
+  getPromptWithAttachments,
+  getSelectedAddMenuItemId,
+  insertMention,
+  isAddMenuItemId,
+  moveAddMenuSelection,
+  openedAddMenu,
+  removeAttachment,
+  type AddMenuItemId,
+} from '../Attachments/Attachments.ts'
 import {
   createClaudeClient,
   type ClaudeClient,
@@ -30,23 +43,31 @@ import {
 import { isBusy, render, type ClaudeViewState } from '../Render/Render.ts'
 
 export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
+  readonly acceptAddMenu: () => Promise<void>
   readonly acceptPermissionMode: () => void
+  readonly attachFile: () => Promise<void>
+  readonly closeAddMenu: () => void
   readonly closePermissionMenu: () => void
   readonly cyclePermissionMode: () => void
   readonly getComponentState: () => ClaudeViewState
+  readonly mentionFile: () => Promise<void>
+  readonly moveAddMenuSelection: (delta: number) => void
   readonly movePermissionSelection: (delta: number) => void
   readonly newChat: () => Promise<void>
   readonly openPermissionMenu: () => void
   readonly refreshAccount: () => Promise<void>
+  readonly removeAttachment: (index: number) => void
   readonly renderFocus: (
     oldContext: Readonly<Record<string, boolean>>,
     newContext: Readonly<Record<string, boolean>>,
   ) => string
   readonly reset: () => Promise<void>
+  readonly selectAddMenuItem: (id: AddMenuItemId) => Promise<void>
   readonly selectPermissionMode: (id: string) => void
   readonly setComponentState: (state: Readonly<ClaudeViewState>) => void
   readonly stop: () => Promise<void>
   readonly submit: () => Promise<void>
+  readonly toggleAddMenu: () => void
   readonly togglePermissionMenu: () => void
 }
 
@@ -54,6 +75,28 @@ const closedPermissionMenu = { selectedIndex: 0, visible: false } as const
 const permissionMenuContextKey = 'claude.permissionMenuFocus'
 const permissionMenuFocusSelector = '.ClaudePermissionMenu'
 const permissionMenuTriggerSelector = '[name="togglePermissionMenu"]'
+const addMenuContextKey = 'claude.addMenuFocus'
+const addMenuFocusSelector = '.ClaudeAddMenu'
+const addMenuTriggerSelector = '[name="toggleAddMenu"]'
+
+interface FocusTarget {
+  readonly contextKey: string
+  readonly menuSelector: string
+  readonly triggerSelector: string
+}
+
+const focusTargets: readonly FocusTarget[] = [
+  {
+    contextKey: addMenuContextKey,
+    menuSelector: addMenuFocusSelector,
+    triggerSelector: addMenuTriggerSelector,
+  },
+  {
+    contextKey: permissionMenuContextKey,
+    menuSelector: permissionMenuFocusSelector,
+    triggerSelector: permissionMenuTriggerSelector,
+  },
+]
 
 // All Claude views share one node process connection, so recreating a view
 // (for example after switching the side bar) does not restart that process.
@@ -244,6 +287,49 @@ export const createInstance = async (
     requestRerender()
   }
 
+  /**
+  Lets the user pick a workspace file. Returns an empty string when the
+  picker was cancelled.
+  */
+  const pickWorkspaceFile = async (placeholder: string): Promise<string> => {
+    const client = await getClient()
+    const files = await client.listFiles(state.cwd)
+    if (files.length === 0) {
+      throw new Error('There are no files in this workspace to add.')
+    }
+    const picked = await showQuickPick({
+      items: files.map((path) => ({
+        description: '',
+        label: path,
+        value: path,
+      })),
+      placeholder,
+    })
+    return typeof picked === 'string' ? picked : ''
+  }
+
+  const pickFile = async (
+    placeholder: string,
+    apply: (path: string) => void,
+  ): Promise<void> => {
+    state.addMenu = closedAddMenu
+    requestRerender()
+    try {
+      const path = await pickWorkspaceFile(placeholder)
+      if (disposed || !path) {
+        return
+      }
+      apply(path)
+      state.error = ''
+    } catch (error) {
+      if (disposed) {
+        return
+      }
+      state.error = getErrorMessage(error)
+    }
+    requestRerender()
+  }
+
   const loadWorkspace = async (): Promise<void> => {
     try {
       state.cwd = await getWorkspaceFolder()
@@ -253,12 +339,28 @@ export const createInstance = async (
   }
 
   const instance: ActiveClaudeViewInstance = {
+    async acceptAddMenu(): Promise<void> {
+      if (state.addMenu.visible) {
+        await instance.selectAddMenuItem(
+          getSelectedAddMenuItemId(state.addMenu.selectedIndex),
+        )
+      }
+    },
     acceptPermissionMode(): void {
       if (state.permissionMenu.visible) {
         instance.selectPermissionMode(
           getSelectedPermissionModeId(state.permissionMenu.selectedIndex),
         )
       }
+    },
+    async attachFile(): Promise<void> {
+      await pickFile('Attach a file', (path) => {
+        state.attachments = addAttachment(state.attachments, path)
+      })
+    },
+    closeAddMenu(): void {
+      state.addMenu = closedAddMenu
+      requestRerender()
     },
     closePermissionMenu(): void {
       state.permissionMenu = closedPermissionMenu
@@ -289,6 +391,7 @@ export const createInstance = async (
     },
     getContext(): Readonly<Record<string, boolean>> {
       return {
+        [addMenuContextKey]: state.addMenu.visible,
         'claude.chatFocus': true,
         'claude.running': isBusy(state),
         [permissionMenuContextKey]: state.permissionMenu.visible,
@@ -331,15 +434,44 @@ export const createInstance = async (
         case 'submit':
           await instance.submit()
           return
+        case 'toggleAddMenu':
+          instance.toggleAddMenu()
+          return
         case 'togglePermissionMenu':
           instance.togglePermissionMenu()
           return
         default:
-          if (name.startsWith('permission:')) {
+          if (name.startsWith('addMenu:')) {
+            const id = name.slice('addMenu:'.length)
+            if (isAddMenuItemId(id)) {
+              // The file picker stays open until the user chooses a file, so
+              // do not hold up other events of this view meanwhile.
+              void instance.selectAddMenuItem(id)
+            }
+          } else if (name.startsWith('permission:')) {
             instance.selectPermissionMode(name.slice('permission:'.length))
+          } else if (name.startsWith('removeAttachment:')) {
+            instance.removeAttachment(
+              Number(name.slice('removeAttachment:'.length)),
+            )
           }
           return
       }
+    },
+    async mentionFile(): Promise<void> {
+      await pickFile('Mention a file', (path) => {
+        state.prompt = insertMention(state.prompt, path)
+      })
+    },
+    moveAddMenuSelection(delta: number): void {
+      if (!state.addMenu.visible) {
+        return
+      }
+      state.addMenu = {
+        ...state.addMenu,
+        selectedIndex: moveAddMenuSelection(state.addMenu.selectedIndex, delta),
+      }
+      requestRerender()
     },
     movePermissionSelection(delta: number): void {
       if (!state.permissionMenu.visible) {
@@ -360,6 +492,7 @@ export const createInstance = async (
       await instance.reset()
     },
     openPermissionMenu(): void {
+      state.addMenu = closedAddMenu
       state.permissionMenu = {
         selectedIndex: getInitialPermissionIndex(state.selectedPermissionMode),
         visible: true,
@@ -369,6 +502,10 @@ export const createInstance = async (
     async refreshAccount(): Promise<void> {
       await loadAccount()
     },
+    removeAttachment(index: number): void {
+      state.attachments = removeAttachment(state.attachments, index)
+      requestRerender()
+    },
     render(): readonly VirtualDomNode[] {
       return render(state)
     },
@@ -376,13 +513,15 @@ export const createInstance = async (
       oldContext: Readonly<Record<string, boolean>>,
       newContext: Readonly<Record<string, boolean>>,
     ): string {
-      const wasOpen = Boolean(oldContext[permissionMenuContextKey])
-      const isOpen = Boolean(newContext[permissionMenuContextKey])
-      if (!wasOpen && isOpen) {
-        return permissionMenuFocusSelector
+      for (const target of focusTargets) {
+        if (!oldContext[target.contextKey] && newContext[target.contextKey]) {
+          return target.menuSelector
+        }
       }
-      if (wasOpen && !isOpen) {
-        return permissionMenuTriggerSelector
+      for (const target of focusTargets) {
+        if (oldContext[target.contextKey] && !newContext[target.contextKey]) {
+          return target.triggerSelector
+        }
       }
       return ''
     },
@@ -398,6 +537,11 @@ export const createInstance = async (
       requestRerender()
       await loadAccount()
     },
+    async selectAddMenuItem(id: AddMenuItemId): Promise<void> {
+      await (id === 'mentionFile'
+        ? instance.mentionFile()
+        : instance.attachFile())
+    },
     selectPermissionMode(id: string): void {
       if (findPermissionMode(id)) {
         state.selectedPermissionMode = id
@@ -412,6 +556,7 @@ export const createInstance = async (
         ...createInitialState(),
         ...newState,
         account: state.account,
+        addMenu: closedAddMenu,
         permissionMenu: closedPermissionMenu,
         unavailable: state.unavailable,
       }
@@ -454,15 +599,17 @@ export const createInstance = async (
         const permissionMode = getPermissionCliValue(
           state.selectedPermissionMode,
         )
+        const { attachments } = state
         const snapshot = await client.startRun({
           cwd: state.cwd,
-          prompt,
+          prompt: getPromptWithAttachments(prompt, attachments),
           sessionId: state.sessionId,
           ...(permissionMode && { permissionMode }),
         })
         state.entries = [
           ...state.entries,
           {
+            attachments,
             blocks: snapshot.blocks,
             error: snapshot.error,
             errorDetail: snapshot.errorDetail,
@@ -475,6 +622,10 @@ export const createInstance = async (
           },
         ]
         state.prompt = ''
+        // Keep files attached while the run was starting.
+        state.attachments = state.attachments.filter(
+          (path) => !attachments.includes(path),
+        )
         if (snapshot.status === 'running') {
           state.activeRunId = snapshot.id
           void followRun(snapshot.id)
@@ -485,6 +636,15 @@ export const createInstance = async (
         state.starting = false
         requestRerender()
       }
+    },
+    toggleAddMenu(): void {
+      if (state.addMenu.visible) {
+        instance.closeAddMenu()
+        return
+      }
+      state.permissionMenu = closedPermissionMenu
+      state.addMenu = openedAddMenu
+      requestRerender()
     },
     togglePermissionMenu(): void {
       if (state.permissionMenu.visible) {

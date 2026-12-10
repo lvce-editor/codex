@@ -1,8 +1,11 @@
 import type { ClaudeViewState } from '../Render/Render.ts'
+import { closedAddMenu } from '../Attachments/Attachments.ts'
 
 export const createInitialState = (): ClaudeViewState => ({
   account: null,
   activeRunId: '',
+  addMenu: closedAddMenu,
+  attachments: [],
   cwd: '',
   dismissedUsageWarning: '',
   entries: [],

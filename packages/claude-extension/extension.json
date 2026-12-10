@@ -27,6 +27,7 @@
   ],
   "activation": [
     "onView:claude.views.chat",
+    "onCommand:claude.attachFile",
     "onCommand:claude.newChat",
     "onCommand:claude.refreshAccount",
     "onCommand:claude.show",
@@ -36,6 +37,7 @@
   "commands": [
     { "id": "claude.show", "label": "Claude Code: Show Chat" },
     { "id": "claude.newChat", "label": "Claude Code: New Chat" },
+    { "id": "claude.attachFile", "label": "Claude Code: Attach File" },
     {
       "id": "claude.refreshAccount",
       "label": "Claude Code: Refresh Login Status"
@@ -55,6 +57,26 @@
     }
   ],
   "keybindings": [
+    {
+      "key": "DownArrow",
+      "command": "claude.addMenu.selectNext",
+      "when": "claude.addMenuFocus"
+    },
+    {
+      "key": "UpArrow",
+      "command": "claude.addMenu.selectPrevious",
+      "when": "claude.addMenuFocus"
+    },
+    {
+      "key": "Enter",
+      "command": "claude.addMenu.accept",
+      "when": "claude.addMenuFocus"
+    },
+    {
+      "key": "Escape",
+      "command": "claude.addMenu.close",
+      "when": "claude.addMenuFocus"
+    },
     {
       "key": "DownArrow",
       "command": "claude.permissionMenu.selectNext",

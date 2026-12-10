@@ -221,6 +221,10 @@ export class MockClaudeRunner {
     return parseAccountStatus(getMockAuthStatus(this.data).stdout)
   }
 
+  async listFiles(): Promise<readonly string[]> {
+    return this.data.files || []
+  }
+
   async read(
     runId: string,
     afterVersion = -1,

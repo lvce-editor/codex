@@ -8,6 +8,14 @@ import type {
   RunStatus,
   ToolBlock,
 } from '../ClaudeTypes/ClaudeTypes.ts'
+import {
+  addMenuItems,
+  addMenuTitle,
+  getAddMenuSelectedIndex,
+  getFileName,
+  type AddMenuItem,
+  type AddMenuState,
+} from '../Attachments/Attachments.ts'
 import { renderMarkdown } from '../Markdown/Markdown.ts'
 import {
   getAccountLabel,
@@ -43,6 +51,9 @@ import {
 export interface ClaudeViewState {
   account: AccountStatus | null
   activeRunId: string
+  addMenu: AddMenuState
+  // Workspace relative paths attached to the next prompt.
+  attachments: readonly string[]
   cwd: string
   // The usage warning key the user closed; see getUsageWarning.
   dismissedUsageWarning: string
@@ -216,6 +227,26 @@ const renderEntryError = (
   ]
 }
 
+const renderAttachmentLabel = (path: string): TreeNode =>
+  element(
+    VirtualDomElements.Span,
+    'ClaudeAttachmentLabel',
+    [textNode(getFileName(path))],
+    { title: path },
+  )
+
+const renderEntryAttachments = (attachments: readonly string[]): TreeNode[] =>
+  attachments.length > 0
+    ? [
+        div(
+          'ClaudeAttachments ClaudeEntryAttachments',
+          attachments.map((path) =>
+            div('ClaudeAttachment', [renderAttachmentLabel(path)]),
+          ),
+        ),
+      ]
+    : []
+
 const getEntryClassName = (entry: Readonly<ClaudeEntry>): string => {
   const className = `ClaudeEntry ClaudeEntry${entry.status}`
   return entry.errorKind
@@ -229,6 +260,7 @@ const renderEntry = (
 ): TreeNode =>
   div(getEntryClassName(entry), [
     paragraph('ClaudeUserMessage', entry.prompt),
+    ...renderEntryAttachments(entry.attachments || []),
     ...renderTimeline(entry),
     span(
       `ClaudeRunStatus ClaudeRunStatus${entry.status}`,
@@ -369,11 +401,101 @@ const renderPermissionButton = (state: Readonly<ClaudeViewState>): TreeNode => {
   })
 }
 
+const getAddMenuItemId = (id: string): string => `ClaudeAddMenuItem-${id}`
+
+const renderAddMenuItem = (
+  item: Readonly<AddMenuItem>,
+  selected: boolean,
+): TreeNode =>
+  element(
+    VirtualDomElements.Button,
+    selected
+      ? 'ClaudeAddMenuItem ClaudeAddMenuItemSelected'
+      : 'ClaudeAddMenuItem',
+    [
+      span(`ClaudeAddMenuIcon ClaudeAddMenuIcon-${item.id}`, ''),
+      span('ClaudeAddMenuItemLabel', item.label),
+    ],
+    {
+      id: getAddMenuItemId(item.id),
+      name: `addMenu:${item.id}`,
+      onClick: 'handleClick',
+      role: 'menuitem',
+      tabIndex: -1,
+      title: item.label,
+    },
+  )
+
+/**
+The menu of the + button. Arrow keys move the highlight and Enter chooses it.
+*/
+const renderAddMenu = (state: Readonly<ClaudeViewState>): TreeNode[] => {
+  if (!state.addMenu.visible) {
+    return []
+  }
+  const selectedIndex = getAddMenuSelectedIndex(state.addMenu.selectedIndex)
+  return [
+    div(
+      'ClaudeAddMenu',
+      addMenuItems.map((item, index) =>
+        renderAddMenuItem(item, index === selectedIndex),
+      ),
+      {
+        ariaActivedescendant: getAddMenuItemId(
+          addMenuItems[selectedIndex]?.id || 'attachFile',
+        ),
+        ariaLabel: addMenuTitle,
+        role: 'menu',
+        tabIndex: 0,
+      },
+    ),
+  ]
+}
+
+const renderAddButton = (state: Readonly<ClaudeViewState>): TreeNode =>
+  element(
+    VirtualDomElements.Button,
+    state.addMenu.visible
+      ? 'ClaudeAddButton ClaudeAddButtonActive'
+      : 'ClaudeAddButton',
+    [span('ClaudeVisuallyHidden', addMenuTitle)],
+    {
+      ariaExpanded: state.addMenu.visible,
+      ariaHasPopup: 'menu',
+      ariaLabel: addMenuTitle,
+      name: 'toggleAddMenu',
+      onClick: 'handleClick',
+      title: 'Attach or mention files',
+    },
+  )
+
+const renderComposerAttachments = (
+  attachments: readonly string[],
+): TreeNode[] =>
+  attachments.length > 0
+    ? [
+        div(
+          'ClaudeAttachments ClaudeComposerAttachments',
+          attachments.map((path, index) =>
+            div('ClaudeAttachment', [
+              renderAttachmentLabel(path),
+              iconButton(
+                `removeAttachment:${index}`,
+                `Remove ${getFileName(path)}`,
+                'ClaudeAttachmentRemove',
+              ),
+            ]),
+          ),
+        ),
+      ]
+    : []
+
 const renderComposer = (state: Readonly<ClaudeViewState>): TreeNode => {
   const busy = isBusy(state)
   const stopLabel = state.stopping ? 'Stopping…' : 'Stop'
   const folder = getFolderName(state.cwd)
   return div(busy ? 'ClaudeComposer ClaudeComposerBusy' : 'ClaudeComposer', [
+    ...renderComposerAttachments(state.attachments),
     element(VirtualDomElements.TextArea, 'ClaudeInput', [], {
       ariaLabel: 'Prompt for Claude',
       name: 'prompt',
@@ -382,8 +504,10 @@ const renderComposer = (state: Readonly<ClaudeViewState>): TreeNode => {
       value: state.prompt,
     }),
     ...(state.error ? [paragraph('ClaudeErrorMessage', state.error)] : []),
+    ...renderAddMenu(state),
     ...renderPermissionMenu(state),
     div('ClaudeComposerFooter', [
+      renderAddButton(state),
       ...(folder ? [renderContextPill(folder, state.cwd)] : []),
       renderPermissionButton(state),
       div('ClaudeComposerFooterSpacer', []),

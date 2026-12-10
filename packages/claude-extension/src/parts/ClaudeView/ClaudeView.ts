@@ -12,6 +12,28 @@ export const view: InstanceView<
   Readonly<ClaudeViewState>
 > = {
   commands: {
+    'claude.addMenu.accept': (instance) => {
+      // The file picker stays open until the user chooses a file.
+      void instance.acceptAddMenu()
+      return instance
+    },
+    'claude.addMenu.close': (instance) => {
+      instance.closeAddMenu()
+      return instance
+    },
+    'claude.addMenu.selectNext': (instance) => {
+      instance.moveAddMenuSelection(1)
+      return instance
+    },
+    'claude.addMenu.selectPrevious': (instance) => {
+      instance.moveAddMenuSelection(-1)
+      return instance
+    },
+    'claude.attachFile': (instance) => {
+      // The file picker stays open until the user chooses a file.
+      void instance.attachFile()
+      return instance
+    },
     'claude.newChat': async (instance) => {
       await instance.newChat()
       return instance
