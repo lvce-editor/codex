@@ -157,22 +157,43 @@ export const getUsageLimitMessage = (
   return `You've hit your ${name}.${reset}${getUpgradeSentence(account)}`
 }
 
-export const getRateLimitNotice = (
+/**
+The warning strip above the prompt, shown while a limit is close but not hit.
+*/
+export interface UsageWarning {
+  /**
+  Identifies one limit window. Dismissing a warning hides only this key, so a
+  different limit or a later reset window shows the strip again.
+  */
+  readonly key: string
+  /**
+  For example "You've used 77% of your weekly limit".
+  */
+  readonly message: string
+  /**
+  Formatted reset time, or an empty string when the CLI did not report one.
+  */
+  readonly resetTime: string
+}
+
+export const upgradeUrl = 'https://claude.ai/upgrade'
+export const usageUrl = 'https://claude.ai/settings/usage'
+
+export const getUsageWarning = (
   rateLimit: Readonly<RateLimitInfo> | null,
-): Notice | undefined => {
+): UsageWarning | undefined => {
   if (rateLimit?.status !== 'allowed_warning') {
     return undefined
   }
   const name = getLimitName(rateLimit.rateLimitType)
-  const used =
+  const message =
     rateLimit.utilization >= 0
-      ? `You've used ${Math.round(rateLimit.utilization)}% of your ${name}.`
-      : `You're close to your ${name}.`
+      ? `You've used ${Math.round(rateLimit.utilization)}% of your ${name}`
+      : `You're close to your ${name}`
   return {
-    id: 'usageWarning',
-    kind: 'warning',
-    message: `${used}${getResetSentence(rateLimit)}`,
-    title: 'Approaching usage limit',
+    key: `${rateLimit.rateLimitType}:${rateLimit.resetsAt}`,
+    message,
+    resetTime: formatResetTime(rateLimit.resetsAt),
   }
 }
 

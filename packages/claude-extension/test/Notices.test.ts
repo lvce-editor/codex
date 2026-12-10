@@ -8,9 +8,9 @@ import {
   getAccountLabel,
   getAccountNotice,
   getEntryErrorMessage,
-  getRateLimitNotice,
   getUnavailableNotice,
   getUsageLimitMessage,
+  getUsageWarning,
 } from '../src/parts/Notices/Notices.ts'
 
 const resetsRegex = /^You've hit your 5-hour limit\. It resets .+\. Upgrade/
@@ -86,21 +86,44 @@ test('describes usage limits for each plan', () => {
 })
 
 test('warns before the usage limit is reached', () => {
-  expect(getRateLimitNotice(null)).toBeUndefined()
-  expect(getRateLimitNotice(limit({ status: 'allowed' }))).toBeUndefined()
+  expect(getUsageWarning(null)).toBeUndefined()
+  expect(getUsageWarning(limit({ status: 'allowed' }))).toBeUndefined()
   expect(
-    getRateLimitNotice(limit({ status: 'allowed_warning', utilization: 85.4 })),
-  ).toEqual(
-    expect.objectContaining({
-      id: 'usageWarning',
-      message: "You've used 85% of your 5-hour limit.",
-    }),
-  )
+    getUsageWarning(limit({ status: 'allowed_warning', utilization: 85.4 })),
+  ).toEqual({
+    key: 'five_hour:0',
+    message: "You've used 85% of your 5-hour limit",
+    resetTime: '',
+  })
   expect(
-    getRateLimitNotice(
+    getUsageWarning(
       limit({ rateLimitType: 'seven_day_opus', status: 'allowed_warning' }),
     )?.message,
-  ).toBe("You're close to your weekly Opus limit.")
+  ).toBe("You're close to your weekly Opus limit")
+})
+
+test('formats the warning for weekly limits with a reset time', () => {
+  const warning = getUsageWarning(
+    limit({
+      rateLimitType: 'seven_day',
+      resetsAt: 1_800_000_000,
+      status: 'allowed_warning',
+      utilization: 77,
+    }),
+  )
+  expect(warning?.message).toBe("You've used 77% of your weekly limit")
+  expect(warning?.resetTime).not.toBe('')
+  expect(warning?.key).toBe('seven_day:1800000000')
+})
+
+test('uses a new key for a new limit window so a dismissed warning returns', () => {
+  const first = getUsageWarning(
+    limit({ resetsAt: 1_800_000_000, status: 'allowed_warning' }),
+  )
+  const second = getUsageWarning(
+    limit({ resetsAt: 1_800_604_800, status: 'allowed_warning' }),
+  )
+  expect(first?.key).not.toBe(second?.key)
 })
 
 test('uses the plan-aware message for a failed prompt', () => {
