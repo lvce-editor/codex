@@ -32,3 +32,54 @@ test('uses the declared node rpc for prompt runs', async () => {
   expect(invoke).toHaveBeenCalledWith('Claude.listFiles', '/workspace')
   expect(dispose).toHaveBeenCalledTimes(1)
 })
+
+test('does not start the node process for a virtual workspace', async () => {
+  const createRpc = jest.fn(async () => ({
+    dispose: async (): Promise<void> => {},
+    invoke: async (): Promise<unknown> => ({}),
+  }))
+
+  await expect(
+    createClaudeClient({
+      createRpc,
+      executable: 'claude',
+      workspaceUri: 'memfs:///workspace',
+    }),
+  ).rejects.toMatchObject({
+    code: 'CLAUDE_UNSUPPORTED_WORKSPACE',
+    message: 'Claude Code does not support memfs:// workspaces',
+  })
+  expect(createRpc).not.toHaveBeenCalled()
+})
+
+test('starts the node process for local and remote workspaces', async () => {
+  const createRpc = jest.fn(async () => ({
+    dispose: async (): Promise<void> => {},
+    invoke: async (): Promise<unknown> => ({}),
+  }))
+
+  await createClaudeClient({
+    createRpc,
+    executable: 'claude',
+    workspaceUri: 'file:///home/user/project',
+  })
+  await createClaudeClient({
+    createRpc,
+    executable: 'claude',
+    workspaceUri: 'remote-ssh://user@example.com/home/user/project',
+  })
+
+  expect(createRpc).toHaveBeenCalledTimes(2)
+})
+
+test('reports a remote connection failure from the node process', async () => {
+  await expect(
+    createClaudeClient({
+      createRpc: async () => {
+        throw new Error('Remote SSH process connection closed before opening')
+      },
+      executable: 'claude',
+      workspaceUri: 'remote-ssh://user@example.com/home/user/project',
+    }),
+  ).rejects.toThrow('Remote SSH process connection closed before opening')
+})

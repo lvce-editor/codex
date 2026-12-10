@@ -1,9 +1,8 @@
 import { execFile } from 'node:child_process'
-import { existsSync, statSync } from 'node:fs'
 import { readdir } from 'node:fs/promises'
 import { join, relative, sep } from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
+import { resolveCwd } from '../ResolveCwd/ResolveCwd.ts'
 
 // Lists the files that can be attached to a prompt. It runs in the node
 // process, which runs on the remote for remote workspaces, so the paths are
@@ -22,17 +21,8 @@ export type ListFilesWithGit = (cwd: string) => Promise<readonly string[]>
 const toPosix = (path: string): string =>
   sep === '/' ? path : path.split(sep).join('/')
 
-export const resolveWorkspaceFolder = (cwd: string): string => {
-  if (!cwd) {
-    return ''
-  }
-  const path = cwd.startsWith('file://') ? fileURLToPath(cwd) : cwd
-  try {
-    return existsSync(path) && statSync(path).isDirectory() ? path : ''
-  } catch {
-    return ''
-  }
-}
+export const resolveWorkspaceFolder = (cwd: string): string =>
+  resolveCwd(cwd) || ''
 
 // Tracked and untracked files without ignored ones such as build output.
 // Git comes from the PATH of the user, like in the terminal of the workspace.

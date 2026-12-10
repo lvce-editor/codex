@@ -220,6 +220,54 @@ test('renders a notice when Claude is not available', () => {
 
   expect(findByClass(state, 'ClaudeNotice-unavailable')).toHaveLength(1)
   expect(getTexts(state)).toContain('Claude Code is not available')
+  expect(getTexts(state)).toContain('Error code: CLAUDE_NODE_UNAVAILABLE')
+})
+
+test('renders a remote notice when Claude cannot start on the remote host', () => {
+  const state: ClaudeViewState = {
+    ...createInitialState(),
+    cwd: 'remote-ssh://user@example.com/home/user/project',
+    unavailable: 'Remote SSH process connection closed before opening',
+  }
+
+  expect(findByClass(state, 'ClaudeNotice-remoteUnavailable')).toHaveLength(1)
+  expect(findByClass(state, 'ClaudeNotice-unavailable')).toHaveLength(0)
+  expect(getTexts(state)).toContain(
+    'Claude Code is not available on the remote host',
+  )
+  expect(getTexts(state)).toContain('Error code: CLAUDE_REMOTE_UNAVAILABLE')
+})
+
+test('renders a notice for an unsupported virtual workspace', () => {
+  const state: ClaudeViewState = {
+    ...createInitialState(),
+    cwd: 'memfs:///workspace',
+    unavailable: 'Claude Code does not support memfs:// workspaces',
+  }
+
+  expect(findByClass(state, 'ClaudeNotice-unsupportedWorkspace')).toHaveLength(
+    1,
+  )
+  expect(findByClass(state, 'ClaudeNoticeAction')).toHaveLength(0)
+  expect(getTexts(state)).toContain('Error code: CLAUDE_UNSUPPORTED_WORKSPACE')
+})
+
+test('says that Claude runs on the remote host in a remote workspace', () => {
+  const remote: ClaudeViewState = {
+    ...createInitialState(),
+    cwd: 'remote-ssh://user@example.com/home/user/project',
+  }
+  const local: ClaudeViewState = {
+    ...createInitialState(),
+    cwd: '/home/user/project',
+  }
+
+  expect(getTexts(remote).join(' ')).toContain(
+    'It runs on the remote host through the claude CLI.',
+  )
+  expect(getTexts(local).join(' ')).toContain(
+    'It runs locally through the claude CLI.',
+  )
 })
 
 test('renders the Modes button with the chosen mode', () => {

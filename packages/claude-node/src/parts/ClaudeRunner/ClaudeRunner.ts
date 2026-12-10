@@ -1,7 +1,6 @@
 /* eslint-disable unicorn/consistent-class-member-order */
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types */
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process'
-import { existsSync, statSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -29,6 +28,7 @@ import {
   getExecutableEnvironment,
   resolveClaudeExecutable,
 } from '../ResolveClaudeExecutable/ResolveClaudeExecutable.ts'
+import { resolveCwd } from '../ResolveCwd/ResolveCwd.ts'
 import {
   createStreamState,
   getPromptCacheInfo,
@@ -57,18 +57,6 @@ const maximumFinishedRuns = 20
 const defaultWaitTimeout = 10_000
 const accountTimeout = 15_000
 const maximumAccountOutput = 64_000
-
-const resolveCwd = (cwd: string | undefined): string | undefined => {
-  if (!cwd) {
-    return undefined
-  }
-  const path = cwd.startsWith('file://') ? fileURLToPath(cwd) : cwd
-  try {
-    return existsSync(path) && statSync(path).isDirectory() ? path : undefined
-  } catch {
-    return undefined
-  }
-}
 
 const isNotFound = (error: unknown): boolean =>
   Boolean(error) &&
