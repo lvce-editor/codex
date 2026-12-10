@@ -7,12 +7,24 @@ import { pathToFileURL } from 'node:url'
 import { resolveWorkspaceFolder } from '../src/parts/ListWorkspaceFiles/ListWorkspaceFiles.ts'
 import { getCwdPath, resolveCwd } from '../src/parts/ResolveCwd/ResolveCwd.ts'
 
+// Remote SSH hosts use posix paths, so a local folder can only stand in for a
+// remote folder on posix systems.
+const isWindows = process.platform === 'win32'
+
+const withFolder = (fn: (folder: string) => void): void => {
+  const folder = mkdtempSync(join(tmpdir(), 'claude-cwd-'))
+  try {
+    fn(folder)
+  } finally {
+    rmSync(folder, { force: true, recursive: true })
+  }
+}
+
 void test('uses plain paths and file uris as they are', () => {
-  assert.equal(getCwdPath('/home/user/project'), '/home/user/project')
-  assert.equal(
-    getCwdPath(pathToFileURL('/home/user/my project').toString()),
-    '/home/user/my project',
-  )
+  withFolder((folder) => {
+    assert.equal(getCwdPath(folder), folder)
+    assert.equal(getCwdPath(pathToFileURL(folder).toString()), folder)
+  })
 })
 
 void test('uses the path of a remote workspace on the remote host', () => {
@@ -24,27 +36,28 @@ void test('uses the path of a remote workspace on the remote host', () => {
 })
 
 void test('resolves existing folders only', () => {
-  const folder = mkdtempSync(join(tmpdir(), 'claude-cwd-'))
-  try {
+  withFolder((folder) => {
     assert.equal(resolveCwd(folder), folder)
-    assert.equal(resolveCwd(`remote-ssh://user@example.com${folder}`), folder)
+    assert.equal(resolveCwd(pathToFileURL(folder).toString()), folder)
     assert.equal(resolveCwd(join(folder, 'missing')), undefined)
     assert.equal(resolveCwd(''), undefined)
     assert.equal(resolveCwd(undefined), undefined)
-  } finally {
-    rmSync(folder, { force: true, recursive: true })
-  }
+  })
 })
 
-void test('lists files in the remote folder of a remote workspace', () => {
-  const folder = mkdtempSync(join(tmpdir(), 'claude-cwd-'))
-  try {
-    assert.equal(
-      resolveWorkspaceFolder(`remote-ssh://user@example.com${folder}`),
-      folder,
-    )
-    assert.equal(resolveWorkspaceFolder('memfs:///workspace'), '')
-  } finally {
-    rmSync(folder, { force: true, recursive: true })
-  }
+void test(
+  'resolves the folder of a remote workspace on the remote host',
+  { skip: isWindows },
+  () => {
+    withFolder((folder) => {
+      const uri = `remote-ssh://user@example.com${folder}`
+      assert.equal(resolveCwd(uri), folder)
+      assert.equal(resolveWorkspaceFolder(uri), folder)
+    })
+  },
+)
+
+void test('does not list files of a virtual workspace', () => {
+  assert.equal(resolveWorkspaceFolder('memfs:///workspace'), '')
+  assert.equal(resolveCwd('memfs:///workspace'), undefined)
 })
