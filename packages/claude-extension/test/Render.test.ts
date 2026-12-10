@@ -287,6 +287,128 @@ test('renders the prompt cache indicator while the cache is warm', () => {
   expect(findByClass(createInitialState(), 'ClaudePromptCache')).toHaveLength(0)
 })
 
+test('renders bookmark, session history and new chat buttons in the header', () => {
+  const state = createInitialState()
+
+  expect(findByClass(state, 'ClaudeHeaderActions')[0]).toEqual(
+    expect.objectContaining({ childCount: 3, role: 'toolbar' }),
+  )
+  expect(findByClass(state, 'ClaudeHeaderButton')).toEqual([
+    expect.objectContaining({
+      ariaLabel: 'Bookmark chat',
+      ariaPressed: false,
+      name: 'toggleBookmark',
+    }),
+    expect.objectContaining({
+      ariaExpanded: false,
+      ariaLabel: 'Session history',
+      name: 'toggleHistory',
+    }),
+    expect.objectContaining({ ariaLabel: 'New chat', name: 'newChat' }),
+  ])
+  expect(findByClass(state, 'ClaudeHistory')).toHaveLength(0)
+
+  const bookmarked = { ...state, bookmarked: true, historyVisible: true }
+  expect(findByClass(bookmarked, 'ClaudeBookmarkButton')[0]).toEqual(
+    expect.objectContaining({
+      ariaLabel: 'Remove bookmark',
+      ariaPressed: true,
+      className: expect.stringContaining('ClaudeBookmarkButtonActive'),
+    }),
+  )
+  expect(findByClass(bookmarked, 'ClaudeHistoryButton')[0]).toEqual(
+    expect.objectContaining({
+      ariaExpanded: true,
+      className: expect.stringContaining('ClaudeHeaderButtonActive'),
+    }),
+  )
+})
+
+test('renders an empty session history', () => {
+  const state = { ...createInitialState(), historyVisible: true }
+
+  expect(findByClass(state, 'ClaudeHistory')[0]).toEqual(
+    expect.objectContaining({ ariaLabel: 'Session history', role: 'menu' }),
+  )
+  expect(findByClass(state, 'ClaudeHistoryEmpty')).toHaveLength(1)
+  expect(getTexts(state)).toContain('No previous chats')
+})
+
+test('renders bookmarked and recent chats in the session history', () => {
+  const now = 1_800_000_000_000
+  const entry = (prompt: string): ClaudeViewState['entries'][number] => ({
+    blocks: [],
+    error: '',
+    errorDetail: '',
+    errorKind: '',
+    id: `run-${prompt}`,
+    output: '',
+    prompt,
+    rateLimit: null,
+    status: 'completed',
+  })
+  const state: ClaudeViewState = {
+    ...createInitialState(),
+    chatUpdatedAt: now,
+    entries: [entry('Open chat')],
+    history: [
+      {
+        bookmarked: false,
+        entries: [entry('Older chat')],
+        id: 'chat-1',
+        sessionId: 'session-1',
+        updatedAt: now - 3 * 3_600_000,
+      },
+      {
+        bookmarked: true,
+        entries: [entry('Saved chat')],
+        id: 'chat-2',
+        sessionId: 'session-2',
+        updatedAt: now - 2 * 86_400_000,
+      },
+    ],
+    historyVisible: true,
+  }
+
+  const nodes = render(state, now)
+  const items = nodes.filter(
+    (node) =>
+      typeof node.className === 'string' &&
+      node.className.split(' ').includes('ClaudeHistoryItem'),
+  )
+  expect(items).toEqual([
+    expect.objectContaining({
+      className: 'ClaudeHistoryItem ClaudeHistoryItemBookmarked',
+      name: 'history:chat-2',
+      role: 'menuitem',
+    }),
+    expect.objectContaining({
+      ariaCurrent: 'true',
+      className: 'ClaudeHistoryItem ClaudeHistoryItemCurrent',
+      name: 'history:current',
+    }),
+    expect.objectContaining({
+      className: 'ClaudeHistoryItem',
+      name: 'history:chat-1',
+    }),
+  ])
+  const texts = nodes
+    .map((node) => (node as { readonly text?: unknown }).text)
+    .filter((text): text is string => typeof text === 'string')
+  expect(texts).toEqual(
+    expect.arrayContaining([
+      'Bookmarks',
+      'Saved chat',
+      '2d',
+      'Recent',
+      'Open chat',
+      'just now',
+      'Older chat',
+      '3h',
+    ]),
+  )
+})
+
 const createTurn = (id: string, prompt: string): ClaudeEntry => ({
   blocks: [{ text: `Reply to ${prompt}`, type: 'text' }],
   error: '',

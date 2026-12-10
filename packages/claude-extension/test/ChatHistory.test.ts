@@ -1,0 +1,167 @@
+import { expect, test } from '@jest/globals'
+import type { ClaudeEntry } from '../src/parts/ClaudeTypes/ClaudeTypes.ts'
+import {
+  addChat,
+  createChatId,
+  formatRelativeTime,
+  getChatHistorySections,
+  getChatTitle,
+  maximumChats,
+  removeChat,
+  type ClaudeChat,
+} from '../src/parts/ChatHistory/ChatHistory.ts'
+
+const entry = (prompt: string): ClaudeEntry => ({
+  blocks: [],
+  error: '',
+  errorDetail: '',
+  errorKind: '',
+  id: `run-${prompt}`,
+  output: '',
+  prompt,
+  rateLimit: null,
+  status: 'completed',
+})
+
+const chat = (
+  id: string,
+  updatedAt: number,
+  bookmarked = false,
+  prompt = id,
+): ClaudeChat => ({
+  bookmarked,
+  entries: [entry(prompt)],
+  id,
+  sessionId: `session-${id}`,
+  updatedAt,
+})
+
+const emptyChat: ClaudeChat = {
+  bookmarked: false,
+  entries: [],
+  id: '',
+  sessionId: '',
+  updatedAt: 0,
+}
+
+test('uses the first line of the first prompt as the title', () => {
+  expect(
+    getChatTitle([entry('  Fix the build\nand run tests'), entry('x')]),
+  ).toBe('Fix the build')
+  expect(getChatTitle([])).toBe('Untitled')
+  const blankPrompt = ' '.repeat(3)
+  expect(getChatTitle([entry(blankPrompt)])).toBe('Untitled')
+  const longPrompt = 'a'.repeat(100)
+  const longTitle = `${longPrompt.slice(0, 79)}…`
+  expect(getChatTitle([entry(longPrompt)])).toBe(longTitle)
+})
+
+test('creates the next free chat id', () => {
+  expect(createChatId([])).toBe('chat-1')
+  expect(createChatId(['chat-1', 'chat-7', 'other', 'chat-x'])).toBe('chat-8')
+})
+
+test('adds a chat to the front and replaces an older copy', () => {
+  const history = [chat('a', 1), chat('b', 2)]
+  const updated = { ...chat('b', 3), bookmarked: true }
+
+  expect(addChat(history, updated).map((item) => item.id)).toEqual(['b', 'a'])
+  expect(addChat(history, updated)[0]).toBe(updated)
+})
+
+test('does not keep empty chats', () => {
+  const history = [chat('a', 1)]
+
+  expect(addChat(history, emptyChat)).toEqual(history)
+  expect(addChat(history, { ...emptyChat, id: 'a' })).toEqual([])
+})
+
+test('forgets the oldest chats without a bookmark', () => {
+  const bookmarked = chat('bookmarked', 0, true)
+  let history: readonly ClaudeChat[] = [bookmarked]
+  for (let index = 0; index < maximumChats + 2; index++) {
+    history = addChat(history, chat(`chat-${index}`, index + 1))
+  }
+
+  expect(history).toHaveLength(maximumChats + 1)
+  expect(history).toContain(bookmarked)
+  expect(history.map((item) => item.id)).not.toContain('chat-0')
+  expect(history.map((item) => item.id)).not.toContain('chat-1')
+  expect(history[0]?.id).toBe(`chat-${maximumChats + 1}`)
+})
+
+test('removes a chat', () => {
+  expect(removeChat([chat('a', 1), chat('b', 2)], 'a')).toEqual([chat('b', 2)])
+})
+
+test('formats relative times', () => {
+  const now = Date.UTC(2026, 11, 10, 12)
+
+  expect(formatRelativeTime(0, now)).toBe('')
+  expect(formatRelativeTime(now - 10_000, now)).toBe('just now')
+  expect(formatRelativeTime(now + 10_000, now)).toBe('just now')
+  expect(formatRelativeTime(now - 5 * 60_000, now)).toBe('5m')
+  expect(formatRelativeTime(now - 3 * 3_600_000, now)).toBe('3h')
+  expect(formatRelativeTime(now - 2 * 86_400_000, now)).toBe('2d')
+  expect(formatRelativeTime(now - 14 * 86_400_000, now)).toBe('2w')
+  expect(formatRelativeTime(now - 120 * 86_400_000, now)).toBe('4mo')
+  expect(formatRelativeTime(now - 400 * 86_400_000, now)).toBe('1y')
+})
+
+test('lists bookmarks first, then recent chats, each newest first', () => {
+  const now = 10 * 60_000
+  const current = { ...chat('', now, false, 'Current'), id: '' }
+  const sections = getChatHistorySections(
+    [chat('old', 60_000), chat('new', 5 * 60_000), chat('saved', 0, true)],
+    current,
+    now,
+  )
+
+  expect(sections).toEqual([
+    {
+      items: [
+        {
+          bookmarked: true,
+          current: false,
+          id: 'saved',
+          time: '',
+          title: 'saved',
+        },
+      ],
+      title: 'Bookmarks',
+    },
+    {
+      items: [
+        {
+          bookmarked: false,
+          current: true,
+          id: 'current',
+          time: 'just now',
+          title: 'Current',
+        },
+        {
+          bookmarked: false,
+          current: false,
+          id: 'new',
+          time: '5m',
+          title: 'new',
+        },
+        {
+          bookmarked: false,
+          current: false,
+          id: 'old',
+          time: '9m',
+          title: 'old',
+        },
+      ],
+      title: 'Recent',
+    },
+  ])
+})
+
+test('omits an empty open chat and empty sections', () => {
+  expect(getChatHistorySections([], emptyChat, 0)).toEqual([])
+  expect(
+    getChatHistorySections([], { ...emptyChat, bookmarked: true }, 0),
+  ).toEqual([])
+})
