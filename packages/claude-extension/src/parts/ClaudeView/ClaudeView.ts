@@ -78,6 +78,24 @@ export const view: InstanceView<
       await instance.refreshAccount()
       return instance
     },
+    'claude.slashMenu.accept': (instance) => {
+      // Attach file and Mention file keep the menu's prompt until a file is
+      // chosen, so do not hold up other events of this view meanwhile.
+      void instance.acceptSlashMenu()
+      return instance
+    },
+    'claude.slashMenu.close': (instance) => {
+      instance.closeSlashMenu()
+      return instance
+    },
+    'claude.slashMenu.selectNext': (instance) => {
+      instance.moveSlashSelection(1)
+      return instance
+    },
+    'claude.slashMenu.selectPrevious': (instance) => {
+      instance.moveSlashSelection(-1)
+      return instance
+    },
     'claude.stop': async (instance) => {
       await instance.stop()
       return instance

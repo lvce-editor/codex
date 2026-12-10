@@ -1,6 +1,7 @@
 import type { ClaudeViewState } from '../Render/Render.ts'
 import { closedAddMenu } from '../Attachments/Attachments.ts'
 import { closedMessageMenu } from '../MessageActions/MessageActions.ts'
+import { closedSlashMenu } from '../SlashCommands/SlashCommands.ts'
 
 export const createInitialState = (): ClaudeViewState => ({
   account: null,
@@ -10,6 +11,7 @@ export const createInitialState = (): ClaudeViewState => ({
   bookmarked: false,
   chatId: '',
   chatUpdatedAt: 0,
+  composerFocused: false,
   cwd: '',
   dismissedUsageWarning: '',
   entries: [],
@@ -28,6 +30,7 @@ export const createInitialState = (): ClaudeViewState => ({
   rewinding: false,
   selectedPermissionMode: '',
   sessionId: '',
+  slashMenu: closedSlashMenu,
   starting: false,
   stopping: false,
   unavailable: '',

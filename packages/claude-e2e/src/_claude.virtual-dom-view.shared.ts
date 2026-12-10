@@ -249,3 +249,12 @@ export const submitPrompt = async (
   await setPrompt(Command, value)
   await Command.executeExtensionCommand('claude.submit')
 }
+
+export const focusPrompt = async (Command: Command): Promise<void> => {
+  await Command.execute(
+    'Viewlet.executeViewletCommand',
+    await getViewUid(Command),
+    'handleFocus',
+    'prompt',
+  )
+}

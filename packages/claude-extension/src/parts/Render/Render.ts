@@ -15,6 +15,7 @@ import type {
   MessageMenuState,
 } from '../MessageActions/MessageActions.ts'
 import type { Notice } from '../Notices/Notices.ts'
+import type { SlashMenuState } from '../SlashCommands/SlashCommands.ts'
 import type { TreeNode } from '../VirtualDom/VirtualDom.ts'
 import {
   addMenuItems,
@@ -61,6 +62,7 @@ import { renderHistorySection } from '../RenderHistorySection/RenderHistorySecti
 import { renderMarkdown } from '../RenderMarkdown/RenderMarkdown.ts'
 import { renderNotice } from '../RenderNotice/RenderNotice.ts'
 import { renderPermissionItem } from '../RenderPermissionItem/RenderPermissionItem.ts'
+import { renderSlashMenu } from '../RenderSlashMenu/RenderSlashMenu.ts'
 import { renderUserMessage } from '../RenderUserMessage/RenderUserMessage.ts'
 import { span } from '../Span/Span.ts'
 import { textNode } from '../TextNode/TextNode.ts'
@@ -78,6 +80,8 @@ export interface ClaudeViewState {
   chatId: string
   // When the latest prompt of the open chat was sent, or 0.
   chatUpdatedAt: number
+  // Whether the prompt has the focus. The keys of the / menu only work then.
+  composerFocused: boolean
   cwd: string
   // The usage warning key the user closed; see getUsageWarning.
   dismissedUsageWarning: string
@@ -106,6 +110,7 @@ export interface ClaudeViewState {
   // The mode chosen in the Modes picker, or an empty string for the CLI default.
   selectedPermissionMode: string
   sessionId: string
+  slashMenu: SlashMenuState
   starting: boolean
   stopping: boolean
   // Why the Claude CLI cannot be used at all, such as a missing node process.
@@ -481,12 +486,15 @@ export const renderComposer = (
     element(VirtualDomElements.TextArea, 'ClaudeInput', [], {
       ariaLabel: 'Prompt for Claude',
       name: 'prompt',
+      onBlur: 'handleBlur',
+      onFocus: 'handleFocus',
       onInput: 'handleInput',
       placeholder: 'Ask Claude to do something…',
       value: state.prompt,
     }),
     ...(state.error ? [paragraph('ClaudeErrorMessage', state.error)] : []),
     ...(state.info ? [paragraph('ClaudeInfoMessage', state.info)] : []),
+    ...renderSlashMenu(state),
     ...renderAddMenu(state),
     ...renderPermissionMenu(state),
     div('ClaudeComposerFooter', [
