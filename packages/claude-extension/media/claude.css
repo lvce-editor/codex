@@ -396,6 +396,31 @@
   content: '</> ';
 }
 
+.ClaudePromptCache {
+  align-items: center;
+  color: var(--DescriptionForeground, #9d9d9d);
+  cursor: default;
+  display: flex;
+  flex: 0 0 auto;
+  font-size: 12px;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+/* A clock face with its hands drawn as two background lines. */
+.ClaudePromptCache::before {
+  background:
+    linear-gradient(currentColor, currentColor) 4px 1px / 1.5px 4.5px no-repeat,
+    linear-gradient(currentColor, currentColor) 4px 4px / 3.5px 1.5px no-repeat;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  box-sizing: border-box;
+  content: '';
+  flex: 0 0 auto;
+  height: 12px;
+  width: 12px;
+}
+
 .ClaudeComposerFooterSpacer {
   flex: 1 1 auto;
 }

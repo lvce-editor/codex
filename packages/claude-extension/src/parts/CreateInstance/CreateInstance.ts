@@ -27,6 +27,10 @@ import {
   getInitialPermissionIndex,
   movePermissionSelection,
 } from '../PermissionModes/PermissionModes.ts'
+import {
+  getPromptCacheExpiresAt,
+  getPromptCacheRefreshDelay,
+} from '../PromptCache/PromptCache.ts'
 import { isBusy, render, type ClaudeViewState } from '../Render/Render.ts'
 
 export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
@@ -124,6 +128,7 @@ export const createInstance = async (
   let disposed = false
   let followedRunId = ''
   let accountRequest = 0
+  let promptCacheTimer: ReturnType<typeof globalThis.setTimeout> | undefined
 
   const getClient = getSharedClient
 
@@ -132,6 +137,28 @@ export const createInstance = async (
       return
     }
     globalThis.setTimeout(() => void context.requestRerender(), 0)
+  }
+
+  // Rerenders when the minutes left of the prompt cache change, and once more
+  // when it expires.
+  const schedulePromptCacheRerender = (): void => {
+    globalThis.clearTimeout(promptCacheTimer)
+    promptCacheTimer = undefined
+    if (disposed) {
+      return
+    }
+    const delayMs = getPromptCacheRefreshDelay(
+      state.promptCacheExpiresAt,
+      Date.now(),
+    )
+    if (delayMs === -1) {
+      return
+    }
+    promptCacheTimer = globalThis.setTimeout(() => {
+      promptCacheTimer = undefined
+      requestRerender()
+      schedulePromptCacheRerender()
+    }, delayMs)
   }
 
   const updateEntry = (
@@ -173,6 +200,18 @@ export const createInstance = async (
     }
     if (snapshot.rateLimit) {
       state.rateLimit = snapshot.rateLimit
+    }
+    if (snapshot.promptCache) {
+      // A response that only reads the cache does not report its lifetime.
+      const ttlSeconds =
+        snapshot.promptCache.ttlSeconds || state.promptCacheTtlSeconds
+      state.promptCacheTtlSeconds = ttlSeconds
+      state.promptCacheExpiresAt = getPromptCacheExpiresAt(
+        snapshot.promptCache,
+        ttlSeconds,
+        Date.now(),
+      )
+      schedulePromptCacheRerender()
     }
     if (accountErrorKinds.includes(snapshot.errorKind)) {
       // The login or installation changed since the account was last read.
@@ -273,6 +312,8 @@ export const createInstance = async (
     async dispose(): Promise<void> {
       disposed = true
       followedRunId = ''
+      globalThis.clearTimeout(promptCacheTimer)
+      promptCacheTimer = undefined
       activeInstances.delete(instance)
       if (!state.activeRunId) {
         return
@@ -395,6 +436,7 @@ export const createInstance = async (
         cwd: state.cwd,
         selectedPermissionMode: state.selectedPermissionMode,
       }
+      schedulePromptCacheRerender()
       requestRerender()
       await loadAccount()
     },
@@ -418,6 +460,7 @@ export const createInstance = async (
       if (state.activeRunId && state.activeRunId !== followedRunId) {
         void followRun(state.activeRunId)
       }
+      schedulePromptCacheRerender()
       void loadAccount()
     },
     async stop(): Promise<void> {

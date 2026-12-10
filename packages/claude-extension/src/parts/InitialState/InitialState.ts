@@ -9,6 +9,8 @@ export const createInitialState = (): ClaudeViewState => ({
   error: '',
   permissionMenu: { selectedIndex: 0, visible: false },
   prompt: '',
+  promptCacheExpiresAt: 0,
+  promptCacheTtlSeconds: 0,
   rateLimit: null,
   selectedPermissionMode: '',
   sessionId: '',
