@@ -31,6 +31,7 @@ import {
 } from '../ResolveClaudeExecutable/ResolveClaudeExecutable.ts'
 import {
   createStreamState,
+  getPromptCacheInfo,
   handleClaudeEvent,
   type StreamState,
 } from '../StreamJsonParser/StreamJsonParser.ts'
@@ -153,6 +154,7 @@ export class ClaudeRunner {
       errorKind: run.errorKind,
       id: run.id,
       output: run.stream.output,
+      promptCache: getPromptCacheInfo(run.stream, Date.now()),
       rateLimit: run.stream.rateLimit,
       sessionId: run.stream.sessionId,
       status: run.status,
