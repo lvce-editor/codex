@@ -22,6 +22,12 @@ test('keeps each prompt sticky at the top of its turn with an opaque background'
   expect(rule).toContain('z-index: 1;')
   expect(rule).toContain('background: var(--InputBackground')
   expect(rule).toContain('max-height: 40vh;')
+  // The message actions menu opens below the prompt, so only its text
+  // scrolls.
+  expect(rule).not.toContain('overflow')
+  expect(getRuleBody(css, '.ClaudeUserMessageText')).toContain(
+    'overflow: auto;',
+  )
   expect(css).not.toMatch(entryRulePattern)
 })
 

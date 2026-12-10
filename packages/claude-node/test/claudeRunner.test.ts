@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types */
+// cspell:ignore CHECKPOINTING
 import type { ChildProcessWithoutNullStreams } from 'node:child_process'
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
@@ -10,11 +11,13 @@ import type {
   RunSnapshot,
 } from '../src/parts/ClaudeTypes/ClaudeTypes.ts'
 import { ClaudeRunner, getClaudeArgs } from '../src/claudeClient.ts'
+import { getRewindFilesArgs } from '../src/parts/ClaudeArgs/ClaudeArgs.ts'
 
 const missingCliRegex = /Could not find the Claude CLI/
 const settingRegex = /claude\.path/
 const emptyPromptRegex = /Enter a prompt/
 const unknownRunRegex = /Unknown Claude run/
+const uuidRegex = /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/
 
 const nvmBinDirectory = '/home/user/.nvm/versions/node/v26.12.1/bin'
 
@@ -63,20 +66,24 @@ const waitForOutput = async (
 void test('builds print mode arguments for the Claude CLI', () => {
   assert.deepEqual(getClaudeArgs(), [
     '-p',
+    '--input-format',
+    'stream-json',
     '--output-format',
     'stream-json',
     '--verbose',
     '--include-partial-messages',
   ])
-  assert.deepEqual(getClaudeArgs('session-1').slice(-2), [
+  assert.deepEqual(getClaudeArgs({ sessionId: 'session-1' }).slice(-2), [
     '--resume',
     'session-1',
   ])
 })
 
 void test('passes the chosen permission mode to the Claude CLI', () => {
-  assert.deepEqual(getClaudeArgs(undefined, 'plan'), [
+  assert.deepEqual(getClaudeArgs({ permissionMode: 'plan' }), [
     '-p',
+    '--input-format',
+    'stream-json',
     '--output-format',
     'stream-json',
     '--verbose',
@@ -84,14 +91,48 @@ void test('passes the chosen permission mode to the Claude CLI', () => {
     '--permission-mode',
     'plan',
   ])
-  assert.deepEqual(getClaudeArgs('session-1', 'auto').slice(-4), [
-    '--permission-mode',
-    'auto',
+  assert.deepEqual(
+    getClaudeArgs({ permissionMode: 'auto', sessionId: 'session-1' }).slice(-4),
+    ['--permission-mode', 'auto', '--resume', 'session-1'],
+  )
+  assert.throws(() => getClaudeArgs({ permissionMode: 'bypassPermissions' }), {
+    message: 'Unknown permission mode: bypassPermissions',
+  })
+})
+
+void test('forks a session up to a message', () => {
+  assert.deepEqual(
+    getClaudeArgs({
+      forkSession: true,
+      resumeSessionAt: 'message-1',
+      sessionId: 'session-1',
+    }).slice(-5),
+    [
+      '--resume',
+      'session-1',
+      '--resume-session-at',
+      'message-1',
+      '--fork-session',
+    ],
+  )
+  assert.throws(() => getClaudeArgs({ forkSession: true }), {
+    message: 'Forking needs the session to fork.',
+  })
+  assert.throws(() => getClaudeArgs({ sessionId: '--dangerous' }), {
+    message: 'Invalid session id: --dangerous',
+  })
+})
+
+void test('builds arguments to rewind code to a prompt', () => {
+  assert.deepEqual(getRewindFilesArgs('session-1', 'prompt-1'), [
+    '-p',
     '--resume',
     'session-1',
+    '--rewind-files',
+    'prompt-1',
   ])
-  assert.throws(() => getClaudeArgs(undefined, 'bypassPermissions'), {
-    message: 'Unknown permission mode: bypassPermissions',
+  assert.throws(() => getRewindFilesArgs('session-1', '-x'), {
+    message: 'Invalid prompt id: -x',
   })
 })
 
@@ -142,6 +183,71 @@ void test('sends the prompt on stdin and resumes a session', async () => {
     '[resumed session-7] Mock Claude received: Explain this',
   )
   assert.equal(snapshot.sessionId, 'session-7')
+})
+
+void test('sends the prompt with its uuid and reports the reply uuid', async () => {
+  const runner = createRunner({})
+  const started = runner.start({ prompt: 'Explain this' })
+
+  const snapshot = await waitForEnd(runner, started.id)
+
+  assert.match(snapshot.promptId, uuidRegex)
+  assert.equal(snapshot.messageId, `mock-reply-${snapshot.promptId}`)
+  assert.equal(snapshot.output, 'Mock Claude received: Explain this')
+})
+
+void test('runs a fork of a session up to a message', async () => {
+  const runner = createRunner({})
+  const started = runner.start({
+    forkSession: true,
+    prompt: 'Try again',
+    resumeSessionAt: 'message-3',
+    sessionId: 'session-7',
+  })
+
+  const snapshot = await waitForEnd(runner, started.id)
+
+  assert.equal(
+    snapshot.output,
+    '[forked session-7 at message-3] Mock Claude received: Try again',
+  )
+  assert.equal(snapshot.sessionId, 'session-7-fork')
+})
+
+void test('enables file checkpoints for prompts', async () => {
+  const environments: (NodeJS.ProcessEnv | undefined)[] = []
+  const runner = new ClaudeRunner({
+    resolveExecutable: (executable): ExecutableResolution => ({
+      command: executable,
+      directory: undefined,
+    }),
+    spawn: (_command, _arguments, options): ChildProcessWithoutNullStreams => {
+      environments.push(options.env)
+      return spawnNode('process.exit(0)')
+    },
+  })
+  runners.add(runner)
+  const started = runner.start({ prompt: 'Hi' })
+  await waitForEnd(runner, started.id)
+
+  assert.equal(environments[0]?.CLAUDE_CODE_ENABLE_SDK_FILE_CHECKPOINTING, '1')
+})
+
+void test('rewinds code to a prompt', async () => {
+  const runner = createRunner({})
+  await assert.doesNotReject(
+    runner.rewindFiles({ promptId: 'prompt-1', sessionId: 'session-7' }),
+  )
+})
+
+void test('reports why code cannot be rewound', async () => {
+  const runner = createRunner({
+    rewindError: 'No file checkpoint found for this message.',
+  })
+  await assert.rejects(
+    runner.rewindFiles({ promptId: 'prompt-1', sessionId: 'session-7' }),
+    { message: 'Failed to rewind: No file checkpoint found for this message.' },
+  )
 })
 
 void test('stops a running prompt', async () => {

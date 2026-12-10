@@ -10,6 +10,10 @@ import type {
   RunStatus,
   ToolBlock,
 } from '../ClaudeTypes/ClaudeTypes.ts'
+import type {
+  ForkSource,
+  MessageMenuState,
+} from '../MessageActions/MessageActions.ts'
 import type { Notice } from '../Notices/Notices.ts'
 import type { TreeNode } from '../VirtualDom/VirtualDom.ts'
 import {
@@ -57,6 +61,7 @@ import { renderHistorySection } from '../RenderHistorySection/RenderHistorySecti
 import { renderMarkdown } from '../RenderMarkdown/RenderMarkdown.ts'
 import { renderNotice } from '../RenderNotice/RenderNotice.ts'
 import { renderPermissionItem } from '../RenderPermissionItem/RenderPermissionItem.ts'
+import { renderUserMessage } from '../RenderUserMessage/RenderUserMessage.ts'
 import { span } from '../Span/Span.ts'
 import { textNode } from '../TextNode/TextNode.ts'
 
@@ -78,9 +83,15 @@ export interface ClaudeViewState {
   dismissedUsageWarning: string
   entries: readonly ClaudeEntry[]
   error: string
+  // Where the next prompt continues after a fork; see ForkSource. Unused once
+  // the chat has a session of its own.
+  forkSource: ForkSource | null
   // Previous chats, without the open chat.
   history: readonly ClaudeChat[]
   historyVisible: boolean
+  // A message about a finished action, such as rewinding code.
+  info: string
+  messageMenu: MessageMenuState
   permissionMenu: PermissionMenuState
   // Whether the file picker of the + button is open.
   pickingFile: boolean
@@ -90,6 +101,8 @@ export interface ClaudeViewState {
   // The last reported prompt cache lifetime in seconds, or 0 when unknown.
   promptCacheTtlSeconds: number
   rateLimit: RateLimitInfo | null
+  // Whether code is being rewound to a prompt.
+  rewinding: boolean
   // The mode chosen in the Modes picker, or an empty string for the CLI default.
   selectedPermissionMode: string
   sessionId: string
@@ -108,6 +121,13 @@ export const statusLabels: Readonly<Record<RunStatus, string>> = {
 
 export const isBusy = (state: Readonly<ClaudeViewState>): boolean =>
   state.starting || Boolean(state.activeRunId)
+
+/**
+Message actions cannot run while Claude works or code is being rewound.
+*/
+export const isMessageActionBusy = (
+  state: Readonly<ClaudeViewState>,
+): boolean => isBusy(state) || state.rewinding
 
 /**
 The buttons of the Claude Code VS Code extension header: bookmark, session
@@ -152,6 +172,7 @@ export const getCurrentChat = (
 ): ClaudeChat => ({
   bookmarked: state.bookmarked,
   entries: state.entries,
+  ...(state.forkSource && { forkSource: state.forkSource }),
   id: state.chatId,
   sessionId: state.sessionId,
   updatedAt: state.chatUpdatedAt,
@@ -265,19 +286,29 @@ export const renderTimeline = (entry: Readonly<ClaudeEntry>): TreeNode[] => {
 }
 
 export const renderEntry = (
-  entry: Readonly<ClaudeEntry>,
-  account: Readonly<AccountStatus> | null,
-): TreeNode =>
-  div(getEntryClassName(entry), [
-    paragraph('ClaudeUserMessage', entry.prompt),
+  state: Readonly<ClaudeViewState>,
+  index: number,
+): TreeNode => {
+  const entry = state.entries[index]
+  if (!entry) {
+    return div('ClaudeEntry', [])
+  }
+  return div(getEntryClassName(entry), [
+    renderUserMessage(
+      state.entries,
+      index,
+      state.messageMenu,
+      isMessageActionBusy(state),
+    ),
     ...renderEntryAttachments(entry.attachments || []),
     ...renderTimeline(entry),
     span(
       `ClaudeRunStatus ClaudeRunStatus${entry.status}`,
       statusLabels[entry.status],
     ),
-    ...renderEntryError(entry, account),
+    ...renderEntryError(entry, state.account),
   ])
+}
 
 export const renderUsageWarning = (
   state: Readonly<ClaudeViewState>,
@@ -303,9 +334,9 @@ export const renderUsageWarning = (
 
 export const renderEntries = (state: Readonly<ClaudeViewState>): TreeNode[] => {
   const dateLabels = getDateSeparatorLabels(state.entries)
-  return state.entries.flatMap((entry, index) => {
+  return state.entries.flatMap((_entry, index) => {
     const label = dateLabels[index]
-    const rendered = renderEntry(entry, state.account)
+    const rendered = renderEntry(state, index)
     return label ? [renderDateSeparator(label), rendered] : [rendered]
   })
 }
@@ -455,6 +486,7 @@ export const renderComposer = (
       value: state.prompt,
     }),
     ...(state.error ? [paragraph('ClaudeErrorMessage', state.error)] : []),
+    ...(state.info ? [paragraph('ClaudeInfoMessage', state.info)] : []),
     ...renderAddMenu(state),
     ...renderPermissionMenu(state),
     div('ClaudeComposerFooter', [

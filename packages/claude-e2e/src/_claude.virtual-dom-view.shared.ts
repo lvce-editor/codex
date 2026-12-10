@@ -33,6 +33,10 @@ export interface MockClaudeData {
   readonly isError?: boolean
   readonly notInstalled?: boolean
   readonly resultText?: string
+  /**
+  Why the mock `claude --rewind-files` fails.
+  */
+  readonly rewindError?: string
   readonly sessionId?: string
   readonly stderr?: string
 }

@@ -108,6 +108,26 @@
       "when": "claude.permissionMenuFocus"
     },
     {
+      "key": "DownArrow",
+      "command": "claude.messageMenu.selectNext",
+      "when": "claude.messageMenuFocus"
+    },
+    {
+      "key": "UpArrow",
+      "command": "claude.messageMenu.selectPrevious",
+      "when": "claude.messageMenuFocus"
+    },
+    {
+      "key": "Enter",
+      "command": "claude.messageMenu.accept",
+      "when": "claude.messageMenuFocus"
+    },
+    {
+      "key": "Escape",
+      "command": "claude.messageMenu.close",
+      "when": "claude.messageMenuFocus"
+    },
+    {
       "key": "Shift+Tab",
       "command": "claude.permissionMode.cycle",
       "when": "claude.chatFocus"

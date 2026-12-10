@@ -14,7 +14,9 @@ const unknownRunRegex = /Unknown Claude run/
 interface Runner {
   readonly read: (runId: string, afterVersion?: number) => Promise<RunSnapshot>
   readonly start: (options: {
+    readonly forkSession?: boolean
     readonly prompt: string
+    readonly resumeSessionAt?: string
     readonly sessionId?: string
   }) => RunSnapshot
   readonly stop: (runId: string) => RunSnapshot
@@ -62,11 +64,17 @@ const runToEnd = async (
 }
 
 // The version counts output chunks, which depend on how the child process
-// output is split, so it is not compared.
+// output is split, so it is not compared. The node process uses a random
+// prompt uuid, and the mock CLI derives the reply uuid from it.
 const withoutVersion = (
   snapshot: Readonly<RunSnapshot>,
-): Omit<RunSnapshot, 'version'> => {
-  const { version: _version, ...rest } = snapshot
+): Omit<RunSnapshot, 'messageId' | 'promptId' | 'version'> => {
+  const {
+    messageId: _messageId,
+    promptId: _promptId,
+    version: _version,
+    ...rest
+  } = snapshot
   return rest
 }
 
@@ -294,4 +302,42 @@ void test('rejects empty prompts and unknown runs', async () => {
   const runner = createMemoryRunner({})
   assert.throws(() => runner.start({ prompt: '  ' }), emptyPromptRegex)
   await assert.rejects(runner.read('run-404'), unknownRunRegex)
+})
+
+void test('forks a session like the mock CLI', async () => {
+  const options = {
+    forkSession: true,
+    prompt: 'Again',
+    resumeSessionAt: 'message-3',
+    sessionId: 'session-7',
+  }
+  const processRunner = createProcessRunner({})
+  const memoryRunner = createMemoryRunner({})
+  const read = async (runner: Runner): Promise<RunSnapshot> => {
+    const started = runner.start(options)
+    let snapshot = await runner.read(started.id)
+    while (snapshot.status === 'running') {
+      snapshot = await runner.read(started.id, snapshot.version)
+    }
+    return snapshot
+  }
+  const expected = await read(processRunner)
+  const actual = await read(memoryRunner)
+  assert.deepEqual(withoutVersion(actual), withoutVersion(expected))
+  assert.equal(actual.sessionId, 'session-7-fork')
+  assert.equal(actual.promptId, 'mock-prompt-1')
+  assert.equal(actual.messageId, 'mock-reply-mock-prompt-1')
+})
+
+void test('rewinds code like the mock CLI', async () => {
+  const options = { promptId: 'prompt-1', sessionId: 'session-7' }
+  await createMemoryRunner({}).rewindFiles(options)
+  const data = { rewindError: 'No file checkpoint found for this message.' }
+  const message = 'Failed to rewind: No file checkpoint found for this message.'
+  await assert.rejects(createProcessRunner(data).rewindFiles(options), {
+    message,
+  })
+  await assert.rejects(createMemoryRunner(data).rewindFiles(options), {
+    message,
+  })
 })

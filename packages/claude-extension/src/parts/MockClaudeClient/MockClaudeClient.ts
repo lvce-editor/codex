@@ -18,6 +18,7 @@ export const createMockClaudeClient = (
     getAccount: () => runner.getAccount(),
     listFiles: () => runner.listFiles(),
     readRun: (runId, afterVersion) => runner.read(runId, afterVersion),
+    rewindFiles: (options) => runner.rewindFiles(options),
     startRun: async (options) => runner.start(options),
     stopRun: async (runId) => runner.stop(runId),
   }

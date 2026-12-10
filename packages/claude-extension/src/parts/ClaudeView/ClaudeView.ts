@@ -34,6 +34,22 @@ export const view: InstanceView<
       void instance.attachFile()
       return instance
     },
+    'claude.messageMenu.accept': async (instance) => {
+      await instance.acceptMessageMenu()
+      return instance
+    },
+    'claude.messageMenu.close': (instance) => {
+      instance.closeMessageMenu()
+      return instance
+    },
+    'claude.messageMenu.selectNext': (instance) => {
+      instance.moveMessageMenuSelection(1)
+      return instance
+    },
+    'claude.messageMenu.selectPrevious': (instance) => {
+      instance.moveMessageMenuSelection(-1)
+      return instance
+    },
     'claude.newChat': async (instance) => {
       await instance.newChat()
       return instance

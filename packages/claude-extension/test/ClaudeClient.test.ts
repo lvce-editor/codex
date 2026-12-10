@@ -16,6 +16,11 @@ test('uses the declared node rpc for prompt runs', async () => {
   await client.stopRun('run-1')
   await client.getAccount()
   await client.listFiles('/workspace')
+  await client.rewindFiles({
+    cwd: '/workspace',
+    promptId: 'prompt-1',
+    sessionId: 'session-1',
+  })
   await client.dispose()
 
   expect(invoke).toHaveBeenNthCalledWith(1, 'Claude.configure', {
@@ -30,6 +35,11 @@ test('uses the declared node rpc for prompt runs', async () => {
   expect(invoke).toHaveBeenCalledWith('Claude.stopRun', 'run-1')
   expect(invoke).toHaveBeenCalledWith('Claude.getAccount')
   expect(invoke).toHaveBeenCalledWith('Claude.listFiles', '/workspace')
+  expect(invoke).toHaveBeenCalledWith('Claude.rewindFiles', {
+    cwd: '/workspace',
+    promptId: 'prompt-1',
+    sessionId: 'session-1',
+  })
   expect(dispose).toHaveBeenCalledTimes(1)
 })
 

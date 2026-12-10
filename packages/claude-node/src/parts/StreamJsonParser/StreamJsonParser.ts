@@ -9,6 +9,10 @@ export interface StreamState {
   readonly error: string
   readonly hasResult: boolean
   readonly isError: boolean
+  /**
+  The uuid of the latest assistant message in the session transcript.
+  */
+  readonly lastMessageId: string
   readonly output: string
   /**
   The prompt cache lifetime in seconds, or 0 when unknown.

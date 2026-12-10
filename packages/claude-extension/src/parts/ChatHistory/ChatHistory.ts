@@ -1,4 +1,5 @@
 import type { ClaudeEntry } from '../ClaudeTypes/ClaudeTypes.ts'
+import type { ForkSource } from '../MessageActions/MessageActions.ts'
 
 /**
 A previous chat of the view, kept so it can be opened again from the session
@@ -7,6 +8,8 @@ history, like the past conversations of the Claude Code VS Code extension.
 export interface ClaudeChat {
   readonly bookmarked: boolean
   readonly entries: readonly ClaudeEntry[]
+  // Where a forked chat continues until it has a session of its own.
+  readonly forkSource?: ForkSource
   readonly id: string
   // The Claude CLI session, so a follow-up prompt resumes the conversation.
   readonly sessionId: string

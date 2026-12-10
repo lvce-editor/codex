@@ -7,6 +7,19 @@ import { handleStreamEvent } from '../HandleStreamEvent/HandleStreamEvent.ts'
 import { handleUserMessage } from '../HandleUserMessage/HandleUserMessage.ts'
 import { isRecord } from '../StreamJsonParser/StreamJsonParser.ts'
 
+// Remembers the latest assistant message that a fork can resume up to. API
+// errors are reported as synthetic messages, which are not kept.
+const withMessageId = (
+  state: StreamState,
+  event: Readonly<Record<string, unknown>>,
+): StreamState => {
+  const uuid = getString(event, 'uuid')
+  if (!uuid || getString(event, 'error') || uuid === state.lastMessageId) {
+    return state
+  }
+  return { ...state, lastMessageId: uuid }
+}
+
 export const handleClaudeEvent = (
   state: StreamState,
   event: unknown,
@@ -22,7 +35,7 @@ export const handleClaudeEvent = (
     case 'assistant':
       return isRecord(event.message)
         ? handleAssistantMessage(
-            withSession,
+            withMessageId(withSession, event),
             event.message,
             getString(event, 'error'),
             now,

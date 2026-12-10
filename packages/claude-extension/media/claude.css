@@ -408,13 +408,106 @@
   border-radius: 6px;
   margin: 0;
   max-height: 40vh;
-  overflow: auto;
-  padding: 6px 10px;
   position: sticky;
   top: 0;
+  z-index: 1;
+}
+
+/* An open menu stays above the prompts of the next turns. */
+.ClaudeUserMessageMenuOpen {
+  z-index: 2;
+}
+
+/* The text scrolls inside the prompt, so the menu below it is not clipped. */
+.ClaudeUserMessageText {
+  box-sizing: border-box;
+  margin: 0;
+  max-height: calc(40vh - 2px);
+  overflow: auto;
+  padding: 6px 34px 6px 10px;
   white-space: pre-wrap;
   word-break: break-word;
-  z-index: 1;
+}
+
+/*
+ * The rewind button of a prompt, like in the Claude Code VS Code extension.
+ * It appears when the prompt is hovered or focused.
+ */
+.ClaudeMessageActionsButton {
+  align-items: center;
+  background: transparent;
+  border: none;
+  border-radius: 4px;
+  color: var(--DescriptionForeground, #9d9d9d);
+  cursor: pointer;
+  display: flex;
+  height: 22px;
+  justify-content: center;
+  opacity: 0;
+  padding: 0;
+  position: absolute;
+  right: 6px;
+  top: 4px;
+  width: 22px;
+}
+
+.ClaudeMessageActionsButton::before {
+  content: '↺';
+  font-size: 15px;
+  line-height: 1;
+}
+
+.ClaudeUserMessage:hover .ClaudeMessageActionsButton,
+.ClaudeMessageActionsButton:focus-visible,
+.ClaudeMessageActionsButtonActive {
+  opacity: 1;
+}
+
+.ClaudeMessageActionsButton:hover,
+.ClaudeMessageActionsButtonActive {
+  background: var(--ToolbarHoverBackground, rgb(90 93 94 / 0.31));
+  color: var(--Foreground, #cccccc);
+}
+
+.ClaudeMessageActionsMenu {
+  background: var(--MenuBackground, #252526);
+  border: 1px solid var(--InputBorder, #3c3c3c);
+  border-radius: 6px;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 0.4);
+  display: flex;
+  flex-direction: column;
+  min-width: 200px;
+  outline: none;
+  padding: 4px 0;
+  position: absolute;
+  right: 6px;
+  top: 28px;
+}
+
+.ClaudeMessageActionsItem {
+  background: transparent;
+  border: none;
+  color: inherit;
+  cursor: pointer;
+  font-size: 12px;
+  padding: 6px 10px;
+  text-align: left;
+  white-space: nowrap;
+  width: 100%;
+}
+
+.ClaudeMessageActionsItemSelected,
+.ClaudeMessageActionsItem:hover {
+  background: var(--ListActiveSelectionBackground, #04395e);
+}
+
+.ClaudeMessageActionsItemDisabled {
+  color: var(--DisabledForeground, #8b8b8b);
+  cursor: default;
+}
+
+.ClaudeMessageActionsItemDisabled:hover {
+  background: transparent;
 }
 
 .ClaudeEmptyTitle::before {
@@ -583,6 +676,13 @@
 
 .ClaudeComposer:focus-within {
   border-color: var(--ClaudeAccent, #c6613f);
+}
+
+.ClaudeInfoMessage {
+  color: var(--DescriptionForeground, #9d9d9d);
+  margin: 0;
+  padding: 0 10px 6px;
+  white-space: pre-wrap;
 }
 
 .ClaudeComposer .ClaudeErrorMessage {

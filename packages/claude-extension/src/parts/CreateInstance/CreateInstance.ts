@@ -26,6 +26,7 @@ import { createClaudeClient } from '../CreateClaudeClient/CreateClaudeClient.ts'
 import { delay } from '../Delay/Delay.ts'
 import { findPermissionMode } from '../FindPermissionMode/FindPermissionMode.ts'
 import { getErrorMessage } from '../GetErrorMessage/GetErrorMessage.ts'
+import { getForkSource } from '../GetForkSource/GetForkSource.ts'
 import { getInitialPermissionIndex } from '../GetInitialPermissionIndex/GetInitialPermissionIndex.ts'
 import { getNextPermissionModeId } from '../GetNextPermissionModeId/GetNextPermissionModeId.ts'
 import { getPermissionCliValue } from '../GetPermissionCliValue/GetPermissionCliValue.ts'
@@ -38,7 +39,19 @@ import { getUsageWarning } from '../GetUsageWarning/GetUsageWarning.ts'
 import { createInitialState } from '../InitialState/InitialState.ts'
 import { insertMention } from '../InsertMention/InsertMention.ts'
 import { isAddMenuItemId } from '../IsAddMenuItemId/IsAddMenuItemId.ts'
+import { isMessageActionEnabled } from '../IsMessageActionEnabled/IsMessageActionEnabled.ts'
+import {
+  closedMessageMenu,
+  isMessageActionId,
+  messageActions,
+  type ForkSource,
+  type MessageActionId,
+} from '../MessageActions/MessageActions.ts'
 import { moveAddMenuSelection } from '../MoveAddMenuSelection/MoveAddMenuSelection.ts'
+import {
+  getMessageMenuSelectedIndex,
+  moveMessageMenuSelection,
+} from '../MoveMessageMenuSelection/MoveMessageMenuSelection.ts'
 import { movePermissionSelection } from '../MovePermissionSelection/MovePermissionSelection.ts'
 import { upgradeUrl, usageUrl } from '../Notices/Notices.ts'
 import { removeAttachment } from '../RemoveAttachment/RemoveAttachment.ts'
@@ -46,20 +59,25 @@ import { removeChat } from '../RemoveChat/RemoveChat.ts'
 import {
   getCurrentChat,
   isBusy,
+  isMessageActionBusy,
   render,
   type ClaudeViewState,
 } from '../Render/Render.ts'
+import { truncate } from '../Truncate/Truncate.ts'
 
 export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
   readonly acceptAddMenu: () => Promise<void>
+  readonly acceptMessageMenu: () => Promise<void>
   readonly acceptPermissionMode: () => void
   readonly attachFile: () => Promise<void>
   readonly closeAddMenu: () => void
+  readonly closeMessageMenu: () => void
   readonly closePermissionMenu: () => void
   readonly cyclePermissionMode: () => void
   readonly getComponentState: () => ClaudeViewState
   readonly mentionFile: () => Promise<void>
   readonly moveAddMenuSelection: (delta: number) => void
+  readonly moveMessageMenuSelection: (delta: number) => void
   readonly movePermissionSelection: (delta: number) => void
   readonly newChat: () => Promise<void>
   readonly openChat: (id: string) => Promise<void>
@@ -71,6 +89,10 @@ export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
     newContext: Readonly<Record<string, boolean>>,
   ) => string
   readonly reset: () => Promise<void>
+  readonly runMessageAction: (
+    action: MessageActionId,
+    entryId: string,
+  ) => Promise<void>
   readonly selectAddMenuItem: (id: AddMenuItemId) => Promise<void>
   readonly selectPermissionMode: (id: string) => void
   readonly setComponentState: (state: Readonly<ClaudeViewState>) => void
@@ -79,6 +101,7 @@ export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
   readonly toggleAddMenu: () => void
   readonly toggleBookmark: () => void
   readonly toggleHistory: () => void
+  readonly toggleMessageMenu: (entryId: string) => void
   readonly togglePermissionMenu: () => void
 }
 
@@ -98,6 +121,18 @@ export const addMenuContextKey = 'claude.addMenuFocus'
 export const addMenuFocusSelector = '.ClaudeAddMenu'
 
 export const addMenuTriggerSelector = '[name="toggleAddMenu"]'
+
+export const messageMenuContextKey = 'claude.messageMenuFocus'
+
+export const messageMenuFocusSelector = '.ClaudeMessageActionsMenu'
+
+export const inputSelector = '.ClaudeInput'
+
+export const getMessageMenuTriggerSelector = (entryId: string): string =>
+  `[name="messageActions:${entryId}"]`
+
+export const getRewoundMessage = (prompt: string): string =>
+  `Rewound code to before "${truncate(prompt)}".`
 
 export interface FocusTarget {
   readonly contextKey: string
@@ -165,6 +200,9 @@ export const createInstance = async (
   let disposed = false
   let followedRunId = ''
   let accountRequest = 0
+  // Where focus goes when the message actions menu closes: back to its button,
+  // or to the prompt input after a fork.
+  let messageMenuReturnFocus = ''
   let promptCacheTimer: ReturnType<typeof globalThis.setTimeout> | undefined
 
   // The workspace decides where the node process runs, so read it first.
@@ -242,12 +280,16 @@ export const createInstance = async (
       error: snapshot.error,
       errorDetail: snapshot.errorDetail,
       errorKind: snapshot.errorKind,
+      ...(snapshot.messageId && { messageId: snapshot.messageId }),
       output: snapshot.output,
       rateLimit: snapshot.rateLimit,
+      ...(snapshot.sessionId && { sessionId: snapshot.sessionId }),
       status: snapshot.status,
     }))
     if (snapshot.sessionId) {
       state.sessionId = snapshot.sessionId
+      // A forked chat continues in its own session from now on.
+      state.forkSource = null
     }
     if (snapshot.rateLimit) {
       state.rateLimit = snapshot.rateLimit
@@ -392,7 +434,12 @@ export const createInstance = async (
     chat: Readonly<
       Pick<
         ClaudeViewState,
-        'bookmarked' | 'chatId' | 'chatUpdatedAt' | 'entries' | 'sessionId'
+        | 'bookmarked'
+        | 'chatId'
+        | 'chatUpdatedAt'
+        | 'entries'
+        | 'forkSource'
+        | 'sessionId'
       >
     >,
     history: ClaudeViewState['history'],
@@ -413,6 +460,60 @@ export const createInstance = async (
     requestRerender()
   }
 
+  /**
+  Restores the files that Claude changed since the prompt. Returns whether it
+  succeeded.
+  */
+  const rewindCode = async (entry: Readonly<ClaudeEntry>): Promise<boolean> => {
+    const { promptId, sessionId } = entry
+    if (!promptId || !sessionId) {
+      return false
+    }
+    state.rewinding = true
+    state.error = ''
+    state.info = ''
+    requestRerender()
+    try {
+      const client = await getClient()
+      await client.rewindFiles({ cwd: state.cwd, promptId, sessionId })
+      state.info = getRewoundMessage(entry.prompt)
+      return true
+    } catch (error) {
+      state.error = getErrorMessage(error)
+      return false
+    } finally {
+      state.rewinding = false
+      requestRerender()
+    }
+  }
+
+  /**
+  Opens a copy of the chat before the prompt, with the prompt in the input so
+  it can be changed and sent again. The chat itself stays in the session
+  history.
+  */
+  const forkChat = (index: number, forkSource: ForkSource | null): void => {
+    const entry = state.entries[index]
+    if (!entry) {
+      return
+    }
+    const entries = state.entries.slice(0, index)
+    showChat(
+      {
+        bookmarked: false,
+        chatId: '',
+        chatUpdatedAt: entries.at(-1)?.createdAt || 0,
+        entries,
+        forkSource,
+        sessionId: '',
+      },
+      archiveCurrentChat(),
+    )
+    state.prompt = entry.prompt
+    state.attachments = entry.attachments || []
+    messageMenuReturnFocus = inputSelector
+  }
+
   // Clicks on items of lists, such as `permission:plan`.
   const handlePrefixedClick = async (name: string): Promise<void> => {
     if (name.startsWith('addMenu:')) {
@@ -428,6 +529,15 @@ export const createInstance = async (
       instance.removeAttachment(Number(name.slice('removeAttachment:'.length)))
     } else if (name.startsWith('history:')) {
       await instance.openChat(name.slice('history:'.length))
+    } else if (name.startsWith('messageActions:')) {
+      instance.toggleMessageMenu(name.slice('messageActions:'.length))
+    } else if (name.startsWith('messageAction:')) {
+      const rest = name.slice('messageAction:'.length)
+      const separator = rest.indexOf(':')
+      const action = rest.slice(0, separator)
+      if (separator !== -1 && isMessageActionId(action)) {
+        await instance.runMessageAction(action, rest.slice(separator + 1))
+      }
     }
   }
 
@@ -437,6 +547,14 @@ export const createInstance = async (
         await instance.selectAddMenuItem(
           getSelectedAddMenuItemId(state.addMenu.selectedIndex),
         )
+      }
+    },
+    async acceptMessageMenu(): Promise<void> {
+      const { entryId, selectedIndex } = state.messageMenu
+      const action =
+        messageActions[getMessageMenuSelectedIndex(selectedIndex)]?.id
+      if (entryId && action) {
+        await instance.runMessageAction(action, entryId)
       }
     },
     acceptPermissionMode(): void {
@@ -453,6 +571,10 @@ export const createInstance = async (
     },
     closeAddMenu(): void {
       state.addMenu = closedAddMenu
+      requestRerender()
+    },
+    closeMessageMenu(): void {
+      state.messageMenu = closedMessageMenu
       requestRerender()
     },
     closePermissionMenu(): void {
@@ -489,6 +611,7 @@ export const createInstance = async (
         [addMenuContextKey]: state.addMenu.visible,
         'claude.chatFocus': true,
         'claude.running': isBusy(state),
+        [messageMenuContextKey]: Boolean(state.messageMenu.entryId),
         [permissionMenuContextKey]: state.permissionMenu.visible,
       }
     },
@@ -560,6 +683,19 @@ export const createInstance = async (
       }
       requestRerender()
     },
+    moveMessageMenuSelection(delta: number): void {
+      if (!state.messageMenu.entryId) {
+        return
+      }
+      state.messageMenu = {
+        ...state.messageMenu,
+        selectedIndex: moveMessageMenuSelection(
+          state.messageMenu.selectedIndex,
+          delta,
+        ),
+      }
+      requestRerender()
+    },
     movePermissionSelection(delta: number): void {
       if (!state.permissionMenu.visible) {
         return
@@ -583,6 +719,7 @@ export const createInstance = async (
           chatId: '',
           chatUpdatedAt: 0,
           entries: [],
+          forkSource: null,
           sessionId: '',
         },
         archiveCurrentChat(),
@@ -608,6 +745,7 @@ export const createInstance = async (
           chatId: chat.id,
           chatUpdatedAt: chat.updatedAt,
           entries: chat.entries,
+          forkSource: chat.forkSource || null,
           sessionId: chat.sessionId,
         },
         removeChat(archiveCurrentChat(), chat.id),
@@ -616,6 +754,7 @@ export const createInstance = async (
     openPermissionMenu(): void {
       state.addMenu = closedAddMenu
       state.historyVisible = false
+      state.messageMenu = closedMessageMenu
       state.permissionMenu = {
         selectedIndex: getInitialPermissionIndex(state.selectedPermissionMode),
         visible: true,
@@ -641,10 +780,22 @@ export const createInstance = async (
           return target.menuSelector
         }
       }
+      if (
+        !oldContext[messageMenuContextKey] &&
+        newContext[messageMenuContextKey]
+      ) {
+        return messageMenuFocusSelector
+      }
       for (const target of focusTargets) {
         if (oldContext[target.contextKey] && !newContext[target.contextKey]) {
           return target.triggerSelector
         }
+      }
+      if (
+        oldContext[messageMenuContextKey] &&
+        !newContext[messageMenuContextKey]
+      ) {
+        return messageMenuReturnFocus
       }
       return ''
     },
@@ -661,6 +812,41 @@ export const createInstance = async (
       schedulePromptCacheRerender()
       requestRerender()
       await loadAccount()
+    },
+    async runMessageAction(
+      action: MessageActionId,
+      entryId: string,
+    ): Promise<void> {
+      state.messageMenu = closedMessageMenu
+      const index = state.entries.findIndex((entry) => entry.id === entryId)
+      const entry = state.entries[index]
+      if (
+        !entry ||
+        !isMessageActionEnabled(
+          action,
+          state.entries,
+          index,
+          isMessageActionBusy(state),
+        )
+      ) {
+        requestRerender()
+        return
+      }
+      if (action !== 'fork' && !(await rewindCode(entry))) {
+        return
+      }
+      if (action === 'rewind') {
+        return
+      }
+      // The chat can change while code is rewound.
+      const forkIndex = state.entries.indexOf(entry)
+      const forkSource = getForkSource(state.entries, forkIndex)
+      if (forkIndex === -1 || forkSource === undefined) {
+        return
+      }
+      const { info } = state
+      forkChat(forkIndex, forkSource)
+      state.info = info
     },
     async selectAddMenuItem(id: AddMenuItemId): Promise<void> {
       await (id === 'mentionFile'
@@ -683,8 +869,11 @@ export const createInstance = async (
         account: state.account,
         addMenu: closedAddMenu,
         historyVisible: false,
+        info: '',
+        messageMenu: closedMessageMenu,
         permissionMenu: closedPermissionMenu,
         pickingFile: false,
+        rewinding: false,
         unavailable: state.unavailable,
       }
       if (state.activeRunId && state.activeRunId !== followedRunId) {
@@ -710,7 +899,7 @@ export const createInstance = async (
       requestRerender()
     },
     async submit(): Promise<void> {
-      if (isBusy(state)) {
+      if (isMessageActionBusy(state)) {
         return
       }
       const prompt = state.prompt.trim()
@@ -721,6 +910,7 @@ export const createInstance = async (
       }
       state.starting = true
       state.error = ''
+      state.info = ''
       requestRerender()
       try {
         const client = await getClient()
@@ -728,10 +918,14 @@ export const createInstance = async (
           state.selectedPermissionMode,
         )
         const { attachments } = state
+        // The first prompt of a forked chat continues the session it was
+        // forked from, in a new session.
+        const fork = state.sessionId ? null : state.forkSource
         const snapshot = await client.startRun({
           cwd: state.cwd,
           prompt: getPromptWithAttachments(prompt, attachments),
-          sessionId: state.sessionId,
+          sessionId: fork ? fork.sessionId : state.sessionId,
+          ...(fork && { forkSession: true, resumeSessionAt: fork.messageId }),
           ...(permissionMode && { permissionMode }),
         })
         state.chatUpdatedAt = Date.now()
@@ -745,9 +939,12 @@ export const createInstance = async (
             errorDetail: snapshot.errorDetail,
             errorKind: snapshot.errorKind,
             id: snapshot.id,
+            ...(snapshot.messageId && { messageId: snapshot.messageId }),
             output: snapshot.output,
             prompt,
+            ...(snapshot.promptId && { promptId: snapshot.promptId }),
             rateLimit: snapshot.rateLimit,
+            ...(snapshot.sessionId && { sessionId: snapshot.sessionId }),
             status: snapshot.status,
           },
         ]
@@ -773,6 +970,7 @@ export const createInstance = async (
         return
       }
       state.historyVisible = false
+      state.messageMenu = closedMessageMenu
       state.permissionMenu = closedPermissionMenu
       state.addMenu = openedAddMenu
       requestRerender()
@@ -785,8 +983,24 @@ export const createInstance = async (
       state.historyVisible = !state.historyVisible
       if (state.historyVisible) {
         state.addMenu = closedAddMenu
+        state.messageMenu = closedMessageMenu
         state.permissionMenu = closedPermissionMenu
       }
+      requestRerender()
+    },
+    toggleMessageMenu(entryId: string): void {
+      if (!entryId || state.messageMenu.entryId === entryId) {
+        instance.closeMessageMenu()
+        return
+      }
+      if (state.entries.every((entry) => entry.id !== entryId)) {
+        return
+      }
+      state.addMenu = closedAddMenu
+      state.historyVisible = false
+      state.permissionMenu = closedPermissionMenu
+      state.messageMenu = { entryId, selectedIndex: 0 }
+      messageMenuReturnFocus = getMessageMenuTriggerSelector(entryId)
       requestRerender()
     },
     togglePermissionMenu(): void {

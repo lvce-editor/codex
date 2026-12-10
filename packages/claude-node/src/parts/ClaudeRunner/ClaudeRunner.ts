@@ -1,7 +1,9 @@
 /* eslint-disable unicorn/consistent-class-member-order */
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types */
+// cspell:ignore CHECKPOINTING
 
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process'
+import { randomUUID } from 'node:crypto'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -12,6 +14,7 @@ import type {
   ConfigureOptions,
   ExecutableResolution,
   MockClaudeData,
+  RewindFilesOptions,
   RunSnapshot,
   RunStatus,
   SpawnProcess,
@@ -19,11 +22,13 @@ import type {
 } from '../ClaudeTypes/ClaudeTypes.ts'
 import type { StreamState } from '../StreamJsonParser/StreamJsonParser.ts'
 import { classifyRunError } from '../ClassifyRunError/ClassifyRunError.ts'
-import { getClaudeArgs } from '../ClaudeArgs/ClaudeArgs.ts'
+import { getClaudeArgs, getRewindFilesArgs } from '../ClaudeArgs/ClaudeArgs.ts'
 import { createResolveEnvironment } from '../CreateResolveEnvironment/CreateResolveEnvironment.ts'
 import { createStreamState } from '../CreateStreamState/CreateStreamState.ts'
 import { getExecutableEnvironment } from '../GetExecutableEnvironment/GetExecutableEnvironment.ts'
 import { getPromptCacheInfo } from '../GetPromptCacheInfo/GetPromptCacheInfo.ts'
+import { getPromptInput } from '../GetPromptInput/GetPromptInput.ts'
+import { getRewindError } from '../GetRewindError/GetRewindError.ts'
 import { getSpawnError } from '../GetSpawnError/GetSpawnError.ts'
 import { getSpawnErrorKind } from '../GetSpawnErrorKind/GetSpawnErrorKind.ts'
 import { handleClaudeEvent } from '../HandleClaudeEvent/HandleClaudeEvent.ts'
@@ -39,6 +44,7 @@ export interface Run {
   errorDetail: string
   errorKind: ErrorKind
   readonly id: string
+  readonly promptId: string
   status: RunStatus
   stderr: string
   stream: StreamState
@@ -59,6 +65,16 @@ export const defaultWaitTimeout = 10_000
 export const accountTimeout = 15_000
 
 export const maximumAccountOutput = 64_000
+
+export const rewindTimeout = 60_000
+
+/**
+Lets the CLI save the files before each prompt changes them, so code can be
+rewound to a prompt. The Claude Agent SDK enables it in the same way.
+*/
+export const checkpointEnvironment: Readonly<Record<string, string>> = {
+  CLAUDE_CODE_ENABLE_SDK_FILE_CHECKPOINTING: '1',
+}
 
 export const sourceIsTypeScript = import.meta.url.endsWith('.ts')
 
@@ -126,8 +142,10 @@ export class ClaudeRunner {
       errorDetail: run.errorDetail,
       errorKind: run.errorKind,
       id: run.id,
+      messageId: run.stream.lastMessageId,
       output: run.stream.output,
       promptCache: getPromptCacheInfo(run.stream, Date.now()),
+      promptId: run.promptId,
       rateLimit: run.stream.rateLimit,
       sessionId: run.stream.sessionId,
       status: run.status,
@@ -196,6 +214,7 @@ export class ClaudeRunner {
       errorDetail: '',
       errorKind: '',
       id: `run-${this.nextRunId++}`,
+      promptId: randomUUID(),
       status: 'running',
       stderr: '',
       stream: createStreamState(),
@@ -211,14 +230,12 @@ export class ClaudeRunner {
       const resolution = this.resolveExecutable(executable)
       child = this.spawnProcess(
         resolution.command,
-        [
-          ...this.prefixArgs,
-          ...getClaudeArgs(options.sessionId, options.permissionMode),
-        ],
+        [...this.prefixArgs, ...getClaudeArgs(options)],
         {
           ...(cwd && { cwd }),
           env: getExecutableEnvironment(resolution, {
             ...process.env,
+            ...checkpointEnvironment,
             ...this.environment,
           }),
           stdio: ['pipe', 'pipe', 'pipe'],
@@ -272,7 +289,7 @@ export class ClaudeRunner {
       }
       this.finish(run, 'completed')
     })
-    child.stdin.end(prompt)
+    child.stdin.end(getPromptInput(prompt, run.promptId))
     return this.snapshot(run)
   }
 
@@ -331,6 +348,63 @@ export class ClaudeRunner {
     const result = await promise
     clearTimeout(timer)
     return result
+  }
+
+  /**
+  Restores the files that Claude changed since a prompt with
+  `claude -p --resume <session> --rewind-files <prompt>`.
+  */
+  async rewindFiles(
+    options: Readonly<RewindFilesOptions>,
+    timeout = rewindTimeout,
+  ): Promise<void> {
+    const args = getRewindFilesArgs(options.sessionId, options.promptId)
+    const { executable } = this
+    const cwd = resolveCwd(options.cwd)
+    const resolution = this.resolveExecutable(executable)
+    const child = this.spawnProcess(
+      resolution.command,
+      [...this.prefixArgs, ...args],
+      {
+        ...(cwd && { cwd }),
+        env: getExecutableEnvironment(resolution, {
+          ...process.env,
+          ...checkpointEnvironment,
+          ...this.environment,
+        }),
+        stdio: ['pipe', 'pipe', 'pipe'],
+      },
+    )
+    const { promise, reject, resolve } = Promise.withResolvers<void>()
+    let output = ''
+    const append = (chunk: string): void => {
+      output = `${output}${chunk}`.slice(-maximumErrorCharacters)
+    }
+    const timer = setTimeout(() => {
+      child.kill()
+      reject(new Error('Rewinding code did not finish.'))
+    }, timeout)
+    child.stdout.setEncoding('utf8')
+    child.stderr.setEncoding('utf8')
+    child.stdout.on('data', append)
+    child.stderr.on('data', append)
+    child.stdin.on('error', () => {})
+    child.stdin.end()
+    child.on('error', (error) => {
+      reject(new Error(getSpawnError(executable, error)))
+    })
+    child.on('close', (code) => {
+      if (code === 0) {
+        resolve()
+      } else {
+        reject(new Error(getRewindError(output)))
+      }
+    })
+    try {
+      await promise
+    } finally {
+      clearTimeout(timer)
+    }
   }
 
   async read(
