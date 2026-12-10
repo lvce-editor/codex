@@ -167,10 +167,7 @@ export const usageLimitEvents = (
   ...apiErrorEvents('rate_limit', "You've hit your usage limit"),
 ]
 
-export const setPrompt = async (
-  Command: Command,
-  value: string,
-): Promise<void> => {
+const getViewUid = async (Command: Command): Promise<number> => {
   const components = (await Command.execute(
     'ComponentState.getComponents',
   )) as readonly ComponentInfo[]
@@ -178,12 +175,31 @@ export const setPrompt = async (
   if (!component) {
     throw new Error('Expected Claude extension view')
   }
+  return component.uid
+}
+
+export const setPrompt = async (
+  Command: Command,
+  value: string,
+): Promise<void> => {
   await Command.execute(
     'Viewlet.executeViewletCommand',
-    component.uid,
+    await getViewUid(Command),
     'handleInput',
     'prompt',
     value,
+  )
+}
+
+export const clickButton = async (
+  Command: Command,
+  name: string,
+): Promise<void> => {
+  await Command.execute(
+    'Viewlet.executeViewletCommand',
+    await getViewUid(Command),
+    'handleClick',
+    name,
   )
 }
 

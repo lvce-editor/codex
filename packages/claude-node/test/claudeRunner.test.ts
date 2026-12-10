@@ -74,6 +74,47 @@ void test('builds print mode arguments for the Claude CLI', () => {
   ])
 })
 
+void test('passes the chosen permission mode to the Claude CLI', () => {
+  assert.deepEqual(getClaudeArgs(undefined, 'plan'), [
+    '-p',
+    '--output-format',
+    'stream-json',
+    '--verbose',
+    '--include-partial-messages',
+    '--permission-mode',
+    'plan',
+  ])
+  assert.deepEqual(getClaudeArgs('session-1', 'auto').slice(-4), [
+    '--permission-mode',
+    'auto',
+    '--resume',
+    'session-1',
+  ])
+  assert.throws(() => getClaudeArgs(undefined, 'bypassPermissions'), {
+    message: 'Unknown permission mode: bypassPermissions',
+  })
+})
+
+void test('spawns the Claude CLI with the chosen permission mode', async () => {
+  const calls: (readonly string[])[] = []
+  const runner = new ClaudeRunner({
+    resolveExecutable: (executable): ExecutableResolution => ({
+      command: executable,
+      directory: undefined,
+    }),
+    spawn: (_command, arguments_, _options): ChildProcessWithoutNullStreams => {
+      calls.push(arguments_)
+      return spawnNode('process.exit(0)')
+    },
+  })
+  runners.add(runner)
+  const started = runner.start({ permissionMode: 'acceptEdits', prompt: 'Hi' })
+  await waitForEnd(runner, started.id)
+
+  assert.equal(calls.length, 1)
+  assert.deepEqual(calls[0]?.slice(-2), ['--permission-mode', 'acceptEdits'])
+})
+
 void test('streams output from the Claude CLI', async () => {
   const runner = createRunner({ chunks: ['Hello', ' from', ' Claude'] })
   const started = runner.start({ prompt: 'Say hello' })

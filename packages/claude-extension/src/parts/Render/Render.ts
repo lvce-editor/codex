@@ -1,3 +1,4 @@
+// cspell:ignore menuitemradio
 import { VirtualDomElements } from '@lvce-editor/virtual-dom-worker'
 import type {
   AccountStatus,
@@ -16,6 +17,15 @@ import {
   getUnavailableNotice,
   type Notice,
 } from '../Notices/Notices.ts'
+import {
+  getCurrentPermissionModeId,
+  getPermissionLabel,
+  getPermissionMenuItems,
+  getPermissionMenuSelectedIndex,
+  permissionMenuTitle,
+  type PermissionMenuItem,
+  type PermissionMenuState,
+} from '../PermissionModes/PermissionModes.ts'
 import {
   getToolResultPreview,
   getToolSummary,
@@ -36,8 +46,11 @@ export interface ClaudeViewState {
   cwd: string
   entries: readonly ClaudeEntry[]
   error: string
+  permissionMenu: PermissionMenuState
   prompt: string
   rateLimit: RateLimitInfo | null
+  // The mode chosen in the Modes picker, or an empty string for the CLI default.
+  selectedPermissionMode: string
   sessionId: string
   starting: boolean
   stopping: boolean
@@ -254,6 +267,90 @@ const renderContextPill = (folder: string, cwd: string): TreeNode => {
   })
 }
 
+const getPermissionItemId = (id: string): string => `ClaudePermissionItem-${id}`
+
+const renderPermissionItem = (
+  item: Readonly<PermissionMenuItem>,
+  selected: boolean,
+): TreeNode =>
+  element(
+    VirtualDomElements.Button,
+    [
+      'ClaudePermissionItem',
+      ...(selected ? ['ClaudePermissionItemSelected'] : []),
+      ...(item.checked ? ['ClaudePermissionItemChecked'] : []),
+    ].join(' '),
+    [
+      div('ClaudePermissionText', [
+        span('ClaudePermissionItemLabel', item.label),
+        span('ClaudePermissionItemDescription', item.description),
+      ]),
+      ...(item.checked ? [span('ClaudePermissionCheck', '✓')] : []),
+    ],
+    {
+      ariaChecked: item.checked,
+      id: getPermissionItemId(item.id),
+      name: `permission:${item.id}`,
+      onClick: 'handleClick',
+      role: 'menuitemradio',
+      tabIndex: -1,
+      title: `${item.label} — ${item.description}`,
+    },
+  )
+
+/**
+The Modes menu of the Claude Code VS Code extension. Arrow keys move the
+highlight and Enter chooses it.
+*/
+const renderPermissionMenu = (state: Readonly<ClaudeViewState>): TreeNode[] => {
+  if (!state.permissionMenu.visible) {
+    return []
+  }
+  const selectedIndex = getPermissionMenuSelectedIndex(
+    state.permissionMenu.selectedIndex,
+  )
+  const items = getPermissionMenuItems(state.selectedPermissionMode)
+  return [
+    div(
+      'ClaudePermissionMenu',
+      [
+        div('ClaudePermissionMenuHeader', [
+          span('ClaudePermissionMenuTitle', permissionMenuTitle),
+          span('ClaudePermissionMenuHint', '⇧+tab to switch'),
+        ]),
+        ...items.map((item, index) =>
+          renderPermissionItem(item, index === selectedIndex),
+        ),
+      ],
+      {
+        ariaActivedescendant: getPermissionItemId(
+          items[selectedIndex]?.id || 'manual',
+        ),
+        ariaLabel: permissionMenuTitle,
+        role: 'menu',
+        tabIndex: 0,
+      },
+    ),
+  ]
+}
+
+const renderPermissionButton = (state: Readonly<ClaudeViewState>): TreeNode => {
+  const label = getPermissionLabel(state.selectedPermissionMode)
+  const className = [
+    'ClaudePermissionButton',
+    `ClaudePermissionButton-${getCurrentPermissionModeId(state.selectedPermissionMode)}`,
+    ...(state.permissionMenu.visible ? ['ClaudePermissionButtonActive'] : []),
+  ].join(' ')
+  return element(VirtualDomElements.Button, className, [textNode(label)], {
+    ariaExpanded: state.permissionMenu.visible,
+    ariaHasPopup: 'menu',
+    ariaLabel: `Mode: ${label}`,
+    name: 'togglePermissionMenu',
+    onClick: 'handleClick',
+    title: 'Choose how Claude edits and runs actions',
+  })
+}
+
 const renderComposer = (state: Readonly<ClaudeViewState>): TreeNode => {
   const busy = isBusy(state)
   const stopLabel = state.stopping ? 'Stopping…' : 'Stop'
@@ -267,8 +364,11 @@ const renderComposer = (state: Readonly<ClaudeViewState>): TreeNode => {
       value: state.prompt,
     }),
     ...(state.error ? [paragraph('ClaudeErrorMessage', state.error)] : []),
+    ...renderPermissionMenu(state),
     div('ClaudeComposerFooter', [
       ...(folder ? [renderContextPill(folder, state.cwd)] : []),
+      renderPermissionButton(state),
+      div('ClaudeComposerFooterSpacer', []),
       busy
         ? iconButton('stop', stopLabel, 'ClaudeIconButton ClaudeStopButton')
         : iconButton(
