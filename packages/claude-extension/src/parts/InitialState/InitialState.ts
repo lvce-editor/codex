@@ -4,6 +4,7 @@ export const createInitialState = (): ClaudeViewState => ({
   account: null,
   activeRunId: '',
   cwd: '',
+  dismissedUsageWarning: '',
   entries: [],
   error: '',
   permissionMenu: { selectedIndex: 0, visible: false },

@@ -13,8 +13,8 @@ import {
   getAccountLabel,
   getAccountNotice,
   getEntryErrorMessage,
-  getRateLimitNotice,
   getUnavailableNotice,
+  getUsageWarning,
   type Notice,
 } from '../Notices/Notices.ts'
 import {
@@ -44,6 +44,8 @@ export interface ClaudeViewState {
   account: AccountStatus | null
   activeRunId: string
   cwd: string
+  // The usage warning key the user closed; see getUsageWarning.
+  dismissedUsageWarning: string
   entries: readonly ClaudeEntry[]
   error: string
   permissionMenu: PermissionMenuState
@@ -117,11 +119,7 @@ const renderNotice = (notice: Readonly<Notice>): TreeNode =>
   )
 
 const renderNotices = (state: Readonly<ClaudeViewState>): TreeNode[] =>
-  [
-    getUnavailableNotice(state.unavailable),
-    getAccountNotice(state.account),
-    getRateLimitNotice(state.rateLimit),
-  ]
+  [getUnavailableNotice(state.unavailable), getAccountNotice(state.account)]
     .filter((notice): notice is Notice => Boolean(notice))
     .map(renderNotice)
 
@@ -238,6 +236,26 @@ const renderEntry = (
     ),
     ...renderEntryError(entry, account),
   ])
+
+const renderUsageWarning = (state: Readonly<ClaudeViewState>): TreeNode[] => {
+  const warning = getUsageWarning(state.rateLimit)
+  if (!warning || warning.key === state.dismissedUsageWarning) {
+    return []
+  }
+  const reset = warning.resetTime ? ` · resets ${warning.resetTime}` : ''
+  return [
+    div('ClaudeUsageWarning', [
+      span('ClaudeUsageWarningText', `${warning.message}${reset}`),
+      button('openUpgradePage', 'Get more usage', 'ClaudeUsageWarningAction'),
+      button('openUsagePage', 'View usage', 'ClaudeUsageWarningAction'),
+      iconButton(
+        'dismissUsageWarning',
+        'Dismiss usage warning',
+        'ClaudeIconButton ClaudeUsageWarningDismiss',
+      ),
+    ]),
+  ]
+}
 
 const renderTranscript = (state: Readonly<ClaudeViewState>): TreeNode =>
   div(
@@ -388,6 +406,7 @@ export const render = (
       renderHeader(state),
       ...renderNotices(state),
       renderTranscript(state),
+      ...renderUsageWarning(state),
       renderComposer(state),
     ]),
   )

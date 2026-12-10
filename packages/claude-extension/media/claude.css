@@ -115,6 +115,42 @@
   border-color: var(--InputBorder, #3c3c3c);
 }
 
+.ClaudeUsageWarning {
+  align-items: center;
+  border: 1px solid var(--InputBorder, #3c3c3c);
+  border-left: 3px solid var(--WarningForeground, #cca700);
+  border-radius: 6px;
+  display: flex;
+  flex: 0 0 auto;
+  gap: 8px;
+  margin: 0 8px 8px;
+  min-width: 0;
+  padding: 4px 6px 4px 10px;
+}
+
+.ClaudeUsageWarningText {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ClaudeUsageWarningAction {
+  background: none;
+  border: none;
+  color: var(--TextLink-foreground, #4daafc);
+  cursor: pointer;
+  flex: 0 0 auto;
+  font: inherit;
+  padding: 0;
+  white-space: nowrap;
+}
+
+.ClaudeUsageWarningDismiss {
+  flex: 0 0 auto;
+}
+
 .ClaudeTranscript {
   display: flex;
   flex: 1 1 auto;
