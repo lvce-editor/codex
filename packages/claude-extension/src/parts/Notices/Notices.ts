@@ -3,6 +3,12 @@ import type {
   ClaudeEntry,
   RateLimitInfo,
 } from '../ClaudeTypes/ClaudeTypes.ts'
+import {
+  getWorkspaceHost,
+  getWorkspaceKind,
+  getWorkspaceScheme,
+  unsupportedWorkspaceCode,
+} from '../Workspace/Workspace.ts'
 
 export type NoticeKind = 'error' | 'info' | 'warning'
 
@@ -13,6 +19,10 @@ export interface NoticeAction {
 
 export interface Notice {
   readonly action?: NoticeAction
+  /**
+  A stable error code, for example to search for or to mention in a bug report.
+  */
+  readonly code?: string
   readonly id: string
   readonly kind: NoticeKind
   readonly message: string
@@ -56,12 +66,54 @@ export const getAccountLabel = (account: Readonly<AccountStatus>): string => {
 export const notLoggedInMessage =
   'Run "claude auth login" in a terminal to log in with your Claude account or an API key, then click Retry.'
 
-export const getUnavailableNotice = (reason: string): Notice | undefined => {
+export const nodeUnavailableCode = 'CLAUDE_NODE_UNAVAILABLE'
+export const remoteUnavailableCode = 'CLAUDE_REMOTE_UNAVAILABLE'
+
+const getUnsupportedWorkspaceNotice = (scheme: string): Notice => ({
+  code: unsupportedWorkspaceCode,
+  id: 'unsupportedWorkspace',
+  kind: 'error',
+  message: `This workspace is a ${scheme}:// folder, which exists only inside Lvce Editor. The claude CLI needs a folder on disk. Open a local folder or a Remote SSH folder to use Claude Code.`,
+  title: 'Claude Code does not support this workspace',
+})
+
+const getRemoteUnavailableNotice = (
+  reason: string,
+  workspaceUri: string,
+): Notice => {
+  const host = getWorkspaceHost(workspaceUri)
+  const where = host ? `the remote host ${host}` : 'the remote host'
+  return {
+    action: retry,
+    code: remoteUnavailableCode,
+    id: 'remoteUnavailable',
+    kind: 'error',
+    message: `In a remote workspace, Claude Code runs the claude CLI on ${where}, but it could not start there. Make sure Lvce Editor is up to date, so that its server on the remote host includes Claude Code, then click Retry. (${reason})`,
+    title: 'Claude Code is not available on the remote host',
+  }
+}
+
+/**
+The notice for a node process that could not start. It depends on the
+workspace, because the process runs where the workspace files are.
+*/
+export const getUnavailableNotice = (
+  reason: string,
+  workspaceUri = '',
+): Notice | undefined => {
   if (!reason) {
     return undefined
   }
+  const kind = getWorkspaceKind(workspaceUri)
+  if (kind === 'unsupported') {
+    return getUnsupportedWorkspaceNotice(getWorkspaceScheme(workspaceUri))
+  }
+  if (kind === 'remote') {
+    return getRemoteUnavailableNotice(reason, workspaceUri)
+  }
   return {
     action: retry,
+    code: nodeUnavailableCode,
     id: 'unavailable',
     kind: 'error',
     message: `Claude Code runs the claude CLI through Node.js, which is not available here. Use the Lvce Editor desktop app or a server. (${reason})`,

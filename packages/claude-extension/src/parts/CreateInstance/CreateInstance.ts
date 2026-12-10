@@ -85,9 +85,10 @@ const clientState: {
 
 const createSharedClient = async (
   generation: number,
+  workspaceUri: string,
 ): Promise<ClaudeClient> => {
   try {
-    return await createClaudeClient()
+    return await createClaudeClient({ workspaceUri })
   } catch (error) {
     // Allow the next prompt to retry starting the node process, unless mock
     // data replaced the client in the meantime.
@@ -98,8 +99,11 @@ const createSharedClient = async (
   }
 }
 
-const getSharedClient = (): Promise<ClaudeClient> => {
-  clientState.promise ||= createSharedClient(clientState.generation)
+const getSharedClient = (workspaceUri: string): Promise<ClaudeClient> => {
+  clientState.promise ||= createSharedClient(
+    clientState.generation,
+    workspaceUri,
+  )
   return clientState.promise
 }
 
@@ -144,7 +148,21 @@ export const createInstance = async (
   let accountRequest = 0
   let promptCacheTimer: ReturnType<typeof globalThis.setTimeout> | undefined
 
-  const getClient = getSharedClient
+  // The workspace decides where the node process runs, so read it first.
+  const loadWorkspace = async (): Promise<void> => {
+    try {
+      state.cwd = await getWorkspaceFolder()
+    } catch {
+      state.cwd = ''
+    }
+  }
+
+  const workspacePromise = loadWorkspace()
+
+  const getClient = async (): Promise<ClaudeClient> => {
+    await workspacePromise
+    return getSharedClient(state.cwd)
+  }
 
   const requestRerender = (): void => {
     if (disposed || !context?.requestRerender) {
@@ -295,14 +313,6 @@ export const createInstance = async (
       state.unavailable = getErrorMessage(error)
     }
     requestRerender()
-  }
-
-  const loadWorkspace = async (): Promise<void> => {
-    try {
-      state.cwd = await getWorkspaceFolder()
-    } catch {
-      state.cwd = ''
-    }
   }
 
   // Moves the open chat into the session history and returns the history.
@@ -648,7 +658,6 @@ export const createInstance = async (
   }
 
   activeInstances.add(instance)
-  void loadWorkspace()
   // Include the login state in the first render when it is quick to read. A
   // rerender requested before the view is registered would be lost.
   await Promise.race([loadAccount(), delay(initialAccountTimeout)])

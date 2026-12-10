@@ -47,6 +47,7 @@ import {
   textNode,
   type TreeNode,
 } from '../VirtualDom/VirtualDom.ts'
+import { getWorkspaceKind } from '../Workspace/Workspace.ts'
 
 export interface ClaudeViewState {
   account: AccountStatus | null
@@ -248,6 +249,9 @@ const renderNotice = (notice: Readonly<Notice>): TreeNode =>
         textNode(notice.title),
       ]),
       paragraph('ClaudeNoticeMessage', notice.message),
+      ...(notice.code
+        ? [paragraph('ClaudeNoticeCode', `Error code: ${notice.code}`)]
+        : []),
       ...(notice.action
         ? [
             button(
@@ -262,19 +266,24 @@ const renderNotice = (notice: Readonly<Notice>): TreeNode =>
   )
 
 const renderNotices = (state: Readonly<ClaudeViewState>): TreeNode[] =>
-  [getUnavailableNotice(state.unavailable), getAccountNotice(state.account)]
+  [
+    getUnavailableNotice(state.unavailable, state.cwd),
+    getAccountNotice(state.account),
+  ]
     .filter((notice): notice is Notice => Boolean(notice))
     .map(renderNotice)
 
-const renderEmpty = (): TreeNode =>
+const getEmptyText = (cwd: string): string =>
+  getWorkspaceKind(cwd) === 'remote'
+    ? 'Ask Claude to explain, fix or write code in this workspace. It runs on the remote host through the claude CLI.'
+    : 'Ask Claude to explain, fix or write code in this workspace. It runs locally through the claude CLI.'
+
+const renderEmpty = (cwd: string): TreeNode =>
   div('ClaudeEmpty', [
     element(VirtualDomElements.H3, 'ClaudeEmptyTitle', [
       textNode('Claude Code'),
     ]),
-    paragraph(
-      'ClaudeEmptyText',
-      'Ask Claude to explain, fix or write code in this workspace. It runs locally through the claude CLI.',
-    ),
+    paragraph('ClaudeEmptyText', getEmptyText(cwd)),
   ])
 
 const toolDotClasses: Readonly<Record<ToolBlock['status'], string>> = {
@@ -426,7 +435,7 @@ const renderEntries = (state: Readonly<ClaudeViewState>): TreeNode[] => {
 const renderTranscript = (state: Readonly<ClaudeViewState>): TreeNode =>
   div(
     'ClaudeTranscript',
-    state.entries.length > 0 ? renderEntries(state) : [renderEmpty()],
+    state.entries.length > 0 ? renderEntries(state) : [renderEmpty(state.cwd)],
   )
 
 const isSeparator = (character: string | undefined): boolean =>

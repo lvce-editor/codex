@@ -4,6 +4,11 @@ import type {
   RunSnapshot,
   StartRunOptions,
 } from '../ClaudeTypes/ClaudeTypes.ts'
+import {
+  getWorkspaceKind,
+  getWorkspaceScheme,
+  UnsupportedWorkspaceError,
+} from '../Workspace/Workspace.ts'
 
 export interface ClaudeClient {
   readonly dispose: () => Promise<void>
@@ -29,6 +34,10 @@ interface NodeRpc {
 export interface CreateClaudeClientOptions {
   readonly createRpc?: () => Promise<NodeRpc>
   readonly executable?: string
+  /**
+  The workspace folder uri. The node process runs where its files are.
+  */
+  readonly workspaceUri?: string
 }
 
 const createDefaultRpc = (): Promise<NodeRpc> => {
@@ -48,6 +57,13 @@ const getExecutable = async (explicit?: string): Promise<string> => {
 export const createClaudeClient = async (
   options: Readonly<CreateClaudeClientOptions> = {},
 ): Promise<ClaudeClient> => {
+  const workspaceUri = options.workspaceUri || ''
+  // A virtual workspace, such as memfs://, has no folder for the claude CLI.
+  // Starting the node process would fail, or run the CLI in an unrelated
+  // folder, so report it without starting one.
+  if (getWorkspaceKind(workspaceUri) === 'unsupported') {
+    throw new UnsupportedWorkspaceError(getWorkspaceScheme(workspaceUri))
+  }
   const rpc = await (options.createRpc || createDefaultRpc)()
   await rpc.invoke('Claude.configure', {
     executable: await getExecutable(options.executable),

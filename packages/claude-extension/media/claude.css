@@ -255,6 +255,13 @@
   word-break: break-word;
 }
 
+.ClaudeNoticeCode {
+  color: var(--DescriptionForeground, #9d9d9d);
+  font-family: var(--MonospaceFontFamily, monospace);
+  font-size: 0.9em;
+  margin: 0;
+}
+
 .ClaudeNoticeAction {
   align-self: flex-start;
   border-color: var(--InputBorder, #3c3c3c);
