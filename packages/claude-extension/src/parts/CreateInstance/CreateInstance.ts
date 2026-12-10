@@ -604,6 +604,7 @@ export const createInstance = async (
           ...state.entries,
           {
             blocks: snapshot.blocks,
+            createdAt: Date.now(),
             error: snapshot.error,
             errorDetail: snapshot.errorDetail,
             errorKind: snapshot.errorKind,
