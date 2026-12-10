@@ -200,7 +200,7 @@ export class MockClaudeRunner {
     } else {
       const output = getMockRunOutput(
         this.data,
-        getClaudeArgs(options.sessionId),
+        getClaudeArgs(options.sessionId, options.permissionMode),
         prompt,
       )
       void this.play(run, output)

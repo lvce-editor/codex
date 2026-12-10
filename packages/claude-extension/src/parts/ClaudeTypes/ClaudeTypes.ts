@@ -67,6 +67,7 @@ export interface AccountStatus {
 
 export interface StartRunOptions {
   readonly cwd: string
+  readonly permissionMode?: string
   readonly prompt: string
   readonly sessionId: string
 }

@@ -236,7 +236,10 @@ export class ClaudeRunner {
       const resolution = this.resolveExecutable(executable)
       child = this.spawnProcess(
         resolution.command,
-        [...this.prefixArgs, ...getClaudeArgs(options.sessionId)],
+        [
+          ...this.prefixArgs,
+          ...getClaudeArgs(options.sessionId, options.permissionMode),
+        ],
         {
           ...(cwd && { cwd }),
           env: getExecutableEnvironment(resolution, {

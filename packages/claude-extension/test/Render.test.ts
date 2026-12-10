@@ -177,3 +177,42 @@ test('renders a notice when Claude is not available', () => {
   expect(findByClass(state, 'ClaudeNotice-unavailable')).toHaveLength(1)
   expect(getTexts(state)).toContain('Claude Code is not available')
 })
+
+test('renders the Modes button with the chosen mode', () => {
+  const state: ClaudeViewState = {
+    ...createInitialState(),
+    selectedPermissionMode: 'plan',
+  }
+
+  expect(findByClass(state, 'ClaudePermissionButton')[0]).toEqual(
+    expect.objectContaining({ name: 'togglePermissionMenu' }),
+  )
+  expect(getTexts(state)).toContain('Plan')
+  expect(findByClass(state, 'ClaudePermissionMenu')).toHaveLength(0)
+})
+
+test('renders the Modes menu with the highlighted and checked items', () => {
+  const state: ClaudeViewState = {
+    ...createInitialState(),
+    permissionMenu: { selectedIndex: 1, visible: true },
+    selectedPermissionMode: 'plan',
+  }
+
+  expect(findByClass(state, 'ClaudePermissionMenu')).toHaveLength(1)
+  expect(getTexts(state)).toEqual(
+    expect.arrayContaining([
+      'Modes',
+      '⇧+tab to switch',
+      'Manual',
+      'Edit automatically',
+      'Plan',
+      'Auto',
+    ]),
+  )
+  expect(findByClass(state, 'ClaudePermissionItemSelected')).toEqual([
+    expect.objectContaining({ name: 'permission:acceptEdits' }),
+  ])
+  expect(findByClass(state, 'ClaudePermissionItemChecked')).toEqual([
+    expect.objectContaining({ name: 'permission:plan' }),
+  ])
+})

@@ -16,6 +16,26 @@ export const view: InstanceView<
       await instance.newChat()
       return instance
     },
+    'claude.permissionMenu.accept': (instance) => {
+      instance.acceptPermissionMode()
+      return instance
+    },
+    'claude.permissionMenu.close': (instance) => {
+      instance.closePermissionMenu()
+      return instance
+    },
+    'claude.permissionMenu.selectNext': (instance) => {
+      instance.movePermissionSelection(1)
+      return instance
+    },
+    'claude.permissionMenu.selectPrevious': (instance) => {
+      instance.movePermissionSelection(-1)
+      return instance
+    },
+    'claude.permissionMode.cycle': (instance) => {
+      instance.cyclePermissionMode()
+      return instance
+    },
     'claude.refreshAccount': async (instance) => {
       await instance.refreshAccount()
       return instance

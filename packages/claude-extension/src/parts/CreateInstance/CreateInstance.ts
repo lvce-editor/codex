@@ -17,17 +17,41 @@ import {
 } from '../ClaudeClient/ClaudeClient.ts'
 import { createInitialState } from '../InitialState/InitialState.ts'
 import { createMockClaudeClient } from '../MockClaudeClient/MockClaudeClient.ts'
+import {
+  findPermissionMode,
+  getNextPermissionModeId,
+  getPermissionCliValue,
+  getSelectedPermissionModeId,
+  getInitialPermissionIndex,
+  movePermissionSelection,
+} from '../PermissionModes/PermissionModes.ts'
 import { isBusy, render, type ClaudeViewState } from '../Render/Render.ts'
 
 export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
+  readonly acceptPermissionMode: () => void
+  readonly closePermissionMenu: () => void
+  readonly cyclePermissionMode: () => void
   readonly getComponentState: () => ClaudeViewState
+  readonly movePermissionSelection: (delta: number) => void
   readonly newChat: () => Promise<void>
+  readonly openPermissionMenu: () => void
   readonly refreshAccount: () => Promise<void>
+  readonly renderFocus: (
+    oldContext: Readonly<Record<string, boolean>>,
+    newContext: Readonly<Record<string, boolean>>,
+  ) => string
   readonly reset: () => Promise<void>
+  readonly selectPermissionMode: (id: string) => void
   readonly setComponentState: (state: Readonly<ClaudeViewState>) => void
   readonly stop: () => Promise<void>
   readonly submit: () => Promise<void>
+  readonly togglePermissionMenu: () => void
 }
+
+const closedPermissionMenu = { selectedIndex: 0, visible: false } as const
+const permissionMenuContextKey = 'claude.permissionMenuFocus'
+const permissionMenuFocusSelector = '.ClaudePermissionMenu'
+const permissionMenuTriggerSelector = '[name="togglePermissionMenu"]'
 
 // All Claude views share one node process connection, so recreating a view
 // (for example after switching the side bar) does not restart that process.
@@ -218,6 +242,23 @@ export const createInstance = async (
   }
 
   const instance: ActiveClaudeViewInstance = {
+    acceptPermissionMode(): void {
+      if (state.permissionMenu.visible) {
+        instance.selectPermissionMode(
+          getSelectedPermissionModeId(state.permissionMenu.selectedIndex),
+        )
+      }
+    },
+    closePermissionMenu(): void {
+      state.permissionMenu = closedPermissionMenu
+      requestRerender()
+    },
+    cyclePermissionMode(): void {
+      state.selectedPermissionMode = getNextPermissionModeId(
+        state.selectedPermissionMode,
+      )
+      requestRerender()
+    },
     async dispose(): Promise<void> {
       disposed = true
       followedRunId = ''
@@ -239,6 +280,7 @@ export const createInstance = async (
       return {
         'claude.chatFocus': true,
         'claude.running': isBusy(state),
+        [permissionMenuContextKey]: state.permissionMenu.visible,
       }
     },
     async handleEvent(event: Readonly<ViewEvent>): Promise<void> {
@@ -267,13 +309,40 @@ export const createInstance = async (
         case 'submit':
           await instance.submit()
           return
+        case 'togglePermissionMenu':
+          instance.togglePermissionMenu()
+          return
         default:
+          if (name.startsWith('permission:')) {
+            instance.selectPermissionMode(name.slice('permission:'.length))
+          }
           return
       }
+    },
+    movePermissionSelection(delta: number): void {
+      if (!state.permissionMenu.visible) {
+        return
+      }
+
+      state.permissionMenu = {
+        ...state.permissionMenu,
+        selectedIndex: movePermissionSelection(
+          state.permissionMenu.selectedIndex,
+          delta,
+        ),
+      }
+      requestRerender()
     },
     async newChat(): Promise<void> {
       await instance.stop()
       await instance.reset()
+    },
+    openPermissionMenu(): void {
+      state.permissionMenu = {
+        selectedIndex: getInitialPermissionIndex(state.selectedPermissionMode),
+        visible: true,
+      }
+      requestRerender()
     },
     async refreshAccount(): Promise<void> {
       await loadAccount()
@@ -281,18 +350,47 @@ export const createInstance = async (
     render(): readonly VirtualDomNode[] {
       return render(state)
     },
+    renderFocus(
+      oldContext: Readonly<Record<string, boolean>>,
+      newContext: Readonly<Record<string, boolean>>,
+    ): string {
+      const wasOpen = Boolean(oldContext[permissionMenuContextKey])
+      const isOpen = Boolean(newContext[permissionMenuContextKey])
+      if (!wasOpen && isOpen) {
+        return permissionMenuFocusSelector
+      }
+      if (wasOpen && !isOpen) {
+        return permissionMenuTriggerSelector
+      }
+      return ''
+    },
     async reset(): Promise<void> {
       followedRunId = ''
-      state = { ...createInitialState(), cwd: state.cwd }
+      // Starting a new chat keeps the chosen mode, like the Modes picker of
+      // the Claude Code VS Code extension.
+      state = {
+        ...createInitialState(),
+        cwd: state.cwd,
+        selectedPermissionMode: state.selectedPermissionMode,
+      }
       requestRerender()
       await loadAccount()
     },
+    selectPermissionMode(id: string): void {
+      if (findPermissionMode(id)) {
+        state.selectedPermissionMode = id
+      }
+      state.permissionMenu = closedPermissionMenu
+      requestRerender()
+    },
     setComponentState(newState: Readonly<ClaudeViewState>): void {
       // A saved login state can be stale, so keep the current one and read it
-      // again.
+      // again. Saved state from before the Modes picker lacks its fields.
       state = {
+        ...createInitialState(),
         ...newState,
         account: state.account,
+        permissionMenu: closedPermissionMenu,
         unavailable: state.unavailable,
       }
       if (state.activeRunId && state.activeRunId !== followedRunId) {
@@ -331,10 +429,14 @@ export const createInstance = async (
       requestRerender()
       try {
         const client = await getClient()
+        const permissionMode = getPermissionCliValue(
+          state.selectedPermissionMode,
+        )
         const snapshot = await client.startRun({
           cwd: state.cwd,
           prompt,
           sessionId: state.sessionId,
+          ...(permissionMode && { permissionMode }),
         })
         state.entries = [
           ...state.entries,
@@ -360,6 +462,13 @@ export const createInstance = async (
       } finally {
         state.starting = false
         requestRerender()
+      }
+    },
+    togglePermissionMenu(): void {
+      if (state.permissionMenu.visible) {
+        instance.closePermissionMenu()
+      } else {
+        instance.openPermissionMenu()
       }
     },
   }

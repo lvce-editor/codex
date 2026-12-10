@@ -1,0 +1,63 @@
+import { expect, test } from '@jest/globals'
+import {
+  getCurrentPermissionModeId,
+  getInitialPermissionIndex,
+  getNextPermissionModeId,
+  getPermissionCliValue,
+  getPermissionLabel,
+  getPermissionMenuItems,
+  getSelectedPermissionModeId,
+  movePermissionSelection,
+  permissionModes,
+} from '../src/parts/PermissionModes/PermissionModes.ts'
+
+test('lists the Modes of the Claude Code extension in order', () => {
+  expect(
+    permissionModes.map((mode) => [mode.id, mode.label, mode.cliValue]),
+  ).toEqual([
+    ['manual', 'Manual', 'default'],
+    ['acceptEdits', 'Edit automatically', 'acceptEdits'],
+    ['plan', 'Plan', 'plan'],
+    ['auto', 'Auto', 'auto'],
+  ])
+})
+
+test('falls back to Manual when no mode was chosen', () => {
+  expect(getCurrentPermissionModeId('')).toBe('manual')
+  expect(getPermissionLabel('')).toBe('Manual')
+  expect(getPermissionCliValue('')).toBeUndefined()
+  expect(getInitialPermissionIndex('')).toBe(0)
+})
+
+test('sends the chosen mode to the CLI', () => {
+  expect(getPermissionLabel('plan')).toBe('Plan')
+  expect(getPermissionCliValue('plan')).toBe('plan')
+  expect(getPermissionCliValue('manual')).toBe('default')
+  expect(getPermissionCliValue('unknown')).toBeUndefined()
+})
+
+test('checks the chosen mode in the menu', () => {
+  const items = getPermissionMenuItems('auto')
+  expect(items.filter((item) => item.checked).map((item) => item.id)).toEqual([
+    'auto',
+  ])
+  expect(getPermissionMenuItems('')[0]?.checked).toBe(true)
+})
+
+test('opens the menu on the chosen mode', () => {
+  expect(getInitialPermissionIndex('plan')).toBe(2)
+})
+
+test('wraps the highlight around at both ends', () => {
+  expect(movePermissionSelection(0, -1)).toBe(3)
+  expect(movePermissionSelection(3, 1)).toBe(0)
+  expect(movePermissionSelection(1, 1)).toBe(2)
+  expect(getSelectedPermissionModeId(2)).toBe('plan')
+  expect(getSelectedPermissionModeId(99)).toBe('auto')
+})
+
+test('cycles through the modes for Shift+Tab', () => {
+  expect(getNextPermissionModeId('')).toBe('acceptEdits')
+  expect(getNextPermissionModeId('auto')).toBe('manual')
+  expect(getNextPermissionModeId('plan')).toBe('auto')
+})

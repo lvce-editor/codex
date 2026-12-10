@@ -25,6 +25,11 @@ test('declares an isolated Claude view and node cli rpc', async () => {
   expect(new URL(nodeRpc.url, manifestUrl).pathname).toContain(
     '/packages/claude-extension/node/dist/claudeProcess.js',
   )
+  expect(manifest.keybindings).toContainEqual({
+    command: 'claude.permissionMode.cycle',
+    key: 'Shift+Tab',
+    when: 'claude.chatFocus',
+  })
   expect(manifest.views).toContainEqual(
     expect.objectContaining({
       css: 'media/claude.css',

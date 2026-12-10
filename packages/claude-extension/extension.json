@@ -53,5 +53,32 @@
       "kind": "virtualDom",
       "showSideBarHeader": false
     }
+  ],
+  "keybindings": [
+    {
+      "key": "DownArrow",
+      "command": "claude.permissionMenu.selectNext",
+      "when": "claude.permissionMenuFocus"
+    },
+    {
+      "key": "UpArrow",
+      "command": "claude.permissionMenu.selectPrevious",
+      "when": "claude.permissionMenuFocus"
+    },
+    {
+      "key": "Enter",
+      "command": "claude.permissionMenu.accept",
+      "when": "claude.permissionMenuFocus"
+    },
+    {
+      "key": "Escape",
+      "command": "claude.permissionMenu.close",
+      "when": "claude.permissionMenuFocus"
+    },
+    {
+      "key": "Shift+Tab",
+      "command": "claude.permissionMode.cycle",
+      "when": "claude.chatFocus"
+    }
   ]
 }
