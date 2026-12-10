@@ -1,10 +1,4 @@
-/* eslint-disable @typescript-eslint/prefer-readonly-parameter-types */
-import type { MockData } from '../MockCodexTypes/MockCodexTypes.ts'
-
-const effort = (
-  reasoningEffort: string,
-  description: string,
-): Readonly<Record<string, string>> => ({ description, reasoningEffort })
+import { effort } from '../Effort/Effort.ts'
 
 export const defaultMockModels: readonly unknown[] = [
   {
@@ -29,10 +23,3 @@ export const defaultMockConfig: Readonly<Record<string, unknown>> = {
   model_reasoning_effort: null,
   sandbox_mode: 'danger-full-access',
 }
-
-export const getMockModels = (data: Readonly<MockData>): readonly unknown[] =>
-  Array.isArray(data.models) ? data.models : defaultMockModels
-
-export const getMockConfig = (
-  data: Readonly<MockData>,
-): Readonly<Record<string, unknown>> => data.config || defaultMockConfig

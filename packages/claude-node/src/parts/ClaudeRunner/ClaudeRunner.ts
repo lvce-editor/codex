@@ -1,7 +1,7 @@
 /* eslint-disable unicorn/consistent-class-member-order */
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types */
+
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process'
-import { existsSync, statSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -17,26 +17,23 @@ import type {
   SpawnProcess,
   StartRunOptions,
 } from '../ClaudeTypes/ClaudeTypes.ts'
-import {
-  getNotInstalledMessage,
-  parseAccountStatus,
-} from '../AccountStatus/AccountStatus.ts'
-import { classifyRunError } from '../ClassifyError/ClassifyError.ts'
+import type { StreamState } from '../StreamJsonParser/StreamJsonParser.ts'
+import { classifyRunError } from '../ClassifyRunError/ClassifyRunError.ts'
 import { getClaudeArgs } from '../ClaudeArgs/ClaudeArgs.ts'
+import { createResolveEnvironment } from '../CreateResolveEnvironment/CreateResolveEnvironment.ts'
+import { createStreamState } from '../CreateStreamState/CreateStreamState.ts'
+import { getExecutableEnvironment } from '../GetExecutableEnvironment/GetExecutableEnvironment.ts'
+import { getPromptCacheInfo } from '../GetPromptCacheInfo/GetPromptCacheInfo.ts'
+import { getSpawnError } from '../GetSpawnError/GetSpawnError.ts'
+import { getSpawnErrorKind } from '../GetSpawnErrorKind/GetSpawnErrorKind.ts'
+import { handleClaudeEvent } from '../HandleClaudeEvent/HandleClaudeEvent.ts'
+import { isNotFound } from '../IsNotFound/IsNotFound.ts'
 import { JsonLineDecoder } from '../JsonLineDecoder/JsonLineDecoder.ts'
-import {
-  createResolveEnvironment,
-  getExecutableEnvironment,
-  resolveClaudeExecutable,
-} from '../ResolveClaudeExecutable/ResolveClaudeExecutable.ts'
-import {
-  createStreamState,
-  getPromptCacheInfo,
-  handleClaudeEvent,
-  type StreamState,
-} from '../StreamJsonParser/StreamJsonParser.ts'
+import { parseAccountStatus } from '../ParseAccountStatus/ParseAccountStatus.ts'
+import { resolveClaudeExecutable } from '../ResolveClaudeExecutable/ResolveClaudeExecutable.ts'
+import { resolveCwd } from '../ResolveCwd/ResolveCwd.ts'
 
-interface Run {
+export interface Run {
   child: ChildProcessWithoutNullStreams | undefined
   error: string
   errorDetail: string
@@ -49,47 +46,23 @@ interface Run {
   readonly waiters: Set<() => void>
 }
 
-export { parseAccountStatus } from '../AccountStatus/AccountStatus.ts'
+export { parseAccountStatus } from '../ParseAccountStatus/ParseAccountStatus.ts'
+
 export { getClaudeArgs } from '../ClaudeArgs/ClaudeArgs.ts'
 
-const maximumErrorCharacters = 16_000
-const maximumFinishedRuns = 20
-const defaultWaitTimeout = 10_000
-const accountTimeout = 15_000
-const maximumAccountOutput = 64_000
+export const maximumErrorCharacters = 16_000
 
-const resolveCwd = (cwd: string | undefined): string | undefined => {
-  if (!cwd) {
-    return undefined
-  }
-  const path = cwd.startsWith('file://') ? fileURLToPath(cwd) : cwd
-  try {
-    return existsSync(path) && statSync(path).isDirectory() ? path : undefined
-  } catch {
-    return undefined
-  }
-}
+export const maximumFinishedRuns = 20
 
-const isNotFound = (error: unknown): boolean =>
-  Boolean(error) &&
-  typeof error === 'object' &&
-  error !== null &&
-  'code' in error &&
-  error.code === 'ENOENT'
+export const defaultWaitTimeout = 10_000
 
-const getSpawnError = (executable: string, error: unknown): string => {
-  if (isNotFound(error)) {
-    return getNotInstalledMessage(executable)
-  }
-  const message = error instanceof Error ? error.message : String(error)
-  return `Failed to start the Claude CLI: ${message}`
-}
+export const accountTimeout = 15_000
 
-const getSpawnErrorKind = (error: unknown): ErrorKind =>
-  isNotFound(error) ? 'notInstalled' : 'unknown'
+export const maximumAccountOutput = 64_000
 
-const sourceIsTypeScript = import.meta.url.endsWith('.ts')
-const mockClaudePath = fileURLToPath(
+export const sourceIsTypeScript = import.meta.url.endsWith('.ts')
+
+export const mockClaudePath = fileURLToPath(
   new URL(
     sourceIsTypeScript ? '../../mockClaude.ts' : './mockClaude.js',
     import.meta.url,
@@ -97,7 +70,7 @@ const mockClaudePath = fileURLToPath(
 )
 
 // A path that does not exist, used to test a missing Claude CLI.
-const missingExecutable = join(
+export const missingExecutable = join(
   tmpdir(),
   'lvce-claude-not-installed',
   'claude-not-installed',

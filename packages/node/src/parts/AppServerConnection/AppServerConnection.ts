@@ -4,8 +4,9 @@ import type {
   CodexAppServerClientOptions,
   SpawnProcess,
 } from '../AppServerTypes/AppServerTypes.ts'
-import { asRecord, toError } from '../AppServerProtocol/AppServerProtocol.ts'
+import { asRecord } from '../AsRecord/AsRecord.ts'
 import { JsonLineDecoder } from '../JsonLineDecoder/JsonLineDecoder.ts'
+import { toError } from '../ToError/ToError.ts'
 
 interface AppServerConnectionOptions extends CodexAppServerClientOptions {
   readonly onNotification: (message: Readonly<AppServerMessage>) => void

@@ -1,10 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import {
-  asRecord,
-  asThread,
-  toError,
-} from '../src/parts/AppServerProtocol/AppServerProtocol.ts'
+import { asRecord } from '../src/parts/AsRecord/AsRecord.ts'
+import { asThread } from '../src/parts/AsThread/AsThread.ts'
+import { toError } from '../src/parts/ToError/ToError.ts'
 
 void test('accepts protocol records', () => {
   const value = { id: 'thread-1', status: { type: 'idle' } }

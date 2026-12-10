@@ -3,7 +3,7 @@ import type {
   CodexThread,
   ThreadStatus,
 } from '../AppServerTypes/AppServerTypes.ts'
-import { asThread } from '../AppServerProtocol/AppServerProtocol.ts'
+import { asThread } from '../AsThread/AsThread.ts'
 
 export class ThreadStatuses {
   private readonly statuses = new Map<string, ThreadStatus>()

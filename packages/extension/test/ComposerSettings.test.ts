@@ -1,11 +1,9 @@
 // cspell:ignore xhigh
 import { expect, test } from '@jest/globals'
 import type { CodexModel } from '../src/parts/CodexTypes/CodexTypes.ts'
-import {
-  getEffortLabel,
-  getModelLabel,
-  selectModel,
-} from '../src/parts/ComposerSettings/ComposerSettings.ts'
+import { getEffortLabel } from '../src/parts/GetEffortLabel/GetEffortLabel.ts'
+import { getModelLabel } from '../src/parts/GetModelLabel/GetModelLabel.ts'
+import { selectModel } from '../src/parts/SelectModel/SelectModel.ts'
 
 const createModel = (
   id: string,

@@ -1,9 +1,10 @@
-import { accessSync, constants, readdirSync, statSync } from 'node:fs'
-import { homedir } from 'node:os'
-import { delimiter, isAbsolute, join } from 'node:path'
+import { delimiter, join } from 'node:path'
 import type { ExecutableResolution } from '../ClaudeTypes/ClaudeTypes.ts'
+import { compareVersions } from '../CompareVersions/CompareVersions.ts'
+import { getCommandNames } from '../GetCommandNames/GetCommandNames.ts'
+import { isPathLike } from '../IsPathLike/IsPathLike.ts'
 
-type Environment = Readonly<Record<string, string | undefined>>
+export type Environment = Readonly<Record<string, string | undefined>>
 
 export interface ResolveEnvironment {
   readonly env: Environment
@@ -13,43 +14,22 @@ export interface ResolveEnvironment {
   readonly platform: string
 }
 
-const nvmVersionRegex = /^v(\d+)\.(\d+)\.(\d+)$/
+export const nvmVersionRegex = /^v(\d+)\.(\d+)\.(\d+)$/
 
-const isPathLike = (executable: string): boolean =>
-  isAbsolute(executable) ||
-  executable.includes('/') ||
-  executable.includes('\\')
-
-const getCommandNames = (name: string, platform: string): readonly string[] =>
-  platform === 'win32' ? [name, `${name}.exe`, `${name}.cmd`] : [name]
-
-const getPathValue = (env: Environment): string => {
+export const getPathValue = (env: Environment): string => {
   const key = Object.keys(env).find((name) => name.toUpperCase() === 'PATH')
   return key === undefined ? '' : env[key] || ''
 }
 
-const parseNvmVersion = (name: string): readonly number[] => {
+export const parseNvmVersion = (name: string): readonly number[] => {
   const match = nvmVersionRegex.exec(name)
   return match ? [Number(match[1]), Number(match[2]), Number(match[3])] : []
-}
-
-const compareVersions = (
-  a: readonly number[],
-  b: readonly number[],
-): number => {
-  for (const [index, value] of a.entries()) {
-    const difference = value - (b[index] ?? 0)
-    if (difference !== 0) {
-      return difference
-    }
-  }
-  return 0
 }
 
 /**
 Newest installed nvm Node versions first, as `<nvm>/versions/node/<v>/bin`.
 */
-const getNvmBinDirectories = (
+export const getNvmBinDirectories = (
   environment: ResolveEnvironment,
 ): readonly string[] => {
   const root = join(environment.homeDirectory, '.nvm', 'versions', 'node')
@@ -60,7 +40,7 @@ const getNvmBinDirectories = (
     .map((name) => join(root, name, 'bin'))
 }
 
-const getFallbackDirectories = (
+export const getFallbackDirectories = (
   environment: ResolveEnvironment,
 ): readonly string[] => {
   const { env, homeDirectory, platform } = environment
@@ -113,55 +93,3 @@ export const resolveClaudeExecutable = (
   }
   return unresolved
 }
-
-/**
-Returns the environment for a spawned CLI, with the resolved directory placed
-first on PATH when the executable was found outside the inherited PATH.
-*/
-export const getExecutableEnvironment = (
-  resolution: Readonly<ExecutableResolution>,
-  env: Environment,
-): Environment => {
-  if (resolution.directory === undefined) {
-    return env
-  }
-  const key =
-    Object.keys(env).find((name) => name.toUpperCase() === 'PATH') ?? 'PATH'
-  const current = env[key]
-  return {
-    ...env,
-    [key]: current
-      ? `${resolution.directory}${delimiter}${current}`
-      : resolution.directory,
-  }
-}
-
-const isExecutableFile = (path: string, platform: string): boolean => {
-  try {
-    if (!statSync(path).isFile()) {
-      return false
-    }
-    if (platform !== 'win32') {
-      accessSync(path, constants.X_OK)
-    }
-    return true
-  } catch {
-    return false
-  }
-}
-
-const listDirectory = (path: string): readonly string[] => {
-  try {
-    return readdirSync(path)
-  } catch {
-    return []
-  }
-}
-
-export const createResolveEnvironment = (): ResolveEnvironment => ({
-  env: process.env,
-  homeDirectory: homedir(),
-  isExecutableFile: (path) => isExecutableFile(path, process.platform),
-  listDirectory,
-  platform: process.platform,
-})

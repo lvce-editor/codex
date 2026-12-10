@@ -15,13 +15,11 @@ import type {
   ThreadStartResponse,
 } from './parts/AppServerTypes/AppServerTypes.ts'
 import { AppServerConnection } from './parts/AppServerConnection/AppServerConnection.ts'
-import { asThread } from './parts/AppServerProtocol/AppServerProtocol.ts'
-import {
-  toModels,
-  toRateLimits,
-  toSettings,
-} from './parts/AppServerSettings/AppServerSettings.ts'
+import { asThread } from './parts/AsThread/AsThread.ts'
 import { ThreadStatuses } from './parts/ThreadStatuses/ThreadStatuses.ts'
+import { toModels } from './parts/ToModels/ToModels.ts'
+import { toRateLimits } from './parts/ToRateLimits/ToRateLimits.ts'
+import { toSettings } from './parts/ToSettings/ToSettings.ts'
 
 const sourceIsTypeScript = import.meta.url.endsWith('.ts')
 const mockCodexPath = fileURLToPath(

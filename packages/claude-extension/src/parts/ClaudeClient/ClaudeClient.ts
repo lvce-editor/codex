@@ -1,4 +1,3 @@
-import { createNodeRpc, getPreference } from '@lvce-editor/api'
 import type {
   AccountStatus,
   RunSnapshot,
@@ -18,7 +17,7 @@ export interface ClaudeClient {
   readonly stopRun: (runId: string) => Promise<RunSnapshot>
 }
 
-interface NodeRpc {
+export interface NodeRpc {
   readonly dispose: () => Promise<void>
   readonly invoke: (
     method: string,
@@ -29,38 +28,4 @@ interface NodeRpc {
 export interface CreateClaudeClientOptions {
   readonly createRpc?: () => Promise<NodeRpc>
   readonly executable?: string
-}
-
-const createDefaultRpc = (): Promise<NodeRpc> => {
-  return createNodeRpc({
-    id: 'builtin.claude.cli',
-  })
-}
-
-const getExecutable = async (explicit?: string): Promise<string> => {
-  if (explicit) {
-    return explicit
-  }
-  const preference = await getPreference('claude.path')
-  return typeof preference === 'string' && preference ? preference : 'claude'
-}
-
-export const createClaudeClient = async (
-  options: Readonly<CreateClaudeClientOptions> = {},
-): Promise<ClaudeClient> => {
-  const rpc = await (options.createRpc || createDefaultRpc)()
-  await rpc.invoke('Claude.configure', {
-    executable: await getExecutable(options.executable),
-  })
-  return {
-    dispose: () => rpc.dispose(),
-    getAccount: async () =>
-      (await rpc.invoke('Claude.getAccount')) as AccountStatus,
-    readRun: async (runId, afterVersion) =>
-      (await rpc.invoke('Claude.readRun', runId, afterVersion)) as RunSnapshot,
-    startRun: async (startOptions) =>
-      (await rpc.invoke('Claude.startRun', startOptions)) as RunSnapshot,
-    stopRun: async (runId) =>
-      (await rpc.invoke('Claude.stopRun', runId)) as RunSnapshot,
-  }
 }

@@ -1,7 +1,8 @@
 import { expect, test } from '@jest/globals'
 import { VirtualDomElements } from '@lvce-editor/virtual-dom-worker'
-import { renderMarkdown } from '../src/parts/Markdown/Markdown.ts'
-import { flatten, type TreeNode } from '../src/parts/VirtualDom/VirtualDom.ts'
+import type { TreeNode } from '../src/parts/VirtualDom/VirtualDom.ts'
+import { flatten } from '../src/parts/Flatten/Flatten.ts'
+import { renderMarkdown } from '../src/parts/RenderMarkdown/RenderMarkdown.ts'
 
 const nodes = (
   markdown: string,

@@ -6,37 +6,30 @@ import {
   type ViewEvent,
   type VirtualDomViewInstance,
 } from '@lvce-editor/api'
+import type { ClaudeClient } from '../ClaudeClient/ClaudeClient.ts'
 import type {
   ClaudeEntry,
   ErrorKind,
-  MockClaudeData,
   RunSnapshot,
 } from '../ClaudeTypes/ClaudeTypes.ts'
-import {
-  addChat,
-  createChatId,
-  currentChatId,
-  removeChat,
-} from '../ChatHistory/ChatHistory.ts'
-import {
-  createClaudeClient,
-  type ClaudeClient,
-} from '../ClaudeClient/ClaudeClient.ts'
+import { addChat } from '../AddChat/AddChat.ts'
+import { currentChatId } from '../ChatHistory/ChatHistory.ts'
+import { createChatId } from '../CreateChatId/CreateChatId.ts'
+import { createClaudeClient } from '../CreateClaudeClient/CreateClaudeClient.ts'
+import { delay } from '../Delay/Delay.ts'
+import { findPermissionMode } from '../FindPermissionMode/FindPermissionMode.ts'
+import { getErrorMessage } from '../GetErrorMessage/GetErrorMessage.ts'
+import { getInitialPermissionIndex } from '../GetInitialPermissionIndex/GetInitialPermissionIndex.ts'
+import { getNextPermissionModeId } from '../GetNextPermissionModeId/GetNextPermissionModeId.ts'
+import { getPermissionCliValue } from '../GetPermissionCliValue/GetPermissionCliValue.ts'
+import { getPromptCacheExpiresAt } from '../GetPromptCacheExpiresAt/GetPromptCacheExpiresAt.ts'
+import { getPromptCacheRefreshDelay } from '../GetPromptCacheRefreshDelay/GetPromptCacheRefreshDelay.ts'
+import { getSelectedPermissionModeId } from '../GetSelectedPermissionModeId/GetSelectedPermissionModeId.ts'
+import { getUsageWarning } from '../GetUsageWarning/GetUsageWarning.ts'
 import { createInitialState } from '../InitialState/InitialState.ts'
-import { createMockClaudeClient } from '../MockClaudeClient/MockClaudeClient.ts'
-import { getUsageWarning, upgradeUrl, usageUrl } from '../Notices/Notices.ts'
-import {
-  findPermissionMode,
-  getNextPermissionModeId,
-  getPermissionCliValue,
-  getSelectedPermissionModeId,
-  getInitialPermissionIndex,
-  movePermissionSelection,
-} from '../PermissionModes/PermissionModes.ts'
-import {
-  getPromptCacheExpiresAt,
-  getPromptCacheRefreshDelay,
-} from '../PromptCache/PromptCache.ts'
+import { movePermissionSelection } from '../MovePermissionSelection/MovePermissionSelection.ts'
+import { upgradeUrl, usageUrl } from '../Notices/Notices.ts'
+import { removeChat } from '../RemoveChat/RemoveChat.ts'
 import {
   getCurrentChat,
   isBusy,
@@ -68,14 +61,20 @@ export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
   readonly togglePermissionMenu: () => void
 }
 
-const closedPermissionMenu = { selectedIndex: 0, visible: false } as const
-const permissionMenuContextKey = 'claude.permissionMenuFocus'
-const permissionMenuFocusSelector = '.ClaudePermissionMenu'
-const permissionMenuTriggerSelector = '[name="togglePermissionMenu"]'
+export const closedPermissionMenu = {
+  selectedIndex: 0,
+  visible: false,
+} as const
+
+export const permissionMenuContextKey = 'claude.permissionMenuFocus'
+
+export const permissionMenuFocusSelector = '.ClaudePermissionMenu'
+
+export const permissionMenuTriggerSelector = '[name="togglePermissionMenu"]'
 
 // All Claude views share one node process connection, so recreating a view
 // (for example after switching the side bar) does not restart that process.
-const clientState: {
+export const clientState: {
   generation: number
   promise: Promise<ClaudeClient> | undefined
 } = {
@@ -83,7 +82,7 @@ const clientState: {
   promise: undefined,
 }
 
-const createSharedClient = async (
+export const createSharedClient = async (
   generation: number,
 ): Promise<ClaudeClient> => {
   try {
@@ -98,42 +97,14 @@ const createSharedClient = async (
   }
 }
 
-const getSharedClient = (): Promise<ClaudeClient> => {
+export const getSharedClient = (): Promise<ClaudeClient> => {
   clientState.promise ||= createSharedClient(clientState.generation)
   return clientState.promise
 }
 
-const activeInstances = new Set<ActiveClaudeViewInstance>()
+export const activeInstances = new Set<ActiveClaudeViewInstance>()
 
-/**
-Answers prompts with mock data in this worker instead of the node process, so
-tests also work where there is no node process, for example on the web.
-*/
-export const useMockData = async (
-  data: Readonly<MockClaudeData>,
-): Promise<void> => {
-  const previous = clientState.promise
-  clientState.generation++
-  clientState.promise = Promise.resolve(createMockClaudeClient(data))
-  try {
-    const client = await previous
-    await client?.dispose()
-  } catch {
-    // The previous client could not start, for example on the web.
-  }
-  await Promise.all(Array.from(activeInstances, (instance) => instance.reset()))
-}
-
-const initialAccountTimeout = 2000
-
-const delay = async (ms: number): Promise<void> => {
-  const { promise, resolve } = Promise.withResolvers<void>()
-  globalThis.setTimeout(resolve, ms)
-  await promise
-}
-
-const getErrorMessage = (error: unknown): string =>
-  error instanceof Error ? error.message : String(error)
+export const initialAccountTimeout = 2000
 
 export const createInstance = async (
   context?: ViewContext,

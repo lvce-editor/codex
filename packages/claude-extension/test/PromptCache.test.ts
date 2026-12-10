@@ -1,10 +1,8 @@
 import { expect, test } from '@jest/globals'
-import {
-  defaultPromptCacheTtlSeconds,
-  getPromptCacheExpiresAt,
-  getPromptCacheRefreshDelay,
-  getPromptCacheStatus,
-} from '../src/parts/PromptCache/PromptCache.ts'
+import { getPromptCacheExpiresAt } from '../src/parts/GetPromptCacheExpiresAt/GetPromptCacheExpiresAt.ts'
+import { getPromptCacheRefreshDelay } from '../src/parts/GetPromptCacheRefreshDelay/GetPromptCacheRefreshDelay.ts'
+import { getPromptCacheStatus } from '../src/parts/GetPromptCacheStatus/GetPromptCacheStatus.ts'
+import { defaultPromptCacheTtlSeconds } from '../src/parts/PromptCache/PromptCache.ts'
 
 const now = 1_800_000_000_000
 const minute = 60_000

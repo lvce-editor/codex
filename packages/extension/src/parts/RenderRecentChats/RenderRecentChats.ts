@@ -1,67 +1,24 @@
 /* eslint-disable unicorn/max-nested-calls */
+
 import { VirtualDomElements } from '@lvce-editor/virtual-dom-worker'
+import type { RecentChatItem } from '../RecentChats/RecentChats.ts'
 import type { CodexViewState } from '../ViewState/ViewState.ts'
-import {
-  getEmptyMessage,
-  getInProgressAnnouncement,
-  getInProgressCount,
-  getRecentChatItems,
-  getRecentChatsSelectedIndex,
-  getRecentChatsTriggerLabel,
-  isRecentChatsOpen,
-  type RecentChatItem,
-} from '../RecentChats/RecentChats.ts'
-import {
-  div,
-  element,
-  span,
-  textNode,
-  type TreeNode,
-} from '../VirtualDom/VirtualDom.ts'
+import type { TreeNode } from '../VirtualDom/VirtualDom.ts'
+import { div } from '../Div/Div.ts'
+import { element } from '../Element/Element.ts'
+import { getEmptyMessage } from '../GetEmptyMessage/GetEmptyMessage.ts'
+import { getItemClassName } from '../GetItemClassName/GetItemClassName.ts'
+import { getRecentChatItems } from '../GetRecentChatItems/GetRecentChatItems.ts'
+import { getRecentChatsSelectedIndex } from '../GetRecentChatsSelectedIndex/GetRecentChatsSelectedIndex.ts'
+import { isRecentChatsOpen } from '../IsRecentChatsOpen/IsRecentChatsOpen.ts'
+import { span } from '../Span/Span.ts'
+import { textNode } from '../TextNode/TextNode.ts'
 
 export const recentChatsFilterName = 'recentChatsFilter'
 
-const searchLabel = 'Search recent chats'
+export const searchLabel = 'Search recent chats'
 
-/**
-The history button in the header, like the "Chat history" button of the Codex
-VS Code extension. While chats are in progress it shows a progress indicator
-instead of the history icon.
-*/
-export const renderRecentChatsButton = (
-  state: Readonly<CodexViewState>,
-): TreeNode => {
-  const count = getInProgressCount(state)
-  const open = isRecentChatsOpen(state)
-  const className = [
-    'CodexIconButton',
-    'CodexRecentChatsButton',
-    ...(count > 0 ? ['CodexRecentChatsButtonBusy'] : []),
-    ...(open ? ['CodexIconButtonActive'] : []),
-  ].join(' ')
-  return element(
-    VirtualDomElements.Button,
-    className,
-    [
-      element(
-        VirtualDomElements.Span,
-        'CodexVisuallyHidden',
-        [textNode(getInProgressAnnouncement(count))],
-        { ariaAtomic: 'true', ariaLive: 'polite' },
-      ),
-    ],
-    {
-      ariaExpanded: open,
-      ariaHasPopup: 'dialog',
-      ariaLabel: getRecentChatsTriggerLabel(count),
-      name: 'toggleRecentChats',
-      onClick: 'handleClick',
-      title: 'Chat history',
-    },
-  )
-}
-
-const renderSearch = (state: Readonly<CodexViewState>): TreeNode => {
+export const renderSearch = (state: Readonly<CodexViewState>): TreeNode => {
   const { filter } = state.recentChats
   return div('CodexRecentChatsSearch', [
     element(VirtualDomElements.Span, 'CodexRecentChatsSearchIcon', [], {
@@ -95,17 +52,7 @@ const renderSearch = (state: Readonly<CodexViewState>): TreeNode => {
   ])
 }
 
-const getItemClassName = (
-  item: Readonly<RecentChatItem>,
-  selected: boolean,
-): string =>
-  [
-    'CodexRecentChatsItem',
-    ...(selected ? ['CodexRecentChatsItemSelected'] : []),
-    ...(item.current ? ['CodexRecentChatsItemCurrent'] : []),
-  ].join(' ')
-
-const renderItem = (
+export const renderItem = (
   item: Readonly<RecentChatItem>,
   selected: boolean,
 ): TreeNode =>
@@ -135,7 +82,7 @@ const renderItem = (
     },
   )
 
-const renderList = (state: Readonly<CodexViewState>): TreeNode => {
+export const renderList = (state: Readonly<CodexViewState>): TreeNode => {
   const items = getRecentChatItems(state, Date.now())
   if (items.length === 0) {
     return div('CodexRecentChatsList', [

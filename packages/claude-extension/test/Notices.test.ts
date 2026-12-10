@@ -4,14 +4,12 @@ import type {
   ClaudeEntry,
   RateLimitInfo,
 } from '../src/parts/ClaudeTypes/ClaudeTypes.ts'
-import {
-  getAccountLabel,
-  getAccountNotice,
-  getEntryErrorMessage,
-  getUnavailableNotice,
-  getUsageLimitMessage,
-  getUsageWarning,
-} from '../src/parts/Notices/Notices.ts'
+import { getAccountLabel } from '../src/parts/GetAccountLabel/GetAccountLabel.ts'
+import { getAccountNotice } from '../src/parts/GetAccountNotice/GetAccountNotice.ts'
+import { getEntryErrorMessage } from '../src/parts/GetEntryErrorMessage/GetEntryErrorMessage.ts'
+import { getUnavailableNotice } from '../src/parts/GetUnavailableNotice/GetUnavailableNotice.ts'
+import { getUsageLimitMessage } from '../src/parts/GetUsageLimitMessage/GetUsageLimitMessage.ts'
+import { getUsageWarning } from '../src/parts/GetUsageWarning/GetUsageWarning.ts'
 
 const resetsRegex = /^You've hit your 5-hour limit\. It resets .+\. Upgrade/
 

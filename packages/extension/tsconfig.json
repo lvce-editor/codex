@@ -30,6 +30,20 @@
     "../node/src/parts/AppServerTypes",
     "../node/src/parts/MockCodexTypes",
     "../node/src/parts/MockSettings",
-    "../node/src/parts/MockThreadStore"
+    "../node/src/parts/MockThreadStore",
+    "../node/src/parts/AsNullableNumber",
+    "../node/src/parts/AsNullableString",
+    "../node/src/parts/AsString",
+    "../node/src/parts/Effort",
+    "../node/src/parts/GetApprovalPolicy",
+    "../node/src/parts/GetMockConfig",
+    "../node/src/parts/GetMockModels",
+    "../node/src/parts/IsRecord",
+    "../node/src/parts/ToEffortOption",
+    "../node/src/parts/ToModel",
+    "../node/src/parts/ToModels",
+    "../node/src/parts/ToRateLimits",
+    "../node/src/parts/ToSettings",
+    "../node/src/parts/ToWindow"
   ]
 }

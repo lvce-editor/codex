@@ -1,8 +1,6 @@
 import { expect, test } from '@jest/globals'
-import {
-  formatDateLabel,
-  getDateSeparatorLabels,
-} from '../src/parts/DateSeparator/DateSeparator.ts'
+import { formatDateLabel } from '../src/parts/FormatDateLabel/FormatDateLabel.ts'
+import { getDateSeparatorLabels } from '../src/parts/GetDateSeparatorLabels/GetDateSeparatorLabels.ts'
 
 // Local times, so the tests pass in every time zone.
 const dec10Afternoon = new Date(2026, 11, 10, 16, 28).getTime()

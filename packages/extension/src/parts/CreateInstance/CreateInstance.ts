@@ -1,43 +1,34 @@
 import type { VirtualDomNode } from '@lvce-editor/virtual-dom-worker'
 import {
-  getPreference,
   getWorkspaceFolder,
   type ViewContext,
   type ViewEvent,
   type VirtualDomViewInstance,
 } from '@lvce-editor/api'
-import type { MockCodexData } from '../CodexTypes/CodexTypes.ts'
-import {
-  findAccessMode,
-  getAccessSessionOptions,
-  getInitialAccessIndex,
-  getSelectedAccessModeId,
-  moveAccessSelection,
-} from '../AccessModes/AccessModes.ts'
-import {
-  createCodexClient,
-  type CodexClient,
-} from '../CodexClient/CodexClient.ts'
-import {
-  getCurrentModelId,
-  selectModel,
-} from '../ComposerSettings/ComposerSettings.ts'
-import { createMockCodexClient } from '../MockCodexClient/MockCodexClient.ts'
-import {
-  getRecentChatToOpen,
-  isRecentChatsOpen,
-  moveRecentChatsSelection,
-} from '../RecentChats/RecentChats.ts'
+import type { CodexClient } from '../CodexClient/CodexClient.ts'
+import { createCodexClient } from '../CreateCodexClient/CreateCodexClient.ts'
+import { findAccessMode } from '../FindAccessMode/FindAccessMode.ts'
+import { findSlashCommand } from '../FindSlashCommand/FindSlashCommand.ts'
+import { getAccessSessionOptions } from '../GetAccessSessionOptions/GetAccessSessionOptions.ts'
+import { getCurrentModelId } from '../GetCurrentModelId/GetCurrentModelId.ts'
+import { getErrorMessage } from '../GetErrorMessage/GetErrorMessage.ts'
+import { getInitialAccessIndex } from '../GetInitialAccessIndex/GetInitialAccessIndex.ts'
+import { getRecentChatToOpen } from '../GetRecentChatToOpen/GetRecentChatToOpen.ts'
+import { getRefreshInterval } from '../GetRefreshInterval/GetRefreshInterval.ts'
+import { getSelectedAccessModeId } from '../GetSelectedAccessModeId/GetSelectedAccessModeId.ts'
+import { getSelectedIndex } from '../GetSelectedIndex/GetSelectedIndex.ts'
+import { getSlashMenuItems } from '../GetSlashMenuItems/GetSlashMenuItems.ts'
+import { getSubmenuSelectedIndex } from '../GetSubmenuSelectedIndex/GetSubmenuSelectedIndex.ts'
+import { isRecentChatsOpen } from '../IsRecentChatsOpen/IsRecentChatsOpen.ts'
+import { isSlashMenuOpen } from '../IsSlashMenuOpen/IsSlashMenuOpen.ts'
+import { moveAccessSelection } from '../MoveAccessSelection/MoveAccessSelection.ts'
+import { moveRecentChatsSelection } from '../MoveRecentChatsSelection/MoveRecentChatsSelection.ts'
+import { moveSelection } from '../MoveSelection/MoveSelection.ts'
 import { render } from '../Render/Render.ts'
 import { recentChatsFilterName } from '../RenderRecentChats/RenderRecentChats.ts'
+import { selectModel } from '../SelectModel/SelectModel.ts'
 import {
-  findSlashCommand,
-  getSelectedIndex,
-  getSlashMenuItems,
-  getSubmenuSelectedIndex,
   initPrompt,
-  isSlashMenuOpen,
-  moveSelection,
   slashCommands,
   type SlashCommandId,
 } from '../SlashCommands/SlashCommands.ts'
@@ -75,56 +66,34 @@ export interface ActiveCodexViewInstance extends VirtualDomViewInstance {
   readonly useClient: () => Promise<void>
 }
 
-type ClientFactory = () => Promise<CodexClient>
+export type ClientFactory = () => Promise<CodexClient>
 
-const dependencyState: { factory: ClientFactory } = {
+export const dependencyState: { factory: ClientFactory } = {
   factory: (): Promise<CodexClient> => createCodexClient(),
 }
 
-const activeInstances = new Set<ActiveCodexViewInstance>()
+export const activeInstances = new Set<ActiveCodexViewInstance>()
 
-/**
-Answers requests with mock data in this worker instead of the node process, so
-tests also work where there is no node process, for example on the web.
-*/
-export const useMockData = async (
-  data: Readonly<MockCodexData>,
-): Promise<void> => {
-  dependencyState.factory = async (): Promise<CodexClient> =>
-    createMockCodexClient(data)
-  await Promise.all(
-    Array.from(activeInstances, (instance) => instance.useClient()),
-  )
-}
-
-const closedRecentChats = {
+export const closedRecentChats = {
   filter: '',
   selectedIndex: -1,
   visible: false,
 } as const
 
-const recentChatsFocusSelector = `[name="${recentChatsFilterName}"]`
+export const recentChatsFocusSelector = `[name="${recentChatsFilterName}"]`
 
-const recentChatsTriggerSelector = '[name="toggleRecentChats"]'
+export const recentChatsTriggerSelector = '[name="toggleRecentChats"]'
 
-const recentChatsContextKey = 'codex.recentChatsFocus'
+export const recentChatsContextKey = 'codex.recentChatsFocus'
 
-const accessMenuContextKey = 'codex.accessMenuFocus'
+export const accessMenuContextKey = 'codex.accessMenuFocus'
 
-const accessMenuTriggerSelector = '[name="toggleAccessMenu"]'
+export const accessMenuTriggerSelector = '[name="toggleAccessMenu"]'
 
 // The menu is a div, which has no name attribute to select it by.
-const accessMenuFocusSelector = '.CodexAccessMenu'
+export const accessMenuFocusSelector = '.CodexAccessMenu'
 
-const closedAccessMenu = { selectedIndex: 0, visible: false } as const
-
-const getErrorMessage = (error: unknown): string =>
-  error instanceof Error ? error.message : String(error)
-
-const getRefreshInterval = async (): Promise<number> => {
-  const value = await getPreference('codex.refreshInterval')
-  return typeof value === 'number' && value >= 250 ? value : 1000
-}
+export const closedAccessMenu = { selectedIndex: 0, visible: false } as const
 
 export const createInstance = async (
   context?: ViewContext,

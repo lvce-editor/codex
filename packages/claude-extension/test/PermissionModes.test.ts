@@ -1,15 +1,13 @@
 import { expect, test } from '@jest/globals'
-import {
-  getCurrentPermissionModeId,
-  getInitialPermissionIndex,
-  getNextPermissionModeId,
-  getPermissionCliValue,
-  getPermissionLabel,
-  getPermissionMenuItems,
-  getSelectedPermissionModeId,
-  movePermissionSelection,
-  permissionModes,
-} from '../src/parts/PermissionModes/PermissionModes.ts'
+import { getCurrentPermissionModeId } from '../src/parts/GetCurrentPermissionModeId/GetCurrentPermissionModeId.ts'
+import { getInitialPermissionIndex } from '../src/parts/GetInitialPermissionIndex/GetInitialPermissionIndex.ts'
+import { getNextPermissionModeId } from '../src/parts/GetNextPermissionModeId/GetNextPermissionModeId.ts'
+import { getPermissionCliValue } from '../src/parts/GetPermissionCliValue/GetPermissionCliValue.ts'
+import { getPermissionLabel } from '../src/parts/GetPermissionLabel/GetPermissionLabel.ts'
+import { getPermissionMenuItems } from '../src/parts/GetPermissionMenuItems/GetPermissionMenuItems.ts'
+import { getSelectedPermissionModeId } from '../src/parts/GetSelectedPermissionModeId/GetSelectedPermissionModeId.ts'
+import { movePermissionSelection } from '../src/parts/MovePermissionSelection/MovePermissionSelection.ts'
+import { permissionModes } from '../src/parts/PermissionModes/PermissionModes.ts'
 
 test('lists the Modes of the Claude Code extension in order', () => {
   expect(

@@ -1,5 +1,5 @@
 import { expect, test } from '@jest/globals'
-import { createMockCodexClient } from '../src/parts/MockCodexClient/MockCodexClient.ts'
+import { createMockCodexClient } from '../src/parts/CreateMockCodexClient/CreateMockCodexClient.ts'
 
 const thread = {
   cliVersion: 'mock-1.0.0',

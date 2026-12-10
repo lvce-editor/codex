@@ -1,5 +1,5 @@
 import { expect, jest, test } from '@jest/globals'
-import { createCodexClient } from '../src/parts/CodexClient/CodexClient.ts'
+import { createCodexClient } from '../src/parts/CreateCodexClient/CreateCodexClient.ts'
 
 test('uses the declared node rpc for session operations', async () => {
   const invoke = jest.fn(

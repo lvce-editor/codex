@@ -1,10 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import {
-  toModels,
-  toRateLimits,
-  toSettings,
-} from '../src/parts/AppServerSettings/AppServerSettings.ts'
+import { toModels } from '../src/parts/ToModels/ToModels.ts'
+import { toRateLimits } from '../src/parts/ToRateLimits/ToRateLimits.ts'
+import { toSettings } from '../src/parts/ToSettings/ToSettings.ts'
 
 void test('normalizes rate limit windows', () => {
   assert.deepEqual(
