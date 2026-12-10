@@ -25,6 +25,10 @@ export interface MockClaudeData {
   */
   readonly events?: readonly unknown[]
   readonly exitCode?: number
+  /**
+  Workspace files offered by the Attach file and Mention file pickers.
+  */
+  readonly files?: readonly string[]
   readonly hang?: boolean
   readonly isError?: boolean
   readonly notInstalled?: boolean

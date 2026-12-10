@@ -6,6 +6,7 @@ import type {
   StartRunOptions,
 } from './parts/ClaudeTypes/ClaudeTypes.ts'
 import { ClaudeRunner } from './parts/ClaudeRunner/ClaudeRunner.ts'
+import { listWorkspaceFiles } from './parts/ListWorkspaceFiles/ListWorkspaceFiles.ts'
 
 export {
   ClaudeRunner,
@@ -19,6 +20,8 @@ export const commandMap = {
   'Claude.configure': (options: Readonly<ConfigureOptions>): void =>
     runner.configure(options),
   'Claude.getAccount': (): Promise<AccountStatus> => runner.getAccount(),
+  'Claude.listFiles': (cwd: string): Promise<readonly string[]> =>
+    listWorkspaceFiles(cwd),
   'Claude.readRun': (
     runId: string,
     afterVersion?: number,

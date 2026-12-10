@@ -309,6 +309,100 @@ test('renders the Modes menu with the highlighted and checked items', () => {
   ])
 })
 
+test('renders the add button, its menu and attached files', () => {
+  const closed = createInitialState()
+  expect(findByClass(closed, 'ClaudeAddButton')[0]).toEqual(
+    expect.objectContaining({
+      ariaExpanded: false,
+      ariaHasPopup: 'menu',
+      name: 'toggleAddMenu',
+    }),
+  )
+  expect(findByClass(closed, 'ClaudeAddMenu')).toHaveLength(0)
+  expect(findByClass(closed, 'ClaudeAttachment')).toHaveLength(0)
+
+  const open: ClaudeViewState = {
+    ...closed,
+    addMenu: { selectedIndex: 1, visible: true },
+    attachments: ['src/main.ts', 'docs/My Notes.md'],
+  }
+  expect(findByClass(open, 'ClaudeAddMenu')[0]).toEqual(
+    expect.objectContaining({
+      ariaActivedescendant: 'ClaudeAddMenuItem-mentionFile',
+      role: 'menu',
+    }),
+  )
+  expect(findByClass(open, 'ClaudeAddMenuItem')).toEqual([
+    expect.objectContaining({ name: 'addMenu:attachFile', role: 'menuitem' }),
+    expect.objectContaining({ name: 'addMenu:mentionFile', role: 'menuitem' }),
+  ])
+  expect(findByClass(open, 'ClaudeAddMenuItemSelected')).toEqual([
+    expect.objectContaining({ name: 'addMenu:mentionFile' }),
+  ])
+  expect(findByClass(open, 'ClaudeAddButton')[0]).toEqual(
+    expect.objectContaining({ ariaExpanded: true }),
+  )
+  expect(findByClass(open, 'ClaudeAttachmentLabel')).toEqual([
+    expect.objectContaining({ title: 'src/main.ts' }),
+    expect.objectContaining({ title: 'docs/My Notes.md' }),
+  ])
+  expect(findByClass(open, 'ClaudeAttachmentRemove')).toEqual([
+    expect.objectContaining({
+      ariaLabel: 'Remove main.ts',
+      name: 'removeAttachment:0',
+    }),
+    expect.objectContaining({
+      ariaLabel: 'Remove My Notes.md',
+      name: 'removeAttachment:1',
+    }),
+  ])
+  expect(getTexts(open)).toEqual(
+    expect.arrayContaining(['Attach file', 'Mention file', 'main.ts']),
+  )
+})
+
+test('highlights the add button while its file picker is open', () => {
+  const state: ClaudeViewState = { ...createInitialState(), pickingFile: true }
+  expect(findByClass(state, 'ClaudeAddButtonActive')).toHaveLength(1)
+  expect(findByClass(state, 'ClaudeAddMenu')).toHaveLength(0)
+})
+
+test('renders the files attached to a sent prompt', () => {
+  const state: ClaudeViewState = {
+    ...createInitialState(),
+    entries: [
+      {
+        attachments: ['src/main.ts'],
+        blocks: [],
+        error: '',
+        errorDetail: '',
+        errorKind: '',
+        id: 'run-1',
+        output: '',
+        prompt: 'Explain',
+        rateLimit: null,
+        status: 'completed',
+      },
+      {
+        blocks: [],
+        error: '',
+        errorDetail: '',
+        errorKind: '',
+        id: 'run-2',
+        output: '',
+        prompt: 'Saved before attachments',
+        rateLimit: null,
+        status: 'completed',
+      },
+    ],
+  }
+  expect(findByClass(state, 'ClaudeEntryAttachments')).toHaveLength(1)
+  expect(findByClass(state, 'ClaudeAttachmentRemove')).toHaveLength(0)
+  expect(findByClass(state, 'ClaudeAttachmentLabel')).toEqual([
+    expect.objectContaining({ title: 'src/main.ts' }),
+  ])
+})
+
 test('renders the prompt cache indicator while the cache is warm', () => {
   const now = 1_800_000_000_000
   const state: ClaudeViewState = {

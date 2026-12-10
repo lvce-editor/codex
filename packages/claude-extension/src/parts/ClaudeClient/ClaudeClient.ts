@@ -13,6 +13,7 @@ import {
 export interface ClaudeClient {
   readonly dispose: () => Promise<void>
   readonly getAccount: () => Promise<AccountStatus>
+  readonly listFiles: (cwd: string) => Promise<readonly string[]>
   readonly readRun: (
     runId: string,
     afterVersion: number,
@@ -72,6 +73,8 @@ export const createClaudeClient = async (
     dispose: () => rpc.dispose(),
     getAccount: async () =>
       (await rpc.invoke('Claude.getAccount')) as AccountStatus,
+    listFiles: async (cwd) =>
+      (await rpc.invoke('Claude.listFiles', cwd)) as readonly string[],
     readRun: async (runId, afterVersion) =>
       (await rpc.invoke('Claude.readRun', runId, afterVersion)) as RunSnapshot,
     startRun: async (startOptions) =>

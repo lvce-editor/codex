@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { pathToFileURL } from 'node:url'
+import { resolveWorkspaceFolder } from '../src/parts/ListWorkspaceFiles/ListWorkspaceFiles.ts'
 import { getCwdPath, resolveCwd } from '../src/parts/ResolveCwd/ResolveCwd.ts'
 
 void test('uses plain paths and file uris as they are', () => {
@@ -30,6 +31,19 @@ void test('resolves existing folders only', () => {
     assert.equal(resolveCwd(join(folder, 'missing')), undefined)
     assert.equal(resolveCwd(''), undefined)
     assert.equal(resolveCwd(undefined), undefined)
+  } finally {
+    rmSync(folder, { force: true, recursive: true })
+  }
+})
+
+void test('lists files in the remote folder of a remote workspace', () => {
+  const folder = mkdtempSync(join(tmpdir(), 'claude-cwd-'))
+  try {
+    assert.equal(
+      resolveWorkspaceFolder(`remote-ssh://user@example.com${folder}`),
+      folder,
+    )
+    assert.equal(resolveWorkspaceFolder('memfs:///workspace'), '')
   } finally {
     rmSync(folder, { force: true, recursive: true })
   }
