@@ -1,0 +1,26 @@
+import { expect, test } from '@jest/globals'
+import { readFile } from 'node:fs/promises'
+
+const entryRulePattern = /\.ClaudeEntry\s*\{[^}]*(overflow|transform)/
+
+const getRuleBody = (css: string, selector: string): string => {
+  const start = css.indexOf(`${selector} {`)
+  if (start === -1) {
+    throw new Error(`Missing rule for ${selector}`)
+  }
+  const end = css.indexOf('}', start)
+  return css.slice(start, end)
+}
+
+test('keeps each prompt sticky at the top of its turn with an opaque background', async () => {
+  const stylesheetUrl = new URL('../media/claude.css', import.meta.url)
+  const css = await readFile(stylesheetUrl, 'utf8')
+  const rule = getRuleBody(css, '.ClaudeUserMessage')
+
+  expect(rule).toContain('position: sticky;')
+  expect(rule).toContain('top: 0;')
+  expect(rule).toContain('z-index: 1;')
+  expect(rule).toContain('background: var(--InputBackground')
+  expect(rule).toContain('max-height: 40vh;')
+  expect(css).not.toMatch(entryRulePattern)
+})
