@@ -22,8 +22,8 @@
   flex: 0 0 auto;
   gap: 8px;
   justify-content: space-between;
-  min-height: 38px;
-  padding: 6px 8px 4px 10px;
+  min-height: 35px;
+  padding: 4px 6px 4px 10px;
 }
 
 .ClaudeAccount {
@@ -68,7 +68,7 @@
   align-items: center;
   display: flex;
   flex: 0 0 auto;
-  gap: 2px;
+  gap: 4px;
 }
 
 .ClaudeNewChatButton::before {
@@ -211,13 +211,16 @@
 }
 
 .ClaudeTitle {
-  flex: 0 0 auto;
-  white-space: nowrap;
-  color: var(--DescriptionForeground, #9d9d9d);
-  font-size: 12px;
+  color: var(--WorkbenchForeground, #cccccc);
+  flex: 0 1 auto;
+  font-size: 13px;
   font-weight: 400;
   line-height: 20px;
   margin: 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .ClaudeNotice {
@@ -556,11 +559,11 @@
 .ClaudeComposer {
   background: var(--InputBackground, #313131);
   border: 1px solid var(--InputBorder, #3c3c3c);
-  border-radius: 8px;
+  border-radius: 10px;
   display: flex;
   flex: 0 0 auto;
   flex-direction: column;
-  margin: 0 8px 8px;
+  margin: 0 10px 10px;
   overflow: hidden;
 }
 
@@ -569,11 +572,12 @@
   border: none;
   box-sizing: border-box;
   color: inherit;
+  font-size: 13px;
   line-height: 1.5;
-  min-height: 56px;
+  min-height: 44px;
   outline: none;
-  padding: 8px 10px;
-  resize: vertical;
+  padding: 10px 12px 4px;
+  resize: none;
   width: 100%;
 }
 
@@ -587,11 +591,10 @@
 
 .ClaudeComposerFooter {
   align-items: center;
-  border-top: 1px solid var(--InputBorder, #3c3c3c);
   display: flex;
   gap: 6px;
-  min-height: 34px;
-  padding: 4px 4px 4px 8px;
+  min-height: 30px;
+  padding: 2px 6px 6px 8px;
 }
 
 .ClaudeContextPill {
