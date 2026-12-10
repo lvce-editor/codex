@@ -2,6 +2,7 @@
 import type { ChildProcessWithoutNullStreams } from 'node:child_process'
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
+import { delimiter } from 'node:path'
 import { afterEach, test } from 'node:test'
 import type {
   ExecutableResolution,
@@ -15,7 +16,6 @@ const settingRegex = /claude\.path/
 const emptyPromptRegex = /Enter a prompt/
 const unknownRunRegex = /Unknown Claude run/
 
-const localBinPathRegex = /^\/home\/user\/\.local\/bin[:;]/
 const nvmBinDirectory = '/home/user/.nvm/versions/node/v26.12.1/bin'
 
 const runners = new Set<ClaudeRunner>()
@@ -171,7 +171,14 @@ void test('spawns the resolved Claude executable with its directory on PATH', as
       directory: '/home/user/.local/bin',
     }),
     spawn: (command, _arguments, options): ChildProcessWithoutNullStreams => {
-      calls.push({ command, path: options.env?.PATH })
+      // Windows stores the variable as `Path`, so match the key case-insensitively.
+      const pathKey = Object.keys(options.env ?? {}).find(
+        (name) => name.toUpperCase() === 'PATH',
+      )
+      calls.push({
+        command,
+        path: pathKey === undefined ? undefined : options.env?.[pathKey],
+      })
       return spawnNode('process.exit(0)')
     },
   })
@@ -181,7 +188,7 @@ void test('spawns the resolved Claude executable with its directory on PATH', as
 
   assert.equal(calls.length, 1)
   assert.equal(calls[0]?.command, '/home/user/.local/bin/claude')
-  assert.match(calls[0]?.path ?? '', localBinPathRegex)
+  assert.ok(calls[0]?.path?.startsWith(`/home/user/.local/bin${delimiter}`))
 })
 
 void test('checks the account with the resolved Claude executable', async () => {

@@ -48,7 +48,7 @@ void test('keeps an explicit relative path with a separator unchanged', () => {
 
 void test('uses a bare name found on the inherited PATH', () => {
   const environment = createEnvironment([
-    '/bin/claude',
+    join('/bin', 'claude'),
     join(home, '.local', 'bin', 'claude'),
   ])
 
