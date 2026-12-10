@@ -759,3 +759,39 @@ test('disables message actions without the ids from the Claude CLI or while runn
     3,
   )
 })
+
+test('renders the / menu with its sections while the prompt is a slash', () => {
+  const state: ClaudeViewState = { ...createInitialState(), prompt: '/' }
+
+  expect(findByClass(state, 'ClaudeSlashMenu')).toHaveLength(1)
+  expect(getTexts(state)).toEqual(
+    expect.arrayContaining([
+      'Context',
+      'Attach file…',
+      'Mention file from this project…',
+      'New chat',
+      'Mode',
+      'Modes',
+    ]),
+  )
+  expect(findByClass(state, 'ClaudeSlashItemSelected')).toHaveLength(1)
+})
+
+test('renders the / menu only for a prompt that matches a command', () => {
+  expect(
+    findByClass(
+      { ...createInitialState(), prompt: 'Explain /tmp' },
+      'ClaudeSlashMenu',
+    ),
+  ).toHaveLength(0)
+  expect(
+    findByClass(
+      {
+        ...createInitialState(),
+        prompt: '/',
+        slashMenu: { dismissedPrompt: '/', selectedIndex: 0 },
+      },
+      'ClaudeSlashMenu',
+    ),
+  ).toHaveLength(0)
+})

@@ -31,6 +31,10 @@
     "onCommand:claude.newChat",
     "onCommand:claude.refreshAccount",
     "onCommand:claude.show",
+    "onCommand:claude.slashMenu.accept",
+    "onCommand:claude.slashMenu.close",
+    "onCommand:claude.slashMenu.selectNext",
+    "onCommand:claude.slashMenu.selectPrevious",
     "onCommand:claude.stop",
     "onCommand:claude.submit",
     "onCommand:claude.toggleBookmark",
@@ -53,6 +57,22 @@
     {
       "id": "claude.toggleHistory",
       "label": "Claude Code: Toggle Session History"
+    },
+    {
+      "id": "claude.slashMenu.accept",
+      "label": "Claude Code: Accept Slash Command"
+    },
+    {
+      "id": "claude.slashMenu.close",
+      "label": "Claude Code: Close Slash Commands"
+    },
+    {
+      "id": "claude.slashMenu.selectNext",
+      "label": "Claude Code: Select Next Slash Command"
+    },
+    {
+      "id": "claude.slashMenu.selectPrevious",
+      "label": "Claude Code: Select Previous Slash Command"
     }
   ],
   "views": [
@@ -86,6 +106,31 @@
       "key": "Escape",
       "command": "claude.addMenu.close",
       "when": "claude.addMenuFocus"
+    },
+    {
+      "key": "DownArrow",
+      "command": "claude.slashMenu.selectNext",
+      "when": "claude.slashMenuFocus"
+    },
+    {
+      "key": "UpArrow",
+      "command": "claude.slashMenu.selectPrevious",
+      "when": "claude.slashMenuFocus"
+    },
+    {
+      "key": "Enter",
+      "command": "claude.slashMenu.accept",
+      "when": "claude.slashMenuFocus"
+    },
+    {
+      "key": "Tab",
+      "command": "claude.slashMenu.accept",
+      "when": "claude.slashMenuFocus"
+    },
+    {
+      "key": "Escape",
+      "command": "claude.slashMenu.close",
+      "when": "claude.slashMenuFocus"
     },
     {
       "key": "DownArrow",

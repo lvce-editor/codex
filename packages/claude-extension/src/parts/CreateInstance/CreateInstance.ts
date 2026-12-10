@@ -35,11 +35,14 @@ import { getPromptCacheRefreshDelay } from '../GetPromptCacheRefreshDelay/GetPro
 import { getPromptWithAttachments } from '../GetPromptWithAttachments/GetPromptWithAttachments.ts'
 import { getSelectedAddMenuItemId } from '../GetSelectedAddMenuItemId/GetSelectedAddMenuItemId.ts'
 import { getSelectedPermissionModeId } from '../GetSelectedPermissionModeId/GetSelectedPermissionModeId.ts'
+import { getSlashMenuItems } from '../GetSlashMenuItems/GetSlashMenuItems.ts'
+import { getSlashSelectedIndex } from '../GetSlashSelectedIndex/GetSlashSelectedIndex.ts'
 import { getUsageWarning } from '../GetUsageWarning/GetUsageWarning.ts'
 import { createInitialState } from '../InitialState/InitialState.ts'
 import { insertMention } from '../InsertMention/InsertMention.ts'
 import { isAddMenuItemId } from '../IsAddMenuItemId/IsAddMenuItemId.ts'
 import { isMessageActionEnabled } from '../IsMessageActionEnabled/IsMessageActionEnabled.ts'
+import { isSlashMenuOpen } from '../IsSlashMenuOpen/IsSlashMenuOpen.ts'
 import {
   closedMessageMenu,
   isMessageActionId,
@@ -53,6 +56,7 @@ import {
   moveMessageMenuSelection,
 } from '../MoveMessageMenuSelection/MoveMessageMenuSelection.ts'
 import { movePermissionSelection } from '../MovePermissionSelection/MovePermissionSelection.ts'
+import { moveSlashSelection } from '../MoveSlashSelection/MoveSlashSelection.ts'
 import { upgradeUrl, usageUrl } from '../Notices/Notices.ts'
 import { removeAttachment } from '../RemoveAttachment/RemoveAttachment.ts'
 import { removeChat } from '../RemoveChat/RemoveChat.ts'
@@ -63,22 +67,30 @@ import {
   render,
   type ClaudeViewState,
 } from '../Render/Render.ts'
+import {
+  closedSlashMenu,
+  slashCommands,
+  slashMenuContextKey,
+} from '../SlashCommands/SlashCommands.ts'
 import { truncate } from '../Truncate/Truncate.ts'
 
 export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
   readonly acceptAddMenu: () => Promise<void>
   readonly acceptMessageMenu: () => Promise<void>
   readonly acceptPermissionMode: () => void
+  readonly acceptSlashMenu: () => Promise<void>
   readonly attachFile: () => Promise<void>
   readonly closeAddMenu: () => void
   readonly closeMessageMenu: () => void
   readonly closePermissionMenu: () => void
+  readonly closeSlashMenu: () => void
   readonly cyclePermissionMode: () => void
   readonly getComponentState: () => ClaudeViewState
   readonly mentionFile: () => Promise<void>
   readonly moveAddMenuSelection: (delta: number) => void
   readonly moveMessageMenuSelection: (delta: number) => void
   readonly movePermissionSelection: (delta: number) => void
+  readonly moveSlashSelection: (delta: number) => void
   readonly newChat: () => Promise<void>
   readonly openChat: (id: string) => Promise<void>
   readonly openPermissionMenu: () => void
@@ -95,6 +107,7 @@ export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
   ) => Promise<void>
   readonly selectAddMenuItem: (id: AddMenuItemId) => Promise<void>
   readonly selectPermissionMode: (id: string) => void
+  readonly selectSlashCommand: (id: string) => Promise<void>
   readonly setComponentState: (state: Readonly<ClaudeViewState>) => void
   readonly stop: () => Promise<void>
   readonly submit: () => Promise<void>
@@ -523,6 +536,10 @@ export const createInstance = async (
         // hold up other events of this view meanwhile.
         void instance.selectAddMenuItem(id)
       }
+    } else if (name.startsWith('slash:')) {
+      // Like the file picker, a command can wait for the user, so do not hold
+      // up other events of this view meanwhile.
+      void instance.selectSlashCommand(name.slice('slash:'.length))
     } else if (name.startsWith('permission:')) {
       instance.selectPermissionMode(name.slice('permission:'.length))
     } else if (name.startsWith('removeAttachment:')) {
@@ -538,6 +555,17 @@ export const createInstance = async (
       if (separator !== -1 && isMessageActionId(action)) {
         await instance.runMessageAction(action, rest.slice(separator + 1))
       }
+    }
+  }
+
+  // Typing changes the prompt in place. The menu is rendered from the prompt,
+  // so the view is rerendered only when the menu opens, closes or changes.
+  const updatePrompt = (value: string): void => {
+    const wasOpen = isSlashMenuOpen(state)
+    state.prompt = value
+    state.slashMenu = { ...state.slashMenu, selectedIndex: 0 }
+    if (wasOpen || isSlashMenuOpen(state)) {
+      requestRerender()
     }
   }
 
@@ -564,6 +592,18 @@ export const createInstance = async (
         )
       }
     },
+    async acceptSlashMenu(): Promise<void> {
+      if (!isSlashMenuOpen(state)) {
+        return
+      }
+
+      const items = getSlashMenuItems(state)
+      const index = getSlashSelectedIndex(
+        state.slashMenu.selectedIndex,
+        items.length,
+      )
+      await instance.selectSlashCommand(items[index].id)
+    },
     async attachFile(): Promise<void> {
       await pickFile('Attach a file', (path) => {
         state.attachments = addAttachment(state.attachments, path)
@@ -579,6 +619,11 @@ export const createInstance = async (
     },
     closePermissionMenu(): void {
       state.permissionMenu = closedPermissionMenu
+      requestRerender()
+    },
+    // Keeps the prompt, but hides its menu until the prompt changes.
+    closeSlashMenu(): void {
+      state.slashMenu = { ...state.slashMenu, dismissedPrompt: state.prompt }
       requestRerender()
     },
     cyclePermissionMode(): void {
@@ -613,6 +658,8 @@ export const createInstance = async (
         'claude.running': isBusy(state),
         [messageMenuContextKey]: Boolean(state.messageMenu.entryId),
         [permissionMenuContextKey]: state.permissionMenu.visible,
+        // The keys of the / menu work while the prompt has the focus.
+        [slashMenuContextKey]: isSlashMenuOpen(state) && state.composerFocused,
       }
     },
     async handleEvent(event: Readonly<ViewEvent>): Promise<void> {
@@ -621,8 +668,15 @@ export const createInstance = async (
       const name = event.name || ''
       if (event.type === 'input') {
         if (name === 'prompt') {
-          state.prompt = typeof event.value === 'string' ? event.value : ''
+          updatePrompt(typeof event.value === 'string' ? event.value : '')
         }
+        return
+      }
+      if (
+        name === 'prompt' &&
+        (event.type === 'focus' || event.type === 'blur')
+      ) {
+        state.composerFocused = event.type === 'focus'
         return
       }
       if (event.type !== 'click') {
@@ -706,6 +760,20 @@ export const createInstance = async (
         selectedIndex: movePermissionSelection(
           state.permissionMenu.selectedIndex,
           delta,
+        ),
+      }
+      requestRerender()
+    },
+    moveSlashSelection(delta: number): void {
+      if (!isSlashMenuOpen(state)) {
+        return
+      }
+      state.slashMenu = {
+        ...state.slashMenu,
+        selectedIndex: moveSlashSelection(
+          state.slashMenu.selectedIndex,
+          delta,
+          getSlashMenuItems(state).length,
         ),
       }
       requestRerender()
@@ -860,6 +928,35 @@ export const createInstance = async (
       state.permissionMenu = closedPermissionMenu
       requestRerender()
     },
+    // Replaces the / prompt with the command. Attach file and Mention file
+    // open the file picker, and Modes opens the Modes menu.
+    async selectSlashCommand(id: string): Promise<void> {
+      const command = slashCommands.find((candidate) => candidate.id === id)
+      if (!command) {
+        return
+      }
+      state.prompt = ''
+      state.slashMenu = closedSlashMenu
+      requestRerender()
+      switch (command.id) {
+        case 'attachFile': {
+          await instance.attachFile()
+          return
+        }
+        case 'mentionFile': {
+          await instance.mentionFile()
+          return
+        }
+        case 'modes': {
+          instance.openPermissionMenu()
+          return
+        }
+        case 'newChat': {
+          await instance.newChat()
+          return
+        }
+      }
+    },
     setComponentState(newState: Readonly<ClaudeViewState>): void {
       // A saved login state can be stale, so keep the current one and read it
       // again. Saved state from before the Modes picker lacks its fields.
@@ -868,12 +965,14 @@ export const createInstance = async (
         ...newState,
         account: state.account,
         addMenu: closedAddMenu,
+        composerFocused: false,
         historyVisible: false,
         info: '',
         messageMenu: closedMessageMenu,
         permissionMenu: closedPermissionMenu,
         pickingFile: false,
         rewinding: false,
+        slashMenu: closedSlashMenu,
         unavailable: state.unavailable,
       }
       if (state.activeRunId && state.activeRunId !== followedRunId) {
