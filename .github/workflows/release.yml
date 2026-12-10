@@ -56,7 +56,7 @@ jobs:
         run: npm ci
         if: steps.npm-cache.outputs.cache-hit != 'true'
       - name: Build extension and release archive
-        run: npm run build:extension && node scripts/build.ts
+        run: npm run build:extension && node scripts/build.ts && node scripts/build-claude.ts
       - run: npm test
       - run: npm run type-check
       - name: Build archive
@@ -65,12 +65,15 @@ jobs:
           staging="codex-${{ needs.create-release.outputs.rg_version }}"
           mv "extension.tar.br" "$staging.tar.br"
           echo "ASSET=$staging.tar.br" >> $GITHUB_ENV
+          claudeStaging="claude-${{ needs.create-release.outputs.rg_version }}"
+          mv "claude-extension.tar.br" "$claudeStaging.tar.br"
+          echo "CLAUDE_ASSET=$claudeStaging.tar.br" >> $GITHUB_ENV
 
       - name: Upload release archive
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RELEASE_TAG: ${{ needs.create-release.outputs.rg_version }}
-        run: gh release upload "$RELEASE_TAG" "$ASSET"
+        run: gh release upload "$RELEASE_TAG" "$ASSET" "$CLAUDE_ASSET"
 
       - name: Publish GitHub release
         env:
