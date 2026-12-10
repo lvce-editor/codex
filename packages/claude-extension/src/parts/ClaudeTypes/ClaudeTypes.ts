@@ -65,11 +65,21 @@ export interface RunSnapshot {
   readonly errorDetail: string
   readonly errorKind: ErrorKind
   readonly id: string
+  /**
+  The uuid of the latest assistant message of the run. Missing from a node
+  process older than the message actions.
+  */
+  readonly messageId?: string
   readonly output: string
   /**
   Missing from a node process older than the prompt cache indicator.
   */
   readonly promptCache?: PromptCacheInfo | null
+  /**
+  The uuid of the prompt in the session. Missing from a node process older
+  than the message actions.
+  */
+  readonly promptId?: string
   readonly rateLimit: RateLimitInfo | null
   readonly sessionId: string
   readonly status: RunStatus
@@ -86,8 +96,18 @@ export interface AccountStatus {
 
 export interface StartRunOptions {
   readonly cwd: string
+  // Continue in a new session instead of adding to the resumed one.
+  readonly forkSession?: boolean
   readonly permissionMode?: string
   readonly prompt: string
+  // Resume the session only up to this assistant message.
+  readonly resumeSessionAt?: string
+  readonly sessionId: string
+}
+
+export interface RewindFilesOptions {
+  readonly cwd: string
+  readonly promptId: string
   readonly sessionId: string
 }
 
@@ -108,6 +128,7 @@ export interface MockClaudeData {
   readonly isError?: boolean
   readonly notInstalled?: boolean
   readonly resultText?: string
+  readonly rewindError?: string
   readonly sessionId?: string
   readonly stderr?: string
 }
@@ -126,8 +147,23 @@ export interface ClaudeEntry {
   readonly errorDetail: string
   readonly errorKind: ErrorKind
   readonly id: string
+  /**
+  The uuid of the latest assistant message of the turn, which a fork resumes
+  up to. Missing in saved state from before the message actions.
+  */
+  readonly messageId?: string
   readonly output: string
   readonly prompt: string
+  /**
+  The uuid of the prompt in its session, which code can be rewound to.
+  Missing in saved state from before the message actions.
+  */
+  readonly promptId?: string
   readonly rateLimit: RateLimitInfo | null
+  /**
+  The Claude CLI session of the turn. A fork continues in a new session, so
+  earlier turns of a chat can belong to another session.
+  */
+  readonly sessionId?: string
   readonly status: RunStatus
 }

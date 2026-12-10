@@ -82,8 +82,18 @@ export interface RunSnapshot {
   readonly errorDetail: string
   readonly errorKind: ErrorKind
   readonly id: string
+  /**
+  The uuid of the latest assistant message of the run, or an empty string.
+  A fork resumes the session up to this message.
+  */
+  readonly messageId: string
   readonly output: string
   readonly promptCache: PromptCacheInfo | null
+  /**
+  The uuid of the prompt message in the session. Rewinding code to it
+  restores the files to their state before the prompt.
+  */
+  readonly promptId: string
   readonly rateLimit: RateLimitInfo | null
   readonly sessionId: string
   readonly status: RunStatus
@@ -103,9 +113,26 @@ export interface AccountStatus {
 
 export interface StartRunOptions {
   readonly cwd?: string
+  /**
+  Continue in a new session instead of adding to the resumed one.
+  */
+  readonly forkSession?: boolean
   readonly permissionMode?: string
   readonly prompt: string
+  /**
+  Resume the session only up to this assistant message.
+  */
+  readonly resumeSessionAt?: string
   readonly sessionId?: string
+}
+
+export interface RewindFilesOptions {
+  readonly cwd?: string
+  /**
+  The prompt to restore the files to the state before.
+  */
+  readonly promptId: string
+  readonly sessionId: string
 }
 
 export interface ConfigureOptions {
@@ -142,6 +169,10 @@ export interface MockClaudeData {
   */
   readonly notInstalled?: boolean
   readonly resultText?: string
+  /**
+  Why rewinding code fails, like `No file checkpoint found for this message.`
+  */
+  readonly rewindError?: string
   readonly sessionId?: string
   readonly stderr?: string
 }

@@ -1,6 +1,9 @@
 import { decodeMockData } from '../DecodeMockData/DecodeMockData.ts'
 import { getMockAuthStatus } from '../GetMockAuthStatus/GetMockAuthStatus.ts'
-import { getMockRunOutput } from '../GetMockRunOutput/GetMockRunOutput.ts'
+import {
+  getMockRewindOutput,
+  getMockRunOutput,
+} from '../GetMockRunOutput/GetMockRunOutput.ts'
 import { isAuthStatus } from '../IsAuthStatus/IsAuthStatus.ts'
 import { readStdin } from '../ReadStdin/ReadStdin.ts'
 import { sleep } from '../Sleep/Sleep.ts'
@@ -13,6 +16,15 @@ export const runMockClaude = async (args: readonly string[]): Promise<void> => {
     process.stdout.write(status.stdout)
     if (status.exitCode) {
       process.exitCode = status.exitCode
+    }
+    return
+  }
+  const rewindIndex = cliArgs.indexOf('--rewind-files')
+  if (rewindIndex !== -1) {
+    const rewind = getMockRewindOutput(data, cliArgs[rewindIndex + 1] || '')
+    process.stdout.write(rewind.stdout)
+    if (rewind.exitCode) {
+      process.exitCode = rewind.exitCode
     }
     return
   }

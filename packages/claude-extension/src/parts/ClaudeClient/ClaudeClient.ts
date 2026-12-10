@@ -1,5 +1,6 @@
 import type {
   AccountStatus,
+  RewindFilesOptions,
   RunSnapshot,
   StartRunOptions,
 } from '../ClaudeTypes/ClaudeTypes.ts'
@@ -12,6 +13,8 @@ export interface ClaudeClient {
     runId: string,
     afterVersion: number,
   ) => Promise<RunSnapshot>
+  // Restores the files that Claude changed since a prompt.
+  readonly rewindFiles: (options: Readonly<RewindFilesOptions>) => Promise<void>
   readonly startRun: (
     options: Readonly<StartRunOptions>,
   ) => Promise<RunSnapshot>

@@ -2,6 +2,7 @@ import type {
   AccountStatus,
   ConfigureOptions,
   MockClaudeData,
+  RewindFilesOptions,
   RunSnapshot,
   StartRunOptions,
 } from './parts/ClaudeTypes/ClaudeTypes.ts'
@@ -26,6 +27,9 @@ export const commandMap = {
     runId: string,
     afterVersion?: number,
   ): Promise<RunSnapshot> => runner.read(runId, afterVersion),
+  'Claude.rewindFiles': (
+    options: Readonly<RewindFilesOptions>,
+  ): Promise<void> => runner.rewindFiles(options),
   'Claude.startRun': (options: Readonly<StartRunOptions>): RunSnapshot =>
     runner.start(options),
   'Claude.stopRun': (runId: string): RunSnapshot => runner.stop(runId),

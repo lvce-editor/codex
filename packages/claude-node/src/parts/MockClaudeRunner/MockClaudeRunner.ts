@@ -4,6 +4,7 @@ import type {
   AccountStatus,
   ErrorKind,
   MockClaudeData,
+  RewindFilesOptions,
   RunSnapshot,
   RunStatus,
   StartRunOptions,
@@ -11,12 +12,17 @@ import type {
 import type { MockRunOutput } from '../MockClaudeOutput/MockClaudeOutput.ts'
 import type { StreamState } from '../StreamJsonParser/StreamJsonParser.ts'
 import { classifyRunError } from '../ClassifyRunError/ClassifyRunError.ts'
-import { getClaudeArgs } from '../ClaudeArgs/ClaudeArgs.ts'
+import { getClaudeArgs, getRewindFilesArgs } from '../ClaudeArgs/ClaudeArgs.ts'
 import { createStreamState } from '../CreateStreamState/CreateStreamState.ts'
 import { getMockAuthStatus } from '../GetMockAuthStatus/GetMockAuthStatus.ts'
-import { getMockRunOutput } from '../GetMockRunOutput/GetMockRunOutput.ts'
+import {
+  getMockRewindOutput,
+  getMockRunOutput,
+} from '../GetMockRunOutput/GetMockRunOutput.ts'
 import { getNotInstalledMessage } from '../GetNotInstalledMessage/GetNotInstalledMessage.ts'
 import { getPromptCacheInfo } from '../GetPromptCacheInfo/GetPromptCacheInfo.ts'
+import { getPromptInput } from '../GetPromptInput/GetPromptInput.ts'
+import { getRewindError } from '../GetRewindError/GetRewindError.ts'
 import { handleClaudeEvent } from '../HandleClaudeEvent/HandleClaudeEvent.ts'
 import { JsonLineDecoder } from '../JsonLineDecoder/JsonLineDecoder.ts'
 import { parseAccountStatus } from '../ParseAccountStatus/ParseAccountStatus.ts'
@@ -31,6 +37,7 @@ interface MockRun {
   errorDetail: string
   errorKind: ErrorKind
   readonly id: string
+  readonly promptId: string
   status: RunStatus
   stream: StreamState
   version: number
@@ -68,8 +75,10 @@ export class MockClaudeRunner {
       errorDetail: run.errorDetail,
       errorKind: run.errorKind,
       id: run.id,
+      messageId: run.stream.lastMessageId,
       output: run.stream.output,
       promptCache: getPromptCacheInfo(run.stream, Date.now()),
+      promptId: run.promptId,
       rateLimit: run.stream.rateLimit,
       sessionId: run.stream.sessionId,
       status: run.status,
@@ -180,11 +189,14 @@ export class MockClaudeRunner {
     if (!prompt) {
       throw new Error('Enter a prompt for Claude.')
     }
+    const runNumber = this.nextRunId++
     const run: MockRun = {
       error: '',
       errorDetail: '',
       errorKind: '',
-      id: `run-${this.nextRunId++}`,
+      id: `run-${runNumber}`,
+      // The uuid that the CLI would keep for the prompt in the session.
+      promptId: `mock-prompt-${runNumber}`,
       status: 'running',
       stream: createStreamState(),
       version: 0,
@@ -196,8 +208,8 @@ export class MockClaudeRunner {
     } else {
       const output = getMockRunOutput(
         this.data,
-        getClaudeArgs(options.sessionId, options.permissionMode),
-        prompt,
+        getClaudeArgs(options),
+        getPromptInput(prompt, run.promptId),
       )
       void this.play(run, output)
     }
@@ -215,6 +227,14 @@ export class MockClaudeRunner {
       }
     }
     return parseAccountStatus(getMockAuthStatus(this.data).stdout)
+  }
+
+  async rewindFiles(options: Readonly<RewindFilesOptions>): Promise<void> {
+    getRewindFilesArgs(options.sessionId, options.promptId)
+    const output = getMockRewindOutput(this.data, options.promptId)
+    if (output.exitCode) {
+      throw new Error(getRewindError(output.stdout))
+    }
   }
 
   async listFiles(): Promise<readonly string[]> {

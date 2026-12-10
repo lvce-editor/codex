@@ -31,6 +31,9 @@ export const createClaudeClient = async (
       (await rpc.invoke('Claude.listFiles', cwd)) as readonly string[],
     readRun: async (runId, afterVersion) =>
       (await rpc.invoke('Claude.readRun', runId, afterVersion)) as RunSnapshot,
+    rewindFiles: async (rewindOptions): Promise<void> => {
+      await rpc.invoke('Claude.rewindFiles', rewindOptions)
+    },
     startRun: async (startOptions) =>
       (await rpc.invoke('Claude.startRun', startOptions)) as RunSnapshot,
     stopRun: async (runId) =>

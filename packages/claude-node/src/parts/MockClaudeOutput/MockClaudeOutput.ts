@@ -28,3 +28,5 @@ export interface MockAuthStatusOutput {
 }
 
 export const defaultSessionId = 'mock-session-1'
+
+export const mockMessageId = 'mock-message-1'

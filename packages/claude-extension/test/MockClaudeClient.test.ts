@@ -56,3 +56,47 @@ test('stops a running mock prompt', async () => {
   const stopped = await client.stopRun(started.id)
   expect(stopped.status).toBe('stopped')
 })
+
+test('forks a mock session up to a message', async () => {
+  const client = createMockClaudeClient({ sessionId: 'session-42' })
+  const first = await client.startRun({
+    cwd: '',
+    prompt: 'First',
+    sessionId: '',
+  })
+  let snapshot = await client.readRun(first.id, -1)
+  while (snapshot.status === 'running') {
+    snapshot = await client.readRun(first.id, snapshot.version)
+  }
+  expect(first.promptId).toBe('mock-prompt-1')
+  expect(snapshot.messageId).toBe('mock-reply-mock-prompt-1')
+  const messageId = snapshot.messageId || ''
+
+  const forked = await client.startRun({
+    cwd: '',
+    forkSession: true,
+    prompt: 'Again',
+    resumeSessionAt: messageId,
+    sessionId: snapshot.sessionId,
+  })
+  snapshot = await client.readRun(forked.id, -1)
+  while (snapshot.status === 'running') {
+    snapshot = await client.readRun(forked.id, snapshot.version)
+  }
+  expect(snapshot.sessionId).toBe('session-42-fork')
+  expect(snapshot.output).toBe(
+    '[forked session-42 at mock-reply-mock-prompt-1] Mock Claude received: Again',
+  )
+})
+
+test('rewinds mock code or reports why it cannot', async () => {
+  const options = { cwd: '', promptId: 'mock-prompt-1', sessionId: 'session' }
+  await createMockClaudeClient({}).rewindFiles(options)
+  await expect(
+    createMockClaudeClient({
+      rewindError: 'No file checkpoint found for this message.',
+    }).rewindFiles(options),
+  ).rejects.toThrow(
+    'Failed to rewind: No file checkpoint found for this message.',
+  )
+})

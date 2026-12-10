@@ -1,5 +1,6 @@
 import type { ClaudeViewState } from '../Render/Render.ts'
 import { closedAddMenu } from '../Attachments/Attachments.ts'
+import { closedMessageMenu } from '../MessageActions/MessageActions.ts'
 
 export const createInitialState = (): ClaudeViewState => ({
   account: null,
@@ -13,14 +14,18 @@ export const createInitialState = (): ClaudeViewState => ({
   dismissedUsageWarning: '',
   entries: [],
   error: '',
+  forkSource: null,
   history: [],
   historyVisible: false,
+  info: '',
+  messageMenu: closedMessageMenu,
   permissionMenu: { selectedIndex: 0, visible: false },
   pickingFile: false,
   prompt: '',
   promptCacheExpiresAt: 0,
   promptCacheTtlSeconds: 0,
   rateLimit: null,
+  rewinding: false,
   selectedPermissionMode: '',
   sessionId: '',
   starting: false,

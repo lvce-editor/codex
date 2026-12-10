@@ -1,11 +1,12 @@
 import type { MockOutputLine } from '../MockClaudeOutput/MockClaudeOutput.ts'
+import { mockMessageId } from '../MockClaudeOutput/MockClaudeOutput.ts'
 
 export const getTextStreamLines = (
   chunks: readonly string[],
   sessionId: string,
   delayMs: number,
 ): readonly MockOutputLine[] => {
-  const messageId = 'mock-message-1'
+  const messageId = mockMessageId
   return [
     {
       delayMs: 0,
