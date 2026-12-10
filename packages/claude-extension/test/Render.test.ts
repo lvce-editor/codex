@@ -2,6 +2,7 @@ import { expect, test } from '@jest/globals'
 import { VirtualDomElements } from '@lvce-editor/virtual-dom-worker'
 import type { ClaudeEntry } from '../src/parts/ClaudeTypes/ClaudeTypes.ts'
 import type { ClaudeViewState } from '../src/parts/Render/Render.ts'
+import { formatDateLabel } from '../src/parts/DateSeparator/DateSeparator.ts'
 import { createInitialState } from '../src/parts/InitialState/InitialState.ts'
 import { render } from '../src/parts/Render/Render.ts'
 
@@ -541,4 +542,65 @@ test('renders each prompt as the first child of its own turn so it can stay stic
     )
     expect(nodes[index + 2]).toEqual(expect.objectContaining({ text: prompt }))
   }
+})
+
+test('renders the date between wavy lines before the first prompt of each day', () => {
+  const dec10 = new Date(2026, 11, 10, 16, 28).getTime()
+  const dec10Later = new Date(2026, 11, 10, 18, 0).getTime()
+  const dec11 = new Date(2026, 11, 11, 9, 0).getTime()
+  const state: ClaudeViewState = {
+    ...createInitialState(),
+    entries: [
+      { ...createTurn('turn-1', 'First'), createdAt: dec10 },
+      { ...createTurn('turn-2', 'Second'), createdAt: dec10Later },
+      { ...createTurn('turn-3', 'Third'), createdAt: dec11 },
+    ],
+  }
+
+  const nodes = render(state)
+  const hasClass = (index: number, className: string): boolean => {
+    const value = nodes[index]?.className
+    return typeof value === 'string' && value.split(' ').includes(className)
+  }
+  const separatorIndexes = nodes
+    .map((_, index) => (hasClass(index, 'ClaudeDateSeparator') ? index : -1))
+    .filter((index) => index !== -1)
+  expect(separatorIndexes).toHaveLength(2)
+  for (const [i, time] of [dec10, dec11].entries()) {
+    const index = separatorIndexes[i]
+    const label = formatDateLabel(time)
+    expect(nodes[index]).toEqual(
+      expect.objectContaining({
+        ariaLabel: label,
+        childCount: 3,
+        role: 'separator',
+      }),
+    )
+    expect(hasClass(index + 1, 'ClaudeDateSeparatorLine')).toBe(true)
+    expect(hasClass(index + 2, 'ClaudeDateSeparatorLabel')).toBe(true)
+    expect(nodes[index + 3]).toEqual(expect.objectContaining({ text: label }))
+    expect(hasClass(index + 4, 'ClaudeDateSeparatorLine')).toBe(true)
+    // The separator is a sibling of the turn, outside its sticky prompt.
+    expect(hasClass(index + 5, 'ClaudeEntry')).toBe(true)
+  }
+  expect(nodes[separatorIndexes[0] + 7]).toEqual(
+    expect.objectContaining({ text: 'First' }),
+  )
+  expect(nodes[separatorIndexes[1] + 7]).toEqual(
+    expect.objectContaining({ text: 'Third' }),
+  )
+  const transcript = findByClass(state, 'ClaudeTranscript')[0]
+  expect(transcript).toEqual(expect.objectContaining({ childCount: 5 }))
+})
+
+test('renders no date for an empty chat or prompts saved without a time', () => {
+  expect(findByClass(createInitialState(), 'ClaudeDateSeparator')).toHaveLength(
+    0,
+  )
+  const state: ClaudeViewState = {
+    ...createInitialState(),
+    entries: [createTurn('turn-1', 'First')],
+  }
+  expect(findByClass(state, 'ClaudeDateSeparator')).toHaveLength(0)
+  expect(findByClass(state, 'ClaudeEntry')).toHaveLength(1)
 })

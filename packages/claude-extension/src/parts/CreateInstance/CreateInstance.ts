@@ -754,6 +754,7 @@ export const createInstance = async (
           {
             attachments,
             blocks: snapshot.blocks,
+            createdAt: Date.now(),
             error: snapshot.error,
             errorDetail: snapshot.errorDetail,
             errorKind: snapshot.errorKind,

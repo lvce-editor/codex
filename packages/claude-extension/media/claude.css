@@ -333,6 +333,54 @@
   max-width: 280px;
 }
 
+/*
+ * The date above the first prompt of each day, between two wavy lines like in
+ * the Claude Code VS Code extension. Each line repeats a 12px wave made of an
+ * upper arc (0-6px) and a lower arc (6-12px), drawn as 1px rings of two
+ * radial gradients. Each arc is centered in its own tile, so the tile edges
+ * do not cut the line. It needs no image, so it follows the theme color.
+ */
+.ClaudeDateSeparator {
+  align-items: center;
+  color: var(--DescriptionForeground, #9d9d9d);
+  display: flex;
+  flex: 0 0 auto;
+  gap: 8px;
+  padding: 4px 0;
+}
+
+.ClaudeDateSeparatorLine {
+  background: currentColor;
+  flex: 1 1 0;
+  height: 6px;
+  mask-image:
+    radial-gradient(
+      circle at 6px 4.25px,
+      #0000 2.6px,
+      #000 2.85px 3.65px,
+      #0000 3.9px
+    ),
+    radial-gradient(
+      circle at 6px -1.25px,
+      #0000 2.6px,
+      #000 2.85px 3.65px,
+      #0000 3.9px
+    );
+  mask-position:
+    -3px 0,
+    3px 3px;
+  mask-repeat: repeat-x;
+  mask-size: 12px 3px;
+  min-width: 12px;
+  opacity: 0.6;
+}
+
+.ClaudeDateSeparatorLabel {
+  flex: 0 0 auto;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
 .ClaudeEntry {
   display: flex;
   flex-direction: column;

@@ -22,6 +22,7 @@ import {
   type ChatHistorySection,
   type ClaudeChat,
 } from '../ChatHistory/ChatHistory.ts'
+import { getDateSeparatorLabels } from '../DateSeparator/DateSeparator.ts'
 import { renderMarkdown } from '../Markdown/Markdown.ts'
 import {
   getAccountLabel,
@@ -433,12 +434,33 @@ const renderUsageWarning = (state: Readonly<ClaudeViewState>): TreeNode[] => {
   ]
 }
 
+/**
+The date between two wavy lines, like in the Claude Code VS Code extension.
+*/
+const renderDateSeparator = (label: string): TreeNode =>
+  div(
+    'ClaudeDateSeparator',
+    [
+      div('ClaudeDateSeparatorLine', []),
+      span('ClaudeDateSeparatorLabel', label),
+      div('ClaudeDateSeparatorLine', []),
+    ],
+    { ariaLabel: label, role: 'separator' },
+  )
+
+const renderEntries = (state: Readonly<ClaudeViewState>): TreeNode[] => {
+  const dateLabels = getDateSeparatorLabels(state.entries)
+  return state.entries.flatMap((entry, index) => {
+    const label = dateLabels[index]
+    const rendered = renderEntry(entry, state.account)
+    return label ? [renderDateSeparator(label), rendered] : [rendered]
+  })
+}
+
 const renderTranscript = (state: Readonly<ClaudeViewState>): TreeNode =>
   div(
     'ClaudeTranscript',
-    state.entries.length > 0
-      ? state.entries.map((entry) => renderEntry(entry, state.account))
-      : [renderEmpty()],
+    state.entries.length > 0 ? renderEntries(state) : [renderEmpty()],
   )
 
 const isSeparator = (character: string | undefined): boolean =>
