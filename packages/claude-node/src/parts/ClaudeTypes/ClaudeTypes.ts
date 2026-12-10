@@ -133,7 +133,20 @@ export type SpawnProcess = (
   >,
 ) => ChildProcessWithoutNullStreams
 
+export interface ExecutableResolution {
+  /**
+  The command passed to spawn.
+  */
+  readonly command: string
+  /**
+  A directory outside the inherited PATH that must be searched first so the
+  CLI's own launcher (for example `#!/usr/bin/env node`) can be found.
+  */
+  readonly directory: string | undefined
+}
+
 export interface ClaudeRunnerOptions {
   readonly executable?: string
+  readonly resolveExecutable?: (executable: string) => ExecutableResolution
   readonly spawn?: SpawnProcess
 }

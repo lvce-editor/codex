@@ -1,7 +1,11 @@
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types */
+import type { ChildProcessWithoutNullStreams } from 'node:child_process'
 import assert from 'node:assert/strict'
+import { spawn } from 'node:child_process'
+import { delimiter } from 'node:path'
 import { afterEach, test } from 'node:test'
 import type {
+  ExecutableResolution,
   MockClaudeData,
   RunSnapshot,
 } from '../src/parts/ClaudeTypes/ClaudeTypes.ts'
@@ -11,6 +15,8 @@ const missingCliRegex = /Could not find the Claude CLI/
 const settingRegex = /claude\.path/
 const emptyPromptRegex = /Enter a prompt/
 const unknownRunRegex = /Unknown Claude run/
+
+const nvmBinDirectory = '/home/user/.nvm/versions/node/v26.12.1/bin'
 
 const runners = new Set<ClaudeRunner>()
 
@@ -152,4 +158,72 @@ void test('rejects unknown runs', async () => {
   const runner = createRunner({})
 
   await assert.rejects(runner.read('run-404'), unknownRunRegex)
+})
+
+const spawnNode = (code: string): ChildProcessWithoutNullStreams =>
+  spawn(process.execPath, ['-e', code], { stdio: ['pipe', 'pipe', 'pipe'] })
+
+void test('spawns the resolved Claude executable with its directory on PATH', async () => {
+  const calls: { command: string; path: string | undefined }[] = []
+  const runner = new ClaudeRunner({
+    resolveExecutable: (): ExecutableResolution => ({
+      command: '/home/user/.local/bin/claude',
+      directory: '/home/user/.local/bin',
+    }),
+    spawn: (command, _arguments, options): ChildProcessWithoutNullStreams => {
+      // Windows stores the variable as `Path`, so match the key case-insensitively.
+      const pathKey = Object.keys(options.env ?? {}).find(
+        (name) => name.toUpperCase() === 'PATH',
+      )
+      calls.push({
+        command,
+        path: pathKey === undefined ? undefined : options.env?.[pathKey],
+      })
+      return spawnNode('process.exit(0)')
+    },
+  })
+  runners.add(runner)
+  const started = runner.start({ prompt: 'Hello' })
+  await waitForEnd(runner, started.id)
+
+  assert.equal(calls.length, 1)
+  assert.equal(calls[0]?.command, '/home/user/.local/bin/claude')
+  assert.ok(calls[0]?.path?.startsWith(`/home/user/.local/bin${delimiter}`))
+})
+
+void test('checks the account with the resolved Claude executable', async () => {
+  const commands: string[] = []
+  const runner = new ClaudeRunner({
+    resolveExecutable: (): ExecutableResolution => ({
+      command: `${nvmBinDirectory}/claude`,
+      directory: nvmBinDirectory,
+    }),
+    spawn: (command, _arguments, _options): ChildProcessWithoutNullStreams => {
+      commands.push(command)
+      return spawnNode('console.log(JSON.stringify({ loggedIn: true }))')
+    },
+  })
+
+  const account = await runner.getAccount()
+
+  assert.deepEqual(commands, [`${nvmBinDirectory}/claude`])
+  assert.equal(account.loggedIn, true)
+  assert.equal(account.error, '')
+})
+
+void test('reports the not-installed notice when the resolver finds nothing', async () => {
+  const runner = new ClaudeRunner({
+    resolveExecutable: (executable): ExecutableResolution => ({
+      command: executable,
+      directory: undefined,
+    }),
+  })
+  runners.add(runner)
+  runner.configure({ executable: '/nonexistent/lvce-claude-test-binary' })
+  const started = runner.start({ prompt: 'Hello' })
+
+  const snapshot = await waitForEnd(runner, started.id)
+
+  assert.equal(snapshot.status, 'failed')
+  assert.match(snapshot.error, missingCliRegex)
 })

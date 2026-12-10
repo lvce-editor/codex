@@ -10,6 +10,7 @@ import type {
   ClaudeRunnerOptions,
   ErrorKind,
   ConfigureOptions,
+  ExecutableResolution,
   MockClaudeData,
   RunSnapshot,
   RunStatus,
@@ -23,6 +24,11 @@ import {
 import { classifyRunError } from '../ClassifyError/ClassifyError.ts'
 import { getClaudeArgs } from '../ClaudeArgs/ClaudeArgs.ts'
 import { JsonLineDecoder } from '../JsonLineDecoder/JsonLineDecoder.ts'
+import {
+  createResolveEnvironment,
+  getExecutableEnvironment,
+  resolveClaudeExecutable,
+} from '../ResolveClaudeExecutable/ResolveClaudeExecutable.ts'
 import {
   createStreamState,
   handleClaudeEvent,
@@ -101,11 +107,18 @@ export class ClaudeRunner {
   private executable: string
   private nextRunId = 1
   private prefixArgs: readonly string[] = []
+  private readonly resolveExecutable: (
+    executable: string,
+  ) => ExecutableResolution
   private readonly runs = new Map<string, Run>()
   private readonly spawnProcess: SpawnProcess
 
   constructor(options: Readonly<ClaudeRunnerOptions> = {}) {
     this.executable = options.executable || 'claude'
+    this.resolveExecutable =
+      options.resolveExecutable ||
+      ((executable): ExecutableResolution =>
+        resolveClaudeExecutable(executable, createResolveEnvironment()))
     this.spawnProcess = options.spawn || spawn
   }
 
@@ -220,12 +233,16 @@ export class ClaudeRunner {
     const cwd = resolveCwd(options.cwd)
     let child: ChildProcessWithoutNullStreams
     try {
+      const resolution = this.resolveExecutable(executable)
       child = this.spawnProcess(
-        executable,
+        resolution.command,
         [...this.prefixArgs, ...getClaudeArgs(options.sessionId)],
         {
           ...(cwd && { cwd }),
-          env: { ...process.env, ...this.environment },
+          env: getExecutableEnvironment(resolution, {
+            ...process.env,
+            ...this.environment,
+          }),
           stdio: ['pipe', 'pipe', 'pipe'],
         },
       )
@@ -296,11 +313,15 @@ export class ClaudeRunner {
       subscriptionType: '',
     })
     try {
+      const resolution = this.resolveExecutable(executable)
       child = this.spawnProcess(
-        executable,
+        resolution.command,
         [...this.prefixArgs, 'auth', 'status', '--json'],
         {
-          env: { ...process.env, ...this.environment },
+          env: getExecutableEnvironment(resolution, {
+            ...process.env,
+            ...this.environment,
+          }),
           stdio: ['pipe', 'pipe', 'pipe'],
         },
       )
