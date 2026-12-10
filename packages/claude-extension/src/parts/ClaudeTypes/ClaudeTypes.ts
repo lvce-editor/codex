@@ -103,6 +103,7 @@ export interface MockClaudeData {
   readonly delayMs?: number
   readonly events?: readonly unknown[]
   readonly exitCode?: number
+  readonly files?: readonly string[]
   readonly hang?: boolean
   readonly isError?: boolean
   readonly notInstalled?: boolean
@@ -112,6 +113,9 @@ export interface MockClaudeData {
 }
 
 export interface ClaudeEntry {
+  // Workspace relative paths attached to the prompt. Missing in saved state
+  // from before attachments.
+  readonly attachments?: readonly string[]
   readonly blocks: readonly OutputBlock[]
   /**
   When the prompt was sent, in milliseconds. Missing from entries saved before
