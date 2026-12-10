@@ -1,5 +1,6 @@
 import type {
   OutputBlock,
+  PromptCacheInfo,
   RateLimitInfo,
   RateLimitStatus,
   ToolBlock,
@@ -15,6 +16,15 @@ export interface StreamState {
   readonly hasResult: boolean
   readonly isError: boolean
   readonly output: string
+  /**
+  The prompt cache lifetime in seconds, or 0 when unknown.
+  */
+  readonly promptCacheTtlSeconds: number
+  /**
+  Time in milliseconds of the latest API response that read or wrote the
+  prompt cache, or 0 when no response used it.
+  */
+  readonly promptCacheUsedAt: number
   readonly rateLimit: RateLimitInfo | null
   readonly resultApiError: string
   readonly sessionId: string
@@ -30,6 +40,8 @@ export const createStreamState = (): StreamState => ({
   hasResult: false,
   isError: false,
   output: '',
+  promptCacheTtlSeconds: 0,
+  promptCacheUsedAt: 0,
   rateLimit: null,
   resultApiError: '',
   sessionId: '',
@@ -45,6 +57,71 @@ const isRecord = (value: unknown): value is JsonRecord =>
 const getString = (record: JsonRecord, key: string): string => {
   const value = record[key]
   return typeof value === 'string' ? value : ''
+}
+
+const getNumber = (
+  record: JsonRecord,
+  key: string,
+  fallback: number,
+): number => {
+  const value = record[key]
+  return typeof value === 'number' && Number.isFinite(value) ? value : fallback
+}
+
+const oneHour = 3600
+const fiveMinutes = 300
+
+/**
+The prompt cache lifetime in seconds from the `usage` of an API response: 0
+when the response used the cache without reporting a lifetime, or -1 when it
+did not use the cache.
+*/
+export const getPromptCacheTtl = (usage: unknown): number => {
+  if (!isRecord(usage)) {
+    return -1
+  }
+  const creation = isRecord(usage.cache_creation) ? usage.cache_creation : {}
+  if (getNumber(creation, 'ephemeral_1h_input_tokens', 0) > 0) {
+    return oneHour
+  }
+  if (getNumber(creation, 'ephemeral_5m_input_tokens', 0) > 0) {
+    return fiveMinutes
+  }
+  const used =
+    getNumber(usage, 'cache_creation_input_tokens', 0) > 0 ||
+    getNumber(usage, 'cache_read_input_tokens', 0) > 0
+  return used ? 0 : -1
+}
+
+const handleUsage = (
+  state: StreamState,
+  usage: unknown,
+  now: number,
+): StreamState => {
+  const ttl = getPromptCacheTtl(usage)
+  if (ttl === -1) {
+    return state
+  }
+  // Reading the cache refreshes its lifetime. A read without new cache
+  // writes does not report the lifetime, so keep the one reported before.
+  return {
+    ...state,
+    promptCacheTtlSeconds: ttl || state.promptCacheTtlSeconds,
+    promptCacheUsedAt: now,
+  }
+}
+
+export const getPromptCacheInfo = (
+  state: StreamState,
+  now: number,
+): PromptCacheInfo | null => {
+  if (!state.promptCacheUsedAt) {
+    return null
+  }
+  return {
+    ageMs: Math.max(0, now - state.promptCacheUsedAt),
+    ttlSeconds: state.promptCacheTtlSeconds,
+  }
 }
 
 const separate = (output: string): string => {
@@ -160,17 +237,20 @@ const handleDelta = (
 const handleStreamEvent = (
   state: StreamState,
   event: JsonRecord,
+  now: number,
 ): StreamState => {
   const type = getString(event, 'type')
   if (type === 'message_start' && isRecord(event.message)) {
+    // The API reports the cache usage of a request when its response starts.
+    const withUsage = handleUsage(state, event.message.usage, now)
     const id = getString(event.message, 'id')
     if (!id) {
-      return { ...state, streamBlocks: {} }
+      return { ...withUsage, streamBlocks: {} }
     }
     return {
-      ...state,
+      ...withUsage,
       streamBlocks: {},
-      streamedMessageIds: [...state.streamedMessageIds, id],
+      streamedMessageIds: [...withUsage.streamedMessageIds, id],
     }
   }
   if (type === 'content_block_start' && isRecord(event.content_block)) {
@@ -243,6 +323,7 @@ const handleAssistantMessage = (
   state: StreamState,
   message: JsonRecord,
   apiError: string,
+  now: number,
 ): StreamState => {
   // The CLI reports API failures (not logged in, usage limit, ...) as a
   // synthetic assistant message with a top-level error code. Keep that text
@@ -259,7 +340,7 @@ const handleAssistantMessage = (
     return state
   }
   const content = Array.isArray(message.content) ? message.content : []
-  let next = state
+  let next = handleUsage(state, message.usage, now)
   for (const block of content) {
     if (isRecord(block)) {
       next = appendBlockStart(next, block)
@@ -292,15 +373,6 @@ const rateLimitStatuses: readonly string[] = [
   'rejected',
 ]
 
-const getNumber = (
-  record: JsonRecord,
-  key: string,
-  fallback: number,
-): number => {
-  const value = record[key]
-  return typeof value === 'number' && Number.isFinite(value) ? value : fallback
-}
-
 export const parseRateLimitInfo = (value: unknown): RateLimitInfo | null => {
   if (!isRecord(value)) {
     return null
@@ -331,6 +403,7 @@ const handleRateLimitEvent = (
 export const handleClaudeEvent = (
   state: StreamState,
   event: unknown,
+  now: number = Date.now(),
 ): StreamState => {
   if (!isRecord(event)) {
     return state
@@ -345,6 +418,7 @@ export const handleClaudeEvent = (
             withSession,
             event.message,
             getString(event, 'error'),
+            now,
           )
         : withSession
     case 'rate_limit_event':
@@ -353,7 +427,7 @@ export const handleClaudeEvent = (
       return handleResult(withSession, event)
     case 'stream_event':
       return isRecord(event.event)
-        ? handleStreamEvent(withSession, event.event)
+        ? handleStreamEvent(withSession, event.event, now)
         : withSession
     case 'user':
       return isRecord(event.message)

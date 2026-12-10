@@ -258,3 +258,30 @@ test('renders the Modes menu with the highlighted and checked items', () => {
     expect.objectContaining({ name: 'permission:plan' }),
   ])
 })
+
+test('renders the prompt cache indicator while the cache is warm', () => {
+  const now = 1_800_000_000_000
+  const state: ClaudeViewState = {
+    ...createInitialState(),
+    promptCacheExpiresAt: now + 41 * 60_000,
+  }
+
+  const indicator = render(state, now).find(
+    (node) => node.className === 'ClaudePromptCache',
+  )
+  expect(indicator).toEqual(
+    expect.objectContaining({
+      title: 'Prompt cache warm, about 41 min left.',
+      type: VirtualDomElements.Span,
+    }),
+  )
+  expect(render(state, now)).toContainEqual(
+    expect.objectContaining({ text: '41m' }),
+  )
+  expect(
+    render(state, now + 41 * 60_000).some(
+      (node) => node.className === 'ClaudePromptCache',
+    ),
+  ).toBe(false)
+  expect(findByClass(createInitialState(), 'ClaudePromptCache')).toHaveLength(0)
+})
