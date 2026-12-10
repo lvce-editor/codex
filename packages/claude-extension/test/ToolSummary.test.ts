@@ -1,8 +1,6 @@
 import { expect, test } from '@jest/globals'
-import {
-  getToolResultPreview,
-  getToolSummary,
-} from '../src/parts/ToolSummary/ToolSummary.ts'
+import { getToolResultPreview } from '../src/parts/GetToolResultPreview/GetToolResultPreview.ts'
+import { getToolSummary } from '../src/parts/GetToolSummary/GetToolSummary.ts'
 
 const moreLinesRegex = /… 8 more line\(s\)$/
 

@@ -1,12 +1,3 @@
-import type { CodexViewState } from '../ViewState/ViewState.ts'
-import {
-  getCurrentEffort,
-  getCurrentModelId,
-  getEffortLabel,
-  getEffortOptions,
-  getModelLabel,
-} from '../ComposerSettings/ComposerSettings.ts'
-
 export type SlashCommandId =
   | 'feedback'
   | 'goal'
@@ -37,7 +28,7 @@ export interface SlashMenuItem {
   readonly label: string
 }
 
-const command = (
+export const command = (
   id: SlashCommandId,
   label: string,
   description: string,
@@ -95,143 +86,4 @@ export const initPrompt = [
   'Keep it concise and specific to this repository.',
 ].join(' ')
 
-const slashQueryRegex = /^\/(\S*)$/
-
-export const getSlashQuery = (prompt: string): string | undefined => {
-  const match = slashQueryRegex.exec(prompt)
-  return match ? match[1].toLowerCase() : undefined
-}
-
-export const findSlashCommand = (prompt: string): SlashCommand | undefined => {
-  const query = getSlashQuery(prompt.trim())
-  if (!query) {
-    return undefined
-  }
-  return slashCommands.find(
-    (candidate) =>
-      candidate.id === query ||
-      candidate.label.toLowerCase().replaceAll(' ', '-') === query,
-  )
-}
-
-const matchesQuery = (
-  candidate: Readonly<SlashCommand>,
-  query: string,
-): boolean => {
-  if (!query) {
-    return true
-  }
-  const label = candidate.label.toLowerCase()
-  return (
-    candidate.id.startsWith(query) ||
-    label.startsWith(query) ||
-    label.split(' ').some((word) => word.startsWith(query))
-  )
-}
-
-const getDescription = (
-  state: Readonly<CodexViewState>,
-  candidate: Readonly<SlashCommand>,
-): string => {
-  if (candidate.id === 'model') {
-    return getModelLabel(state) || candidate.description
-  }
-  if (candidate.id === 'reasoning') {
-    return getEffortLabel(getCurrentEffort(state)) || candidate.description
-  }
-  return candidate.description
-}
-
-const getCommandItems = (
-  state: Readonly<CodexViewState>,
-): readonly SlashMenuItem[] => {
-  const query = getSlashQuery(state.prompt)
-  if (query === undefined) {
-    return []
-  }
-  return slashCommands
-    .filter((candidate) => matchesQuery(candidate, query))
-    .map((candidate) => ({
-      checked: false,
-      description: getDescription(state, candidate),
-      hasSubmenu: candidate.hasSubmenu,
-      icon: candidate.id,
-      id: candidate.id,
-      label: candidate.label,
-    }))
-}
-
-const getModelItems = (
-  state: Readonly<CodexViewState>,
-): readonly SlashMenuItem[] => {
-  const current = getCurrentModelId(state)
-  return state.models.map((model) => ({
-    checked: model.id === current,
-    description: model.description,
-    hasSubmenu: false,
-    icon: 'model',
-    id: `model:${model.id}`,
-    label: model.displayName,
-  }))
-}
-
-const getReasoningItems = (
-  state: Readonly<CodexViewState>,
-): readonly SlashMenuItem[] => {
-  const current = getCurrentEffort(state)
-  return getEffortOptions(state).map((option) => ({
-    checked: option.reasoningEffort === current,
-    description: option.description,
-    hasSubmenu: false,
-    icon: 'reasoning',
-    id: `reasoning:${option.reasoningEffort}`,
-    label: getEffortLabel(option.reasoningEffort),
-  }))
-}
-
-export const getSlashMenuItems = (
-  state: Readonly<CodexViewState>,
-): readonly SlashMenuItem[] => {
-  if (state.mode !== 'list') {
-    return []
-  }
-  if (state.slashMenu.submenu === 'model') {
-    return getModelItems(state)
-  }
-  if (state.slashMenu.submenu === 'reasoning') {
-    return getReasoningItems(state)
-  }
-  if (state.prompt === state.slashMenu.dismissedPrompt) {
-    return []
-  }
-  return getCommandItems(state)
-}
-
-export const isSlashMenuOpen = (state: Readonly<CodexViewState>): boolean =>
-  getSlashMenuItems(state).length > 0
-
-export const getSelectedIndex = (state: Readonly<CodexViewState>): number => {
-  const count = getSlashMenuItems(state).length
-  if (count === 0) {
-    return -1
-  }
-  return Math.min(Math.max(0, state.slashMenu.selectedIndex), count - 1)
-}
-
-export const moveSelection = (
-  state: Readonly<CodexViewState>,
-  delta: number,
-): number => {
-  const count = getSlashMenuItems(state).length
-  if (count === 0) {
-    return 0
-  }
-  return (getSelectedIndex(state) + delta + count) % count
-}
-
-export const getSubmenuSelectedIndex = (
-  state: Readonly<CodexViewState>,
-): number => {
-  const index = getSlashMenuItems(state).findIndex((item) => item.checked)
-  return Math.max(0, index)
-}
+export const slashQueryRegex = /^\/(\S*)$/

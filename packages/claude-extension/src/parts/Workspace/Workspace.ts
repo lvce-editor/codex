@@ -9,10 +9,10 @@ Where the claude CLI runs for a workspace:
 */
 export type WorkspaceKind = 'local' | 'remote' | 'unsupported'
 
-const schemeRegex = /^([a-z][a-z\d+.-]*):\/\//i
+export const schemeRegex = /^([a-z][a-z\d+.-]*):\/\//i
 
 // File systems of Lvce Editor that exist only in the editor or the browser.
-const virtualSchemes: ReadonlySet<string> = new Set([
+export const virtualSchemes: ReadonlySet<string> = new Set([
   'app',
   'data',
   'debug',
@@ -25,37 +25,6 @@ const virtualSchemes: ReadonlySet<string> = new Set([
   'memfs',
   'web',
 ])
-
-/**
-The lowercase scheme of a workspace uri, or an empty string for a path.
-*/
-export const getWorkspaceScheme = (uri: string): string => {
-  const match = schemeRegex.exec(uri)
-  return match ? match[1].toLowerCase() : ''
-}
-
-export const getWorkspaceKind = (uri: string): WorkspaceKind => {
-  const scheme = getWorkspaceScheme(uri)
-  if (!scheme || scheme === 'file') {
-    return 'local'
-  }
-  if (virtualSchemes.has(scheme)) {
-    return 'unsupported'
-  }
-  return 'remote'
-}
-
-/**
-The host of a remote workspace, for example "example.com" for
-remote-ssh://user@example.com/home/user.
-*/
-export const getWorkspaceHost = (uri: string): string => {
-  try {
-    return new URL(uri).hostname
-  } catch {
-    return ''
-  }
-}
 
 export const unsupportedWorkspaceCode = 'CLAUDE_UNSUPPORTED_WORKSPACE'
 

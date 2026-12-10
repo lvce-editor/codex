@@ -1,11 +1,9 @@
 import { expect, test } from '@jest/globals'
-import {
-  formatResetTime,
-  getProgressBar,
-  getRateLimitRows,
-  getRemainingPercent,
-  getWindowLabel,
-} from '../src/parts/RateLimitDisplay/RateLimitDisplay.ts'
+import { formatResetTime } from '../src/parts/FormatResetTime/FormatResetTime.ts'
+import { getProgressBar } from '../src/parts/GetProgressBar/GetProgressBar.ts'
+import { getRateLimitRows } from '../src/parts/GetRateLimitRows/GetRateLimitRows.ts'
+import { getRemainingPercent } from '../src/parts/GetRemainingPercent/GetRemainingPercent.ts'
+import { getWindowLabel } from '../src/parts/GetWindowLabel/GetWindowLabel.ts'
 
 test('labels rate limit windows by duration', () => {
   expect(getWindowLabel(300)).toBe('5h limit:')

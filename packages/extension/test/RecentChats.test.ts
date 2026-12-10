@@ -1,15 +1,13 @@
 import { expect, test } from '@jest/globals'
 import type { CodexThread } from '../src/parts/CodexTypes/CodexTypes.ts'
-import {
-  formatRelativeTime,
-  getEmptyMessage,
-  getInProgressAnnouncement,
-  getRecentChatItems,
-  getRecentChatsSelectedIndex,
-  getRecentChatToOpen,
-  isRecentChatsOpen,
-  moveRecentChatsSelection,
-} from '../src/parts/RecentChats/RecentChats.ts'
+import { formatRelativeTime } from '../src/parts/FormatRelativeTime/FormatRelativeTime.ts'
+import { getEmptyMessage } from '../src/parts/GetEmptyMessage/GetEmptyMessage.ts'
+import { getInProgressAnnouncement } from '../src/parts/GetInProgressAnnouncement/GetInProgressAnnouncement.ts'
+import { getRecentChatItems } from '../src/parts/GetRecentChatItems/GetRecentChatItems.ts'
+import { getRecentChatsSelectedIndex } from '../src/parts/GetRecentChatsSelectedIndex/GetRecentChatsSelectedIndex.ts'
+import { getRecentChatToOpen } from '../src/parts/GetRecentChatToOpen/GetRecentChatToOpen.ts'
+import { isRecentChatsOpen } from '../src/parts/IsRecentChatsOpen/IsRecentChatsOpen.ts'
+import { moveRecentChatsSelection } from '../src/parts/MoveRecentChatsSelection/MoveRecentChatsSelection.ts'
 import { render } from '../src/parts/Render/Render.ts'
 import {
   createInitialState,

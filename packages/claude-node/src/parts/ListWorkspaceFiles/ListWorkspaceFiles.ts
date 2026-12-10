@@ -1,32 +1,34 @@
 import { execFile } from 'node:child_process'
 import { readdir } from 'node:fs/promises'
-import { join, relative, sep } from 'node:path'
+import { join, relative } from 'node:path'
 import { promisify } from 'node:util'
-import { resolveCwd } from '../ResolveCwd/ResolveCwd.ts'
+import { resolveWorkspaceFolder } from '../ResolveWorkspaceFolder/ResolveWorkspaceFolder.ts'
+import { toPosix } from '../ToPosix/ToPosix.ts'
 
 // Lists the files that can be attached to a prompt. It runs in the node
 // process, which runs on the remote for remote workspaces, so the paths are
 // the ones the Claude CLI sees.
 
 export const maximumFiles = 10_000
-const maximumFolders = 5000
 
-const execFileAsync = promisify(execFile)
-const gitTimeout = 10_000
-const gitMaximumOutput = 64 * 1024 * 1024
-const skippedFolders: ReadonlySet<string> = new Set(['.git', 'node_modules'])
+export const maximumFolders = 5000
+
+export const execFileAsync = promisify(execFile)
+
+export const gitTimeout = 10_000
+
+export const gitMaximumOutput = 64 * 1024 * 1024
+
+export const skippedFolders: ReadonlySet<string> = new Set([
+  '.git',
+  'node_modules',
+])
 
 export type ListFilesWithGit = (cwd: string) => Promise<readonly string[]>
 
-const toPosix = (path: string): string =>
-  sep === '/' ? path : path.split(sep).join('/')
-
-export const resolveWorkspaceFolder = (cwd: string): string =>
-  resolveCwd(cwd) || ''
-
 // Tracked and untracked files without ignored ones such as build output.
 // Git comes from the PATH of the user, like in the terminal of the workspace.
-const listFilesWithGit: ListFilesWithGit = async (cwd) => {
+export const listFilesWithGit: ListFilesWithGit = async (cwd) => {
   const { stdout } = await execFileAsync(
     'git',
     ['ls-files', '--cached', '--others', '--exclude-standard', '-z'],
@@ -41,7 +43,7 @@ const listFilesWithGit: ListFilesWithGit = async (cwd) => {
   return [...new Set(stdout.split('\0').filter(Boolean))]
 }
 
-const listFilesWithReaddir = async (
+export const listFilesWithReaddir = async (
   root: string,
 ): Promise<readonly string[]> => {
   const files: string[] = []

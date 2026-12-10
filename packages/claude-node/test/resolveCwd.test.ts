@@ -4,8 +4,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { pathToFileURL } from 'node:url'
-import { resolveWorkspaceFolder } from '../src/parts/ListWorkspaceFiles/ListWorkspaceFiles.ts'
 import { getCwdPath, resolveCwd } from '../src/parts/ResolveCwd/ResolveCwd.ts'
+import { resolveWorkspaceFolder } from '../src/parts/ResolveWorkspaceFolder/ResolveWorkspaceFolder.ts'
 
 // Remote SSH hosts use posix paths, so a local folder can only stand in for a
 // remote folder on posix systems.

@@ -111,4 +111,4 @@ export const view: InstanceView<
   title: 'Codex',
 }
 
-export { useMockData } from '../CreateInstance/CreateInstance.ts'
+export { useMockData } from '../UseMockData/UseMockData.ts'

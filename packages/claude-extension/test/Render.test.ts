@@ -2,7 +2,7 @@ import { expect, test } from '@jest/globals'
 import { VirtualDomElements } from '@lvce-editor/virtual-dom-worker'
 import type { ClaudeEntry } from '../src/parts/ClaudeTypes/ClaudeTypes.ts'
 import type { ClaudeViewState } from '../src/parts/Render/Render.ts'
-import { formatDateLabel } from '../src/parts/DateSeparator/DateSeparator.ts'
+import { formatDateLabel } from '../src/parts/FormatDateLabel/FormatDateLabel.ts'
 import { createInitialState } from '../src/parts/InitialState/InitialState.ts'
 import { render } from '../src/parts/Render/Render.ts'
 

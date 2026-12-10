@@ -1,15 +1,13 @@
 import { expect, test } from '@jest/globals'
-import {
-  addAttachment,
-  formatFileReference,
-  getFileName,
-  getPromptWithAttachments,
-  getSelectedAddMenuItemId,
-  insertMention,
-  isAddMenuItemId,
-  moveAddMenuSelection,
-  removeAttachment,
-} from '../src/parts/Attachments/Attachments.ts'
+import { addAttachment } from '../src/parts/AddAttachment/AddAttachment.ts'
+import { formatFileReference } from '../src/parts/FormatFileReference/FormatFileReference.ts'
+import { getFileName } from '../src/parts/GetFileName/GetFileName.ts'
+import { getPromptWithAttachments } from '../src/parts/GetPromptWithAttachments/GetPromptWithAttachments.ts'
+import { getSelectedAddMenuItemId } from '../src/parts/GetSelectedAddMenuItemId/GetSelectedAddMenuItemId.ts'
+import { insertMention } from '../src/parts/InsertMention/InsertMention.ts'
+import { isAddMenuItemId } from '../src/parts/IsAddMenuItemId/IsAddMenuItemId.ts'
+import { moveAddMenuSelection } from '../src/parts/MoveAddMenuSelection/MoveAddMenuSelection.ts'
+import { removeAttachment } from '../src/parts/RemoveAttachment/RemoveAttachment.ts'
 
 test('formats files as @ mentions and quotes paths with spaces', () => {
   expect(formatFileReference('src/main.ts')).toBe('@src/main.ts')

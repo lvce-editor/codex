@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { delimiter, join } from 'node:path'
 import { test } from 'node:test'
+import { getExecutableEnvironment } from '../src/parts/GetExecutableEnvironment/GetExecutableEnvironment.ts'
 import {
-  getExecutableEnvironment,
   resolveClaudeExecutable,
   type ResolveEnvironment,
 } from '../src/parts/ResolveClaudeExecutable/ResolveClaudeExecutable.ts'

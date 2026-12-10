@@ -1,15 +1,15 @@
 import { expect, test } from '@jest/globals'
 import type { ClaudeEntry } from '../src/parts/ClaudeTypes/ClaudeTypes.ts'
+import { addChat } from '../src/parts/AddChat/AddChat.ts'
 import {
-  addChat,
-  createChatId,
-  formatRelativeTime,
-  getChatHistorySections,
-  getChatTitle,
   maximumChats,
-  removeChat,
   type ClaudeChat,
 } from '../src/parts/ChatHistory/ChatHistory.ts'
+import { createChatId } from '../src/parts/CreateChatId/CreateChatId.ts'
+import { formatRelativeTime } from '../src/parts/FormatRelativeTime/FormatRelativeTime.ts'
+import { getChatHistorySections } from '../src/parts/GetChatHistorySections/GetChatHistorySections.ts'
+import { getChatTitle } from '../src/parts/GetChatTitle/GetChatTitle.ts'
+import { removeChat } from '../src/parts/RemoveChat/RemoveChat.ts'
 
 const entry = (prompt: string): ClaudeEntry => ({
   blocks: [],

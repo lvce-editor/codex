@@ -1,5 +1,5 @@
 import { expect, jest, test } from '@jest/globals'
-import { createClaudeClient } from '../src/parts/ClaudeClient/ClaudeClient.ts'
+import { createClaudeClient } from '../src/parts/CreateClaudeClient/CreateClaudeClient.ts'
 
 test('uses the declared node rpc for prompt runs', async () => {
   const invoke = jest.fn(

@@ -89,4 +89,4 @@ export const view: InstanceView<
   title: 'Claude Code',
 }
 
-export { useMockData } from '../CreateInstance/CreateInstance.ts'
+export { useMockData } from '../UseMockData/UseMockData.ts'

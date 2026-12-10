@@ -1,28 +1,14 @@
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types */
+
 import { createInterface } from 'node:readline'
 import type {
   IncomingMessage,
   MockData,
-  MockThreadSettings,
 } from '../MockCodexTypes/MockCodexTypes.ts'
-import { getMockConfig, getMockModels } from '../MockSettings/MockSettings.ts'
+import { getMockConfig } from '../GetMockConfig/GetMockConfig.ts'
+import { getMockModels } from '../GetMockModels/GetMockModels.ts'
+import { getThreadSettings } from '../GetThreadSettings/GetThreadSettings.ts'
 import { MockThreadStore } from '../MockThreadStore/MockThreadStore.ts'
-
-const asOptionalString = (value: unknown): string | undefined =>
-  typeof value === 'string' && value ? value : undefined
-
-const getThreadSettings = (
-  params: Readonly<Record<string, unknown>>,
-): MockThreadSettings => {
-  const approvalPolicy = asOptionalString(params.approvalPolicy)
-  const approvalsReviewer = asOptionalString(params.approvalsReviewer)
-  const sandbox = asOptionalString(params.sandbox)
-  return {
-    ...(approvalPolicy && { approvalPolicy }),
-    ...(approvalsReviewer && { approvalsReviewer }),
-    ...(sandbox && { sandbox }),
-  }
-}
 
 export class MockCodexServer {
   private readonly data: Readonly<MockData>

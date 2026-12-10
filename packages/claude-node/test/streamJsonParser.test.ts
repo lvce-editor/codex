@@ -1,12 +1,10 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import {
-  createStreamState,
-  getPromptCacheInfo,
-  getPromptCacheTtl,
-  handleClaudeEvent,
-  type StreamState,
-} from '../src/parts/StreamJsonParser/StreamJsonParser.ts'
+import type { StreamState } from '../src/parts/StreamJsonParser/StreamJsonParser.ts'
+import { createStreamState } from '../src/parts/CreateStreamState/CreateStreamState.ts'
+import { getPromptCacheInfo } from '../src/parts/GetPromptCacheInfo/GetPromptCacheInfo.ts'
+import { getPromptCacheTtl } from '../src/parts/GetPromptCacheTtl/GetPromptCacheTtl.ts'
+import { handleClaudeEvent } from '../src/parts/HandleClaudeEvent/HandleClaudeEvent.ts'
 
 const apply = (events: readonly unknown[]): StreamState => {
   let state = createStreamState()

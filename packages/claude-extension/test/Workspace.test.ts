@@ -1,10 +1,8 @@
 import { expect, test } from '@jest/globals'
-import {
-  getWorkspaceHost,
-  getWorkspaceKind,
-  getWorkspaceScheme,
-  UnsupportedWorkspaceError,
-} from '../src/parts/Workspace/Workspace.ts'
+import { getWorkspaceHost } from '../src/parts/GetWorkspaceHost/GetWorkspaceHost.ts'
+import { getWorkspaceKind } from '../src/parts/GetWorkspaceKind/GetWorkspaceKind.ts'
+import { getWorkspaceScheme } from '../src/parts/GetWorkspaceScheme/GetWorkspaceScheme.ts'
+import { UnsupportedWorkspaceError } from '../src/parts/Workspace/Workspace.ts'
 
 test('treats paths and file uris as local workspaces', () => {
   expect(getWorkspaceKind('')).toBe('local')

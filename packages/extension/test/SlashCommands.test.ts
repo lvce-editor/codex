@@ -1,13 +1,11 @@
 import { expect, test } from '@jest/globals'
 import type { CodexModel } from '../src/parts/CodexTypes/CodexTypes.ts'
-import {
-  findSlashCommand,
-  getSelectedIndex,
-  getSlashMenuItems,
-  getSlashQuery,
-  isSlashMenuOpen,
-  moveSelection,
-} from '../src/parts/SlashCommands/SlashCommands.ts'
+import { findSlashCommand } from '../src/parts/FindSlashCommand/FindSlashCommand.ts'
+import { getSelectedIndex } from '../src/parts/GetSelectedIndex/GetSelectedIndex.ts'
+import { getSlashMenuItems } from '../src/parts/GetSlashMenuItems/GetSlashMenuItems.ts'
+import { getSlashQuery } from '../src/parts/GetSlashQuery/GetSlashQuery.ts'
+import { isSlashMenuOpen } from '../src/parts/IsSlashMenuOpen/IsSlashMenuOpen.ts'
+import { moveSelection } from '../src/parts/MoveSelection/MoveSelection.ts'
 import {
   createInitialState,
   type CodexViewState,

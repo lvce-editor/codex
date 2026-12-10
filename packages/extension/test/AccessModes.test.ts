@@ -1,15 +1,13 @@
 import { expect, test } from '@jest/globals'
 import type { CodexSettings } from '../src/parts/CodexTypes/CodexTypes.ts'
-import {
-  getAccessLabel,
-  getAccessMenuItems,
-  getAccessSessionOptions,
-  getConfiguredAccessMode,
-  getCurrentAccessMode,
-  getInitialAccessIndex,
-  getSelectedAccessModeId,
-  moveAccessSelection,
-} from '../src/parts/AccessModes/AccessModes.ts'
+import { getAccessLabel } from '../src/parts/GetAccessLabel/GetAccessLabel.ts'
+import { getAccessMenuItems } from '../src/parts/GetAccessMenuItems/GetAccessMenuItems.ts'
+import { getAccessSessionOptions } from '../src/parts/GetAccessSessionOptions/GetAccessSessionOptions.ts'
+import { getConfiguredAccessMode } from '../src/parts/GetConfiguredAccessMode/GetConfiguredAccessMode.ts'
+import { getCurrentAccessMode } from '../src/parts/GetCurrentAccessMode/GetCurrentAccessMode.ts'
+import { getInitialAccessIndex } from '../src/parts/GetInitialAccessIndex/GetInitialAccessIndex.ts'
+import { getSelectedAccessModeId } from '../src/parts/GetSelectedAccessModeId/GetSelectedAccessModeId.ts'
+import { moveAccessSelection } from '../src/parts/MoveAccessSelection/MoveAccessSelection.ts'
 
 const createSettings = (
   overrides: Readonly<Partial<CodexSettings>> = {},

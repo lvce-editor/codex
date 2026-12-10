@@ -1,30 +1,27 @@
 import { VirtualDomElements } from '@lvce-editor/virtual-dom-worker'
-import {
-  element,
-  paragraph,
-  textNode,
-  type TreeNode,
-} from '../VirtualDom/VirtualDom.ts'
+import type { TreeNode } from '../VirtualDom/VirtualDom.ts'
+import { codeNode } from '../CodeNode/CodeNode.ts'
+import { element } from '../Element/Element.ts'
+import { isDigit } from '../IsDigit/IsDigit.ts'
+import { isFence } from '../IsFence/IsFence.ts'
+import { renderCodeBlock } from '../RenderCodeBlock/RenderCodeBlock.ts'
+import { strongNode } from '../StrongNode/StrongNode.ts'
+import { textNode } from '../TextNode/TextNode.ts'
 
 // A small Markdown renderer for Claude's replies: paragraphs, headings, lists,
 // fenced code blocks, inline code and bold text. Anything else stays text.
 
-interface ListItem {
+export interface ListItem {
   readonly ordered: boolean
   readonly text: string
 }
 
-interface Heading {
+export interface Heading {
   readonly level: number
   readonly text: string
 }
 
-const isFence = (line: string): boolean => {
-  const trimmed = line.trimStart()
-  return trimmed.startsWith('```') || trimmed.startsWith('~~~')
-}
-
-const getHeading = (line: string): Heading | undefined => {
+export const getHeading = (line: string): Heading | undefined => {
   let level = 0
   while (line[level] === '#') {
     level++
@@ -35,10 +32,7 @@ const getHeading = (line: string): Heading | undefined => {
   return { level, text: line.slice(level + 1).trim() }
 }
 
-const isDigit = (character: string | undefined): boolean =>
-  character !== undefined && character >= '0' && character <= '9'
-
-const getListItem = (line: string): ListItem | undefined => {
+export const getListItem = (line: string): ListItem | undefined => {
   const trimmed = line.trimStart()
   if ('-*+'.includes(trimmed[0] || 'x') && trimmed[1] === ' ') {
     return { ordered: false, text: trimmed.slice(2) }
@@ -58,24 +52,17 @@ const getListItem = (line: string): ListItem | undefined => {
   return undefined
 }
 
-const codeNode = (value: string): TreeNode => {
-  const text = textNode(value)
-  return element(VirtualDomElements.Code, 'ClaudeInlineCode', [text])
-}
-
-const strongNode = (value: string): TreeNode => {
-  const text = textNode(value)
-  return element(VirtualDomElements.Strong, '', [text])
-}
-
-interface InlineSpan {
+export interface InlineSpan {
   readonly end: number
   readonly inner: string
   readonly marker: string
 }
 
 // Returns the `code` or **bold** span starting at index, if any.
-const getInlineSpan = (text: string, index: number): InlineSpan | undefined => {
+export const getInlineSpan = (
+  text: string,
+  index: number,
+): InlineSpan | undefined => {
   const marker = text.startsWith('**', index) ? '**' : text[index]
   if (marker !== '`' && marker !== '**') {
     return undefined
@@ -91,7 +78,7 @@ const getInlineSpan = (text: string, index: number): InlineSpan | undefined => {
   return { end: end + marker.length, inner, marker }
 }
 
-const renderInline = (text: string): TreeNode[] => {
+export const renderInline = (text: string): TreeNode[] => {
   const nodes: TreeNode[] = []
   let plain = ''
   let index = 0
@@ -116,36 +103,33 @@ const renderInline = (text: string): TreeNode[] => {
   return nodes
 }
 
-const renderParagraph = (lines: readonly string[]): TreeNode => {
+export const renderParagraph = (lines: readonly string[]): TreeNode => {
   const children = renderInline(lines.join('\n'))
   return element(VirtualDomElements.P, 'ClaudeMarkdownParagraph', children)
 }
 
-const renderCodeBlock = (lines: readonly string[]): TreeNode => {
-  const text = textNode(lines.join('\n'))
-  const code = element(VirtualDomElements.Code, '', [text])
-  return element(VirtualDomElements.Pre, 'ClaudeCodeBlock', [code])
-}
-
-const renderHeading = (heading: Readonly<Heading>): TreeNode => {
+export const renderHeading = (heading: Readonly<Heading>): TreeNode => {
   const type =
     heading.level <= 2 ? VirtualDomElements.H3 : VirtualDomElements.H4
   const children = renderInline(heading.text)
   return element(type, 'ClaudeMarkdownHeading', children)
 }
 
-const renderListItem = (text: string): TreeNode => {
+export const renderListItem = (text: string): TreeNode => {
   const children = renderInline(text)
   return element(VirtualDomElements.Li, '', children)
 }
 
-const renderList = (ordered: boolean, items: readonly string[]): TreeNode => {
+export const renderList = (
+  ordered: boolean,
+  items: readonly string[],
+): TreeNode => {
   const type = ordered ? VirtualDomElements.Ol : VirtualDomElements.Ul
   const children = items.map(renderListItem)
   return element(type, 'ClaudeMarkdownList', children)
 }
 
-class MarkdownRenderer {
+export class MarkdownRenderer {
   private code: string[] | undefined
   private listItems: string[] = []
   private listOrdered = false
@@ -232,13 +216,4 @@ class MarkdownRenderer {
     this.flush()
     return this.nodes
   }
-}
-
-export const renderMarkdown = (markdown: string): readonly TreeNode[] => {
-  const renderer = new MarkdownRenderer()
-  for (const line of markdown.split('\n')) {
-    renderer.addLine(line)
-  }
-  const nodes = renderer.finish()
-  return nodes.length > 0 ? nodes : [paragraph('ClaudeMarkdownParagraph', '')]
 }

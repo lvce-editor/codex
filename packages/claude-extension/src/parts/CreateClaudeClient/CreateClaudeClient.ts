@@ -1,0 +1,39 @@
+import type {
+  CreateClaudeClientOptions,
+  ClaudeClient,
+} from '../ClaudeClient/ClaudeClient.ts'
+import type { AccountStatus, RunSnapshot } from '../ClaudeTypes/ClaudeTypes.ts'
+import { createDefaultRpc } from '../CreateDefaultRpc/CreateDefaultRpc.ts'
+import { getExecutable } from '../GetExecutable/GetExecutable.ts'
+import { getWorkspaceKind } from '../GetWorkspaceKind/GetWorkspaceKind.ts'
+import { getWorkspaceScheme } from '../GetWorkspaceScheme/GetWorkspaceScheme.ts'
+import { UnsupportedWorkspaceError } from '../Workspace/Workspace.ts'
+
+export const createClaudeClient = async (
+  options: Readonly<CreateClaudeClientOptions> = {},
+): Promise<ClaudeClient> => {
+  const workspaceUri = options.workspaceUri || ''
+  // A virtual workspace, such as memfs://, has no folder for the claude CLI.
+  // Starting the node process would fail, or run the CLI in an unrelated
+  // folder, so report it without starting one.
+  if (getWorkspaceKind(workspaceUri) === 'unsupported') {
+    throw new UnsupportedWorkspaceError(getWorkspaceScheme(workspaceUri))
+  }
+  const rpc = await (options.createRpc || createDefaultRpc)()
+  await rpc.invoke('Claude.configure', {
+    executable: await getExecutable(options.executable),
+  })
+  return {
+    dispose: () => rpc.dispose(),
+    getAccount: async () =>
+      (await rpc.invoke('Claude.getAccount')) as AccountStatus,
+    listFiles: async (cwd) =>
+      (await rpc.invoke('Claude.listFiles', cwd)) as readonly string[],
+    readRun: async (runId, afterVersion) =>
+      (await rpc.invoke('Claude.readRun', runId, afterVersion)) as RunSnapshot,
+    startRun: async (startOptions) =>
+      (await rpc.invoke('Claude.startRun', startOptions)) as RunSnapshot,
+    stopRun: async (runId) =>
+      (await rpc.invoke('Claude.stopRun', runId)) as RunSnapshot,
+  }
+}

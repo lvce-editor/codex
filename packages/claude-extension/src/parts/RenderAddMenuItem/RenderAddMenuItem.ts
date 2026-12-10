@@ -1,0 +1,31 @@
+// cspell:ignore menuitemradio
+
+import { VirtualDomElements } from '@lvce-editor/virtual-dom-worker'
+import type { AddMenuItem } from '../Attachments/Attachments.ts'
+import type { TreeNode } from '../VirtualDom/VirtualDom.ts'
+import { element } from '../Element/Element.ts'
+import { getAddMenuItemId } from '../GetAddMenuItemId/GetAddMenuItemId.ts'
+import { span } from '../Span/Span.ts'
+
+export const renderAddMenuItem = (
+  item: Readonly<AddMenuItem>,
+  selected: boolean,
+): TreeNode =>
+  element(
+    VirtualDomElements.Button,
+    selected
+      ? 'ClaudeAddMenuItem ClaudeAddMenuItemSelected'
+      : 'ClaudeAddMenuItem',
+    [
+      span(`ClaudeAddMenuIcon ClaudeAddMenuIcon-${item.id}`, ''),
+      span('ClaudeAddMenuItemLabel', item.label),
+    ],
+    {
+      id: getAddMenuItemId(item.id),
+      name: `addMenu:${item.id}`,
+      onClick: 'handleClick',
+      role: 'menuitem',
+      tabIndex: -1,
+      title: item.label,
+    },
+  )
