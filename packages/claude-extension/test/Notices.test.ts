@@ -164,3 +164,55 @@ test('explains when the node process is not available', () => {
     getUnavailableNotice('Node rpc is not available on this platform')?.message,
   ).toContain('(Node rpc is not available on this platform)')
 })
+
+test('names the error code of the local node process notice', () => {
+  expect(getUnavailableNotice('Node rpc is not available')?.code).toBe(
+    'CLAUDE_NODE_UNAVAILABLE',
+  )
+  expect(
+    getUnavailableNotice('Node rpc is not available', 'file:///home/user')?.id,
+  ).toBe('unavailable')
+})
+
+test('explains a remote connection failure without suggesting the desktop app', () => {
+  const notice = getUnavailableNotice(
+    'Remote SSH process connection closed before opening',
+    'remote-ssh://user@example.com/home/user/project',
+  )
+
+  expect(notice).toEqual(
+    expect.objectContaining({
+      action: { label: 'Retry', name: 'refreshAccount' },
+      code: 'CLAUDE_REMOTE_UNAVAILABLE',
+      id: 'remoteUnavailable',
+      kind: 'error',
+      title: 'Claude Code is not available on the remote host',
+    }),
+  )
+  expect(notice?.message).toContain('the remote host example.com')
+  expect(notice?.message).toContain(
+    '(Remote SSH process connection closed before opening)',
+  )
+  expect(notice?.message).not.toContain('desktop app')
+})
+
+test('explains that virtual workspaces are not supported', () => {
+  const notice = getUnavailableNotice(
+    'Claude Code does not support memfs:// workspaces',
+    'memfs:///workspace',
+  )
+
+  expect(notice).toEqual(
+    expect.objectContaining({
+      code: 'CLAUDE_UNSUPPORTED_WORKSPACE',
+      id: 'unsupportedWorkspace',
+      kind: 'error',
+      title: 'Claude Code does not support this workspace',
+    }),
+  )
+  expect(notice?.action).toBeUndefined()
+  expect(notice?.message).toContain('memfs://')
+  expect(notice?.message).toContain(
+    'Open a local folder or a Remote SSH folder',
+  )
+})

@@ -220,6 +220,54 @@ test('renders a notice when Claude is not available', () => {
 
   expect(findByClass(state, 'ClaudeNotice-unavailable')).toHaveLength(1)
   expect(getTexts(state)).toContain('Claude Code is not available')
+  expect(getTexts(state)).toContain('Error code: CLAUDE_NODE_UNAVAILABLE')
+})
+
+test('renders a remote notice when Claude cannot start on the remote host', () => {
+  const state: ClaudeViewState = {
+    ...createInitialState(),
+    cwd: 'remote-ssh://user@example.com/home/user/project',
+    unavailable: 'Remote SSH process connection closed before opening',
+  }
+
+  expect(findByClass(state, 'ClaudeNotice-remoteUnavailable')).toHaveLength(1)
+  expect(findByClass(state, 'ClaudeNotice-unavailable')).toHaveLength(0)
+  expect(getTexts(state)).toContain(
+    'Claude Code is not available on the remote host',
+  )
+  expect(getTexts(state)).toContain('Error code: CLAUDE_REMOTE_UNAVAILABLE')
+})
+
+test('renders a notice for an unsupported virtual workspace', () => {
+  const state: ClaudeViewState = {
+    ...createInitialState(),
+    cwd: 'memfs:///workspace',
+    unavailable: 'Claude Code does not support memfs:// workspaces',
+  }
+
+  expect(findByClass(state, 'ClaudeNotice-unsupportedWorkspace')).toHaveLength(
+    1,
+  )
+  expect(findByClass(state, 'ClaudeNoticeAction')).toHaveLength(0)
+  expect(getTexts(state)).toContain('Error code: CLAUDE_UNSUPPORTED_WORKSPACE')
+})
+
+test('says that Claude runs on the remote host in a remote workspace', () => {
+  const remote: ClaudeViewState = {
+    ...createInitialState(),
+    cwd: 'remote-ssh://user@example.com/home/user/project',
+  }
+  const local: ClaudeViewState = {
+    ...createInitialState(),
+    cwd: '/home/user/project',
+  }
+
+  expect(getTexts(remote).join(' ')).toContain(
+    'It runs on the remote host through the claude CLI.',
+  )
+  expect(getTexts(local).join(' ')).toContain(
+    'It runs locally through the claude CLI.',
+  )
 })
 
 test('renders the Modes button with the chosen mode', () => {
@@ -258,6 +306,100 @@ test('renders the Modes menu with the highlighted and checked items', () => {
   ])
   expect(findByClass(state, 'ClaudePermissionItemChecked')).toEqual([
     expect.objectContaining({ name: 'permission:plan' }),
+  ])
+})
+
+test('renders the add button, its menu and attached files', () => {
+  const closed = createInitialState()
+  expect(findByClass(closed, 'ClaudeAddButton')[0]).toEqual(
+    expect.objectContaining({
+      ariaExpanded: false,
+      ariaHasPopup: 'menu',
+      name: 'toggleAddMenu',
+    }),
+  )
+  expect(findByClass(closed, 'ClaudeAddMenu')).toHaveLength(0)
+  expect(findByClass(closed, 'ClaudeAttachment')).toHaveLength(0)
+
+  const open: ClaudeViewState = {
+    ...closed,
+    addMenu: { selectedIndex: 1, visible: true },
+    attachments: ['src/main.ts', 'docs/My Notes.md'],
+  }
+  expect(findByClass(open, 'ClaudeAddMenu')[0]).toEqual(
+    expect.objectContaining({
+      ariaActivedescendant: 'ClaudeAddMenuItem-mentionFile',
+      role: 'menu',
+    }),
+  )
+  expect(findByClass(open, 'ClaudeAddMenuItem')).toEqual([
+    expect.objectContaining({ name: 'addMenu:attachFile', role: 'menuitem' }),
+    expect.objectContaining({ name: 'addMenu:mentionFile', role: 'menuitem' }),
+  ])
+  expect(findByClass(open, 'ClaudeAddMenuItemSelected')).toEqual([
+    expect.objectContaining({ name: 'addMenu:mentionFile' }),
+  ])
+  expect(findByClass(open, 'ClaudeAddButton')[0]).toEqual(
+    expect.objectContaining({ ariaExpanded: true }),
+  )
+  expect(findByClass(open, 'ClaudeAttachmentLabel')).toEqual([
+    expect.objectContaining({ title: 'src/main.ts' }),
+    expect.objectContaining({ title: 'docs/My Notes.md' }),
+  ])
+  expect(findByClass(open, 'ClaudeAttachmentRemove')).toEqual([
+    expect.objectContaining({
+      ariaLabel: 'Remove main.ts',
+      name: 'removeAttachment:0',
+    }),
+    expect.objectContaining({
+      ariaLabel: 'Remove My Notes.md',
+      name: 'removeAttachment:1',
+    }),
+  ])
+  expect(getTexts(open)).toEqual(
+    expect.arrayContaining(['Attach file', 'Mention file', 'main.ts']),
+  )
+})
+
+test('highlights the add button while its file picker is open', () => {
+  const state: ClaudeViewState = { ...createInitialState(), pickingFile: true }
+  expect(findByClass(state, 'ClaudeAddButtonActive')).toHaveLength(1)
+  expect(findByClass(state, 'ClaudeAddMenu')).toHaveLength(0)
+})
+
+test('renders the files attached to a sent prompt', () => {
+  const state: ClaudeViewState = {
+    ...createInitialState(),
+    entries: [
+      {
+        attachments: ['src/main.ts'],
+        blocks: [],
+        error: '',
+        errorDetail: '',
+        errorKind: '',
+        id: 'run-1',
+        output: '',
+        prompt: 'Explain',
+        rateLimit: null,
+        status: 'completed',
+      },
+      {
+        blocks: [],
+        error: '',
+        errorDetail: '',
+        errorKind: '',
+        id: 'run-2',
+        output: '',
+        prompt: 'Saved before attachments',
+        rateLimit: null,
+        status: 'completed',
+      },
+    ],
+  }
+  expect(findByClass(state, 'ClaudeEntryAttachments')).toHaveLength(1)
+  expect(findByClass(state, 'ClaudeAttachmentRemove')).toHaveLength(0)
+  expect(findByClass(state, 'ClaudeAttachmentLabel')).toEqual([
+    expect.objectContaining({ title: 'src/main.ts' }),
   ])
 })
 

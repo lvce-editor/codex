@@ -17,6 +17,9 @@ export const renderNotice = (notice: Readonly<Notice>): TreeNode =>
         textNode(notice.title),
       ]),
       paragraph('ClaudeNoticeMessage', notice.message),
+      ...(notice.code
+        ? [paragraph('ClaudeNoticeCode', `Error code: ${notice.code}`)]
+        : []),
       ...(notice.action
         ? [
             button(

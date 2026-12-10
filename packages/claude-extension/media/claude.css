@@ -22,8 +22,8 @@
   flex: 0 0 auto;
   gap: 8px;
   justify-content: space-between;
-  min-height: 38px;
-  padding: 6px 8px 4px 10px;
+  min-height: 35px;
+  padding: 4px 6px 4px 10px;
 }
 
 .ClaudeAccount {
@@ -68,7 +68,7 @@
   align-items: center;
   display: flex;
   flex: 0 0 auto;
-  gap: 2px;
+  gap: 4px;
 }
 
 .ClaudeNewChatButton::before {
@@ -211,13 +211,16 @@
 }
 
 .ClaudeTitle {
-  flex: 0 0 auto;
-  white-space: nowrap;
-  color: var(--DescriptionForeground, #9d9d9d);
-  font-size: 12px;
+  color: var(--WorkbenchForeground, #cccccc);
+  flex: 0 1 auto;
+  font-size: 13px;
   font-weight: 400;
   line-height: 20px;
   margin: 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .ClaudeNotice {
@@ -253,6 +256,13 @@
   margin: 0;
   white-space: pre-wrap;
   word-break: break-word;
+}
+
+.ClaudeNoticeCode {
+  color: var(--DescriptionForeground, #9d9d9d);
+  font-family: var(--MonospaceFontFamily, monospace);
+  font-size: 0.9em;
+  margin: 0;
 }
 
 .ClaudeNoticeAction {
@@ -549,11 +559,11 @@
 .ClaudeComposer {
   background: var(--InputBackground, #313131);
   border: 1px solid var(--InputBorder, #3c3c3c);
-  border-radius: 8px;
+  border-radius: 10px;
   display: flex;
   flex: 0 0 auto;
   flex-direction: column;
-  margin: 0 8px 8px;
+  margin: 0 10px 10px;
   overflow: hidden;
 }
 
@@ -562,11 +572,12 @@
   border: none;
   box-sizing: border-box;
   color: inherit;
+  font-size: 13px;
   line-height: 1.5;
-  min-height: 56px;
+  min-height: 44px;
   outline: none;
-  padding: 8px 10px;
-  resize: vertical;
+  padding: 10px 12px 4px;
+  resize: none;
   width: 100%;
 }
 
@@ -580,11 +591,10 @@
 
 .ClaudeComposerFooter {
   align-items: center;
-  border-top: 1px solid var(--InputBorder, #3c3c3c);
   display: flex;
   gap: 6px;
-  min-height: 34px;
-  padding: 4px 4px 4px 8px;
+  min-height: 30px;
+  padding: 2px 6px 6px 8px;
 }
 
 .ClaudeContextPill {
@@ -785,4 +795,139 @@
 
 .ClaudeButtonSecondary:hover {
   background: var(--ToolbarHoverBackground, rgba(90, 93, 94, 0.31));
+}
+
+.ClaudeAddButton {
+  align-items: center;
+  background: transparent;
+  border: none;
+  border-radius: 5px;
+  color: var(--DescriptionForeground, #9d9d9d);
+  cursor: pointer;
+  display: flex;
+  flex: 0 0 auto;
+  height: 24px;
+  justify-content: center;
+  padding: 0;
+  width: 24px;
+}
+
+.ClaudeAddButton::before {
+  content: '+';
+  font-size: 17px;
+  line-height: 1;
+}
+
+.ClaudeAddButton:hover,
+.ClaudeAddButtonActive {
+  background: var(--ListHoverBackground, #2a2d2e);
+  color: inherit;
+}
+
+.ClaudeAddMenu {
+  background: var(--MenuBackground, #252526);
+  border: 1px solid var(--InputBorder, #3c3c3c);
+  border-radius: 6px;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 0.4);
+  display: flex;
+  flex-direction: column;
+  margin: 0 10px 6px;
+  max-width: 220px;
+  outline: none;
+  padding: 4px 0;
+}
+
+.ClaudeAddMenuItem {
+  align-items: center;
+  background: transparent;
+  border: none;
+  color: inherit;
+  cursor: pointer;
+  display: flex;
+  font-size: 12px;
+  gap: 8px;
+  padding: 6px 10px;
+  text-align: left;
+  width: 100%;
+}
+
+.ClaudeAddMenuItemSelected,
+.ClaudeAddMenuItem:hover {
+  background: var(--ListActiveSelectionBackground, #04395e);
+}
+
+.ClaudeAddMenuIcon {
+  color: var(--DescriptionForeground, #9d9d9d);
+  flex: 0 0 auto;
+  text-align: center;
+  width: 14px;
+}
+
+.ClaudeAddMenuIcon-attachFile::before {
+  content: '⇪';
+}
+
+.ClaudeAddMenuIcon-mentionFile::before {
+  content: '@';
+}
+
+.ClaudeAttachments {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.ClaudeComposerAttachments {
+  padding: 6px 8px 0;
+}
+
+.ClaudeEntryAttachments {
+  margin-top: 4px;
+}
+
+.ClaudeAttachment {
+  align-items: center;
+  background: var(--ListHoverBackground, #2a2d2e);
+  border: 1px solid var(--InputBorder, #3c3c3c);
+  border-radius: 4px;
+  display: flex;
+  font-size: 12px;
+  gap: 2px;
+  max-width: 100%;
+  min-width: 0;
+  padding: 1px 2px 1px 6px;
+}
+
+.ClaudeEntryAttachments .ClaudeAttachment {
+  padding-right: 6px;
+}
+
+.ClaudeAttachmentLabel {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ClaudeAttachmentRemove {
+  align-items: center;
+  background: transparent;
+  border: none;
+  border-radius: 3px;
+  color: var(--DescriptionForeground, #9d9d9d);
+  cursor: pointer;
+  display: flex;
+  flex: 0 0 auto;
+  height: 16px;
+  justify-content: center;
+  padding: 0;
+  width: 16px;
+}
+
+.ClaudeAttachmentRemove::before {
+  content: '×';
+}
+
+.ClaudeAttachmentRemove:hover {
+  background: var(--InputBorder, #3c3c3c);
+  color: inherit;
 }

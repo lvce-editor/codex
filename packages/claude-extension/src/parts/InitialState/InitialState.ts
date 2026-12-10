@@ -1,8 +1,11 @@
 import type { ClaudeViewState } from '../Render/Render.ts'
+import { closedAddMenu } from '../Attachments/Attachments.ts'
 
 export const createInitialState = (): ClaudeViewState => ({
   account: null,
   activeRunId: '',
+  addMenu: closedAddMenu,
+  attachments: [],
   bookmarked: false,
   chatId: '',
   chatUpdatedAt: 0,
@@ -13,6 +16,7 @@ export const createInitialState = (): ClaudeViewState => ({
   history: [],
   historyVisible: false,
   permissionMenu: { selectedIndex: 0, visible: false },
+  pickingFile: false,
   prompt: '',
   promptCacheExpiresAt: 0,
   promptCacheTtlSeconds: 0,

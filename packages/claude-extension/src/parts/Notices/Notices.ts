@@ -7,6 +7,10 @@ export interface NoticeAction {
 
 export interface Notice {
   readonly action?: NoticeAction
+  /**
+  A stable error code, for example to search for or to mention in a bug report.
+  */
+  readonly code?: string
   readonly id: string
   readonly kind: NoticeKind
   readonly message: string
@@ -27,6 +31,10 @@ export const apiKeyRegex = /api|key/i
 
 export const notLoggedInMessage =
   'Run "claude auth login" in a terminal to log in with your Claude account or an API key, then click Retry.'
+
+export const nodeUnavailableCode = 'CLAUDE_NODE_UNAVAILABLE'
+
+export const remoteUnavailableCode = 'CLAUDE_REMOTE_UNAVAILABLE'
 
 export const limitNames: Readonly<Record<string, string>> = {
   five_hour: '5-hour limit',

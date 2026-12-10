@@ -12,11 +12,18 @@ import type {
 } from '../ClaudeTypes/ClaudeTypes.ts'
 import type { Notice } from '../Notices/Notices.ts'
 import type { TreeNode } from '../VirtualDom/VirtualDom.ts'
+import {
+  addMenuItems,
+  addMenuTitle,
+  type AddMenuState,
+} from '../Attachments/Attachments.ts'
 import { button } from '../Button/Button.ts'
 import { div } from '../Div/Div.ts'
 import { element } from '../Element/Element.ts'
 import { flatten } from '../Flatten/Flatten.ts'
 import { getAccountNotice } from '../GetAccountNotice/GetAccountNotice.ts'
+import { getAddMenuItemId } from '../GetAddMenuItemId/GetAddMenuItemId.ts'
+import { getAddMenuSelectedIndex } from '../GetAddMenuSelectedIndex/GetAddMenuSelectedIndex.ts'
 import { getChatHistorySections } from '../GetChatHistorySections/GetChatHistorySections.ts'
 import { getCurrentPermissionModeId } from '../GetCurrentPermissionModeId/GetCurrentPermissionModeId.ts'
 import { getDateSeparatorLabels } from '../GetDateSeparatorLabels/GetDateSeparatorLabels.ts'
@@ -39,9 +46,12 @@ import {
   type PermissionMenuState,
 } from '../PermissionModes/PermissionModes.ts'
 import { renderAccount } from '../RenderAccount/RenderAccount.ts'
+import { renderAddMenuItem } from '../RenderAddMenuItem/RenderAddMenuItem.ts'
+import { renderComposerAttachments } from '../RenderComposerAttachments/RenderComposerAttachments.ts'
 import { renderContextPill } from '../RenderContextPill/RenderContextPill.ts'
 import { renderDateSeparator } from '../RenderDateSeparator/RenderDateSeparator.ts'
 import { renderEmpty } from '../RenderEmpty/RenderEmpty.ts'
+import { renderEntryAttachments } from '../RenderEntryAttachments/RenderEntryAttachments.ts'
 import { renderEntryError } from '../RenderEntryError/RenderEntryError.ts'
 import { renderHistorySection } from '../RenderHistorySection/RenderHistorySection.ts'
 import { renderMarkdown } from '../RenderMarkdown/RenderMarkdown.ts'
@@ -53,6 +63,9 @@ import { textNode } from '../TextNode/TextNode.ts'
 export interface ClaudeViewState {
   account: AccountStatus | null
   activeRunId: string
+  addMenu: AddMenuState
+  // Workspace relative paths attached to the next prompt.
+  attachments: readonly string[]
   // Whether the open chat is bookmarked.
   bookmarked: boolean
   // The id of the open chat in the session history, or an empty string for a
@@ -69,6 +82,8 @@ export interface ClaudeViewState {
   history: readonly ClaudeChat[]
   historyVisible: boolean
   permissionMenu: PermissionMenuState
+  // Whether the file picker of the + button is open.
+  pickingFile: boolean
   prompt: string
   // When the prompt cache expires in milliseconds, or 0 when it is cold.
   promptCacheExpiresAt: number
@@ -175,7 +190,10 @@ export const renderHistory = (
 }
 
 export const renderNotices = (state: Readonly<ClaudeViewState>): TreeNode[] =>
-  [getUnavailableNotice(state.unavailable), getAccountNotice(state.account)]
+  [
+    getUnavailableNotice(state.unavailable, state.cwd),
+    getAccountNotice(state.account),
+  ]
     .filter((notice): notice is Notice => Boolean(notice))
     .map(renderNotice)
 
@@ -252,6 +270,7 @@ export const renderEntry = (
 ): TreeNode =>
   div(getEntryClassName(entry), [
     paragraph('ClaudeUserMessage', entry.prompt),
+    ...renderEntryAttachments(entry.attachments || []),
     ...renderTimeline(entry),
     span(
       `ClaudeRunStatus ClaudeRunStatus${entry.status}`,
@@ -294,7 +313,7 @@ export const renderEntries = (state: Readonly<ClaudeViewState>): TreeNode[] => {
 export const renderTranscript = (state: Readonly<ClaudeViewState>): TreeNode =>
   div(
     'ClaudeTranscript',
-    state.entries.length > 0 ? renderEntries(state) : [renderEmpty()],
+    state.entries.length > 0 ? renderEntries(state) : [renderEmpty(state.cwd)],
   )
 
 /**
@@ -376,6 +395,49 @@ export const renderPermissionButton = (
   })
 }
 
+/**
+The menu of the + button. Arrow keys move the highlight and Enter chooses it.
+*/
+export const renderAddMenu = (state: Readonly<ClaudeViewState>): TreeNode[] => {
+  if (!state.addMenu.visible) {
+    return []
+  }
+  const selectedIndex = getAddMenuSelectedIndex(state.addMenu.selectedIndex)
+  return [
+    div(
+      'ClaudeAddMenu',
+      addMenuItems.map((item, index) =>
+        renderAddMenuItem(item, index === selectedIndex),
+      ),
+      {
+        ariaActivedescendant: getAddMenuItemId(
+          addMenuItems[selectedIndex]?.id || 'attachFile',
+        ),
+        ariaLabel: addMenuTitle,
+        role: 'menu',
+        tabIndex: 0,
+      },
+    ),
+  ]
+}
+
+export const renderAddButton = (state: Readonly<ClaudeViewState>): TreeNode =>
+  element(
+    VirtualDomElements.Button,
+    state.addMenu.visible || state.pickingFile
+      ? 'ClaudeAddButton ClaudeAddButtonActive'
+      : 'ClaudeAddButton',
+    [span('ClaudeVisuallyHidden', addMenuTitle)],
+    {
+      ariaExpanded: state.addMenu.visible,
+      ariaHasPopup: 'menu',
+      ariaLabel: addMenuTitle,
+      name: 'toggleAddMenu',
+      onClick: 'handleClick',
+      title: 'Attach or mention files',
+    },
+  )
+
 export const renderComposer = (
   state: Readonly<ClaudeViewState>,
   now: number,
@@ -384,6 +446,7 @@ export const renderComposer = (
   const stopLabel = state.stopping ? 'Stopping…' : 'Stop'
   const folder = getFolderName(state.cwd)
   return div(busy ? 'ClaudeComposer ClaudeComposerBusy' : 'ClaudeComposer', [
+    ...renderComposerAttachments(state.attachments),
     element(VirtualDomElements.TextArea, 'ClaudeInput', [], {
       ariaLabel: 'Prompt for Claude',
       name: 'prompt',
@@ -392,8 +455,10 @@ export const renderComposer = (
       value: state.prompt,
     }),
     ...(state.error ? [paragraph('ClaudeErrorMessage', state.error)] : []),
+    ...renderAddMenu(state),
     ...renderPermissionMenu(state),
     div('ClaudeComposerFooter', [
+      renderAddButton(state),
       ...(folder ? [renderContextPill(folder, state.cwd)] : []),
       ...renderPromptCache(state, now),
       renderPermissionButton(state),

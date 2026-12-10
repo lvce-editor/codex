@@ -7,6 +7,7 @@ import type {
 export interface ClaudeClient {
   readonly dispose: () => Promise<void>
   readonly getAccount: () => Promise<AccountStatus>
+  readonly listFiles: (cwd: string) => Promise<readonly string[]>
   readonly readRun: (
     runId: string,
     afterVersion: number,
@@ -28,4 +29,8 @@ export interface NodeRpc {
 export interface CreateClaudeClientOptions {
   readonly createRpc?: () => Promise<NodeRpc>
   readonly executable?: string
+  /**
+  The workspace folder uri. The node process runs where its files are.
+  */
+  readonly workspaceUri?: string
 }
