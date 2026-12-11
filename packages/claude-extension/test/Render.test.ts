@@ -795,3 +795,53 @@ test('renders the / menu only for a prompt that matches a command', () => {
     ),
   ).toHaveLength(0)
 })
+
+test('renders no date lines when claude.showMessageTimestamps is off', () => {
+  const state: ClaudeViewState = {
+    ...createInitialState(),
+    entries: [
+      {
+        ...createTurn('turn-1', 'First'),
+        createdAt: new Date(2026, 11, 10, 9, 0).getTime(),
+      },
+    ],
+  }
+  expect(findByClass(state, 'ClaudeDateSeparator')).toHaveLength(1)
+
+  const hidden: ClaudeViewState = {
+    ...state,
+    settings: { ...state.settings, showMessageTimestamps: false },
+  }
+  expect(findByClass(hidden, 'ClaudeDateSeparator')).toHaveLength(0)
+  expect(findByClass(hidden, 'ClaudeEntry')).toHaveLength(1)
+})
+
+test('unpins prompts when claude.pinPrompt is off', () => {
+  const state = createInitialState()
+  expect(findByClass(state, 'ClaudeTranscriptUnpinned')).toHaveLength(0)
+
+  const unpinned: ClaudeViewState = {
+    ...state,
+    settings: { ...state.settings, pinPrompt: false },
+  }
+  expect(findByClass(unpinned, 'ClaudeTranscript')).toHaveLength(1)
+  expect(findByClass(unpinned, 'ClaudeTranscriptUnpinned')).toHaveLength(1)
+})
+
+test('hides the login notice when claude.disableLoginPrompt is on', () => {
+  const account = {
+    authMethod: '',
+    error: '',
+    installed: true,
+    loggedIn: false,
+    subscriptionType: '',
+  }
+  const state: ClaudeViewState = { ...createInitialState(), account }
+  expect(getTexts(state)).toContain('Not logged in')
+
+  const hidden: ClaudeViewState = {
+    ...state,
+    settings: { ...state.settings, disableLoginPrompt: true },
+  }
+  expect(getTexts(hidden)).not.toContain('Not logged in')
+})

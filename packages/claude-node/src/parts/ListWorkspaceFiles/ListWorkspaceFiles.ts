@@ -2,6 +2,7 @@ import { execFile } from 'node:child_process'
 import { readdir } from 'node:fs/promises'
 import { join, relative } from 'node:path'
 import { promisify } from 'node:util'
+import type { ListFilesOptions } from '../ClaudeTypes/ClaudeTypes.ts'
 import { resolveWorkspaceFolder } from '../ResolveWorkspaceFolder/ResolveWorkspaceFolder.ts'
 import { toPosix } from '../ToPosix/ToPosix.ts'
 
@@ -24,14 +25,39 @@ export const skippedFolders: ReadonlySet<string> = new Set([
   'node_modules',
 ])
 
-export type ListFilesWithGit = (cwd: string) => Promise<readonly string[]>
+export type ListFilesWithGit = (
+  cwd: string,
+  respectGitIgnore: boolean,
+) => Promise<readonly string[]>
 
-// Tracked and untracked files without ignored ones such as build output.
+export interface ListWorkspaceFilesOptions extends ListFilesOptions {
+  // Replaces git in tests.
+  readonly listWithGit?: ListFilesWithGit
+}
+
+/**
+The `git ls-files` arguments for tracked and untracked files. With
+respectGitIgnore, files that .gitignore lists, such as build output, are left
+out. Otherwise only the folders that are never read directly are left out.
+*/
+export const getGitListArgs = (respectGitIgnore: boolean): string[] => [
+  'ls-files',
+  '--cached',
+  '--others',
+  ...(respectGitIgnore
+    ? ['--exclude-standard']
+    : Array.from(skippedFolders, (folder) => `--exclude=${folder}`)),
+  '-z',
+]
+
 // Git comes from the PATH of the user, like in the terminal of the workspace.
-export const listFilesWithGit: ListFilesWithGit = async (cwd) => {
+export const listFilesWithGit: ListFilesWithGit = async (
+  cwd,
+  respectGitIgnore,
+) => {
   const { stdout } = await execFileAsync(
     'git',
-    ['ls-files', '--cached', '--others', '--exclude-standard', '-z'],
+    getGitListArgs(respectGitIgnore),
     {
       cwd,
       encoding: 'utf8',
@@ -83,7 +109,10 @@ without .git and node_modules.
 */
 export const listWorkspaceFiles = async (
   cwd: string,
-  listWithGit: ListFilesWithGit = listFilesWithGit,
+  {
+    listWithGit = listFilesWithGit,
+    respectGitIgnore = true,
+  }: Readonly<ListWorkspaceFilesOptions> = {},
 ): Promise<readonly string[]> => {
   const root = resolveWorkspaceFolder(cwd)
   if (!root) {
@@ -91,7 +120,7 @@ export const listWorkspaceFiles = async (
   }
   let files: readonly string[]
   try {
-    files = await listWithGit(root)
+    files = await listWithGit(root, respectGitIgnore)
   } catch {
     files = await listFilesWithReaddir(root)
   }

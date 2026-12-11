@@ -4,6 +4,9 @@ import { retry, notLoggedInMessage } from '../Notices/Notices.ts'
 
 export const getAccountNotice = (
   account: Readonly<AccountStatus> | null,
+  // The claude.disableLoginPrompt setting, for a login that the CLI does not
+  // report, such as a cloud provider.
+  disableLoginPrompt = false,
 ): Notice | undefined => {
   if (!account) {
     return undefined
@@ -18,6 +21,9 @@ export const getAccountNotice = (
     }
   }
   if (!account.loggedIn) {
+    if (disableLoginPrompt) {
+      return undefined
+    }
     return {
       action: retry,
       id: 'notLoggedIn',

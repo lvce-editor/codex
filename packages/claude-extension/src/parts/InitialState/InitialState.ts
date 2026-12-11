@@ -1,5 +1,6 @@
 import type { ClaudeViewState } from '../Render/Render.ts'
 import { closedAddMenu } from '../Attachments/Attachments.ts'
+import { defaultSettings } from '../ClaudeSettings/ClaudeSettings.ts'
 import { closedMessageMenu } from '../MessageActions/MessageActions.ts'
 import { closedSlashMenu } from '../SlashCommands/SlashCommands.ts'
 
@@ -30,6 +31,7 @@ export const createInitialState = (): ClaudeViewState => ({
   rewinding: false,
   selectedPermissionMode: '',
   sessionId: '',
+  settings: defaultSettings,
   slashMenu: closedSlashMenu,
   starting: false,
   stopping: false,

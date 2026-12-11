@@ -25,6 +25,7 @@ import { createChatId } from '../CreateChatId/CreateChatId.ts'
 import { createClaudeClient } from '../CreateClaudeClient/CreateClaudeClient.ts'
 import { delay } from '../Delay/Delay.ts'
 import { findPermissionMode } from '../FindPermissionMode/FindPermissionMode.ts'
+import { getClaudeSettings } from '../GetClaudeSettings/GetClaudeSettings.ts'
 import { getErrorMessage } from '../GetErrorMessage/GetErrorMessage.ts'
 import { getForkSource } from '../GetForkSource/GetForkSource.ts'
 import { getInitialPermissionIndex } from '../GetInitialPermissionIndex/GetInitialPermissionIndex.ts'
@@ -141,6 +142,36 @@ export const messageMenuFocusSelector = '.ClaudeMessageActionsMenu'
 
 export const inputSelector = '.ClaudeInput'
 
+// The prompt has the focus and no menu is open.
+export const composerFocusContextKey = 'claude.composerFocus'
+
+// Enter sends the prompt, unless claude.useCtrlEnterToSend is on.
+export const enterSendsContextKey = 'claude.enterSends'
+
+// Escape stops Claude while it works, unless claude.escapeStopsClaude is off.
+export const escapeStopsContextKey = 'claude.escapeStops'
+
+/**
+Whether a menu that handles Enter and Escape itself is open.
+*/
+export const isMenuOpen = (state: Readonly<ClaudeViewState>): boolean =>
+  state.addMenu.visible ||
+  state.permissionMenu.visible ||
+  Boolean(state.messageMenu.entryId) ||
+  isSlashMenuOpen(state)
+
+/**
+Environment variables to send with a run, when the setting has any.
+*/
+export const getEnvironmentOption = (
+  state: Readonly<ClaudeViewState>,
+): { environmentVariables?: Readonly<Record<string, string>> } => {
+  const { environmentVariables } = state.settings
+  return Object.keys(environmentVariables).length > 0
+    ? { environmentVariables }
+    : {}
+}
+
 export const getMessageMenuTriggerSelector = (entryId: string): string =>
   `[name="messageActions:${entryId}"]`
 
@@ -217,6 +248,8 @@ export const createInstance = async (
   // or to the prompt input after a fork.
   let messageMenuReturnFocus = ''
   let promptCacheTimer: ReturnType<typeof globalThis.setTimeout> | undefined
+  // Whether saved state was restored, so that the view shows an earlier chat.
+  let restored = false
 
   // The workspace decides where the node process runs, so read it first.
   const loadWorkspace = async (): Promise<void> => {
@@ -261,6 +294,31 @@ export const createInstance = async (
       requestRerender()
       schedulePromptCacheRerender()
     }, delayMs)
+  }
+
+  /**
+  Reads the claude.* settings. There is no event for changed settings, so they
+  are read again when the prompt gets the focus and before they are used.
+  */
+  const loadSettings = async (): Promise<void> => {
+    const settings = await getClaudeSettings()
+    if (disposed) {
+      return
+    }
+    const changed = JSON.stringify(settings) !== JSON.stringify(state.settings)
+    state.settings = settings
+    if (changed) {
+      requestRerender()
+    }
+  }
+
+  // A new chat starts in the mode of claude.initialPermissionMode. Without it,
+  // the mode chosen last stays, like in the Claude Code VS Code extension.
+  const useInitialPermissionMode = (): void => {
+    const { initialPermissionMode } = state.settings
+    if (initialPermissionMode) {
+      state.selectedPermissionMode = initialPermissionMode
+    }
   }
 
   const updateEntry = (
@@ -395,7 +453,10 @@ export const createInstance = async (
   */
   const pickWorkspaceFile = async (placeholder: string): Promise<string> => {
     const client = await getClient()
-    const files = await client.listFiles(state.cwd)
+    await loadSettings()
+    const files = await client.listFiles(state.cwd, {
+      respectGitIgnore: state.settings.respectGitIgnore,
+    })
     if (files.length === 0) {
       throw new Error('There are no files in this workspace to add.')
     }
@@ -467,6 +528,7 @@ export const createInstance = async (
       history,
       rateLimit: state.rateLimit,
       selectedPermissionMode: state.selectedPermissionMode,
+      settings: state.settings,
       unavailable: state.unavailable,
     }
     schedulePromptCacheRerender()
@@ -488,7 +550,13 @@ export const createInstance = async (
     requestRerender()
     try {
       const client = await getClient()
-      await client.rewindFiles({ cwd: state.cwd, promptId, sessionId })
+      await loadSettings()
+      await client.rewindFiles({
+        cwd: state.cwd,
+        promptId,
+        sessionId,
+        ...getEnvironmentOption(state),
+      })
       state.info = getRewoundMessage(entry.prompt)
       return true
     } catch (error) {
@@ -656,6 +724,16 @@ export const createInstance = async (
         [addMenuContextKey]: state.addMenu.visible,
         'claude.chatFocus': true,
         'claude.running': isBusy(state),
+        [composerFocusContextKey]: state.composerFocused && !isMenuOpen(state),
+        [enterSendsContextKey]:
+          state.composerFocused &&
+          !isMenuOpen(state) &&
+          !state.settings.useCtrlEnterToSend,
+        [escapeStopsContextKey]:
+          state.settings.escapeStopsClaude &&
+          isBusy(state) &&
+          !isMenuOpen(state) &&
+          !state.historyVisible,
         [messageMenuContextKey]: Boolean(state.messageMenu.entryId),
         [permissionMenuContextKey]: state.permissionMenu.visible,
         // The keys of the / menu work while the prompt has the focus.
@@ -677,6 +755,10 @@ export const createInstance = async (
         (event.type === 'focus' || event.type === 'blur')
       ) {
         state.composerFocused = event.type === 'focus'
+        if (state.composerFocused) {
+          // For example whether Enter sends the prompt.
+          await loadSettings()
+        }
         return
       }
       if (event.type !== 'click') {
@@ -780,6 +862,7 @@ export const createInstance = async (
     },
     async newChat(): Promise<void> {
       await instance.stop()
+      await loadSettings()
       // The previous chat stays available in the session history.
       showChat(
         {
@@ -792,6 +875,7 @@ export const createInstance = async (
         },
         archiveCurrentChat(),
       )
+      useInitialPermissionMode()
       await loadAccount()
     },
     async openChat(id: string): Promise<void> {
@@ -870,13 +954,16 @@ export const createInstance = async (
     // Forgets all chats, for example when tests use new mock data.
     async reset(): Promise<void> {
       followedRunId = ''
+      await loadSettings()
       // Starting a new chat keeps the chosen mode, like the Modes picker of
       // the Claude Code VS Code extension.
       state = {
         ...createInitialState(),
         cwd: state.cwd,
         selectedPermissionMode: state.selectedPermissionMode,
+        settings: state.settings,
       }
+      useInitialPermissionMode()
       schedulePromptCacheRerender()
       requestRerender()
       await loadAccount()
@@ -972,14 +1059,18 @@ export const createInstance = async (
         permissionMenu: closedPermissionMenu,
         pickingFile: false,
         rewinding: false,
+        // Saved settings can be stale; they are read again below.
+        settings: state.settings,
         slashMenu: closedSlashMenu,
         unavailable: state.unavailable,
       }
+      restored = true
       if (state.activeRunId && state.activeRunId !== followedRunId) {
         void followRun(state.activeRunId)
       }
       schedulePromptCacheRerender()
       void loadAccount()
+      void loadSettings()
     },
     async stop(): Promise<void> {
       const runId = state.activeRunId
@@ -1013,6 +1104,7 @@ export const createInstance = async (
       requestRerender()
       try {
         const client = await getClient()
+        await loadSettings()
         const permissionMode = getPermissionCliValue(
           state.selectedPermissionMode,
         )
@@ -1024,6 +1116,7 @@ export const createInstance = async (
           cwd: state.cwd,
           prompt: getPromptWithAttachments(prompt, attachments),
           sessionId: fork ? fork.sessionId : state.sessionId,
+          ...getEnvironmentOption(state),
           ...(fork && { forkSession: true, resumeSessionAt: fork.messageId }),
           ...(permissionMode && { permissionMode }),
         })
@@ -1112,8 +1205,19 @@ export const createInstance = async (
   }
 
   activeInstances.add(instance)
-  // Include the login state in the first render when it is quick to read. A
-  // rerender requested before the view is registered would be lost.
-  await Promise.race([loadAccount(), delay(initialAccountTimeout)])
+  const loadInitialSettings = async (): Promise<void> => {
+    await loadSettings()
+    // Saved state shows an earlier chat, which keeps its mode.
+    if (!restored && state.entries.length === 0) {
+      useInitialPermissionMode()
+    }
+  }
+  // Include the login state and settings in the first render when they are
+  // quick to read. A rerender requested before the view is registered would be
+  // lost.
+  await Promise.race([
+    Promise.all([loadAccount(), loadInitialSettings()]),
+    delay(initialAccountTimeout),
+  ])
   return instance
 }

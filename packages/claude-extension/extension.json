@@ -14,6 +14,61 @@
       "type": "string",
       "default": "claude",
       "description": "Path to the Claude Code CLI executable."
+    },
+    "claude.initialPermissionMode": {
+      "type": "string",
+      "default": "",
+      "enum": ["", "manual", "acceptEdits", "plan", "auto"],
+      "description": "The mode that new chats start in. Leave empty to keep the mode chosen last. manual asks before edits and most commands, acceptEdits edits files without asking, plan explores and presents a plan before editing, and auto approves actions that pass a safety check."
+    },
+    "claude.useCtrlEnterToSend": {
+      "type": "boolean",
+      "default": false,
+      "description": "Send prompts with Ctrl+Enter. Enter then starts a new line."
+    },
+    "claude.pinPrompt": {
+      "type": "boolean",
+      "default": true,
+      "description": "Keep your prompt at the top while you scroll through Claude's reply."
+    },
+    "claude.showMessageTimestamps": {
+      "type": "boolean",
+      "default": true,
+      "description": "Show a date line where the day changes between prompts."
+    },
+    "claude.escapeStopsClaude": {
+      "type": "boolean",
+      "default": true,
+      "description": "Press Escape to stop Claude while it is working. When off, use the Stop button. Either way, Escape closes menus."
+    },
+    "claude.respectGitIgnore": {
+      "type": "boolean",
+      "default": true,
+      "description": "Keep files that .gitignore lists out of the Attach file and Mention file pickers. node_modules folders are always left out."
+    },
+    "claude.environmentVariables": {
+      "type": "array",
+      "default": [],
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "The name of the variable."
+          },
+          "value": {
+            "type": "string",
+            "description": "The value of the variable."
+          }
+        },
+        "required": ["name", "value"]
+      },
+      "description": "Environment variables for the Claude Code CLI, as a list of { \"name\", \"value\" } objects."
+    },
+    "claude.disableLoginPrompt": {
+      "type": "boolean",
+      "default": false,
+      "description": "Never ask to log in. Use this when you log in another way, such as through a cloud provider."
     }
   },
   "rpc": [
@@ -41,15 +96,30 @@
     "onCommand:claude.toggleHistory"
   ],
   "commands": [
-    { "id": "claude.show", "label": "Claude Code: Show Chat" },
-    { "id": "claude.newChat", "label": "Claude Code: New Chat" },
-    { "id": "claude.attachFile", "label": "Claude Code: Attach File" },
+    {
+      "id": "claude.show",
+      "label": "Claude Code: Show Chat"
+    },
+    {
+      "id": "claude.newChat",
+      "label": "Claude Code: New Chat"
+    },
+    {
+      "id": "claude.attachFile",
+      "label": "Claude Code: Attach File"
+    },
     {
       "id": "claude.refreshAccount",
       "label": "Claude Code: Refresh Login Status"
     },
-    { "id": "claude.submit", "label": "Claude Code: Send Prompt" },
-    { "id": "claude.stop", "label": "Claude Code: Stop" },
+    {
+      "id": "claude.submit",
+      "label": "Claude Code: Send Prompt"
+    },
+    {
+      "id": "claude.stop",
+      "label": "Claude Code: Stop"
+    },
     {
       "id": "claude.toggleBookmark",
       "label": "Claude Code: Toggle Bookmark"
@@ -176,6 +246,21 @@
       "key": "Shift+Tab",
       "command": "claude.permissionMode.cycle",
       "when": "claude.chatFocus"
+    },
+    {
+      "key": "Enter",
+      "command": "claude.submit",
+      "when": "claude.enterSends"
+    },
+    {
+      "key": "Ctrl+Enter",
+      "command": "claude.submit",
+      "when": "claude.composerFocus"
+    },
+    {
+      "key": "Escape",
+      "command": "claude.stop",
+      "when": "claude.escapeStops"
     }
   ]
 }

@@ -60,6 +60,11 @@ test('shows a notice for a missing CLI, a missing login and the free plan', () =
   expect(getAccountNotice(account({ loggedIn: false }))).toEqual(
     expect.objectContaining({ id: 'notLoggedIn', kind: 'warning' }),
   )
+  // claude.disableLoginPrompt hides only the login notice.
+  expect(getAccountNotice(account({ loggedIn: false }), true)).toBeUndefined()
+  expect(
+    getAccountNotice(account({ installed: false, loggedIn: false }), true),
+  ).toEqual(expect.objectContaining({ id: 'notInstalled' }))
   expect(getAccountNotice(account({ subscriptionType: 'free' }))).toEqual(
     expect.objectContaining({ id: 'freePlan' }),
   )
