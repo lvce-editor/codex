@@ -64,6 +64,7 @@ import { renderMarkdown } from '../RenderMarkdown/RenderMarkdown.ts'
 import { renderNotice } from '../RenderNotice/RenderNotice.ts'
 import { renderPermissionItem } from '../RenderPermissionItem/RenderPermissionItem.ts'
 import { renderSlashMenu } from '../RenderSlashMenu/RenderSlashMenu.ts'
+import { renderUnavailable } from '../RenderUnavailable/RenderUnavailable.ts'
 import { renderUserMessage } from '../RenderUserMessage/RenderUserMessage.ts'
 import { span } from '../Span/Span.ts'
 import { textNode } from '../TextNode/TextNode.ts'
@@ -218,9 +219,19 @@ export const renderHistory = (
   ]
 }
 
+/**
+Whether the transcript shows the unavailable notice in place of the welcome
+text. A chat with messages keeps them and shows the notice above instead.
+*/
+export const showsUnavailablePanel = (
+  state: Readonly<ClaudeViewState>,
+): boolean => Boolean(state.unavailable) && state.entries.length === 0
+
 export const renderNotices = (state: Readonly<ClaudeViewState>): TreeNode[] =>
   [
-    getUnavailableNotice(state.unavailable, state.cwd),
+    showsUnavailablePanel(state)
+      ? undefined
+      : getUnavailableNotice(state.unavailable, state.cwd),
     getAccountNotice(state.account, state.settings.disableLoginPrompt),
   ]
     .filter((notice): notice is Notice => Boolean(notice))
@@ -351,12 +362,25 @@ export const renderEntries = (state: Readonly<ClaudeViewState>): TreeNode[] => {
   })
 }
 
+export const renderTranscriptContent = (
+  state: Readonly<ClaudeViewState>,
+): TreeNode[] => {
+  if (state.entries.length > 0) {
+    return renderEntries(state)
+  }
+  const unavailable = getUnavailableNotice(state.unavailable, state.cwd)
+  if (unavailable) {
+    return [renderUnavailable(unavailable)]
+  }
+  return [renderEmpty(state.cwd)]
+}
+
 export const renderTranscript = (state: Readonly<ClaudeViewState>): TreeNode =>
   div(
     state.settings.pinPrompt
       ? 'ClaudeTranscript'
       : 'ClaudeTranscript ClaudeTranscriptUnpinned',
-    state.entries.length > 0 ? renderEntries(state) : [renderEmpty(state.cwd)],
+    renderTranscriptContent(state),
   )
 
 /**

@@ -39,6 +39,10 @@ export interface MockClaudeData {
   readonly rewindError?: string
   readonly sessionId?: string
   readonly stderr?: string
+  /**
+  Behave as if the node process could not start, with this error message.
+  */
+  readonly unavailable?: string
 }
 
 // The events below follow `claude -p --output-format stream-json --verbose

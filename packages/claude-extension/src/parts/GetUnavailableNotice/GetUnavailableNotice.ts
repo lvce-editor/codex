@@ -26,9 +26,15 @@ export const getUnavailableNotice = (
   return {
     action: retry,
     code: nodeUnavailableCode,
+    detail: reason,
     id: 'unavailable',
     kind: 'error',
-    message: `Claude Code runs the claude CLI through Node.js, which is not available here. Use the Lvce Editor desktop app or a server. (${reason})`,
+    message:
+      'Claude Code runs the claude CLI through Node.js, which is not available here.',
+    steps: [
+      'Open this folder in the Lvce Editor desktop app.',
+      'Or start Lvce Editor as a server and open it in the browser.',
+    ],
     title: 'Claude Code is not available',
   }
 }

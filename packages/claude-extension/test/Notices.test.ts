@@ -165,9 +165,15 @@ test('explains when the node process is not available', () => {
       title: 'Claude Code is not available',
     }),
   )
-  expect(
-    getUnavailableNotice('Node rpc is not available on this platform')?.message,
-  ).toContain('(Node rpc is not available on this platform)')
+  const notice = getUnavailableNotice(
+    'Node rpc is not available on this platform',
+  )
+  expect(notice?.detail).toBe('Node rpc is not available on this platform')
+  expect(notice?.message).not.toContain('Node rpc')
+  expect(notice?.steps).toEqual([
+    'Open this folder in the Lvce Editor desktop app.',
+    'Or start Lvce Editor as a server and open it in the browser.',
+  ])
 })
 
 test('names the error code of the local node process notice', () => {
@@ -195,10 +201,14 @@ test('explains a remote connection failure without suggesting the desktop app', 
     }),
   )
   expect(notice?.message).toContain('the remote host example.com')
-  expect(notice?.message).toContain(
-    '(Remote SSH process connection closed before opening)',
+  expect(notice?.detail).toBe(
+    'Remote SSH process connection closed before opening',
+  )
+  expect(notice?.steps?.[0]).toBe(
+    'Check that you can connect to the remote host example.com.',
   )
   expect(notice?.message).not.toContain('desktop app')
+  expect(notice?.steps?.join(' ')).not.toContain('desktop app')
 })
 
 test('explains that virtual workspaces are not supported', () => {
@@ -217,7 +227,9 @@ test('explains that virtual workspaces are not supported', () => {
   )
   expect(notice?.action).toBeUndefined()
   expect(notice?.message).toContain('memfs://')
-  expect(notice?.message).toContain(
-    'Open a local folder or a Remote SSH folder',
-  )
+  expect(notice?.detail).toBeUndefined()
+  expect(notice?.steps).toEqual([
+    'Open a local folder.',
+    'Or open a Remote SSH folder.',
+  ])
 })
