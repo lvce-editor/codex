@@ -36,6 +36,7 @@ import { getPromptCacheRefreshDelay } from '../GetPromptCacheRefreshDelay/GetPro
 import { getPromptWithAttachments } from '../GetPromptWithAttachments/GetPromptWithAttachments.ts'
 import { getSelectedAddMenuItemId } from '../GetSelectedAddMenuItemId/GetSelectedAddMenuItemId.ts'
 import { getSelectedPermissionModeId } from '../GetSelectedPermissionModeId/GetSelectedPermissionModeId.ts'
+import { getSettingsKeyContext } from '../GetSettingsKeyContext/GetSettingsKeyContext.ts'
 import { getSlashMenuItems } from '../GetSlashMenuItems/GetSlashMenuItems.ts'
 import { getSlashSelectedIndex } from '../GetSlashSelectedIndex/GetSlashSelectedIndex.ts'
 import { getUsageWarning } from '../GetUsageWarning/GetUsageWarning.ts'
@@ -141,24 +142,6 @@ export const messageMenuContextKey = 'claude.messageMenuFocus'
 export const messageMenuFocusSelector = '.ClaudeMessageActionsMenu'
 
 export const inputSelector = '.ClaudeInput'
-
-// The prompt has the focus and no menu is open.
-export const composerFocusContextKey = 'claude.composerFocus'
-
-// Enter sends the prompt, unless claude.useCtrlEnterToSend is on.
-export const enterSendsContextKey = 'claude.enterSends'
-
-// Escape stops Claude while it works, unless claude.escapeStopsClaude is off.
-export const escapeStopsContextKey = 'claude.escapeStops'
-
-/**
-Whether a menu that handles Enter and Escape itself is open.
-*/
-export const isMenuOpen = (state: Readonly<ClaudeViewState>): boolean =>
-  state.addMenu.visible ||
-  state.permissionMenu.visible ||
-  Boolean(state.messageMenu.entryId) ||
-  isSlashMenuOpen(state)
 
 /**
 Environment variables to send with a run, when the setting has any.
@@ -724,20 +707,11 @@ export const createInstance = async (
         [addMenuContextKey]: state.addMenu.visible,
         'claude.chatFocus': true,
         'claude.running': isBusy(state),
-        [composerFocusContextKey]: state.composerFocused && !isMenuOpen(state),
-        [enterSendsContextKey]:
-          state.composerFocused &&
-          !isMenuOpen(state) &&
-          !state.settings.useCtrlEnterToSend,
-        [escapeStopsContextKey]:
-          state.settings.escapeStopsClaude &&
-          isBusy(state) &&
-          !isMenuOpen(state) &&
-          !state.historyVisible,
         [messageMenuContextKey]: Boolean(state.messageMenu.entryId),
         [permissionMenuContextKey]: state.permissionMenu.visible,
         // The keys of the / menu work while the prompt has the focus.
         [slashMenuContextKey]: isSlashMenuOpen(state) && state.composerFocused,
+        ...getSettingsKeyContext(state),
       }
     },
     async handleEvent(event: Readonly<ViewEvent>): Promise<void> {
