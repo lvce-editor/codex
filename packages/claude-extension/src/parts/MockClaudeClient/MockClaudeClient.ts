@@ -1,6 +1,7 @@
 import type { ClaudeClient } from '../ClaudeClient/ClaudeClient.ts'
 import type { MockClaudeData } from '../ClaudeTypes/ClaudeTypes.ts'
 import { MockClaudeRunner } from '../../../../claude-node/src/parts/MockClaudeRunner/MockClaudeRunner.ts'
+import { createUnavailableClaudeClient } from '../CreateUnavailableClaudeClient/CreateUnavailableClaudeClient.ts'
 
 /**
 A Claude client that answers with mock data in the extension worker, so tests
@@ -10,6 +11,9 @@ example on the GitHub Pages test site.
 export const createMockClaudeClient = (
   data: Readonly<MockClaudeData>,
 ): ClaudeClient => {
+  if (data.unavailable) {
+    return createUnavailableClaudeClient(data.unavailable)
+  }
   const runner = new MockClaudeRunner(data)
   return {
     dispose: async (): Promise<void> => {
