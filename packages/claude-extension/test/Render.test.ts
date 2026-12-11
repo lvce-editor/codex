@@ -212,43 +212,96 @@ test('shows no usage warning when the limit is allowed or unknown', () => {
   expect(findByClass(allowed, 'ClaudeUsageWarning')).toHaveLength(0)
 })
 
-test('renders a notice when Claude is not available', () => {
+test('renders a panel instead of the welcome text when Claude is not available', () => {
   const state: ClaudeViewState = {
     ...createInitialState(),
     unavailable: 'Node rpc is not available on this platform',
   }
 
-  expect(findByClass(state, 'ClaudeNotice-unavailable')).toHaveLength(1)
+  expect(findByClass(state, 'ClaudeUnavailable-unavailable')).toHaveLength(1)
+  expect(findByClass(state, 'ClaudeUnavailable-unavailable')[0]).toEqual(
+    expect.objectContaining({ role: 'alert' }),
+  )
+  expect(findByClass(state, 'ClaudeUnavailableIcon')[0]).toEqual(
+    expect.objectContaining({ ariaHidden: true }),
+  )
+  expect(findByClass(state, 'ClaudeNotice')).toHaveLength(0)
+  expect(findByClass(state, 'ClaudeEmpty')).toHaveLength(0)
+  expect(findByClass(state, 'ClaudeUnavailableSteps')[0]).toEqual(
+    expect.objectContaining({ type: VirtualDomElements.Ul }),
+  )
+  expect(findByClass(state, 'ClaudeUnavailableStepsItem')).toHaveLength(2)
+  expect(findByClass(state, 'ClaudeUnavailableAction')[0]).toEqual(
+    expect.objectContaining({ name: 'refreshAccount' }),
+  )
   expect(getTexts(state)).toContain('Claude Code is not available')
+  expect(getTexts(state)).toContain('Retry')
+  expect(getTexts(state)).toContain(
+    'Node rpc is not available on this platform',
+  )
   expect(getTexts(state)).toContain('Error code: CLAUDE_NODE_UNAVAILABLE')
 })
 
-test('renders a remote notice when Claude cannot start on the remote host', () => {
+test('keeps the messages of a chat and shows a compact notice above them when Claude is not available', () => {
+  const state: ClaudeViewState = {
+    ...createInitialState(),
+    entries: [
+      {
+        blocks: [],
+        error: '',
+        errorDetail: '',
+        errorKind: '',
+        id: 'run-1',
+        output: '',
+        prompt: 'Hello',
+        rateLimit: null,
+        status: 'completed',
+      },
+    ],
+    unavailable: 'Node rpc is not available on this platform',
+  }
+
+  expect(findByClass(state, 'ClaudeUnavailable')).toHaveLength(0)
+  expect(findByClass(state, 'ClaudeNotice-unavailable')).toHaveLength(1)
+  expect(findByClass(state, 'ClaudeNoticeStepsItem')).toHaveLength(2)
+  expect(findByClass(state, 'ClaudeNoticeDetail')).toHaveLength(1)
+  expect(getTexts(state)).toContain('Hello')
+  expect(getTexts(state)).toContain('Error code: CLAUDE_NODE_UNAVAILABLE')
+})
+
+test('renders a remote panel when Claude cannot start on the remote host', () => {
   const state: ClaudeViewState = {
     ...createInitialState(),
     cwd: 'remote-ssh://user@example.com/home/user/project',
     unavailable: 'Remote SSH process connection closed before opening',
   }
 
-  expect(findByClass(state, 'ClaudeNotice-remoteUnavailable')).toHaveLength(1)
-  expect(findByClass(state, 'ClaudeNotice-unavailable')).toHaveLength(0)
+  expect(
+    findByClass(state, 'ClaudeUnavailable-remoteUnavailable'),
+  ).toHaveLength(1)
+  expect(findByClass(state, 'ClaudeUnavailable-unavailable')).toHaveLength(0)
   expect(getTexts(state)).toContain(
     'Claude Code is not available on the remote host',
+  )
+  expect(getTexts(state)).toContain(
+    'Remote SSH process connection closed before opening',
   )
   expect(getTexts(state)).toContain('Error code: CLAUDE_REMOTE_UNAVAILABLE')
 })
 
-test('renders a notice for an unsupported virtual workspace', () => {
+test('renders a panel for an unsupported virtual workspace', () => {
   const state: ClaudeViewState = {
     ...createInitialState(),
     cwd: 'memfs:///workspace',
     unavailable: 'Claude Code does not support memfs:// workspaces',
   }
 
-  expect(findByClass(state, 'ClaudeNotice-unsupportedWorkspace')).toHaveLength(
-    1,
-  )
-  expect(findByClass(state, 'ClaudeNoticeAction')).toHaveLength(0)
+  expect(
+    findByClass(state, 'ClaudeUnavailable-unsupportedWorkspace'),
+  ).toHaveLength(1)
+  expect(findByClass(state, 'ClaudeUnavailableAction')).toHaveLength(0)
+  expect(findByClass(state, 'ClaudeUnavailableReason')).toHaveLength(0)
+  expect(getTexts(state)).toContain('Open a local folder.')
   expect(getTexts(state)).toContain('Error code: CLAUDE_UNSUPPORTED_WORKSPACE')
 })
 

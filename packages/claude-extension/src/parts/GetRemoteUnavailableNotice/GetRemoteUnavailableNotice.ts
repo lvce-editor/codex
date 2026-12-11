@@ -11,9 +11,14 @@ export const getRemoteUnavailableNotice = (
   return {
     action: retry,
     code: remoteUnavailableCode,
+    detail: reason,
     id: 'remoteUnavailable',
     kind: 'error',
-    message: `In a remote workspace, Claude Code runs the claude CLI on ${where}, but it could not start there. Make sure Lvce Editor is up to date, so that its server on the remote host includes Claude Code, then click Retry. (${reason})`,
+    message: `In a remote workspace, Claude Code runs the claude CLI on ${where}, but it could not start there.`,
+    steps: [
+      `Check that you can connect to ${where}.`,
+      'Update Lvce Editor, so that its server on the remote host includes Claude Code, then click Retry.',
+    ],
     title: 'Claude Code is not available on the remote host',
   }
 }

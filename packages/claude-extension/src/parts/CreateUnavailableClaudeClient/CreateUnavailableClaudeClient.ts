@@ -1,0 +1,20 @@
+import type { ClaudeClient } from '../ClaudeClient/ClaudeClient.ts'
+
+/**
+A mock client that fails like a node process that could not start, so tests
+can show the notice for it.
+*/
+export const createUnavailableClaudeClient = (reason: string): ClaudeClient => {
+  const fail = async (): Promise<never> => {
+    throw new Error(reason)
+  }
+  return {
+    dispose: async (): Promise<void> => {},
+    getAccount: fail,
+    listFiles: fail,
+    readRun: fail,
+    rewindFiles: fail,
+    startRun: fail,
+    stopRun: fail,
+  }
+}

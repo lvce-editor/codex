@@ -7,6 +7,7 @@ import { button } from '../Button/Button.ts'
 import { div } from '../Div/Div.ts'
 import { element } from '../Element/Element.ts'
 import { paragraph } from '../Paragraph/Paragraph.ts'
+import { renderNoticeSteps } from '../RenderNoticeSteps/RenderNoticeSteps.ts'
 import { textNode } from '../TextNode/TextNode.ts'
 
 export const renderNotice = (notice: Readonly<Notice>): TreeNode =>
@@ -17,6 +18,10 @@ export const renderNotice = (notice: Readonly<Notice>): TreeNode =>
         textNode(notice.title),
       ]),
       paragraph('ClaudeNoticeMessage', notice.message),
+      ...renderNoticeSteps('ClaudeNoticeSteps', notice.steps),
+      ...(notice.detail
+        ? [paragraph('ClaudeNoticeDetail', notice.detail)]
+        : []),
       ...(notice.code
         ? [paragraph('ClaudeNoticeCode', `Error code: ${notice.code}`)]
         : []),

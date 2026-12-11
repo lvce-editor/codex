@@ -11,9 +11,18 @@ export interface Notice {
   A stable error code, for example to search for or to mention in a bug report.
   */
   readonly code?: string
+  /**
+  The technical reason, for example the error of the node process. Shown apart
+  from the message, so that the message stays short and readable.
+  */
+  readonly detail?: string
   readonly id: string
   readonly kind: NoticeKind
   readonly message: string
+  /**
+  What the user can do about it, shown as a list.
+  */
+  readonly steps?: readonly string[]
   readonly title: string
 }
 
