@@ -601,6 +601,11 @@
   z-index: 1;
 }
 
+/* The claude.pinPrompt setting is off: prompts scroll with their turn. */
+.ClaudeTranscriptUnpinned .ClaudeUserMessage {
+  position: static;
+}
+
 /* An open menu stays above the prompts of the next turns. */
 .ClaudeUserMessageMenuOpen {
   z-index: 2;

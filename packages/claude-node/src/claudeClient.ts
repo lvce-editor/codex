@@ -1,6 +1,7 @@
 import type {
   AccountStatus,
   ConfigureOptions,
+  ListFilesOptions,
   MockClaudeData,
   RewindFilesOptions,
   RunSnapshot,
@@ -21,8 +22,10 @@ export const commandMap = {
   'Claude.configure': (options: Readonly<ConfigureOptions>): void =>
     runner.configure(options),
   'Claude.getAccount': (): Promise<AccountStatus> => runner.getAccount(),
-  'Claude.listFiles': (cwd: string): Promise<readonly string[]> =>
-    listWorkspaceFiles(cwd),
+  'Claude.listFiles': (
+    cwd: string,
+    options?: Readonly<ListFilesOptions>,
+  ): Promise<readonly string[]> => listWorkspaceFiles(cwd, options),
   'Claude.readRun': (
     runId: string,
     afterVersion?: number,

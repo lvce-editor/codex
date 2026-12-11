@@ -235,6 +235,9 @@ export class ClaudeRunner {
           ...(cwd && { cwd }),
           env: getExecutableEnvironment(resolution, {
             ...process.env,
+            // The claude.environmentVariables setting can override the environment
+            // of the editor, but not the variables that the runner depends on.
+            ...options.environmentVariables,
             ...checkpointEnvironment,
             ...this.environment,
           }),
@@ -369,6 +372,9 @@ export class ClaudeRunner {
         ...(cwd && { cwd }),
         env: getExecutableEnvironment(resolution, {
           ...process.env,
+          // The claude.environmentVariables setting can override the environment
+          // of the editor, but not the variables that the runner depends on.
+          ...options.environmentVariables,
           ...checkpointEnvironment,
           ...this.environment,
         }),

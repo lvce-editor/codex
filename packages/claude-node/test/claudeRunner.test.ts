@@ -233,6 +233,40 @@ void test('enables file checkpoints for prompts', async () => {
   assert.equal(environments[0]?.CLAUDE_CODE_ENABLE_SDK_FILE_CHECKPOINTING, '1')
 })
 
+void test('passes the environment variables of the setting to the Claude CLI', async () => {
+  const environments: (NodeJS.ProcessEnv | undefined)[] = []
+  const runner = new ClaudeRunner({
+    resolveExecutable: (executable): ExecutableResolution => ({
+      command: executable,
+      directory: undefined,
+    }),
+    spawn: (_command, _arguments, options): ChildProcessWithoutNullStreams => {
+      environments.push(options.env)
+      return spawnNode('process.exit(0)')
+    },
+  })
+  runners.add(runner)
+  const environmentVariables = {
+    ANTHROPIC_MODEL: 'claude-opus-5-5',
+    // The runner depends on file checkpoints, so the setting cannot turn
+    // them off.
+    CLAUDE_CODE_ENABLE_SDK_FILE_CHECKPOINTING: '0',
+  }
+  const started = runner.start({ environmentVariables, prompt: 'Hi' })
+  await waitForEnd(runner, started.id)
+  await runner.rewindFiles({
+    environmentVariables,
+    promptId: 'prompt-1',
+    sessionId: 'session-7',
+  })
+
+  assert.equal(environments.length, 2)
+  for (const environment of environments) {
+    assert.equal(environment?.ANTHROPIC_MODEL, 'claude-opus-5-5')
+    assert.equal(environment?.CLAUDE_CODE_ENABLE_SDK_FILE_CHECKPOINTING, '1')
+  }
+})
+
 void test('rewinds code to a prompt', async () => {
   const runner = createRunner({})
   await assert.doesNotReject(

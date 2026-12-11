@@ -1,0 +1,41 @@
+/**
+The settings of the Claude Code view, named like the settings of the Claude
+Code VS Code extension, for example `claude.useCtrlEnterToSend` for
+`claudeCode.useCtrlEnterToSend`.
+*/
+export interface ClaudeSettings {
+  // Hide the notice that asks to log in, for example with a cloud provider.
+  readonly disableLoginPrompt: boolean
+  // Extra environment variables of the Claude CLI.
+  readonly environmentVariables: Readonly<Record<string, string>>
+  // Whether Escape stops Claude while it works.
+  readonly escapeStopsClaude: boolean
+  // The permission mode new chats start in, or an empty string for the mode
+  // chosen last.
+  readonly initialPermissionMode: string
+  // Whether a prompt stays at the top while its reply scrolls.
+  readonly pinPrompt: boolean
+  // Whether files that .gitignore lists are left out of the file pickers.
+  readonly respectGitIgnore: boolean
+  // Whether a date line is shown where the day changes.
+  readonly showMessageTimestamps: boolean
+  // Send with Ctrl+Enter, so that Enter starts a new line.
+  readonly useCtrlEnterToSend: boolean
+}
+
+export const settingsPrefix = 'claude.'
+
+export const defaultSettings: ClaudeSettings = {
+  disableLoginPrompt: false,
+  environmentVariables: {},
+  escapeStopsClaude: true,
+  initialPermissionMode: '',
+  pinPrompt: true,
+  respectGitIgnore: true,
+  showMessageTimestamps: true,
+  useCtrlEnterToSend: false,
+}
+
+export const settingNames: readonly (keyof ClaudeSettings)[] = Object.keys(
+  defaultSettings,
+) as (keyof ClaudeSettings)[]

@@ -30,6 +30,17 @@ test('declares an isolated Claude view and node cli rpc', async () => {
     key: 'Shift+Tab',
     when: 'claude.chatFocus',
   })
+  for (const keybinding of [
+    { command: 'claude.submit', key: 'Enter', when: 'claude.enterSends' },
+    {
+      command: 'claude.submit',
+      key: 'Ctrl+Enter',
+      when: 'claude.composerFocus',
+    },
+    { command: 'claude.stop', key: 'Escape', when: 'claude.escapeStops' },
+  ]) {
+    expect(manifest.keybindings).toContainEqual(keybinding)
+  }
   expect(manifest.views).toContainEqual(
     expect.objectContaining({
       css: 'media/claude.css',
@@ -38,4 +49,27 @@ test('declares an isolated Claude view and node cli rpc', async () => {
       kind: 'virtualDom',
     }),
   )
+})
+
+test('declares the settings of the Claude view with their defaults', async () => {
+  const manifestUrl = new URL('../extension.json', import.meta.url)
+  const manifest = JSON.parse(await readFile(manifestUrl, 'utf8'))
+  const { defaultSettings, settingsPrefix } =
+    await import('../src/parts/ClaudeSettings/ClaudeSettings.ts')
+  for (const [name, value] of Object.entries(defaultSettings)) {
+    const definition = manifest.configuration[`${settingsPrefix}${name}`]
+    expect(definition).toEqual(
+      expect.objectContaining({ description: expect.any(String) }),
+    )
+    expect(definition.default).toEqual(
+      name === 'environmentVariables' ? [] : value,
+    )
+  }
+  expect(manifest.configuration['claude.initialPermissionMode'].enum).toEqual([
+    '',
+    'manual',
+    'acceptEdits',
+    'plan',
+    'auto',
+  ])
 })

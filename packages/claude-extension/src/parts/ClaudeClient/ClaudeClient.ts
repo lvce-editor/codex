@@ -1,5 +1,6 @@
 import type {
   AccountStatus,
+  ListFilesOptions,
   RewindFilesOptions,
   RunSnapshot,
   StartRunOptions,
@@ -8,7 +9,10 @@ import type {
 export interface ClaudeClient {
   readonly dispose: () => Promise<void>
   readonly getAccount: () => Promise<AccountStatus>
-  readonly listFiles: (cwd: string) => Promise<readonly string[]>
+  readonly listFiles: (
+    cwd: string,
+    options?: Readonly<ListFilesOptions>,
+  ) => Promise<readonly string[]>
   readonly readRun: (
     runId: string,
     afterVersion: number,

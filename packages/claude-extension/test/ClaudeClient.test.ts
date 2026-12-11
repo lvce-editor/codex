@@ -16,6 +16,7 @@ test('uses the declared node rpc for prompt runs', async () => {
   await client.stopRun('run-1')
   await client.getAccount()
   await client.listFiles('/workspace')
+  await client.listFiles('/workspace', { respectGitIgnore: false })
   await client.rewindFiles({
     cwd: '/workspace',
     promptId: 'prompt-1',
@@ -34,7 +35,10 @@ test('uses the declared node rpc for prompt runs', async () => {
   expect(invoke).toHaveBeenCalledWith('Claude.readRun', 'run-1', 3)
   expect(invoke).toHaveBeenCalledWith('Claude.stopRun', 'run-1')
   expect(invoke).toHaveBeenCalledWith('Claude.getAccount')
-  expect(invoke).toHaveBeenCalledWith('Claude.listFiles', '/workspace')
+  expect(invoke).toHaveBeenCalledWith('Claude.listFiles', '/workspace', {})
+  expect(invoke).toHaveBeenCalledWith('Claude.listFiles', '/workspace', {
+    respectGitIgnore: false,
+  })
   expect(invoke).toHaveBeenCalledWith('Claude.rewindFiles', {
     cwd: '/workspace',
     promptId: 'prompt-1',

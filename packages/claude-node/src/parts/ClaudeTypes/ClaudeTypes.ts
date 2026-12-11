@@ -114,6 +114,11 @@ export interface AccountStatus {
 export interface StartRunOptions {
   readonly cwd?: string
   /**
+  Environment variables of the Claude CLI, from the claude.environmentVariables
+  setting.
+  */
+  readonly environmentVariables?: Readonly<Record<string, string>>
+  /**
   Continue in a new session instead of adding to the resumed one.
   */
   readonly forkSession?: boolean
@@ -129,6 +134,11 @@ export interface StartRunOptions {
 export interface RewindFilesOptions {
   readonly cwd?: string
   /**
+  Environment variables of the Claude CLI, from the claude.environmentVariables
+  setting.
+  */
+  readonly environmentVariables?: Readonly<Record<string, string>>
+  /**
   The prompt to restore the files to the state before.
   */
   readonly promptId: string
@@ -137,6 +147,14 @@ export interface RewindFilesOptions {
 
 export interface ConfigureOptions {
   readonly executable?: string
+}
+
+export interface ListFilesOptions {
+  /**
+  Leave out files that .gitignore lists, from the claude.respectGitIgnore
+  setting. Defaults to true.
+  */
+  readonly respectGitIgnore?: boolean
 }
 
 export interface MockAccount {

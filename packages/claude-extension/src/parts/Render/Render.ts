@@ -2,6 +2,7 @@
 
 import { VirtualDomElements } from '@lvce-editor/virtual-dom-worker'
 import type { ClaudeChat } from '../ChatHistory/ChatHistory.ts'
+import type { ClaudeSettings } from '../ClaudeSettings/ClaudeSettings.ts'
 import type {
   AccountStatus,
   ClaudeEntry,
@@ -111,6 +112,8 @@ export interface ClaudeViewState {
   // The mode chosen in the Modes picker, or an empty string for the CLI default.
   selectedPermissionMode: string
   sessionId: string
+  // The claude.* settings, read again before they are used.
+  settings: ClaudeSettings
   slashMenu: SlashMenuState
   starting: boolean
   stopping: boolean
@@ -229,7 +232,7 @@ export const renderNotices = (state: Readonly<ClaudeViewState>): TreeNode[] =>
     showsUnavailablePanel(state)
       ? undefined
       : getUnavailableNotice(state.unavailable, state.cwd),
-    getAccountNotice(state.account),
+    getAccountNotice(state.account, state.settings.disableLoginPrompt),
   ]
     .filter((notice): notice is Notice => Boolean(notice))
     .map(renderNotice)
@@ -349,7 +352,9 @@ export const renderUsageWarning = (
 }
 
 export const renderEntries = (state: Readonly<ClaudeViewState>): TreeNode[] => {
-  const dateLabels = getDateSeparatorLabels(state.entries)
+  const dateLabels = state.settings.showMessageTimestamps
+    ? getDateSeparatorLabels(state.entries)
+    : []
   return state.entries.flatMap((_entry, index) => {
     const label = dateLabels[index]
     const rendered = renderEntry(state, index)
@@ -371,7 +376,12 @@ export const renderTranscriptContent = (
 }
 
 export const renderTranscript = (state: Readonly<ClaudeViewState>): TreeNode =>
-  div('ClaudeTranscript', renderTranscriptContent(state))
+  div(
+    state.settings.pinPrompt
+      ? 'ClaudeTranscript'
+      : 'ClaudeTranscript ClaudeTranscriptUnpinned',
+    renderTranscriptContent(state),
+  )
 
 /**
 Like the clock in the Claude Code VS Code extension: how long a follow-up
