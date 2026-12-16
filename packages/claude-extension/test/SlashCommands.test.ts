@@ -25,6 +25,7 @@ test('lists every command for a bare slash and filters by the query', () => {
     'mentionFile',
     'newChat',
     'modes',
+    'usage',
   ])
   expect(getSlashMenuItems(withPrompt('/mod')).map((item) => item.id)).toEqual([
     'modes',
@@ -32,6 +33,9 @@ test('lists every command for a bare slash and filters by the query', () => {
   expect(getSlashMenuItems(withPrompt('/file')).map((item) => item.id)).toEqual(
     ['attachFile', 'mentionFile'],
   )
+  expect(
+    getSlashMenuItems(withPrompt('/usage')).map((item) => item.id),
+  ).toEqual(['usage'])
   expect(getSlashMenuItems(withPrompt('/zzz'))).toEqual([])
   expect(getSlashMenuItems(withPrompt('hello'))).toEqual([])
 })

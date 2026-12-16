@@ -35,7 +35,7 @@ export const test: Test = async ({
   await focusPrompt(Command)
   await setPrompt(Command, '/')
   await expect(menu).toBeVisible()
-  await expect(items).toHaveCount(4)
+  await expect(items).toHaveCount(5)
   await expect(selected).toHaveText('Attach file…')
 
   // Arrow keys move the highlight and wrap around.
@@ -43,7 +43,7 @@ export const test: Test = async ({
   await expect(selected).toHaveText('Mention file from this project…')
   await KeyBoard.press('ArrowUp')
   await KeyBoard.press('ArrowUp')
-  await expect(selected).toHaveText('Modes')
+  await expect(selected).toHaveText('Usage')
 
   // Escape closes the menu and keeps the prompt.
   await KeyBoard.press('Escape')
