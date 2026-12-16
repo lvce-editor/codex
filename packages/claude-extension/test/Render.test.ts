@@ -530,6 +530,46 @@ test('renders an empty session history', () => {
   expect(getTexts(state)).toContain('No previous chats')
 })
 
+test('shows that saved sessions are being read', () => {
+  const state: ClaudeViewState = {
+    ...createInitialState(),
+    historyVisible: true,
+    loadingSessions: true,
+  }
+
+  expect(getTexts(state)).toContain('Loading sessions…')
+  expect(getTexts(state)).not.toContain('No previous chats')
+})
+
+test('renders saved sessions of the Claude CLI in the session history', () => {
+  const now = 1_800_000_000_000
+  const state: ClaudeViewState = {
+    ...createInitialState(),
+    historyVisible: true,
+    savedSessions: [
+      {
+        bookmarked: false,
+        entries: [],
+        id: 'session:remote-1',
+        sessionId: 'remote-1',
+        title: 'Remote session',
+        updatedAt: now - 5 * 60_000,
+      },
+    ],
+  }
+
+  const nodes = render(state, now)
+  expect(nodes).toContainEqual(
+    expect.objectContaining({
+      className: 'ClaudeHistoryItem',
+      name: 'history:session:remote-1',
+    }),
+  )
+  expect(getTexts(state)).toEqual(
+    expect.arrayContaining(['Remote session', 'Recent']),
+  )
+})
+
 test('renders bookmarked and recent chats in the session history', () => {
   const now = 1_800_000_000_000
   const entry = (prompt: string): ClaudeViewState['entries'][number] => ({

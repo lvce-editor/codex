@@ -4,8 +4,16 @@ import {
   maximumTitleLength,
 } from '../ChatHistory/ChatHistory.ts'
 
-export const getChatTitle = (entries: readonly ClaudeEntry[]): string => {
-  const firstLine = (entries[0]?.prompt || '').trim().split('\n', 1)[0] || ''
+/**
+The first line of the first prompt, or of the title of a saved session that
+was not opened yet.
+*/
+export const getChatTitle = (
+  entries: readonly ClaudeEntry[],
+  savedTitle = '',
+): string => {
+  const text = entries[0]?.prompt || savedTitle
+  const firstLine = text.trim().split('\n', 1)[0] || ''
   const title = firstLine.trim()
   if (!title) {
     return untitledChatTitle

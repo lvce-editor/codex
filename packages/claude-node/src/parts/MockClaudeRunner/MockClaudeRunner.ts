@@ -7,6 +7,8 @@ import type {
   RewindFilesOptions,
   RunSnapshot,
   RunStatus,
+  SessionEntry,
+  SessionSummary,
   StartRunOptions,
 } from '../ClaudeTypes/ClaudeTypes.ts'
 import type { MockRunOutput } from '../MockClaudeOutput/MockClaudeOutput.ts'
@@ -19,10 +21,13 @@ import {
   getMockRewindOutput,
   getMockRunOutput,
 } from '../GetMockRunOutput/GetMockRunOutput.ts'
+import { getMockTranscript } from '../GetMockTranscript/GetMockTranscript.ts'
 import { getNotInstalledMessage } from '../GetNotInstalledMessage/GetNotInstalledMessage.ts'
 import { getPromptCacheInfo } from '../GetPromptCacheInfo/GetPromptCacheInfo.ts'
 import { getPromptInput } from '../GetPromptInput/GetPromptInput.ts'
 import { getRewindError } from '../GetRewindError/GetRewindError.ts'
+import { getSessionEntries } from '../GetSessionEntries/GetSessionEntries.ts'
+import { getSessionTitle } from '../GetSessionTitle/GetSessionTitle.ts'
 import { handleClaudeEvent } from '../HandleClaudeEvent/HandleClaudeEvent.ts'
 import { JsonLineDecoder } from '../JsonLineDecoder/JsonLineDecoder.ts'
 import { parseAccountStatus } from '../ParseAccountStatus/ParseAccountStatus.ts'
@@ -239,6 +244,33 @@ export class MockClaudeRunner {
 
   async listFiles(): Promise<readonly string[]> {
     return this.data.files || []
+  }
+
+  // Like listSessions, the sessions are read from their transcripts.
+  async listSessions(): Promise<readonly SessionSummary[]> {
+    const sessions: SessionSummary[] = []
+    const mockSessions = this.data.sessions || []
+    for (const session of mockSessions) {
+      const title = getSessionTitle(getMockTranscript(session))
+      if (title) {
+        sessions.push({
+          ageMs: session.ageMs || 0,
+          sessionId: session.sessionId,
+          title,
+        })
+      }
+    }
+    return sessions.toSorted((a, b) => a.ageMs - b.ageMs)
+  }
+
+  async readSession(sessionId: string): Promise<readonly SessionEntry[]> {
+    const session = this.data.sessions?.find(
+      (candidate) => candidate.sessionId === sessionId,
+    )
+    if (!session) {
+      throw new Error(`The Claude session ${sessionId} was not found.`)
+    }
+    return getSessionEntries(getMockTranscript(session), sessionId)
   }
 
   async read(

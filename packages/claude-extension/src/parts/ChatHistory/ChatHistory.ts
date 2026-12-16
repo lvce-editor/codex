@@ -13,6 +13,9 @@ export interface ClaudeChat {
   readonly id: string
   // The Claude CLI session, so a follow-up prompt resumes the conversation.
   readonly sessionId: string
+  // The title of a saved session of the Claude CLI, which has no entries
+  // until it is opened.
+  readonly title?: string
   // When the latest prompt was sent, in milliseconds.
   readonly updatedAt: number
 }
@@ -43,6 +46,12 @@ export const maximumTitleLength = 80
 export const untitledChatTitle = 'Untitled'
 
 export const chatIdPrefix = 'chat-'
+
+/**
+The id prefix of saved sessions of the Claude CLI in the session history,
+followed by the session id.
+*/
+export const savedSessionIdPrefix = 'session:'
 
 export const minuteMs = 60_000
 
