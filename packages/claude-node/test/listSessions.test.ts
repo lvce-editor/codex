@@ -313,27 +313,37 @@ void test('lists the saved sessions of the workspace folder, newest first', asyn
   }
 })
 
-void test('lists the sessions of a remote workspace on the remote host', async () => {
-  // The node process runs on the remote host, so the folder of a remote-ssh
-  // uri is a path on this machine.
-  const { configFolder, root, workspace } = await createSessions()
-  const options = { environmentVariables: { CLAUDE_CONFIG_DIR: configFolder } }
-  const uri = `remote-ssh://user@example.com${encodeURI(workspace)}`
-  try {
-    const sessions = await listSessions(uri, options)
-    assert.deepEqual(
-      sessions.map(({ sessionId }) => sessionId),
-      ['newer-session', 'older-session'],
-    )
-    const entries = await readSession(uri, 'older-session', options)
-    assert.deepEqual(
-      entries.map((entry) => [entry.prompt, entry.output, entry.sessionId]),
-      [['Older prompt', 'Older reply', 'older-session']],
-    )
-  } finally {
-    await rm(root, { force: true, recursive: true })
-  }
-})
+// Remote SSH hosts use posix paths, so a local folder can only stand in for a
+// remote folder on posix systems.
+const isWindows = process.platform === 'win32'
+
+void test(
+  'lists the sessions of a remote workspace on the remote host',
+  { skip: isWindows },
+  async () => {
+    // The node process runs on the remote host, so the folder of a remote-ssh
+    // uri is a path on this machine.
+    const { configFolder, root, workspace } = await createSessions()
+    const options = {
+      environmentVariables: { CLAUDE_CONFIG_DIR: configFolder },
+    }
+    const uri = `remote-ssh://user@example.com${encodeURI(workspace)}`
+    try {
+      const sessions = await listSessions(uri, options)
+      assert.deepEqual(
+        sessions.map(({ sessionId }) => sessionId),
+        ['newer-session', 'older-session'],
+      )
+      const entries = await readSession(uri, 'older-session', options)
+      assert.deepEqual(
+        entries.map((entry) => [entry.prompt, entry.output, entry.sessionId]),
+        [['Older prompt', 'Older reply', 'older-session']],
+      )
+    } finally {
+      await rm(root, { force: true, recursive: true })
+    }
+  },
+)
 
 void test('reads the title of large transcripts from their start and end', async () => {
   const { configFolder, root, workspace } = await createSessions()
