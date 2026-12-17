@@ -254,20 +254,30 @@ export const renderEntry = (state: Readonly<ClaudeViewState>, index: number): Tr
   ])
 }
 
+const nonBreakingSpace = '\u{A0}'
+
 export const renderUsageWarning = (state: Readonly<ClaudeViewState>): TreeNode[] => {
   const warning = getUsageWarning(state.rateLimit)
   if (!warning || warning.key === state.dismissedUsageWarning) {
     return []
   }
   const reset = warning.resetTime ? ` · resets ${warning.resetTime}` : ''
-  return [
-    div('ClaudeUsageWarning', [
-      span('ClaudeUsageWarningText', `${warning.message}${reset}`),
-      button('openUpgradePage', 'Get more usage', 'ClaudeUsageWarningAction'),
-      button('openUsagePage', 'View usage', 'ClaudeUsageWarningAction'),
-      iconButton('dismissUsageWarning', 'Dismiss usage warning', 'ClaudeIconButton ClaudeUsageWarningDismiss'),
-    ]),
-  ]
+  const separator = (): TreeNode => span('ClaudeUsageWarningSeparator', `${nonBreakingSpace}· `)
+  // Keeps the separator after the link, instead of wrapping it onto the next
+  // line on its own.
+  const upgradeLink = element(VirtualDomElements.Span, 'ClaudeUsageWarningNoWrap', [
+    button('openUpgradePage', 'Get more usage', 'ClaudeUsageWarningAction'),
+    separator(),
+  ])
+  // Like the Claude Code VS Code extension, the message and its links flow
+  // as one wrapping line in a banner attached to the top of the composer.
+  const body = div('ClaudeUsageWarningBody', [
+    span('ClaudeUsageWarningText', `${warning.message}${reset}`),
+    separator(),
+    upgradeLink,
+    button('openUsagePage', 'View usage', 'ClaudeUsageWarningAction'),
+  ])
+  return [div('ClaudeUsageWarning', [body, iconButton('dismissUsageWarning', 'Dismiss usage warning', 'ClaudeUsageWarningDismiss')])]
 }
 
 export const renderEntries = (state: Readonly<ClaudeViewState>): TreeNode[] => {
