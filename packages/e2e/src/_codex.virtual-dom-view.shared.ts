@@ -8,6 +8,7 @@ interface ComponentInfo {
 }
 
 const getViewUid = async (Command: Command): Promise<number> => {
+  // eslint-disable-next-line e2e/prefer-typed-api -- pinned @lvce-editor/test-with-playwright does not type this fixture call
   const components = (await Command.execute('ComponentState.getComponents')) as readonly ComponentInfo[]
   const component = components.find((item) => item.moduleId === 'ExtensionView')
   if (!component) {
