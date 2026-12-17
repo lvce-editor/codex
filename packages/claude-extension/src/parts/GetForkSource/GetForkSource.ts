@@ -1,5 +1,6 @@
 import type { ClaudeEntry } from '../ClaudeTypes/ClaudeTypes.ts'
 import type { ForkSource } from '../MessageActions/MessageActions.ts'
+import { getItemAt } from '../GetItemAt/GetItemAt.ts'
 
 /**
 Where a fork before the prompt at the index continues. Returns null to fork
@@ -11,7 +12,7 @@ export const getForkSource = (entries: readonly ClaudeEntry[], index: number): F
   if (index === 0) {
     return null
   }
-  const previous = entries[index - 1]
+  const previous = getItemAt(entries, index - 1)
   if (!previous?.messageId || !previous.sessionId) {
     return undefined
   }

@@ -233,7 +233,7 @@ void test('passes the environment variables of the setting to the Claude CLI', a
   assert.equal(environments.length, 2)
   for (const environment of environments) {
     assert.equal(environment?.ANTHROPIC_MODEL, 'claude-opus-5-5')
-    assert.equal(environment?.CLAUDE_CODE_ENABLE_SDK_FILE_CHECKPOINTING, '1')
+    assert.equal(environment.CLAUDE_CODE_ENABLE_SDK_FILE_CHECKPOINTING, '1')
   }
 })
 

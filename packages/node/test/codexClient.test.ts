@@ -91,7 +91,7 @@ void test('reads session turns and transcript items', async () => {
   const client = createClient({ threads: [thread] })
   const result = await client.readSession('thread-1')
   assert.equal(result.turns?.length, 1)
-  assert.deepEqual(result.turns?.[0], thread.turns[0])
+  assert.deepEqual(result.turns[0], thread.turns[0])
 })
 
 void test('starts and interrupts a session', async () => {

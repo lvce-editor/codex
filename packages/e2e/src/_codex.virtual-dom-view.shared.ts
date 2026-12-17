@@ -131,6 +131,7 @@ export const createSessionUpdatedDaysAgo = (number: number, name: string, daysAg
   ...createSession(number, status),
   name,
   preview: name,
+  // eslint-disable-next-line e2e/no-nondeterministic-values -- the picker computes relative times against the real clock
   updatedAt: Math.floor(Date.now() / 1000) - daysAgo * daySeconds,
 })
 

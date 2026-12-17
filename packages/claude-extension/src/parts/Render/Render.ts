@@ -21,6 +21,7 @@ import { getCurrentPermissionModeId } from '../GetCurrentPermissionModeId/GetCur
 import { getDateSeparatorLabels } from '../GetDateSeparatorLabels/GetDateSeparatorLabels.ts'
 import { getEntryClassName } from '../GetEntryClassName/GetEntryClassName.ts'
 import { getFolderName } from '../GetFolderName/GetFolderName.ts'
+import { getItemAt } from '../GetItemAt/GetItemAt.ts'
 import { getPermissionItemId } from '../GetPermissionItemId/GetPermissionItemId.ts'
 import { getPermissionLabel } from '../GetPermissionLabel/GetPermissionLabel.ts'
 import { getPermissionMenuItems } from '../GetPermissionMenuItems/GetPermissionMenuItems.ts'
@@ -240,7 +241,7 @@ export const renderTimeline = (entry: Readonly<ClaudeEntry>): TreeNode[] => {
 }
 
 export const renderEntry = (state: Readonly<ClaudeViewState>, index: number): TreeNode => {
-  const entry = state.entries[index]
+  const entry = getItemAt(state.entries, index)
   if (!entry) {
     return div('ClaudeEntry', [])
   }
@@ -325,7 +326,7 @@ export const renderPermissionMenu = (state: Readonly<ClaudeViewState>): TreeNode
         ...items.map((item, index) => renderPermissionItem(item, index === selectedIndex)),
       ],
       {
-        ariaActivedescendant: getPermissionItemId(items[selectedIndex]?.id || 'manual'),
+        ariaActivedescendant: getPermissionItemId(items[selectedIndex].id),
         ariaLabel: permissionMenuTitle,
         role: 'menu',
         tabIndex: 0,
@@ -364,7 +365,7 @@ export const renderAddMenu = (state: Readonly<ClaudeViewState>): TreeNode[] => {
       'ClaudeAddMenu',
       addMenuItems.map((item, index) => renderAddMenuItem(item, index === selectedIndex)),
       {
-        ariaActivedescendant: getAddMenuItemId(addMenuItems[selectedIndex]?.id || 'attachFile'),
+        ariaActivedescendant: getAddMenuItemId(addMenuItems[selectedIndex].id),
         ariaLabel: addMenuTitle,
         role: 'menu',
         tabIndex: 0,

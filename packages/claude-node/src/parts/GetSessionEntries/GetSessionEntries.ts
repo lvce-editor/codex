@@ -58,7 +58,7 @@ export const getSessionEntries = (records: readonly JsonRecord[], sessionId: str
       continue
     }
     const last = turns.length - 1
-    const turn = turns[last]
+    const turn = turns.at(last)
     // Tool results are matched by the id of their tool call, so they are read
     // even when the CLI linked them to another message.
     if (!turn || (type === 'assistant' && !onBranch)) {

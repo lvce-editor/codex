@@ -371,7 +371,8 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveCodex
     },
     async acceptSlashCommand(): Promise<void> {
       const items = getSlashMenuItems(state)
-      const item = items[getSelectedIndex(state)]
+      // getSelectedIndex returns -1 only for an empty list, where at() also returns undefined.
+      const item = items.at(getSelectedIndex(state))
       if (item) {
         await instance.executeSlashCommand(item.id)
       }
@@ -688,6 +689,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveCodex
       await loadSettings()
     }
     await Promise.all([loadWorkspaceAndSettings(), loadSessions(false)])
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- dispose() can run while the workspace and sessions load
     if (!disposed) {
       await startPolling()
     }

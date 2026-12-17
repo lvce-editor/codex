@@ -4,6 +4,7 @@ import type { MessageMenuState } from '../MessageActions/MessageActions.ts'
 import type { TreeNode } from '../VirtualDom/VirtualDom.ts'
 import { div } from '../Div/Div.ts'
 import { element } from '../Element/Element.ts'
+import { getItemAt } from '../GetItemAt/GetItemAt.ts'
 import { getMessageActionItemId } from '../GetMessageActionItemId/GetMessageActionItemId.ts'
 import { isMessageActionEnabled } from '../IsMessageActionEnabled/IsMessageActionEnabled.ts'
 import { messageActions, messageActionsTitle } from '../MessageActions/MessageActions.ts'
@@ -34,7 +35,7 @@ export const renderMessageActionsMenu = (entries: readonly ClaudeEntry[], index:
       })
     }),
     {
-      ariaActivedescendant: getMessageActionItemId(messageActions[selected]?.id || 'fork'),
+      ariaActivedescendant: getMessageActionItemId(messageActions[selected].id),
       ariaLabel: messageActionsTitle,
       role: 'menu',
       tabIndex: 0,
@@ -52,7 +53,7 @@ export const renderUserMessage = (
   messageMenu: Readonly<MessageMenuState>,
   busy: boolean,
 ): TreeNode => {
-  const entry = entries[index]
+  const entry = getItemAt(entries, index)
   const prompt = entry?.prompt || ''
   const entryId = entry?.id || ''
   const open = Boolean(entryId) && messageMenu.entryId === entryId

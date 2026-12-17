@@ -15,12 +15,14 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   await expect(statuses).toHaveCount(1)
   await expect(firstStatus).toHaveText('Done')
 
+  // eslint-disable-next-line e2e/no-nondeterministic-values -- the view labels the separator with the real current date
+  const now = Date.now()
   // Like the Claude Code VS Code extension, for example "Thu, Dec 10".
   const today = new Intl.DateTimeFormat(undefined, {
     day: 'numeric',
     month: 'short',
     weekday: 'short',
-  }).format(Date.now())
+  }).format(now)
   const separator = separators.nth(0)
   const label = Locator('.ClaudeDateSeparatorLabel')
   const lines = Locator('.ClaudeDateSeparatorLine')

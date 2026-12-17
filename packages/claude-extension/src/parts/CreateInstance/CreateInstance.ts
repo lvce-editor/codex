@@ -14,6 +14,7 @@ import { getClaudeSettings } from '../GetClaudeSettings/GetClaudeSettings.ts'
 import { getErrorMessage } from '../GetErrorMessage/GetErrorMessage.ts'
 import { getForkSource } from '../GetForkSource/GetForkSource.ts'
 import { getInitialPermissionIndex } from '../GetInitialPermissionIndex/GetInitialPermissionIndex.ts'
+import { getItemAt } from '../GetItemAt/GetItemAt.ts'
 import { getNextPermissionModeId } from '../GetNextPermissionModeId/GetNextPermissionModeId.ts'
 import { getPermissionCliValue } from '../GetPermissionCliValue/GetPermissionCliValue.ts'
 import { getPromptCacheExpiresAt } from '../GetPromptCacheExpiresAt/GetPromptCacheExpiresAt.ts'
@@ -505,7 +506,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
   history.
   */
   const forkChat = (index: number, forkSource: ForkSource | null): void => {
-    const entry = state.entries[index]
+    const entry = getItemAt(state.entries, index)
     if (!entry) {
       return
     }
@@ -545,6 +546,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       return
     }
     // A prompt that is still starting would be added to the wrong chat.
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- disposed and state.starting can change while the session is read
     if (disposed || state.starting) {
       return
     }
@@ -612,8 +614,8 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     },
     async acceptMessageMenu(): Promise<void> {
       const { entryId, selectedIndex } = state.messageMenu
-      const action = messageActions[getMessageMenuSelectedIndex(selectedIndex)]?.id
-      if (entryId && action) {
+      const action = messageActions[getMessageMenuSelectedIndex(selectedIndex)].id
+      if (entryId) {
         await instance.runMessageAction(action, entryId)
       }
     },
@@ -902,7 +904,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     async runMessageAction(action: MessageActionId, entryId: string): Promise<void> {
       state.messageMenu = closedMessageMenu
       const index = state.entries.findIndex((entry) => entry.id === entryId)
-      const entry = state.entries[index]
+      const entry = getItemAt(state.entries, index)
       if (!entry || !isMessageActionEnabled(action, state.entries, index, isMessageActionBusy(state))) {
         requestRerender()
         return

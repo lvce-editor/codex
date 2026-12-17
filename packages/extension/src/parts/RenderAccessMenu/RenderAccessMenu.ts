@@ -28,7 +28,7 @@ export const renderAccessMenu = (state: Readonly<CodexViewState>): readonly Tree
         ...items.map((item, index) => renderAccessItem(item, index === selectedIndex)),
       ],
       {
-        ariaActivedescendant: getAccessItemId(items[selectedIndex]?.id || 'ask'),
+        ariaActivedescendant: getAccessItemId(items[selectedIndex].id),
         ariaLabel: accessMenuTitle,
         role: 'menu',
         tabIndex: 0,

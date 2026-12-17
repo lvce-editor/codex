@@ -127,7 +127,7 @@ void test('reports a usage warning on a successful run', async () => {
   assert.equal(snapshot.status, 'completed')
   assert.equal(snapshot.errorKind, '')
   assert.equal(snapshot.rateLimit?.status, 'allowed_warning')
-  assert.equal(snapshot.rateLimit?.utilization, 90)
+  assert.equal(snapshot.rateLimit.utilization, 90)
 })
 
 void test('classifies billing and overload errors', async () => {
