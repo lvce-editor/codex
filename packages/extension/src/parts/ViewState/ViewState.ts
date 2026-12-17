@@ -1,9 +1,4 @@
-import type {
-  CodexModel,
-  CodexSettings,
-  CodexThread,
-  RateLimits,
-} from '../CodexTypes/CodexTypes.ts'
+import type { CodexModel, CodexSettings, CodexThread, RateLimits } from '../CodexTypes/CodexTypes.ts'
 
 export type SlashSubmenu = '' | 'model' | 'reasoning'
 

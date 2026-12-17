@@ -89,9 +89,7 @@ void test('uses complete assistant messages when partial messages are missing', 
 })
 
 void test('reports error results', () => {
-  const state = apply([
-    { is_error: true, result: 'Not logged in', type: 'result' },
-  ])
+  const state = apply([{ is_error: true, result: 'Not logged in', type: 'result' }])
 
   assert.equal(state.isError, true)
   assert.equal(state.error, 'Not logged in')

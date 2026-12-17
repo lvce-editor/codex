@@ -20,18 +20,9 @@ test('reads the query of a prompt that starts with a slash', () => {
 })
 
 test('lists every command for a bare slash and filters by the query', () => {
-  expect(getSlashMenuItems(withPrompt('/')).map((item) => item.id)).toEqual([
-    'attachFile',
-    'mentionFile',
-    'newChat',
-    'modes',
-  ])
-  expect(getSlashMenuItems(withPrompt('/mod')).map((item) => item.id)).toEqual([
-    'modes',
-  ])
-  expect(getSlashMenuItems(withPrompt('/file')).map((item) => item.id)).toEqual(
-    ['attachFile', 'mentionFile'],
-  )
+  expect(getSlashMenuItems(withPrompt('/')).map((item) => item.id)).toEqual(['attachFile', 'mentionFile', 'newChat', 'modes'])
+  expect(getSlashMenuItems(withPrompt('/mod')).map((item) => item.id)).toEqual(['modes'])
+  expect(getSlashMenuItems(withPrompt('/file')).map((item) => item.id)).toEqual(['attachFile', 'mentionFile'])
   expect(getSlashMenuItems(withPrompt('/zzz'))).toEqual([])
   expect(getSlashMenuItems(withPrompt('hello'))).toEqual([])
 })
@@ -49,9 +40,7 @@ test('stays closed for a dismissed prompt until the prompt changes', () => {
 test('yields to the other menus of the view', () => {
   const state = withPrompt('/')
   expect(isSlashMenuOpen(state)).toBe(true)
-  expect(
-    isSlashMenuOpen({ ...state, addMenu: { selectedIndex: 0, visible: true } }),
-  ).toBe(false)
+  expect(isSlashMenuOpen({ ...state, addMenu: { selectedIndex: 0, visible: true } })).toBe(false)
   expect(
     isSlashMenuOpen({
       ...state,

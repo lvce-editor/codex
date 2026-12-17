@@ -7,18 +7,11 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 import { pathToFileURL } from 'node:url'
 import { getActiveUuids } from '../src/parts/GetActiveUuids/GetActiveUuids.ts'
-import {
-  getProjectFolderName,
-  isProjectFolder,
-} from '../src/parts/GetProjectFolderName/GetProjectFolderName.ts'
+import { getProjectFolderName, isProjectFolder } from '../src/parts/GetProjectFolderName/GetProjectFolderName.ts'
 import { getPromptText } from '../src/parts/GetPromptText/GetPromptText.ts'
 import { getSessionEntries } from '../src/parts/GetSessionEntries/GetSessionEntries.ts'
 import { getSessionTitle } from '../src/parts/GetSessionTitle/GetSessionTitle.ts'
-import {
-  listSessions,
-  maximumSummaryBytes,
-  readSession,
-} from '../src/parts/ListSessions/ListSessions.ts'
+import { listSessions, maximumSummaryBytes, readSession } from '../src/parts/ListSessions/ListSessions.ts'
 import { MockClaudeRunner } from '../src/parts/MockClaudeRunner/MockClaudeRunner.ts'
 import { parseTranscript } from '../src/parts/ParseTranscript/ParseTranscript.ts'
 
@@ -41,12 +34,7 @@ const prompt = (
   ...extra,
 })
 
-const assistant = (
-  uuid: string,
-  parentUuid: string,
-  messageId: string,
-  content: readonly unknown[],
-): Record<string, unknown> => ({
+const assistant = (uuid: string, parentUuid: string, messageId: string, content: readonly unknown[]): Record<string, unknown> => ({
   isSidechain: false,
   message: { content, id: messageId, role: 'assistant' },
   parentUuid,
@@ -68,33 +56,19 @@ const toolUse = (id: string, name: string): Record<string, unknown> => ({
   type: 'tool_use',
 })
 
-const toolResult = (
-  uuid: string,
-  parentUuid: string,
-  toolUseId: string,
-  content: string,
-): Record<string, unknown> =>
-  prompt(uuid, parentUuid, [
-    { content, tool_use_id: toolUseId, type: 'tool_result' },
-  ])
+const toolResult = (uuid: string, parentUuid: string, toolUseId: string, content: string): Record<string, unknown> =>
+  prompt(uuid, parentUuid, [{ content, tool_use_id: toolUseId, type: 'tool_result' }])
 
-const promptText = (
-  content: unknown,
-  extra: Readonly<Record<string, unknown>> = {},
-): string => getPromptText(prompt('1', null, content, extra))
+const promptText = (content: unknown, extra: Readonly<Record<string, unknown>> = {}): string => getPromptText(prompt('1', null, content, extra))
 
 const notFoundRegex = /The Claude session missing-session was not found/
 const invalidIdRegex = /Invalid Claude session id/
 const mockNotFoundRegex = /was not found/
 
-const toText = (records: readonly unknown[]): string =>
-  records.map((record) => JSON.stringify(record)).join('\n')
+const toText = (records: readonly unknown[]): string => records.map((record) => JSON.stringify(record)).join('\n')
 
 void test('names project folders like the Claude CLI', () => {
-  assert.equal(
-    getProjectFolderName('/home/user/my project.v2'),
-    '-home-user-my-project-v2',
-  )
+  assert.equal(getProjectFolderName('/home/user/my project.v2'), '-home-user-my-project-v2')
   assert.equal(getProjectFolderName('C:\\Users\\me\\app'), 'C--Users-me-app')
   assert.equal(isProjectFolder('-home-user-app', '-home-user-app'), true)
   assert.equal(isProjectFolder('-home-user-app2', '-home-user-app'), false)
@@ -104,15 +78,10 @@ void test('names project folders like the Claude CLI', () => {
 
 void test('reads prompts, skipping messages the CLI added', () => {
   assert.equal(promptText('Fix the build'), 'Fix the build')
-  const withOpenedFile = [
-    text('<ide_opened_file>The user opened a.ts</ide_opened_file>'),
-    text('Explain this'),
-  ]
+  const withOpenedFile = [text('<ide_opened_file>The user opened a.ts</ide_opened_file>'), text('Explain this')]
   assert.equal(promptText(withOpenedFile), 'Explain this')
   assert.equal(
-    promptText(
-      '<command-message>init</command-message>\n<command-name>/init</command-name>\n<command-args>fast</command-args>',
-    ),
+    promptText('<command-message>init</command-message>\n<command-name>/init</command-name>\n<command-args>fast</command-args>'),
     '/init fast',
   )
   assert.equal(promptText('<bash-input>ls</bash-input>'), '!ls')
@@ -120,36 +89,18 @@ void test('reads prompts, skipping messages the CLI added', () => {
   assert.equal(getPromptText(toolResult('1', '0', 'tool-1', 'ok')), '')
   assert.equal(promptText('Caveat', { isMeta: true }), '')
   assert.equal(promptText('Summary', { isCompactSummary: true }), '')
-  assert.equal(
-    promptText('<local-command-stdout>ok</local-command-stdout>'),
-    '',
-  )
+  assert.equal(promptText('<local-command-stdout>ok</local-command-stdout>'), '')
   const interrupted = [text('[Request interrupted by user]')]
   assert.equal(promptText(interrupted), '')
 })
 
 void test('titles sessions like claude --resume', () => {
-  const records = [
-    prompt('1', null, 'First prompt\nwith details'),
-    { aiTitle: 'Generated title', sessionId: 'session-1', type: 'ai-title' },
-  ]
+  const records = [prompt('1', null, 'First prompt\nwith details'), { aiTitle: 'Generated title', sessionId: 'session-1', type: 'ai-title' }]
   assert.equal(getSessionTitle(records), 'Generated title')
-  assert.equal(
-    getSessionTitle([
-      ...records,
-      { customTitle: 'My name', sessionId: 'session-1', type: 'custom-title' },
-    ]),
-    'My name',
-  )
-  assert.equal(
-    getSessionTitle([prompt('1', null, 'First prompt')]),
-    'First prompt',
-  )
+  assert.equal(getSessionTitle([...records, { customTitle: 'My name', sessionId: 'session-1', type: 'custom-title' }]), 'My name')
+  assert.equal(getSessionTitle([prompt('1', null, 'First prompt')]), 'First prompt')
   // A session without a prompt, for example one that only saved a snapshot.
-  assert.equal(
-    getSessionTitle([{ type: 'file-history-snapshot' }, records[1]]),
-    '',
-  )
+  assert.equal(getSessionTitle([{ type: 'file-history-snapshot' }, records[1]]), '')
 })
 
 void test('reads prompts with replies and tool calls', () => {
@@ -166,9 +117,7 @@ void test('reads prompts with replies and tool calls', () => {
     assistant('a5', 'p2', 'msg-3', [text('You are welcome.')]),
   ]
   // The last line is still being written by the CLI.
-  const records = parseTranscript(
-    `${toText(lines)}\n{"type":"assistant","message":`,
-  )
+  const records = parseTranscript(`${toText(lines)}\n{"type":"assistant","message":`)
   const entries = getSessionEntries(records, 'session-1')
   assert.deepEqual(
     entries.map((entry) => entry.prompt),
@@ -226,10 +175,7 @@ void test('leaves out rewound messages and keeps messages before compacting', ()
     assistant('a4', 'p4', 'msg-4', [text('Three')]),
   ]
   assert.deepEqual(
-    getSessionEntries(records, 'session-1').map((entry) => [
-      entry.prompt,
-      entry.output,
-    ]),
+    getSessionEntries(records, 'session-1').map((entry) => [entry.prompt, entry.output]),
     [
       ['First', 'One'],
       ['New second', 'New reply'],
@@ -250,41 +196,20 @@ const createSessions = async (): Promise<{
   const configFolder = join(root, 'config')
   const folder = join(configFolder, 'projects', getProjectFolderName(workspace))
   await mkdir(folder, { recursive: true })
-  const write = async (
-    sessionId: string,
-    records: readonly unknown[],
-    ageSeconds: number,
-  ): Promise<void> => {
+  const write = async (sessionId: string, records: readonly unknown[], ageSeconds: number): Promise<void> => {
     const path = join(folder, `${sessionId}.jsonl`)
     await writeFile(path, `${toText(records)}\n`)
     const time = new Date(Date.now() - ageSeconds * 1000)
     await utimes(path, time, time)
   }
-  await write(
-    'older-session',
-    [
-      prompt('p1', null, 'Older prompt'),
-      assistant('a1', 'p1', 'msg-1', [text('Older reply')]),
-    ],
-    600,
-  )
-  await write(
-    'newer-session',
-    [
-      prompt('p1', null, 'Newer prompt'),
-      { aiTitle: 'Newer title', type: 'ai-title' },
-    ],
-    60,
-  )
+  await write('older-session', [prompt('p1', null, 'Older prompt'), assistant('a1', 'p1', 'msg-1', [text('Older reply')])], 600)
+  await write('newer-session', [prompt('p1', null, 'Newer prompt'), { aiTitle: 'Newer title', type: 'ai-title' }], 60)
   await write('empty-session', [{ type: 'file-history-snapshot' }], 0)
   await writeFile(join(folder, 'notes.txt'), '')
   // Sessions of another folder.
   const other = join(configFolder, 'projects', '-other-project')
   await mkdir(other, { recursive: true })
-  await writeFile(
-    join(other, 'other-session.jsonl'),
-    toText([prompt('p1', null, 'Other')]),
-  )
+  await writeFile(join(other, 'other-session.jsonl'), toText([prompt('p1', null, 'Other')]))
   return { configFolder, root, workspace }
 }
 
@@ -302,10 +227,7 @@ void test('lists the saved sessions of the workspace folder, newest first', asyn
       ],
     )
     assert.ok(sessions[0].ageMs >= 59_000 && sessions[0].ageMs < 120_000)
-    assert.deepEqual(
-      await listSessions(pathToFileURL(workspace).href, options, now),
-      sessions,
-    )
+    assert.deepEqual(await listSessions(pathToFileURL(workspace).href, options, now), sessions)
     assert.deepEqual(await listSessions(join(root, 'missing'), options), [])
     assert.deepEqual(await listSessions('memfs:///workspace', options), [])
   } finally {
@@ -317,33 +239,29 @@ void test('lists the saved sessions of the workspace folder, newest first', asyn
 // remote folder on posix systems.
 const isWindows = process.platform === 'win32'
 
-void test(
-  'lists the sessions of a remote workspace on the remote host',
-  { skip: isWindows },
-  async () => {
-    // The node process runs on the remote host, so the folder of a remote-ssh
-    // uri is a path on this machine.
-    const { configFolder, root, workspace } = await createSessions()
-    const options = {
-      environmentVariables: { CLAUDE_CONFIG_DIR: configFolder },
-    }
-    const uri = `remote-ssh://user@example.com${encodeURI(workspace)}`
-    try {
-      const sessions = await listSessions(uri, options)
-      assert.deepEqual(
-        sessions.map(({ sessionId }) => sessionId),
-        ['newer-session', 'older-session'],
-      )
-      const entries = await readSession(uri, 'older-session', options)
-      assert.deepEqual(
-        entries.map((entry) => [entry.prompt, entry.output, entry.sessionId]),
-        [['Older prompt', 'Older reply', 'older-session']],
-      )
-    } finally {
-      await rm(root, { force: true, recursive: true })
-    }
-  },
-)
+void test('lists the sessions of a remote workspace on the remote host', { skip: isWindows }, async () => {
+  // The node process runs on the remote host, so the folder of a remote-ssh
+  // uri is a path on this machine.
+  const { configFolder, root, workspace } = await createSessions()
+  const options = {
+    environmentVariables: { CLAUDE_CONFIG_DIR: configFolder },
+  }
+  const uri = `remote-ssh://user@example.com${encodeURI(workspace)}`
+  try {
+    const sessions = await listSessions(uri, options)
+    assert.deepEqual(
+      sessions.map(({ sessionId }) => sessionId),
+      ['newer-session', 'older-session'],
+    )
+    const entries = await readSession(uri, 'older-session', options)
+    assert.deepEqual(
+      entries.map((entry) => [entry.prompt, entry.output, entry.sessionId]),
+      [['Older prompt', 'Older reply', 'older-session']],
+    )
+  } finally {
+    await rm(root, { force: true, recursive: true })
+  }
+})
 
 void test('reads the title of large transcripts from their start and end', async () => {
   const { configFolder, root, workspace } = await createSessions()
@@ -362,10 +280,7 @@ void test('reads the title of large transcripts from their start and end', async
     const sessions = await listSessions(workspace, {
       environmentVariables: { CLAUDE_CONFIG_DIR: configFolder },
     })
-    assert.equal(
-      sessions.find(({ sessionId }) => sessionId === 'large-session')?.title,
-      'Large title',
-    )
+    assert.equal(sessions.find(({ sessionId }) => sessionId === 'large-session')?.title, 'Large title')
   } finally {
     await rm(root, { force: true, recursive: true })
   }
@@ -375,14 +290,8 @@ void test('rejects unknown and invalid session ids', async () => {
   const { configFolder, root, workspace } = await createSessions()
   const options = { environmentVariables: { CLAUDE_CONFIG_DIR: configFolder } }
   try {
-    await assert.rejects(
-      readSession(workspace, 'missing-session', options),
-      notFoundRegex,
-    )
-    await assert.rejects(
-      readSession(workspace, '../other-session', options),
-      invalidIdRegex,
-    )
+    await assert.rejects(readSession(workspace, 'missing-session', options), notFoundRegex)
+    await assert.rejects(readSession(workspace, '../other-session', options), invalidIdRegex)
   } finally {
     await rm(root, { force: true, recursive: true })
   }
@@ -393,10 +302,7 @@ void test('mock runner lists and reads mock sessions', async () => {
     sessions: [
       {
         ageMs: 120_000,
-        lines: [
-          prompt('p1', null, 'Mock prompt'),
-          assistant('a1', 'p1', 'msg-1', [text('Mock reply')]),
-        ],
+        lines: [prompt('p1', null, 'Mock prompt'), assistant('a1', 'p1', 'msg-1', [text('Mock reply')])],
         sessionId: 'mock-older',
       },
       {

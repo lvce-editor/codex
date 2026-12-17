@@ -4,10 +4,7 @@ import { getCurrentEffort } from '../GetCurrentEffort/GetCurrentEffort.ts'
 import { getEffortLabel } from '../GetEffortLabel/GetEffortLabel.ts'
 import { getModelLabel } from '../GetModelLabel/GetModelLabel.ts'
 
-export const getDescription = (
-  state: Readonly<CodexViewState>,
-  candidate: Readonly<SlashCommand>,
-): string => {
+export const getDescription = (state: Readonly<CodexViewState>, candidate: Readonly<SlashCommand>): string => {
   if (candidate.id === 'model') {
     return getModelLabel(state) || candidate.description
   }

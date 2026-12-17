@@ -1,9 +1,4 @@
-import {
-  activate as activateExtensionApi,
-  executeCommand,
-  registerCommand,
-  registerView,
-} from '@lvce-editor/api'
+import { activate as activateExtensionApi, executeCommand, registerCommand, registerView } from '@lvce-editor/api'
 import type { MockClaudeData } from '../ClaudeTypes/ClaudeTypes.ts'
 import * as ClaudeView from '../ClaudeView/ClaudeView.ts'
 

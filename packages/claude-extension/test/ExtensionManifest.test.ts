@@ -22,9 +22,7 @@ test('declares an isolated Claude view and node cli rpc', async () => {
   )
   expect(manifest.configuration['claude.path'].default).toBe('claude')
   expect(manifest.rpc).toContainEqual(nodeRpc)
-  expect(new URL(nodeRpc.url, manifestUrl).pathname).toContain(
-    '/packages/claude-extension/node/dist/claudeProcess.js',
-  )
+  expect(new URL(nodeRpc.url, manifestUrl).pathname).toContain('/packages/claude-extension/node/dist/claudeProcess.js')
   expect(manifest.keybindings).toContainEqual({
     command: 'claude.permissionMode.cycle',
     key: 'Shift+Tab',
@@ -54,22 +52,11 @@ test('declares an isolated Claude view and node cli rpc', async () => {
 test('declares the settings of the Claude view with their defaults', async () => {
   const manifestUrl = new URL('../extension.json', import.meta.url)
   const manifest = JSON.parse(await readFile(manifestUrl, 'utf8'))
-  const { defaultSettings, settingsPrefix } =
-    await import('../src/parts/ClaudeSettings/ClaudeSettings.ts')
+  const { defaultSettings, settingsPrefix } = await import('../src/parts/ClaudeSettings/ClaudeSettings.ts')
   for (const [name, value] of Object.entries(defaultSettings)) {
     const definition = manifest.configuration[`${settingsPrefix}${name}`]
-    expect(definition).toEqual(
-      expect.objectContaining({ description: expect.any(String) }),
-    )
-    expect(definition.default).toEqual(
-      name === 'environmentVariables' ? [] : value,
-    )
+    expect(definition).toEqual(expect.objectContaining({ description: expect.any(String) }))
+    expect(definition.default).toEqual(name === 'environmentVariables' ? [] : value)
   }
-  expect(manifest.configuration['claude.initialPermissionMode'].enum).toEqual([
-    '',
-    'manual',
-    'acceptEdits',
-    'plan',
-    'auto',
-  ])
+  expect(manifest.configuration['claude.initialPermissionMode'].enum).toEqual(['', 'manual', 'acceptEdits', 'plan', 'auto'])
 })

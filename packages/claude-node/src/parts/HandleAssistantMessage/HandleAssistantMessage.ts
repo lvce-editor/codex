@@ -1,19 +1,11 @@
-import type {
-  StreamState,
-  JsonRecord,
-} from '../StreamJsonParser/StreamJsonParser.ts'
+import type { StreamState, JsonRecord } from '../StreamJsonParser/StreamJsonParser.ts'
 import { appendBlockStart } from '../AppendBlockStart/AppendBlockStart.ts'
 import { getMessageText } from '../GetMessageText/GetMessageText.ts'
 import { getString } from '../GetString/GetString.ts'
 import { handleUsage } from '../HandleUsage/HandleUsage.ts'
 import { isRecord } from '../StreamJsonParser/StreamJsonParser.ts'
 
-export const handleAssistantMessage = (
-  state: StreamState,
-  message: JsonRecord,
-  apiError: string,
-  now: number,
-): StreamState => {
+export const handleAssistantMessage = (state: StreamState, message: JsonRecord, apiError: string, now: number): StreamState => {
   // The CLI reports API failures (not logged in, usage limit, ...) as a
   // synthetic assistant message with a top-level error code. Keep that text
   // out of the transcript; the view shows it as an error instead.

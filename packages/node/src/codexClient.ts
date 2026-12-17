@@ -22,12 +22,7 @@ import { toRateLimits } from './parts/ToRateLimits/ToRateLimits.ts'
 import { toSettings } from './parts/ToSettings/ToSettings.ts'
 
 const sourceIsTypeScript = import.meta.url.endsWith('.ts')
-const mockCodexPath = fileURLToPath(
-  new URL(
-    sourceIsTypeScript ? './mockCodex.ts' : './mockCodex.js',
-    import.meta.url,
-  ),
-)
+const mockCodexPath = fileURLToPath(new URL(sourceIsTypeScript ? './mockCodex.ts' : './mockCodex.js', import.meta.url))
 
 export const maximumSessionCount = 50
 
@@ -76,9 +71,7 @@ export class CodexAppServerClient {
       sortDirection: 'desc',
       sortKey: 'updated_at',
     })
-    const data: readonly CodexThread[] = Array.isArray(response.data)
-      ? response.data
-      : []
+    const data: readonly CodexThread[] = Array.isArray(response.data) ? response.data : []
     return data.map((thread) => this.statuses.merge(thread))
   }
 
@@ -90,9 +83,7 @@ export class CodexAppServerClient {
     return this.statuses.merge(asThread(response.thread))
   }
 
-  async startSession(
-    options: Readonly<StartSessionOptions>,
-  ): Promise<CodexThread> {
+  async startSession(options: Readonly<StartSessionOptions>): Promise<CodexThread> {
     const startParams = {
       ...(options.approvalPolicy && { approvalPolicy: options.approvalPolicy }),
       ...(options.approvalsReviewer && {
@@ -101,16 +92,11 @@ export class CodexAppServerClient {
       ...(options.cwd && { cwd: options.cwd }),
       ...(options.sandbox && { sandbox: options.sandbox }),
     }
-    const response = await this.request<ThreadStartResponse>(
-      'thread/start',
-      startParams,
-    )
+    const response = await this.request<ThreadStartResponse>('thread/start', startParams)
     const thread = asThread(response.thread)
     await this.request('turn/start', {
       ...(options.effort && { effort: options.effort }),
-      input: [
-        { text: options.prompt, text_elements: [], type: 'text' as const },
-      ],
+      input: [{ text: options.prompt, text_elements: [], type: 'text' as const }],
       ...(options.model && { model: options.model }),
       threadId: thread.id,
     })
@@ -132,9 +118,7 @@ export class CodexAppServerClient {
 
   async stopSession(threadId: string): Promise<void> {
     const thread = await this.readSession(threadId)
-    const turn = (thread.turns || []).findLast(
-      (candidate) => candidate.status === 'inProgress',
-    )
+    const turn = (thread.turns || []).findLast((candidate) => candidate.status === 'inProgress')
     if (!turn) {
       return
     }
@@ -151,10 +135,7 @@ export class CodexAppServerClient {
     this.stop()
     this.statuses.clear()
     this.executable = process.execPath
-    this.args = [
-      mockCodexPath,
-      Buffer.from(JSON.stringify(data)).toString('base64url'),
-    ]
+    this.args = [mockCodexPath, Buffer.from(JSON.stringify(data)).toString('base64url')]
     this.environment = { ELECTRON_RUN_AS_NODE: '1' }
   }
 }
@@ -162,21 +143,13 @@ export class CodexAppServerClient {
 const client = new CodexAppServerClient()
 
 export const commandMap = {
-  'Codex.configure': (options: Readonly<ConfigureOptions>): void =>
-    client.configure(options),
+  'Codex.configure': (options: Readonly<ConfigureOptions>): void => client.configure(options),
   'Codex.listModels': (): Promise<readonly CodexModel[]> => client.listModels(),
-  'Codex.listSessions': (): Promise<readonly CodexThread[]> =>
-    client.listSessions(),
+  'Codex.listSessions': (): Promise<readonly CodexThread[]> => client.listSessions(),
   'Codex.readRateLimits': (): Promise<RateLimits> => client.readRateLimits(),
-  'Codex.readSession': (threadId: string): Promise<CodexThread> =>
-    client.readSession(threadId),
-  'Codex.readSettings': (cwd?: string): Promise<CodexSettings> =>
-    client.readSettings(cwd),
-  'Codex.startSession': (
-    options: Readonly<StartSessionOptions>,
-  ): Promise<CodexThread> => client.startSession(options),
-  'Codex.stopSession': (threadId: string): Promise<void> =>
-    client.stopSession(threadId),
-  'Codex.test.useMockData': (data: Readonly<MockCodexData>): void =>
-    client.useMockData(data),
+  'Codex.readSession': (threadId: string): Promise<CodexThread> => client.readSession(threadId),
+  'Codex.readSettings': (cwd?: string): Promise<CodexSettings> => client.readSettings(cwd),
+  'Codex.startSession': (options: Readonly<StartSessionOptions>): Promise<CodexThread> => client.startSession(options),
+  'Codex.stopSession': (threadId: string): Promise<void> => client.stopSession(threadId),
+  'Codex.test.useMockData': (data: Readonly<MockCodexData>): void => client.useMockData(data),
 }

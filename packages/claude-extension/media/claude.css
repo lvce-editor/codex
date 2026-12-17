@@ -80,10 +80,7 @@
 /* An outlined bookmark, filled while the chat is bookmarked. */
 .ClaudeBookmarkButton::before {
   background: currentColor;
-  clip-path: path(
-    evenodd,
-    'M1 0H11V14L6 10.2L1 14Z M2.5 1.5V11L6 8.3L9.5 11V1.5Z'
-  );
+  clip-path: path(evenodd, 'M1 0H11V14L6 10.2L1 14Z M2.5 1.5V11L6 8.3L9.5 11V1.5Z');
   content: '';
   height: 14px;
   width: 12px;
@@ -552,18 +549,8 @@
   flex: 1 1 0;
   height: 6px;
   mask-image:
-    radial-gradient(
-      circle at 6px 4.25px,
-      #0000 2.6px,
-      #000 2.85px 3.65px,
-      #0000 3.9px
-    ),
-    radial-gradient(
-      circle at 6px -1.25px,
-      #0000 2.6px,
-      #000 2.85px 3.65px,
-      #0000 3.9px
-    );
+    radial-gradient(circle at 6px 4.25px, #0000 2.6px, #000 2.85px 3.65px, #0000 3.9px),
+    radial-gradient(circle at 6px -1.25px, #0000 2.6px, #000 2.85px 3.65px, #0000 3.9px);
   mask-position:
     -3px 0,
     3px 3px;

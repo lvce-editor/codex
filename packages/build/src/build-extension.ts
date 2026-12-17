@@ -25,11 +25,7 @@ await esbuild.build({
 
 await esbuild.build({
   bundle: true,
-  entryPoints: [
-    path.join(node, 'src', 'codexClient.ts'),
-    path.join(node, 'src', 'codexProcess.ts'),
-    path.join(node, 'src', 'mockCodex.ts'),
-  ],
+  entryPoints: [path.join(node, 'src', 'codexClient.ts'), path.join(node, 'src', 'codexProcess.ts'), path.join(node, 'src', 'mockCodex.ts')],
   banner: {
     js: "import { createRequire as __createRequire } from 'node:module'; const require = __createRequire(import.meta.url);",
   },
@@ -61,10 +57,7 @@ await esbuild.build({
 
 await esbuild.build({
   bundle: true,
-  entryPoints: [
-    path.join(claudeNode, 'src', 'claudeProcess.ts'),
-    path.join(claudeNode, 'src', 'mockClaude.ts'),
-  ],
+  entryPoints: [path.join(claudeNode, 'src', 'claudeProcess.ts'), path.join(claudeNode, 'src', 'mockClaude.ts')],
   banner: {
     js: "import { createRequire as __createRequire } from 'node:module'; const require = __createRequire(import.meta.url);",
   },

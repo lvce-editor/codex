@@ -10,9 +10,7 @@ export const getAccountLabel = (account: Readonly<AccountStatus>): string => {
     return ''
   }
   if (account.authMethod === 'claude.ai') {
-    return account.subscriptionType
-      ? `Claude ${getPlanName(account.subscriptionType)}`
-      : 'Claude account'
+    return account.subscriptionType ? `Claude ${getPlanName(account.subscriptionType)}` : 'Claude account'
   }
   if (apiKeyRegex.test(account.authMethod)) {
     return 'API key'

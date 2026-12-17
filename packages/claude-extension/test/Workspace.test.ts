@@ -12,9 +12,7 @@ test('treats paths and file uris as local workspaces', () => {
 })
 
 test('treats Remote SSH and other transport schemes as remote workspaces', () => {
-  expect(getWorkspaceKind('remote-ssh://user@example.com/home/user')).toBe(
-    'remote',
-  )
+  expect(getWorkspaceKind('remote-ssh://user@example.com/home/user')).toBe('remote')
   expect(getWorkspaceKind('Remote-SSH://example.com/srv')).toBe('remote')
 })
 
@@ -28,9 +26,7 @@ test('rejects virtual file systems of Lvce Editor', () => {
 test('reads the scheme and host of a workspace', () => {
   expect(getWorkspaceScheme('MEMFS:///workspace')).toBe('memfs')
   expect(getWorkspaceScheme('/home/user')).toBe('')
-  expect(getWorkspaceHost('remote-ssh://user@example.com/home/user')).toBe(
-    'example.com',
-  )
+  expect(getWorkspaceHost('remote-ssh://user@example.com/home/user')).toBe('example.com')
   expect(getWorkspaceHost('/home/user')).toBe('')
 })
 

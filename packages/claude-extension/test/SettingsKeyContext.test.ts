@@ -4,9 +4,7 @@ import { openedAddMenu } from '../src/parts/Attachments/Attachments.ts'
 import { getSettingsKeyContext } from '../src/parts/GetSettingsKeyContext/GetSettingsKeyContext.ts'
 import { createInitialState } from '../src/parts/InitialState/InitialState.ts'
 
-const createState = (
-  overrides: Readonly<Partial<ClaudeViewState>> = {},
-): ClaudeViewState => ({
+const createState = (overrides: Readonly<Partial<ClaudeViewState>> = {}): ClaudeViewState => ({
   ...createInitialState(),
   composerFocused: true,
   ...overrides,
@@ -18,9 +16,7 @@ test('Enter and Ctrl+Enter send while the prompt has the focus', () => {
     'claude.enterSends': true,
     'claude.escapeStops': false,
   })
-  expect(
-    getSettingsKeyContext(createState({ composerFocused: false })),
-  ).toEqual({
+  expect(getSettingsKeyContext(createState({ composerFocused: false }))).toEqual({
     'claude.composerFocus': false,
     'claude.enterSends': false,
     'claude.escapeStops': false,
@@ -45,9 +41,7 @@ test('menus keep Enter and Escape', () => {
     { prompt: '/' },
   ]
   for (const menu of menus) {
-    expect(
-      getSettingsKeyContext(createState({ activeRunId: 'run-1', ...menu })),
-    ).toEqual({
+    expect(getSettingsKeyContext(createState({ activeRunId: 'run-1', ...menu }))).toEqual({
       'claude.composerFocus': false,
       'claude.enterSends': false,
       'claude.escapeStops': false,
@@ -58,20 +52,12 @@ test('menus keep Enter and Escape', () => {
 test('Escape stops Claude while it works unless claude.escapeStopsClaude is off', () => {
   const running = createState({ activeRunId: 'run-1', composerFocused: false })
   expect(getSettingsKeyContext(running)['claude.escapeStops']).toBe(true)
-  expect(
-    getSettingsKeyContext({ ...running, activeRunId: '', starting: true })[
-      'claude.escapeStops'
-    ],
-  ).toBe(true)
+  expect(getSettingsKeyContext({ ...running, activeRunId: '', starting: true })['claude.escapeStops']).toBe(true)
   expect(
     getSettingsKeyContext({
       ...running,
       settings: { ...running.settings, escapeStopsClaude: false },
     })['claude.escapeStops'],
   ).toBe(false)
-  expect(
-    getSettingsKeyContext({ ...running, historyVisible: true })[
-      'claude.escapeStops'
-    ],
-  ).toBe(false)
+  expect(getSettingsKeyContext({ ...running, historyVisible: true })['claude.escapeStops']).toBe(false)
 })

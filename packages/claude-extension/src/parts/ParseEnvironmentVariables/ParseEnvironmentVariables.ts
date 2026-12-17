@@ -1,17 +1,11 @@
-const isValidName = (name: unknown): name is string =>
-  typeof name === 'string' &&
-  name !== '' &&
-  !name.includes('=') &&
-  !name.includes('\0')
+const isValidName = (name: unknown): name is string => typeof name === 'string' && name !== '' && !name.includes('=') && !name.includes('\0')
 
 /**
 Reads the `claude.environmentVariables` setting, a list of `{ name, value }`
 like `claudeCode.environmentVariables`. Invalid items are ignored, and a later
 item with the same name wins.
 */
-export const parseEnvironmentVariables = (
-  value: unknown,
-): Readonly<Record<string, string>> => {
+export const parseEnvironmentVariables = (value: unknown): Readonly<Record<string, string>> => {
   const variables: Record<string, string> = {}
   if (!Array.isArray(value)) {
     return variables

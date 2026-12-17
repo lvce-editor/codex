@@ -1,9 +1,5 @@
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process'
-import type {
-  AppServerMessage,
-  CodexAppServerClientOptions,
-  SpawnProcess,
-} from '../AppServerTypes/AppServerTypes.ts'
+import type { AppServerMessage, CodexAppServerClientOptions, SpawnProcess } from '../AppServerTypes/AppServerTypes.ts'
 import { asRecord } from '../AsRecord/AsRecord.ts'
 import { JsonLineDecoder } from '../JsonLineDecoder/JsonLineDecoder.ts'
 import { toError } from '../ToError/ToError.ts'
@@ -43,9 +39,7 @@ export class AppServerConnection {
   }
 
   private appendError(chunk: string): void {
-    this.errorOutput = `${this.errorOutput}${chunk}`.slice(
-      -maximumErrorCharacters,
-    )
+    this.errorOutput = `${this.errorOutput}${chunk}`.slice(-maximumErrorCharacters)
   }
 
   private async connect(): Promise<void> {
@@ -80,10 +74,7 @@ export class AppServerConnection {
     clearTimeout(pending.timeout)
     this.pending.delete(message.id)
     if (message.error) {
-      const detail =
-        typeof message.error.message === 'string'
-          ? message.error.message
-          : JSON.stringify(message.error)
+      const detail = typeof message.error.message === 'string' ? message.error.message : JSON.stringify(message.error)
       pending.reject(new Error(detail))
       return
     }
@@ -139,9 +130,7 @@ export class AppServerConnection {
         this.child = undefined
         this.connectPromise = undefined
       }
-      this.failPending(
-        new Error(`Codex app-server exited (${signal ?? code ?? 'unknown'})`),
-      )
+      this.failPending(new Error(`Codex app-server exited (${signal ?? code ?? 'unknown'})`))
     })
     await this.sendRequest('initialize', {
       capabilities: null,

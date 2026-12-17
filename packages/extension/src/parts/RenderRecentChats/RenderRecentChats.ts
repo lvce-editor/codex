@@ -36,26 +36,18 @@ export const renderSearch = (state: Readonly<CodexViewState>): TreeNode => {
     }),
     ...(filter.length > 0
       ? [
-          element(
-            VirtualDomElements.Button,
-            'CodexRecentChatsClear',
-            [span('CodexVisuallyHidden', 'Clear search')],
-            {
-              ariaLabel: 'Clear search',
-              name: 'clearRecentChatsFilter',
-              onClick: 'handleClick',
-              title: 'Clear search',
-            },
-          ),
+          element(VirtualDomElements.Button, 'CodexRecentChatsClear', [span('CodexVisuallyHidden', 'Clear search')], {
+            ariaLabel: 'Clear search',
+            name: 'clearRecentChatsFilter',
+            onClick: 'handleClick',
+            title: 'Clear search',
+          }),
         ]
       : []),
   ])
 }
 
-export const renderItem = (
-  item: Readonly<RecentChatItem>,
-  selected: boolean,
-): TreeNode =>
+export const renderItem = (item: Readonly<RecentChatItem>, selected: boolean): TreeNode =>
   element(
     VirtualDomElements.Button,
     getItemClassName(item, selected),
@@ -85,11 +77,7 @@ export const renderItem = (
 export const renderList = (state: Readonly<CodexViewState>): TreeNode => {
   const items = getRecentChatItems(state, Date.now())
   if (items.length === 0) {
-    return div('CodexRecentChatsList', [
-      element(VirtualDomElements.P, 'CodexRecentChatsEmpty', [
-        textNode(getEmptyMessage(state)),
-      ]),
-    ])
+    return div('CodexRecentChatsList', [element(VirtualDomElements.P, 'CodexRecentChatsEmpty', [textNode(getEmptyMessage(state))])])
   }
   const selectedIndex = getRecentChatsSelectedIndex(state)
   return div(
@@ -99,9 +87,7 @@ export const renderList = (state: Readonly<CodexViewState>): TreeNode => {
   )
 }
 
-export const renderRecentChats = (
-  state: Readonly<CodexViewState>,
-): readonly TreeNode[] => {
+export const renderRecentChats = (state: Readonly<CodexViewState>): readonly TreeNode[] => {
   if (!isRecentChatsOpen(state)) {
     return []
   }
@@ -112,15 +98,10 @@ export const renderRecentChats = (
         name: 'closeRecentChats',
         onClick: 'handleClick',
       }),
-      div(
-        'CodexRecentChats',
-        [
-          renderSearch(state),
-          div('CodexRecentChatsDivider', [], { ariaHidden: true }),
-          renderList(state),
-        ],
-        { ariaLabel: 'Recent chats', role: 'dialog' },
-      ),
+      div('CodexRecentChats', [renderSearch(state), div('CodexRecentChatsDivider', [], { ariaHidden: true }), renderList(state)], {
+        ariaLabel: 'Recent chats',
+        role: 'dialog',
+      }),
     ]),
   ]
 }

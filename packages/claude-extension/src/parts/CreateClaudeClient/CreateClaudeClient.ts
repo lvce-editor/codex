@@ -1,22 +1,12 @@
-import type {
-  CreateClaudeClientOptions,
-  ClaudeClient,
-} from '../ClaudeClient/ClaudeClient.ts'
-import type {
-  AccountStatus,
-  ClaudeEntry,
-  RunSnapshot,
-  SessionSummary,
-} from '../ClaudeTypes/ClaudeTypes.ts'
+import type { CreateClaudeClientOptions, ClaudeClient } from '../ClaudeClient/ClaudeClient.ts'
+import type { AccountStatus, ClaudeEntry, RunSnapshot, SessionSummary } from '../ClaudeTypes/ClaudeTypes.ts'
 import { createDefaultRpc } from '../CreateDefaultRpc/CreateDefaultRpc.ts'
 import { getExecutable } from '../GetExecutable/GetExecutable.ts'
 import { getWorkspaceKind } from '../GetWorkspaceKind/GetWorkspaceKind.ts'
 import { getWorkspaceScheme } from '../GetWorkspaceScheme/GetWorkspaceScheme.ts'
 import { UnsupportedWorkspaceError } from '../Workspace/Workspace.ts'
 
-export const createClaudeClient = async (
-  options: Readonly<CreateClaudeClientOptions> = {},
-): Promise<ClaudeClient> => {
+export const createClaudeClient = async (options: Readonly<CreateClaudeClientOptions> = {}): Promise<ClaudeClient> => {
   const workspaceUri = options.workspaceUri || ''
   // A virtual workspace, such as memfs://, has no folder for the claude CLI.
   // Starting the node process would fail, or run the CLI in an unrelated
@@ -30,35 +20,16 @@ export const createClaudeClient = async (
   })
   return {
     dispose: () => rpc.dispose(),
-    getAccount: async () =>
-      (await rpc.invoke('Claude.getAccount')) as AccountStatus,
-    listFiles: async (cwd, listOptions = {}) =>
-      (await rpc.invoke(
-        'Claude.listFiles',
-        cwd,
-        listOptions,
-      )) as readonly string[],
-    listSessions: async (cwd, sessionOptions = {}) =>
-      (await rpc.invoke(
-        'Claude.listSessions',
-        cwd,
-        sessionOptions,
-      )) as readonly SessionSummary[],
-    readRun: async (runId, afterVersion) =>
-      (await rpc.invoke('Claude.readRun', runId, afterVersion)) as RunSnapshot,
+    getAccount: async () => (await rpc.invoke('Claude.getAccount')) as AccountStatus,
+    listFiles: async (cwd, listOptions = {}) => (await rpc.invoke('Claude.listFiles', cwd, listOptions)) as readonly string[],
+    listSessions: async (cwd, sessionOptions = {}) => (await rpc.invoke('Claude.listSessions', cwd, sessionOptions)) as readonly SessionSummary[],
+    readRun: async (runId, afterVersion) => (await rpc.invoke('Claude.readRun', runId, afterVersion)) as RunSnapshot,
     readSession: async (cwd, sessionId, sessionOptions = {}) =>
-      (await rpc.invoke(
-        'Claude.readSession',
-        cwd,
-        sessionId,
-        sessionOptions,
-      )) as readonly ClaudeEntry[],
+      (await rpc.invoke('Claude.readSession', cwd, sessionId, sessionOptions)) as readonly ClaudeEntry[],
     rewindFiles: async (rewindOptions): Promise<void> => {
       await rpc.invoke('Claude.rewindFiles', rewindOptions)
     },
-    startRun: async (startOptions) =>
-      (await rpc.invoke('Claude.startRun', startOptions)) as RunSnapshot,
-    stopRun: async (runId) =>
-      (await rpc.invoke('Claude.stopRun', runId)) as RunSnapshot,
+    startRun: async (startOptions) => (await rpc.invoke('Claude.startRun', startOptions)) as RunSnapshot,
+    stopRun: async (runId) => (await rpc.invoke('Claude.stopRun', runId)) as RunSnapshot,
   }
 }

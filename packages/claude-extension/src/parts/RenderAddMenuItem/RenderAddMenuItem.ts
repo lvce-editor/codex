@@ -7,19 +7,11 @@ import { element } from '../Element/Element.ts'
 import { getAddMenuItemId } from '../GetAddMenuItemId/GetAddMenuItemId.ts'
 import { span } from '../Span/Span.ts'
 
-export const renderAddMenuItem = (
-  item: Readonly<AddMenuItem>,
-  selected: boolean,
-): TreeNode =>
+export const renderAddMenuItem = (item: Readonly<AddMenuItem>, selected: boolean): TreeNode =>
   element(
     VirtualDomElements.Button,
-    selected
-      ? 'ClaudeAddMenuItem ClaudeAddMenuItemSelected'
-      : 'ClaudeAddMenuItem',
-    [
-      span(`ClaudeAddMenuIcon ClaudeAddMenuIcon-${item.id}`, ''),
-      span('ClaudeAddMenuItemLabel', item.label),
-    ],
+    selected ? 'ClaudeAddMenuItem ClaudeAddMenuItemSelected' : 'ClaudeAddMenuItem',
+    [span(`ClaudeAddMenuIcon ClaudeAddMenuIcon-${item.id}`, ''), span('ClaudeAddMenuItemLabel', item.label)],
     {
       id: getAddMenuItemId(item.id),
       name: `addMenu:${item.id}`,

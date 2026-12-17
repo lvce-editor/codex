@@ -2,22 +2,14 @@ import assert from 'node:assert/strict'
 import { delimiter, join } from 'node:path'
 import { test } from 'node:test'
 import { getExecutableEnvironment } from '../src/parts/GetExecutableEnvironment/GetExecutableEnvironment.ts'
-import {
-  resolveClaudeExecutable,
-  type ResolveEnvironment,
-} from '../src/parts/ResolveClaudeExecutable/ResolveClaudeExecutable.ts'
+import { resolveClaudeExecutable, type ResolveEnvironment } from '../src/parts/ResolveClaudeExecutable/ResolveClaudeExecutable.ts'
 
 const home = '/home/user'
 const nvmRoot = join(home, '.nvm', 'versions', 'node')
 
-const createEnvironment = (
-  files: readonly string[],
-  overrides: Partial<ResolveEnvironment> = {},
-): ResolveEnvironment => {
+const createEnvironment = (files: readonly string[], overrides: Partial<ResolveEnvironment> = {}): ResolveEnvironment => {
   const existing = new Set(files)
-  const directories = new Map<string, string[]>([
-    [nvmRoot, ['v9.0.0', 'v10.1.0', 'v10.0.0', 'lts', 'v27.0.0-alpha']],
-  ])
+  const directories = new Map<string, string[]>([[nvmRoot, ['v9.0.0', 'v10.1.0', 'v10.0.0', 'lts', 'v27.0.0-alpha']]])
   return {
     env: { PATH: `/usr/bin${delimiter}/bin` },
     homeDirectory: home,
@@ -31,10 +23,7 @@ const createEnvironment = (
 void test('keeps an absolute executable path unchanged', () => {
   const environment = createEnvironment(['/opt/claude/bin/claude'])
 
-  assert.deepEqual(
-    resolveClaudeExecutable('/opt/claude/bin/claude', environment),
-    { command: '/opt/claude/bin/claude', directory: undefined },
-  )
+  assert.deepEqual(resolveClaudeExecutable('/opt/claude/bin/claude', environment), { command: '/opt/claude/bin/claude', directory: undefined })
 })
 
 void test('keeps an explicit relative path with a separator unchanged', () => {
@@ -47,10 +36,7 @@ void test('keeps an explicit relative path with a separator unchanged', () => {
 })
 
 void test('uses a bare name found on the inherited PATH', () => {
-  const environment = createEnvironment([
-    join('/bin', 'claude'),
-    join(home, '.local', 'bin', 'claude'),
-  ])
+  const environment = createEnvironment([join('/bin', 'claude'), join(home, '.local', 'bin', 'claude')])
 
   assert.deepEqual(resolveClaudeExecutable('claude', environment), {
     command: 'claude',
@@ -82,10 +68,9 @@ void test('finds claude in the newest nvm version when not on PATH', () => {
 
 void test('prefers NVM_BIN over the newest nvm version', () => {
   const nvmBin = join(home, 'custom-nvm', 'bin')
-  const environment = createEnvironment(
-    [join(nvmBin, 'claude'), join(nvmRoot, 'v10.1.0', 'bin', 'claude')],
-    { env: { NVM_BIN: nvmBin, PATH: '/usr/bin' } },
-  )
+  const environment = createEnvironment([join(nvmBin, 'claude'), join(nvmRoot, 'v10.1.0', 'bin', 'claude')], {
+    env: { NVM_BIN: nvmBin, PATH: '/usr/bin' },
+  })
 
   assert.deepEqual(resolveClaudeExecutable('claude', environment), {
     command: join(nvmBin, 'claude'),
@@ -132,10 +117,7 @@ void test('prepends the resolved directory to PATH', () => {
 })
 
 void test('prepends to a Windows-style Path key', () => {
-  const env = getExecutableEnvironment(
-    { command: 'C:\\npm\\claude.cmd', directory: 'C:\\npm' },
-    { Path: 'C:\\Windows' },
-  )
+  const env = getExecutableEnvironment({ command: 'C:\\npm\\claude.cmd', directory: 'C:\\npm' }, { Path: 'C:\\Windows' })
 
   assert.deepEqual(env, { Path: `C:\\npm${delimiter}C:\\Windows` })
 })
@@ -143,11 +125,5 @@ void test('prepends to a Windows-style Path key', () => {
 void test('leaves the environment unchanged when no directory is needed', () => {
   const current = { PATH: '/usr/bin' }
 
-  assert.equal(
-    getExecutableEnvironment(
-      { command: 'claude', directory: undefined },
-      current,
-    ),
-    current,
-  )
+  assert.equal(getExecutableEnvironment({ command: 'claude', directory: undefined }, current), current)
 })

@@ -1,2 +1,1 @@
-export const getMessageActionItemId = (id: string): string =>
-  `ClaudeMessageActionsItem-${id}`
+export const getMessageActionItemId = (id: string): string => `ClaudeMessageActionsItem-${id}`

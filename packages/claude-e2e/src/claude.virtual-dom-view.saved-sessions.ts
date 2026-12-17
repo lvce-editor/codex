@@ -1,10 +1,6 @@
 import type { Test } from '@lvce-editor/test-with-playwright'
 // eslint-disable-next-line e2e/no-imports
-import {
-  clickButton,
-  submitPrompt,
-  useMockDataAndShowClaude,
-} from './_claude.virtual-dom-view.shared.ts'
+import { clickButton, submitPrompt, useMockDataAndShowClaude } from './_claude.virtual-dom-view.shared.ts'
 
 export const name = 'claude.virtual-dom-view.saved-sessions'
 
@@ -22,11 +18,7 @@ const prompt = (content: string): Readonly<Record<string, unknown>> => ({
   uuid: 'p1',
 })
 
-const reply = (
-  uuid: string,
-  parentUuid: string,
-  content: readonly unknown[],
-): Readonly<Record<string, unknown>> => ({
+const reply = (uuid: string, parentUuid: string, content: readonly unknown[]): Readonly<Record<string, unknown>> => ({
   isSidechain: false,
   message: { content, id: `message-${uuid}`, role: 'assistant' },
   parentUuid,
@@ -72,10 +64,7 @@ export const test: Test = async ({ Command, expect, Locator }) => {
       },
       {
         ageMs: 5 * 60_000,
-        lines: [
-          prompt('Explain the build'),
-          reply('a1', 'p1', [{ text: 'It uses esbuild.', type: 'text' }]),
-        ],
+        lines: [prompt('Explain the build'), reply('a1', 'p1', [{ text: 'It uses esbuild.', type: 'text' }])],
         sessionId: 'remote-session-2',
       },
     ],
@@ -111,9 +100,7 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   // A follow-up prompt continues the saved session.
   await submitPrompt(Command, 'Show it')
   await expect(outputs).toHaveCount(2)
-  await expect(followUpOutput).toHaveText(
-    '[resumed remote-session-1] Mock Claude received: Show it',
-  )
+  await expect(followUpOutput).toHaveText('[resumed remote-session-1] Mock Claude received: Show it')
 
   // The opened session is listed once, as a chat of the view.
   await clickButton(Command, 'toggleHistory')

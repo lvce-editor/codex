@@ -1,29 +1,11 @@
 import type { VirtualDomNode } from '@lvce-editor/virtual-dom-worker'
-import {
-  getWorkspaceFolder,
-  openUri,
-  showQuickPick,
-  type ViewContext,
-  type ViewEvent,
-  type VirtualDomViewInstance,
-} from '@lvce-editor/api'
+import { getWorkspaceFolder, openUri, showQuickPick, type ViewContext, type ViewEvent, type VirtualDomViewInstance } from '@lvce-editor/api'
 import type { ClaudeClient } from '../ClaudeClient/ClaudeClient.ts'
-import type {
-  ClaudeEntry,
-  ErrorKind,
-  RunSnapshot,
-} from '../ClaudeTypes/ClaudeTypes.ts'
+import type { ClaudeEntry, ErrorKind, RunSnapshot } from '../ClaudeTypes/ClaudeTypes.ts'
 import { addAttachment } from '../AddAttachment/AddAttachment.ts'
 import { addChat } from '../AddChat/AddChat.ts'
-import {
-  closedAddMenu,
-  openedAddMenu,
-  type AddMenuItemId,
-} from '../Attachments/Attachments.ts'
-import {
-  currentChatId,
-  savedSessionIdPrefix,
-} from '../ChatHistory/ChatHistory.ts'
+import { closedAddMenu, openedAddMenu, type AddMenuItemId } from '../Attachments/Attachments.ts'
+import { currentChatId, savedSessionIdPrefix } from '../ChatHistory/ChatHistory.ts'
 import { createChatId } from '../CreateChatId/CreateChatId.ts'
 import { createClaudeClient } from '../CreateClaudeClient/CreateClaudeClient.ts'
 import { delay } from '../Delay/Delay.ts'
@@ -48,35 +30,16 @@ import { insertMention } from '../InsertMention/InsertMention.ts'
 import { isAddMenuItemId } from '../IsAddMenuItemId/IsAddMenuItemId.ts'
 import { isMessageActionEnabled } from '../IsMessageActionEnabled/IsMessageActionEnabled.ts'
 import { isSlashMenuOpen } from '../IsSlashMenuOpen/IsSlashMenuOpen.ts'
-import {
-  closedMessageMenu,
-  isMessageActionId,
-  messageActions,
-  type ForkSource,
-  type MessageActionId,
-} from '../MessageActions/MessageActions.ts'
+import { closedMessageMenu, isMessageActionId, messageActions, type ForkSource, type MessageActionId } from '../MessageActions/MessageActions.ts'
 import { moveAddMenuSelection } from '../MoveAddMenuSelection/MoveAddMenuSelection.ts'
-import {
-  getMessageMenuSelectedIndex,
-  moveMessageMenuSelection,
-} from '../MoveMessageMenuSelection/MoveMessageMenuSelection.ts'
+import { getMessageMenuSelectedIndex, moveMessageMenuSelection } from '../MoveMessageMenuSelection/MoveMessageMenuSelection.ts'
 import { movePermissionSelection } from '../MovePermissionSelection/MovePermissionSelection.ts'
 import { moveSlashSelection } from '../MoveSlashSelection/MoveSlashSelection.ts'
 import { upgradeUrl, usageUrl } from '../Notices/Notices.ts'
 import { removeAttachment } from '../RemoveAttachment/RemoveAttachment.ts'
 import { removeChat } from '../RemoveChat/RemoveChat.ts'
-import {
-  getCurrentChat,
-  isBusy,
-  isMessageActionBusy,
-  render,
-  type ClaudeViewState,
-} from '../Render/Render.ts'
-import {
-  closedSlashMenu,
-  slashCommands,
-  slashMenuContextKey,
-} from '../SlashCommands/SlashCommands.ts'
+import { getCurrentChat, isBusy, isMessageActionBusy, render, type ClaudeViewState } from '../Render/Render.ts'
+import { closedSlashMenu, slashCommands, slashMenuContextKey } from '../SlashCommands/SlashCommands.ts'
 import { toSavedSession } from '../ToSavedSession/ToSavedSession.ts'
 import { truncate } from '../Truncate/Truncate.ts'
 
@@ -102,15 +65,9 @@ export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
   readonly openPermissionMenu: () => void
   readonly refreshAccount: () => Promise<void>
   readonly removeAttachment: (index: number) => void
-  readonly renderFocus: (
-    oldContext: Readonly<Record<string, boolean>>,
-    newContext: Readonly<Record<string, boolean>>,
-  ) => string
+  readonly renderFocus: (oldContext: Readonly<Record<string, boolean>>, newContext: Readonly<Record<string, boolean>>) => string
   readonly reset: () => Promise<void>
-  readonly runMessageAction: (
-    action: MessageActionId,
-    entryId: string,
-  ) => Promise<void>
+  readonly runMessageAction: (action: MessageActionId, entryId: string) => Promise<void>
   readonly selectAddMenuItem: (id: AddMenuItemId) => Promise<void>
   readonly selectPermissionMode: (id: string) => void
   readonly selectSlashCommand: (id: string) => Promise<void>
@@ -150,20 +107,14 @@ export const inputSelector = '.ClaudeInput'
 /**
 Environment variables to send with a run, when the setting has any.
 */
-export const getEnvironmentOption = (
-  state: Readonly<ClaudeViewState>,
-): { environmentVariables?: Readonly<Record<string, string>> } => {
+export const getEnvironmentOption = (state: Readonly<ClaudeViewState>): { environmentVariables?: Readonly<Record<string, string>> } => {
   const { environmentVariables } = state.settings
-  return Object.keys(environmentVariables).length > 0
-    ? { environmentVariables }
-    : {}
+  return Object.keys(environmentVariables).length > 0 ? { environmentVariables } : {}
 }
 
-export const getMessageMenuTriggerSelector = (entryId: string): string =>
-  `[name="messageActions:${entryId}"]`
+export const getMessageMenuTriggerSelector = (entryId: string): string => `[name="messageActions:${entryId}"]`
 
-export const getRewoundMessage = (prompt: string): string =>
-  `Rewound code to before "${truncate(prompt)}".`
+export const getRewoundMessage = (prompt: string): string => `Rewound code to before "${truncate(prompt)}".`
 
 export interface FocusTarget {
   readonly contextKey: string
@@ -194,10 +145,7 @@ export const clientState: {
   promise: undefined,
 }
 
-export const createSharedClient = async (
-  generation: number,
-  workspaceUri: string,
-): Promise<ClaudeClient> => {
+export const createSharedClient = async (generation: number, workspaceUri: string): Promise<ClaudeClient> => {
   try {
     return await createClaudeClient({ workspaceUri })
   } catch (error) {
@@ -210,13 +158,8 @@ export const createSharedClient = async (
   }
 }
 
-export const getSharedClient = (
-  workspaceUri: string,
-): Promise<ClaudeClient> => {
-  clientState.promise ||= createSharedClient(
-    clientState.generation,
-    workspaceUri,
-  )
+export const getSharedClient = (workspaceUri: string): Promise<ClaudeClient> => {
+  clientState.promise ||= createSharedClient(clientState.generation, workspaceUri)
   return clientState.promise
 }
 
@@ -224,9 +167,7 @@ export const activeInstances = new Set<ActiveClaudeViewInstance>()
 
 export const initialAccountTimeout = 2000
 
-export const createInstance = async (
-  context?: ViewContext,
-): Promise<ActiveClaudeViewInstance> => {
+export const createInstance = async (context?: ViewContext): Promise<ActiveClaudeViewInstance> => {
   let state: ClaudeViewState = createInitialState()
   let disposed = false
   let followedRunId = ''
@@ -270,10 +211,7 @@ export const createInstance = async (
     if (disposed) {
       return
     }
-    const delayMs = getPromptCacheRefreshDelay(
-      state.promptCacheExpiresAt,
-      Date.now(),
-    )
+    const delayMs = getPromptCacheRefreshDelay(state.promptCacheExpiresAt, Date.now())
     if (delayMs === -1) {
       return
     }
@@ -309,13 +247,8 @@ export const createInstance = async (
     }
   }
 
-  const updateEntry = (
-    runId: string,
-    update: (entry: Readonly<ClaudeEntry>) => ClaudeEntry,
-  ): void => {
-    state.entries = state.entries.map((entry) =>
-      entry.id === runId ? update(entry) : entry,
-    )
+  const updateEntry = (runId: string, update: (entry: Readonly<ClaudeEntry>) => ClaudeEntry): void => {
+    state.entries = state.entries.map((entry) => (entry.id === runId ? update(entry) : entry))
   }
 
   const openUsageLink = async (url: string): Promise<void> => {
@@ -327,10 +260,7 @@ export const createInstance = async (
     }
   }
 
-  const accountErrorKinds: readonly ErrorKind[] = [
-    'notInstalled',
-    'notLoggedIn',
-  ]
+  const accountErrorKinds: readonly ErrorKind[] = ['notInstalled', 'notLoggedIn']
 
   const applySnapshot = (snapshot: Readonly<RunSnapshot>): void => {
     updateEntry(snapshot.id, (entry) => ({
@@ -355,14 +285,9 @@ export const createInstance = async (
     }
     if (snapshot.promptCache) {
       // A response that only reads the cache does not report its lifetime.
-      const ttlSeconds =
-        snapshot.promptCache.ttlSeconds || state.promptCacheTtlSeconds
+      const ttlSeconds = snapshot.promptCache.ttlSeconds || state.promptCacheTtlSeconds
       state.promptCacheTtlSeconds = ttlSeconds
-      state.promptCacheExpiresAt = getPromptCacheExpiresAt(
-        snapshot.promptCache,
-        ttlSeconds,
-        Date.now(),
-      )
+      state.promptCacheExpiresAt = getPromptCacheExpiresAt(snapshot.promptCache, ttlSeconds, Date.now())
       schedulePromptCacheRerender()
     }
     if (accountErrorKinds.includes(snapshot.errorKind)) {
@@ -447,17 +372,12 @@ export const createInstance = async (
     try {
       const client = await getClient()
       await loadSettings()
-      const sessions = await client.listSessions(
-        state.cwd,
-        getEnvironmentOption(state),
-      )
+      const sessions = await client.listSessions(state.cwd, getEnvironmentOption(state))
       if (disposed || request !== sessionsRequest) {
         return
       }
       const now = Date.now()
-      state.savedSessions = sessions.map((session) =>
-        toSavedSession(session, now),
-      )
+      state.savedSessions = sessions.map((session) => toSavedSession(session, now))
     } catch {
       // The node process cannot start, or is from a version without saved
       // sessions. The history still shows the chats of this view.
@@ -493,10 +413,7 @@ export const createInstance = async (
     return typeof picked === 'string' ? picked : ''
   }
 
-  const pickFile = async (
-    placeholder: string,
-    apply: (path: string) => void,
-  ): Promise<void> => {
+  const pickFile = async (placeholder: string, apply: (path: string) => void): Promise<void> => {
     state.addMenu = closedAddMenu
     state.pickingFile = true
     requestRerender()
@@ -527,17 +444,7 @@ export const createInstance = async (
   // Shows a chat, keeping the history, workspace, login, usage limit and
   // chosen mode. Those belong to the account rather than to a chat.
   const showChat = (
-    chat: Readonly<
-      Pick<
-        ClaudeViewState,
-        | 'bookmarked'
-        | 'chatId'
-        | 'chatUpdatedAt'
-        | 'entries'
-        | 'forkSource'
-        | 'sessionId'
-      >
-    >,
+    chat: Readonly<Pick<ClaudeViewState, 'bookmarked' | 'chatId' | 'chatUpdatedAt' | 'entries' | 'forkSource' | 'sessionId'>>,
     history: ClaudeViewState['history'],
   ): void => {
     followedRunId = ''
@@ -630,11 +537,7 @@ export const createInstance = async (
     try {
       const client = await getClient()
       await loadSettings()
-      entries = await client.readSession(
-        state.cwd,
-        session.sessionId,
-        getEnvironmentOption(state),
-      )
+      entries = await client.readSession(state.cwd, session.sessionId, getEnvironmentOption(state))
     } catch (error) {
       state.error = getErrorMessage(error)
       state.historyVisible = false
@@ -704,24 +607,19 @@ export const createInstance = async (
   const instance: ActiveClaudeViewInstance = {
     async acceptAddMenu(): Promise<void> {
       if (state.addMenu.visible) {
-        await instance.selectAddMenuItem(
-          getSelectedAddMenuItemId(state.addMenu.selectedIndex),
-        )
+        await instance.selectAddMenuItem(getSelectedAddMenuItemId(state.addMenu.selectedIndex))
       }
     },
     async acceptMessageMenu(): Promise<void> {
       const { entryId, selectedIndex } = state.messageMenu
-      const action =
-        messageActions[getMessageMenuSelectedIndex(selectedIndex)]?.id
+      const action = messageActions[getMessageMenuSelectedIndex(selectedIndex)]?.id
       if (entryId && action) {
         await instance.runMessageAction(action, entryId)
       }
     },
     acceptPermissionMode(): void {
       if (state.permissionMenu.visible) {
-        instance.selectPermissionMode(
-          getSelectedPermissionModeId(state.permissionMenu.selectedIndex),
-        )
+        instance.selectPermissionMode(getSelectedPermissionModeId(state.permissionMenu.selectedIndex))
       }
     },
     async acceptSlashMenu(): Promise<void> {
@@ -730,10 +628,7 @@ export const createInstance = async (
       }
 
       const items = getSlashMenuItems(state)
-      const index = getSlashSelectedIndex(
-        state.slashMenu.selectedIndex,
-        items.length,
-      )
+      const index = getSlashSelectedIndex(state.slashMenu.selectedIndex, items.length)
       await instance.selectSlashCommand(items[index].id)
     },
     async attachFile(): Promise<void> {
@@ -759,9 +654,7 @@ export const createInstance = async (
       requestRerender()
     },
     cyclePermissionMode(): void {
-      state.selectedPermissionMode = getNextPermissionModeId(
-        state.selectedPermissionMode,
-      )
+      state.selectedPermissionMode = getNextPermissionModeId(state.selectedPermissionMode)
       requestRerender()
     },
     async dispose(): Promise<void> {
@@ -805,10 +698,7 @@ export const createInstance = async (
         }
         return
       }
-      if (
-        name === 'prompt' &&
-        (event.type === 'focus' || event.type === 'blur')
-      ) {
+      if (name === 'prompt' && (event.type === 'focus' || event.type === 'blur')) {
         state.composerFocused = event.type === 'focus'
         if (state.composerFocused) {
           // For example whether Enter sends the prompt.
@@ -821,8 +711,7 @@ export const createInstance = async (
       }
       switch (name) {
         case 'dismissUsageWarning':
-          state.dismissedUsageWarning =
-            getUsageWarning(state.rateLimit)?.key || ''
+          state.dismissedUsageWarning = getUsageWarning(state.rateLimit)?.key || ''
           requestRerender()
           return
         case 'newChat':
@@ -880,10 +769,7 @@ export const createInstance = async (
       }
       state.messageMenu = {
         ...state.messageMenu,
-        selectedIndex: moveMessageMenuSelection(
-          state.messageMenu.selectedIndex,
-          delta,
-        ),
+        selectedIndex: moveMessageMenuSelection(state.messageMenu.selectedIndex, delta),
       }
       requestRerender()
     },
@@ -894,10 +780,7 @@ export const createInstance = async (
 
       state.permissionMenu = {
         ...state.permissionMenu,
-        selectedIndex: movePermissionSelection(
-          state.permissionMenu.selectedIndex,
-          delta,
-        ),
+        selectedIndex: movePermissionSelection(state.permissionMenu.selectedIndex, delta),
       }
       requestRerender()
     },
@@ -907,11 +790,7 @@ export const createInstance = async (
       }
       state.slashMenu = {
         ...state.slashMenu,
-        selectedIndex: moveSlashSelection(
-          state.slashMenu.selectedIndex,
-          delta,
-          getSlashMenuItems(state).length,
-        ),
+        selectedIndex: moveSlashSelection(state.slashMenu.selectedIndex, delta, getSlashMenuItems(state).length),
       }
       requestRerender()
     },
@@ -982,19 +861,13 @@ export const createInstance = async (
     render(): readonly VirtualDomNode[] {
       return render(state)
     },
-    renderFocus(
-      oldContext: Readonly<Record<string, boolean>>,
-      newContext: Readonly<Record<string, boolean>>,
-    ): string {
+    renderFocus(oldContext: Readonly<Record<string, boolean>>, newContext: Readonly<Record<string, boolean>>): string {
       for (const target of focusTargets) {
         if (!oldContext[target.contextKey] && newContext[target.contextKey]) {
           return target.menuSelector
         }
       }
-      if (
-        !oldContext[messageMenuContextKey] &&
-        newContext[messageMenuContextKey]
-      ) {
+      if (!oldContext[messageMenuContextKey] && newContext[messageMenuContextKey]) {
         return messageMenuFocusSelector
       }
       for (const target of focusTargets) {
@@ -1002,10 +875,7 @@ export const createInstance = async (
           return target.triggerSelector
         }
       }
-      if (
-        oldContext[messageMenuContextKey] &&
-        !newContext[messageMenuContextKey]
-      ) {
+      if (oldContext[messageMenuContextKey] && !newContext[messageMenuContextKey]) {
         return messageMenuReturnFocus
       }
       return ''
@@ -1029,22 +899,11 @@ export const createInstance = async (
       requestRerender()
       await loadAccount()
     },
-    async runMessageAction(
-      action: MessageActionId,
-      entryId: string,
-    ): Promise<void> {
+    async runMessageAction(action: MessageActionId, entryId: string): Promise<void> {
       state.messageMenu = closedMessageMenu
       const index = state.entries.findIndex((entry) => entry.id === entryId)
       const entry = state.entries[index]
-      if (
-        !entry ||
-        !isMessageActionEnabled(
-          action,
-          state.entries,
-          index,
-          isMessageActionBusy(state),
-        )
-      ) {
+      if (!entry || !isMessageActionEnabled(action, state.entries, index, isMessageActionBusy(state))) {
         requestRerender()
         return
       }
@@ -1065,9 +924,7 @@ export const createInstance = async (
       state.info = info
     },
     async selectAddMenuItem(id: AddMenuItemId): Promise<void> {
-      await (id === 'mentionFile'
-        ? instance.mentionFile()
-        : instance.attachFile())
+      await (id === 'mentionFile' ? instance.mentionFile() : instance.attachFile())
     },
     selectPermissionMode(id: string): void {
       if (findPermissionMode(id)) {
@@ -1167,9 +1024,7 @@ export const createInstance = async (
       try {
         const client = await getClient()
         await loadSettings()
-        const permissionMode = getPermissionCliValue(
-          state.selectedPermissionMode,
-        )
+        const permissionMode = getPermissionCliValue(state.selectedPermissionMode)
         const { attachments } = state
         // The first prompt of a forked chat continues the session it was
         // forked from, in a new session.
@@ -1204,9 +1059,7 @@ export const createInstance = async (
         ]
         state.prompt = ''
         // Keep files attached while the run was starting.
-        state.attachments = state.attachments.filter(
-          (path) => !attachments.includes(path),
-        )
+        state.attachments = state.attachments.filter((path) => !attachments.includes(path))
         if (snapshot.status === 'running') {
           state.activeRunId = snapshot.id
           void followRun(snapshot.id)
@@ -1279,9 +1132,6 @@ export const createInstance = async (
   // Include the login state and settings in the first render when they are
   // quick to read. A rerender requested before the view is registered would be
   // lost.
-  await Promise.race([
-    Promise.all([loadAccount(), loadInitialSettings()]),
-    delay(initialAccountTimeout),
-  ])
+  await Promise.race([Promise.all([loadAccount(), loadInitialSettings()]), delay(initialAccountTimeout)])
   return instance
 }

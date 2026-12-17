@@ -36,6 +36,4 @@ export const defaultSettings: ClaudeSettings = {
   useCtrlEnterToSend: false,
 }
 
-export const settingNames: readonly (keyof ClaudeSettings)[] = Object.keys(
-  defaultSettings,
-) as (keyof ClaudeSettings)[]
+export const settingNames: readonly (keyof ClaudeSettings)[] = Object.keys(defaultSettings) as (keyof ClaudeSettings)[]

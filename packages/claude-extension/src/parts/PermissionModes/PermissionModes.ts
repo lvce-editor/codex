@@ -44,15 +44,13 @@ export const permissionModes: readonly PermissionMode[] = [
   },
   {
     cliValue: 'plan',
-    description:
-      'Claude will explore the code and present a plan before editing',
+    description: 'Claude will explore the code and present a plan before editing',
     id: 'plan',
     label: 'Plan',
   },
   {
     cliValue: 'auto',
-    description:
-      'Claude will approve actions that pass a safety check and pause for anything risky',
+    description: 'Claude will approve actions that pass a safety check and pause for anything risky',
     id: 'auto',
     label: 'Auto',
   },

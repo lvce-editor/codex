@@ -1,11 +1,7 @@
 /* eslint-disable unicorn/max-nested-calls */
 
 import { VirtualDomElements } from '@lvce-editor/virtual-dom-worker'
-import type {
-  CodexThread,
-  CodexTurn,
-  ThreadItem,
-} from '../CodexTypes/CodexTypes.ts'
+import type { CodexThread, CodexTurn, ThreadItem } from '../CodexTypes/CodexTypes.ts'
 import type { CodexViewState } from '../ViewState/ViewState.ts'
 import type { TreeNode } from '../VirtualDom/VirtualDom.ts'
 import { div } from '../Div/Div.ts'
@@ -40,40 +36,26 @@ export const renderViewAll = (state: Readonly<CodexViewState>): TreeNode[] => {
     return []
   }
   return [
-    element(
-      VirtualDomElements.Button,
-      'CodexViewAll',
-      [textNode(state.showAllSessions ? 'Show less' : `View all (${count})`)],
-      {
-        name: state.showAllSessions ? 'showFewerSessions' : 'viewAllSessions',
-        onClick: 'handleClick',
-      },
-    ),
+    element(VirtualDomElements.Button, 'CodexViewAll', [textNode(state.showAllSessions ? 'Show less' : `View all (${count})`)], {
+      name: state.showAllSessions ? 'showFewerSessions' : 'viewAllSessions',
+      onClick: 'handleClick',
+    }),
   ]
 }
 
-export const getVisibleSessions = (
-  state: Readonly<CodexViewState>,
-): readonly CodexThread[] =>
-  state.showAllSessions
-    ? state.sessions
-    : state.sessions.slice(0, collapsedSessionCount)
+export const getVisibleSessions = (state: Readonly<CodexViewState>): readonly CodexThread[] =>
+  state.showAllSessions ? state.sessions : state.sessions.slice(0, collapsedSessionCount)
 
 export const renderList = (state: Readonly<CodexViewState>): TreeNode => {
   const content =
     state.sessions.length > 0
       ? div('CodexSessionList', [
-          ...getVisibleSessions(state).map((thread) =>
-            renderSession(thread, state.stoppingThreadId === thread.id),
-          ),
+          ...getVisibleSessions(state).map((thread) => renderSession(thread, state.stoppingThreadId === thread.id)),
           ...renderViewAll(state),
         ])
       : div('CodexEmpty', [
           heading(3, 'CodexEmptyTitle', 'No Codex sessions yet'),
-          paragraph(
-            'CodexEmptyText',
-            'Start a session to ask Codex to work in this workspace.',
-          ),
+          paragraph('CodexEmptyText', 'Start a session to ask Codex to work in this workspace.'),
         ])
   return div('CodexRoot', [
     renderHeader('Chats', [
@@ -81,13 +63,9 @@ export const renderList = (state: Readonly<CodexViewState>): TreeNode => {
       iconButton('refresh', 'Refresh sessions', 'CodexRefreshButton'),
       iconButton('newSession', 'New session', 'CodexNewSessionButton'),
     ]),
-    ...(state.error
-      ? [div('CodexError', [paragraph('CodexErrorMessage', state.error)])]
-      : []),
+    ...(state.error ? [div('CodexError', [paragraph('CodexErrorMessage', state.error)])] : []),
     state.loading && state.sessions.length === 0 ? renderLoading() : content,
-    ...(!state.loading || state.sessions.length > 0
-      ? [renderComposer(state)]
-      : []),
+    ...(!state.loading || state.sessions.length > 0 ? [renderComposer(state)] : []),
     ...renderRecentChats(state),
   ])
 }
@@ -96,24 +74,13 @@ export const getItemText = (item: Readonly<ThreadItem>): string => {
   const record: Readonly<Record<string, unknown>> = item
   if (item.type === 'userMessage' && Array.isArray(record.content)) {
     return record.content
-      .filter(
-        (entry): entry is { readonly text: string; readonly type: 'text' } =>
-          Boolean(
-            entry &&
-            typeof entry === 'object' &&
-            'type' in entry &&
-            entry.type === 'text' &&
-            'text' in entry &&
-            typeof entry.text === 'string',
-          ),
+      .filter((entry): entry is { readonly text: string; readonly type: 'text' } =>
+        Boolean(entry && typeof entry === 'object' && 'type' in entry && entry.type === 'text' && 'text' in entry && typeof entry.text === 'string'),
       )
       .map((entry) => entry.text)
       .join('\n')
   }
-  if (
-    (item.type === 'agentMessage' || item.type === 'plan') &&
-    typeof record.text === 'string'
-  ) {
+  if ((item.type === 'agentMessage' || item.type === 'plan') && typeof record.text === 'string') {
     return record.text
   }
   if (item.type === 'commandExecution' && typeof record.command === 'string') {
@@ -136,16 +103,9 @@ export const renderTurn = (turn: Readonly<CodexTurn>): TreeNode =>
   div('CodexTurn', [
     ...(turn.status === 'completed'
       ? []
-      : [
-          div('CodexTurnHeader', [
-            span('CodexTurnStatus', getTurnStatusLabel(turn.status)),
-            span('CodexTurnTime', formatTime(turn.startedAt || 0)),
-          ]),
-        ]),
+      : [div('CodexTurnHeader', [span('CodexTurnStatus', getTurnStatusLabel(turn.status)), span('CodexTurnTime', formatTime(turn.startedAt || 0))])]),
     ...turn.items.map(renderItem),
-    ...(turn.error?.message
-      ? [paragraph('CodexErrorMessage', turn.error.message)]
-      : []),
+    ...(turn.error?.message ? [paragraph('CodexErrorMessage', turn.error.message)] : []),
   ])
 
 export const renderDetail = (state: Readonly<CodexViewState>): TreeNode => {
@@ -155,25 +115,15 @@ export const renderDetail = (state: Readonly<CodexViewState>): TreeNode => {
   }
   return div('CodexRoot', [
     renderDetailHeader(state, thread),
-    div('CodexDetailMeta CodexVisuallyHidden', [
-      paragraph('CodexDetailCwd', thread.cwd),
-      span('CodexDetailId', thread.id),
-    ]),
+    div('CodexDetailMeta CodexVisuallyHidden', [paragraph('CodexDetailCwd', thread.cwd), span('CodexDetailId', thread.id)]),
     ...(state.error ? [paragraph('CodexErrorMessage', state.error)] : []),
-    div(
-      'CodexTranscript',
-      thread.turns.length > 0
-        ? thread.turns.map(renderTurn)
-        : [paragraph('CodexEmptyText', 'This session has no turns yet.')],
-    ),
+    div('CodexTranscript', thread.turns.length > 0 ? thread.turns.map(renderTurn) : [paragraph('CodexEmptyText', 'This session has no turns yet.')]),
     renderComposer(state),
     ...renderRecentChats(state),
   ])
 }
 
-export const render = (
-  state: Readonly<CodexViewState>,
-): ReturnType<typeof flatten> => {
+export const render = (state: Readonly<CodexViewState>): ReturnType<typeof flatten> => {
   if (state.mode === 'new') {
     return flatten(renderNewSession(state))
   }

@@ -6,7 +6,5 @@ export const getEffortLabel = (effort: string): string => {
   if (!effort) {
     return ''
   }
-  return (
-    effortLabels[effort] || effort.charAt(0).toUpperCase() + effort.slice(1)
-  )
+  return effortLabels[effort] || effort.charAt(0).toUpperCase() + effort.slice(1)
 }

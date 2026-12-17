@@ -1,10 +1,6 @@
 import type { Test } from '@lvce-editor/test-with-playwright'
 // eslint-disable-next-line e2e/no-imports
-import {
-  apiErrorEvents,
-  submitPrompt,
-  useMockDataAndShowClaude,
-} from './_claude.virtual-dom-view.shared.ts'
+import { apiErrorEvents, submitPrompt, useMockDataAndShowClaude } from './_claude.virtual-dom-view.shared.ts'
 
 export const name = 'claude.virtual-dom-view.overloaded'
 
@@ -17,7 +13,5 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   await submitPrompt(Command, 'Hello')
 
   const error = Locator('.ClaudeEntryError-overloaded .ClaudeErrorMessage')
-  await expect(error).toHaveText(
-    'Claude is overloaded right now. Try again in a moment.',
-  )
+  await expect(error).toHaveText('Claude is overloaded right now. Try again in a moment.')
 }

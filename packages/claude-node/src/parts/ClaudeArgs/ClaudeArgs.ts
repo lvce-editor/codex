@@ -3,12 +3,7 @@ Permission modes the Claude CLI accepts from the picker. `bypassPermissions`
 and `dontAsk` are deliberately not offered by the extension, so the RPC
 boundary rejects them.
 */
-export const permissionModes: readonly string[] = [
-  'acceptEdits',
-  'auto',
-  'default',
-  'plan',
-]
+export const permissionModes: readonly string[] = ['acceptEdits', 'auto', 'default', 'plan']
 
 export interface ClaudeArgsOptions {
   readonly forkSession?: boolean
@@ -31,12 +26,7 @@ export const assertId = (value: string, name: string): void => {
 The prompt is written as a stream-json user message, so the extension knows
 its uuid in the session. Rewinding code to the prompt needs that uuid.
 */
-export const getClaudeArgs = ({
-  forkSession,
-  permissionMode,
-  resumeSessionAt,
-  sessionId,
-}: Readonly<ClaudeArgsOptions> = {}): readonly string[] => {
+export const getClaudeArgs = ({ forkSession, permissionMode, resumeSessionAt, sessionId }: Readonly<ClaudeArgsOptions> = {}): readonly string[] => {
   if (permissionMode && !permissionModes.includes(permissionMode)) {
     throw new Error(`Unknown permission mode: ${permissionMode}`)
   }
@@ -68,10 +58,7 @@ export const getClaudeArgs = ({
 Arguments of `claude -p --resume <session> --rewind-files <prompt>`, which
 restores the files edited since the prompt and exits.
 */
-export const getRewindFilesArgs = (
-  sessionId: string,
-  promptId: string,
-): readonly string[] => {
+export const getRewindFilesArgs = (sessionId: string, promptId: string): readonly string[] => {
   assertId(sessionId, 'session id')
   assertId(promptId, 'prompt id')
   return ['-p', '--resume', sessionId, '--rewind-files', promptId]

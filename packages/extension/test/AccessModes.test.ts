@@ -9,9 +9,7 @@ import { getInitialAccessIndex } from '../src/parts/GetInitialAccessIndex/GetIni
 import { getSelectedAccessModeId } from '../src/parts/GetSelectedAccessModeId/GetSelectedAccessModeId.ts'
 import { moveAccessSelection } from '../src/parts/MoveAccessSelection/MoveAccessSelection.ts'
 
-const createSettings = (
-  overrides: Readonly<Partial<CodexSettings>> = {},
-): CodexSettings => ({
+const createSettings = (overrides: Readonly<Partial<CodexSettings>> = {}): CodexSettings => ({
   approvalPolicy: null,
   approvalsReviewer: null,
   model: null,
@@ -63,9 +61,7 @@ test('maps the Codex configuration to an access mode', () => {
       }),
     ),
   ).toBe('')
-  expect(
-    getConfiguredAccessMode(createSettings({ sandboxMode: 'read-only' })),
-  ).toBe('')
+  expect(getConfiguredAccessMode(createSettings({ sandboxMode: 'read-only' }))).toBe('')
   expect(getConfiguredAccessMode(createSettings())).toBe('')
 })
 
@@ -92,9 +88,7 @@ test('labels the current access', () => {
       }),
     }),
   ).toBe('Workspace write')
-  expect(
-    getAccessLabel({ selectedAccess: '', settings: createSettings() }),
-  ).toBe('Default access')
+  expect(getAccessLabel({ selectedAccess: '', settings: createSettings() })).toBe('Default access')
   expect(
     getAccessLabel({
       selectedAccess: 'auto',
@@ -107,9 +101,7 @@ test('prefers the access chosen in the picker over the configuration', () => {
   const settings = createSettings({ sandboxMode: 'danger-full-access' })
   expect(getCurrentAccessMode({ selectedAccess: '', settings })).toBe('full')
   expect(getCurrentAccessMode({ selectedAccess: 'ask', settings })).toBe('ask')
-  expect(getCurrentAccessMode({ selectedAccess: 'unknown', settings })).toBe(
-    'full',
-  )
+  expect(getCurrentAccessMode({ selectedAccess: 'unknown', settings })).toBe('full')
 })
 
 test('lists the access modes like the Codex VS Code extension', () => {
@@ -136,8 +128,7 @@ test('lists the access modes like the Codex VS Code extension', () => {
     },
     {
       checked: false,
-      description:
-        'Unrestricted access to the internet and any file on your computer',
+      description: 'Unrestricted access to the internet and any file on your computer',
       label: 'Full access',
     },
   ])
@@ -160,12 +151,7 @@ test('highlights the current mode and wraps keyboard selection', () => {
   expect(getSelectedAccessModeId(state)).toBe('full')
   expect(moveAccessSelection(state, 1)).toBe(0)
   expect(moveAccessSelection(state, -1)).toBe(1)
-  expect(
-    moveAccessSelection(
-      { ...state, accessMenu: { selectedIndex: 0, visible: true } },
-      -1,
-    ),
-  ).toBe(2)
+  expect(moveAccessSelection({ ...state, accessMenu: { selectedIndex: 0, visible: true } }, -1)).toBe(2)
 })
 
 test('sends access settings only after an access mode was chosen', () => {
@@ -176,18 +162,14 @@ test('sends access settings only after an access mode was chosen', () => {
     approvalsReviewer: 'user',
     sandbox: 'workspace-write',
   })
-  expect(getAccessSessionOptions({ selectedAccess: 'auto', settings })).toEqual(
-    {
-      approvalPolicy: 'on-request',
-      approvalsReviewer: 'auto_review',
-      sandbox: 'workspace-write',
-    },
-  )
-  expect(getAccessSessionOptions({ selectedAccess: 'full', settings })).toEqual(
-    {
-      approvalPolicy: 'never',
-      approvalsReviewer: 'user',
-      sandbox: 'danger-full-access',
-    },
-  )
+  expect(getAccessSessionOptions({ selectedAccess: 'auto', settings })).toEqual({
+    approvalPolicy: 'on-request',
+    approvalsReviewer: 'auto_review',
+    sandbox: 'workspace-write',
+  })
+  expect(getAccessSessionOptions({ selectedAccess: 'full', settings })).toEqual({
+    approvalPolicy: 'never',
+    approvalsReviewer: 'user',
+    sandbox: 'danger-full-access',
+  })
 })

@@ -7,12 +7,7 @@ import { getForkSource } from '../GetForkSource/GetForkSource.ts'
 Whether a message action can run for the prompt at the index. Nothing can run
 while Claude is working, because that could change the files or the session.
 */
-export const isMessageActionEnabled = (
-  action: MessageActionId,
-  entries: readonly ClaudeEntry[],
-  index: number,
-  busy: boolean,
-): boolean => {
+export const isMessageActionEnabled = (action: MessageActionId, entries: readonly ClaudeEntry[], index: number, busy: boolean): boolean => {
   const entry = entries[index]
   if (busy || !entry) {
     return false

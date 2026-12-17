@@ -51,8 +51,7 @@ export const accessModes: readonly AccessMode[] = [
   {
     approvalPolicy: 'never',
     approvalsReviewer: 'user',
-    description:
-      'Unrestricted access to the internet and any file on your computer',
+    description: 'Unrestricted access to the internet and any file on your computer',
     id: 'full',
     label: 'Full access',
     sandbox: 'danger-full-access',

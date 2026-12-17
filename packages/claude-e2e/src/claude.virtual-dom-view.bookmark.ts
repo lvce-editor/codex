@@ -1,10 +1,6 @@
 import type { Test } from '@lvce-editor/test-with-playwright'
 // eslint-disable-next-line e2e/no-imports
-import {
-  clickButton,
-  submitPrompt,
-  useMockDataAndShowClaude,
-} from './_claude.virtual-dom-view.shared.ts'
+import { clickButton, submitPrompt, useMockDataAndShowClaude } from './_claude.virtual-dom-view.shared.ts'
 
 export const name = 'claude.virtual-dom-view.bookmark'
 
@@ -17,9 +13,7 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   const bookmarksTitle = sectionTitles.nth(0)
   const recentTitle = sectionTitles.nth(1)
   const bookmarkedItem = Locator('.ClaudeHistoryItemBookmarked')
-  const bookmarkedTitle = Locator(
-    '.ClaudeHistoryItemBookmarked .ClaudeHistoryItemTitle',
-  )
+  const bookmarkedTitle = Locator('.ClaudeHistoryItemBookmarked .ClaudeHistoryItemTitle')
   await expect(bookmarkButton).toHaveAttribute('aria-pressed', 'false')
   await expect(bookmarkButton).toHaveAttribute('aria-label', 'Bookmark chat')
 

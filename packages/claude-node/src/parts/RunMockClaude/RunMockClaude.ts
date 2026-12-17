@@ -1,9 +1,6 @@
 import { decodeMockData } from '../DecodeMockData/DecodeMockData.ts'
 import { getMockAuthStatus } from '../GetMockAuthStatus/GetMockAuthStatus.ts'
-import {
-  getMockRewindOutput,
-  getMockRunOutput,
-} from '../GetMockRunOutput/GetMockRunOutput.ts'
+import { getMockRewindOutput, getMockRunOutput } from '../GetMockRunOutput/GetMockRunOutput.ts'
 import { isAuthStatus } from '../IsAuthStatus/IsAuthStatus.ts'
 import { readStdin } from '../ReadStdin/ReadStdin.ts'
 import { sleep } from '../Sleep/Sleep.ts'

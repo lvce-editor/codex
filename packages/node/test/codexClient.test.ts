@@ -1,9 +1,6 @@
 import assert from 'node:assert/strict'
 import { afterEach, test } from 'node:test'
-import {
-  CodexAppServerClient,
-  maximumSessionCount,
-} from '../src/codexClient.ts'
+import { CodexAppServerClient, maximumSessionCount } from '../src/codexClient.ts'
 
 interface TestThread {
   cliVersion: string
@@ -48,9 +45,7 @@ const createThread = (number: number): TestThread => ({
   updatedAt: 1_700_000_000 + number,
 })
 
-const createClient = (
-  data: Readonly<Record<string, unknown>>,
-): CodexAppServerClient => {
+const createClient = (data: Readonly<Record<string, unknown>>): CodexAppServerClient => {
   const client = new CodexAppServerClient()
   client.useMockData(data)
   clients.add(client)
@@ -66,9 +61,7 @@ void test('lists one Codex session', async () => {
 })
 
 void test('lists only the latest 50 Codex sessions', async () => {
-  const threads = Array.from({ length: 100 }, (_, index) =>
-    createThread(index + 1),
-  )
+  const threads = Array.from({ length: 100 }, (_, index) => createThread(index + 1))
   const client = createClient({ threads })
   const sessions = await client.listSessions()
   assert.equal(sessions.length, maximumSessionCount)
@@ -120,10 +113,7 @@ void test('starts and interrupts a session', async () => {
 
 void test('reports app-server request errors', async () => {
   const client = createClient({ threads: [] })
-  await assert.rejects(
-    client.readSession('missing'),
-    new Error('Unknown thread: missing'),
-  )
+  await assert.rejects(client.readSession('missing'), new Error('Unknown thread: missing'))
 })
 
 void test('does not interrupt a session without an active turn', async () => {
@@ -182,9 +172,7 @@ void test('lists models and reads settings', async () => {
   const models = await client.listModels()
   assert.equal(models[0]?.displayName, 'Mock Codex')
   assert.deepEqual(
-    models[0]?.supportedReasoningEfforts.map(
-      (option) => option.reasoningEffort,
-    ),
+    models[0]?.supportedReasoningEfforts.map((option) => option.reasoningEffort),
     ['low', 'medium', 'high'],
   )
   const settings = await client.readSettings('/workspace')
@@ -223,8 +211,5 @@ void test('reads account rate limits', async () => {
 
 void test('reports unavailable rate limits', async () => {
   const client = createClient({ threads: [] })
-  await assert.rejects(
-    client.readRateLimits(),
-    new Error('Rate limits are unavailable for this account'),
-  )
+  await assert.rejects(client.readRateLimits(), new Error('Rate limits are unavailable for this account'))
 })

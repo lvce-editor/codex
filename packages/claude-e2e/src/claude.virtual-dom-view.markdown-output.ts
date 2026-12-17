@@ -1,23 +1,10 @@
 import type { Test } from '@lvce-editor/test-with-playwright'
 // eslint-disable-next-line e2e/no-imports
-import {
-  submitPrompt,
-  successResult,
-  textEvents,
-  useMockDataAndShowClaude,
-} from './_claude.virtual-dom-view.shared.ts'
+import { submitPrompt, successResult, textEvents, useMockDataAndShowClaude } from './_claude.virtual-dom-view.shared.ts'
 
 export const name = 'claude.virtual-dom-view.markdown-output'
 
-const reply = [
-  '## Summary',
-  'Run `npm test` before **every** commit.',
-  '- first step',
-  '- second step',
-  '```sh',
-  'npm test',
-  '```',
-].join('\n')
+const reply = ['## Summary', 'Run `npm test` before **every** commit.', '- first step', '- second step', '```sh', 'npm test', '```'].join('\n')
 
 export const test: Test = async ({ Command, expect, Locator }) => {
   await useMockDataAndShowClaude(Command, {

@@ -1,10 +1,5 @@
 import type { VirtualDomNode } from '@lvce-editor/virtual-dom-worker'
-import {
-  getWorkspaceFolder,
-  type ViewContext,
-  type ViewEvent,
-  type VirtualDomViewInstance,
-} from '@lvce-editor/api'
+import { getWorkspaceFolder, type ViewContext, type ViewEvent, type VirtualDomViewInstance } from '@lvce-editor/api'
 import type { CodexClient } from '../CodexClient/CodexClient.ts'
 import { createCodexClient } from '../CreateCodexClient/CreateCodexClient.ts'
 import { findAccessMode } from '../FindAccessMode/FindAccessMode.ts'
@@ -27,16 +22,8 @@ import { moveSelection } from '../MoveSelection/MoveSelection.ts'
 import { render } from '../Render/Render.ts'
 import { recentChatsFilterName } from '../RenderRecentChats/RenderRecentChats.ts'
 import { selectModel } from '../SelectModel/SelectModel.ts'
-import {
-  initPrompt,
-  slashCommands,
-  type SlashCommandId,
-} from '../SlashCommands/SlashCommands.ts'
-import {
-  createInitialState,
-  type CodexViewState,
-  type SlashSubmenu,
-} from '../ViewState/ViewState.ts'
+import { initPrompt, slashCommands, type SlashCommandId } from '../SlashCommands/SlashCommands.ts'
+import { createInitialState, type CodexViewState, type SlashSubmenu } from '../ViewState/ViewState.ts'
 
 export interface ActiveCodexViewInstance extends VirtualDomViewInstance {
   readonly acceptAccessMode: () => void
@@ -95,9 +82,7 @@ export const accessMenuFocusSelector = '.CodexAccessMenu'
 
 export const closedAccessMenu = { selectedIndex: 0, visible: false } as const
 
-export const createInstance = async (
-  context?: ViewContext,
-): Promise<ActiveCodexViewInstance> => {
+export const createInstance = async (context?: ViewContext): Promise<ActiveCodexViewInstance> => {
   let state: CodexViewState = createInitialState()
   let clientPromise = dependencyState.factory()
   let disposed = false
@@ -131,9 +116,7 @@ export const createInstance = async (
         state.sessions = await client.listSessions()
         state.error = ''
         if (state.selectedSession) {
-          const updated = state.sessions.find(
-            (thread) => thread.id === state.selectedSession?.id,
-          )
+          const updated = state.sessions.find((thread) => thread.id === state.selectedSession?.id)
           if (updated) {
             state.selectedSession = {
               ...state.selectedSession,
@@ -167,10 +150,7 @@ export const createInstance = async (
   const loadSettings = async (): Promise<void> => {
     try {
       const client = await getClient()
-      const [models, settings] = await Promise.all([
-        client.listModels(),
-        client.readSettings(state.cwd),
-      ])
+      const [models, settings] = await Promise.all([client.listModels(), client.readSettings(state.cwd)])
       state.models = models
       state.settings = settings
     } catch {
@@ -233,10 +213,7 @@ export const createInstance = async (
     state.notice = ''
     state.accessMenu = closedAccessMenu
     state.slashMenu = {
-      dismissedPrompt:
-        value === state.slashMenu.dismissedPrompt
-          ? state.slashMenu.dismissedPrompt
-          : '',
+      dismissedPrompt: value === state.slashMenu.dismissedPrompt ? state.slashMenu.dismissedPrompt : '',
       selectedIndex: 0,
       submenu: '',
     }
@@ -441,23 +418,14 @@ export const createInstance = async (
     },
     getContext(): Readonly<Record<string, boolean>> {
       const recentChatsOpen = isRecentChatsOpen(state)
-      const accessMenuOpen =
-        state.accessMenu.visible && state.mode === 'list' && !recentChatsOpen
-      const slashMenuOpen =
-        isSlashMenuOpen(state) && !recentChatsOpen && !accessMenuOpen
+      const accessMenuOpen = state.accessMenu.visible && state.mode === 'list' && !recentChatsOpen
+      const slashMenuOpen = isSlashMenuOpen(state) && !recentChatsOpen && !accessMenuOpen
       return {
         [accessMenuContextKey]: accessMenuOpen,
-        'codex.composerFocus':
-          state.mode === 'list' &&
-          state.composerFocused &&
-          !slashMenuOpen &&
-          !recentChatsOpen &&
-          !accessMenuOpen,
+        'codex.composerFocus': state.mode === 'list' && state.composerFocused && !slashMenuOpen && !recentChatsOpen && !accessMenuOpen,
         'codex.recentChatsFocus': recentChatsOpen,
-        'codex.sessionDetailFocus':
-          state.mode === 'detail' && !recentChatsOpen && !accessMenuOpen,
-        'codex.sessionsFocus':
-          state.mode === 'list' && !recentChatsOpen && !accessMenuOpen,
+        'codex.sessionDetailFocus': state.mode === 'detail' && !recentChatsOpen && !accessMenuOpen,
+        'codex.sessionsFocus': state.mode === 'list' && !recentChatsOpen && !accessMenuOpen,
         'codex.slashCommandsFocus': slashMenuOpen && state.composerFocused,
       }
     },
@@ -487,10 +455,7 @@ export const createInstance = async (
         }
         return
       }
-      if (
-        name === 'prompt' &&
-        (event.type === 'focus' || event.type === 'blur')
-      ) {
+      if (name === 'prompt' && (event.type === 'focus' || event.type === 'blur')) {
         state.composerFocused = event.type === 'focus'
         return
       }
@@ -576,9 +541,7 @@ export const createInstance = async (
 
       try {
         const client = await getClient()
-        state.selectedSession = await client.readSession(
-          state.selectedSession.id,
-        )
+        state.selectedSession = await client.readSession(state.selectedSession.id)
       } catch (error) {
         state.error = getErrorMessage(error)
       }
@@ -594,10 +557,7 @@ export const createInstance = async (
     render(): readonly VirtualDomNode[] {
       return render(state)
     },
-    renderFocus(
-      oldContext: Readonly<Record<string, boolean>>,
-      newContext: Readonly<Record<string, boolean>>,
-    ): string {
+    renderFocus(oldContext: Readonly<Record<string, boolean>>, newContext: Readonly<Record<string, boolean>>): string {
       const accessMenuWasOpen = Boolean(oldContext[accessMenuContextKey])
       const accessMenuIsOpen = Boolean(newContext[accessMenuContextKey])
       if (!accessMenuWasOpen && accessMenuIsOpen) {

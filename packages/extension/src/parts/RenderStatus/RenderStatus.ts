@@ -7,15 +7,10 @@ import { textNode } from '../TextNode/TextNode.ts'
 
 export const renderStatus = (thread: Readonly<CodexThread>): TreeNode => {
   const status = getDisplayStatus(thread.status)
-  return element(
-    VirtualDomElements.Span,
-    `CodexStatus CodexStatus${status.className}`,
-    [textNode(status.label)],
-    {
-      ariaLabel: status.label,
-      name: `status:${thread.id}`,
-      role: 'status',
-      title: status.label,
-    },
-  )
+  return element(VirtualDomElements.Span, `CodexStatus CodexStatus${status.className}`, [textNode(status.label)], {
+    ariaLabel: status.label,
+    name: `status:${thread.id}`,
+    role: 'status',
+    title: status.label,
+  })
 }

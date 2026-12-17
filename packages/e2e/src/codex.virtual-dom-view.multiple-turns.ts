@@ -1,9 +1,6 @@
 import type { Test } from '@lvce-editor/test-with-playwright'
 // eslint-disable-next-line e2e/no-imports
-import {
-  createSession,
-  useMockDataAndShowCodex,
-} from './_codex.virtual-dom-view.shared.ts'
+import { createSession, useMockDataAndShowCodex } from './_codex.virtual-dom-view.shared.ts'
 
 export const name = 'codex.virtual-dom-view.multiple-turns'
 
@@ -15,9 +12,7 @@ export const test: Test = async ({ Command, expect, Locator }) => {
         completedAt: 1_700_000_003,
         error: null,
         id: 'turn-1',
-        items: [
-          { id: 'agent-1', text: 'First response', type: 'agentMessage' },
-        ],
+        items: [{ id: 'agent-1', text: 'First response', type: 'agentMessage' }],
         startedAt: 1_700_000_002,
         status: 'completed' as const,
       },
@@ -25,9 +20,7 @@ export const test: Test = async ({ Command, expect, Locator }) => {
         completedAt: 1_700_000_005,
         error: null,
         id: 'turn-2',
-        items: [
-          { id: 'agent-2', text: 'Second response', type: 'agentMessage' },
-        ],
+        items: [{ id: 'agent-2', text: 'Second response', type: 'agentMessage' }],
         startedAt: 1_700_000_004,
         status: 'completed' as const,
       },

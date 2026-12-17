@@ -12,25 +12,18 @@ import { span } from '../Span/Span.ts'
 The / menu above the composer. The commands are grouped by section, and the
 arrow keys move the highlight while the prompt keeps the focus.
 */
-export const renderSlashMenu = (
-  state: Readonly<ClaudeViewState>,
-): TreeNode[] => {
+export const renderSlashMenu = (state: Readonly<ClaudeViewState>): TreeNode[] => {
   if (!isSlashMenuOpen(state)) {
     return []
   }
   const items = getSlashMenuItems(state)
-  const selectedIndex = getSlashSelectedIndex(
-    state.slashMenu.selectedIndex,
-    items.length,
-  )
+  const selectedIndex = getSlashSelectedIndex(state.slashMenu.selectedIndex, items.length)
   return [
     div(
       'ClaudeSlashMenu',
       items.flatMap((item, index) => {
         const rendered = renderSlashItem(item, index === selectedIndex)
-        return index === 0 || items[index - 1].section !== item.section
-          ? [span('ClaudeSlashSection', item.section), rendered]
-          : [rendered]
+        return index === 0 || items[index - 1].section !== item.section ? [span('ClaudeSlashSection', item.section), rendered] : [rendered]
       }),
       {
         ariaActivedescendant: `ClaudeSlashItem-${items[selectedIndex].id}`,

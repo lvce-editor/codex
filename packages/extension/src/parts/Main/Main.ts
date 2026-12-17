@@ -1,9 +1,4 @@
-import {
-  activate as activateExtensionApi,
-  executeCommand,
-  registerCommand,
-  registerView,
-} from '@lvce-editor/api'
+import { activate as activateExtensionApi, executeCommand, registerCommand, registerView } from '@lvce-editor/api'
 import type { MockCodexData } from '../CodexTypes/CodexTypes.ts'
 import * as CodexView from '../CodexView/CodexView.ts'
 

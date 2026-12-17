@@ -7,9 +7,4 @@ import { getFileName } from '../GetFileName/GetFileName.ts'
 import { textNode } from '../TextNode/TextNode.ts'
 
 export const renderAttachmentLabel = (path: string): TreeNode =>
-  element(
-    VirtualDomElements.Span,
-    'ClaudeAttachmentLabel',
-    [textNode(getFileName(path))],
-    { title: path },
-  )
+  element(VirtualDomElements.Span, 'ClaudeAttachmentLabel', [textNode(getFileName(path))], { title: path })

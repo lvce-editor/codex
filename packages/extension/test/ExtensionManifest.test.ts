@@ -21,9 +21,7 @@ test('declares an isolated Codex view and node app-server rpc', async () => {
     }),
   )
   expect(manifest.rpc).toContainEqual(nodeRpc)
-  expect(new URL(nodeRpc.url, manifestUrl).pathname).toContain(
-    '/packages/extension/node/dist/codexProcess.js',
-  )
+  expect(new URL(nodeRpc.url, manifestUrl).pathname).toContain('/packages/extension/node/dist/codexProcess.js')
   expect(manifest.views).toContainEqual(
     expect.objectContaining({
       css: 'media/codex.css',

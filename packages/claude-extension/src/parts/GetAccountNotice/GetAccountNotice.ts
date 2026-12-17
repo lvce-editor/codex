@@ -36,8 +36,7 @@ export const getAccountNotice = (
     return {
       id: 'freePlan',
       kind: 'warning',
-      message:
-        'The Claude Free plan does not include Claude Code. Upgrade to Pro or Max, or log in with an Anthropic API key.',
+      message: 'The Claude Free plan does not include Claude Code. Upgrade to Pro or Max, or log in with an Anthropic API key.',
       title: 'Claude Free plan',
     }
   }

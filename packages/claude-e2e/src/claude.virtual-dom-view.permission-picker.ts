@@ -1,9 +1,6 @@
 import type { Test } from '@lvce-editor/test-with-playwright'
 // eslint-disable-next-line e2e/no-imports
-import {
-  clickButton,
-  useMockDataAndShowClaude,
-} from './_claude.virtual-dom-view.shared.ts'
+import { clickButton, useMockDataAndShowClaude } from './_claude.virtual-dom-view.shared.ts'
 
 export const name = 'claude.virtual-dom-view.permission-picker'
 
@@ -12,12 +9,8 @@ export const test: Test = async ({ Command, expect, Locator }) => {
 
   const button = Locator('.ClaudePermissionButton')
   const menu = Locator('.ClaudePermissionMenu')
-  const selected = Locator(
-    '.ClaudePermissionItemSelected .ClaudePermissionItemLabel',
-  )
-  const checked = Locator(
-    '.ClaudePermissionItemChecked .ClaudePermissionItemLabel',
-  )
+  const selected = Locator('.ClaudePermissionItemSelected .ClaudePermissionItemLabel')
+  const checked = Locator('.ClaudePermissionItemChecked .ClaudePermissionItemLabel')
   await expect(button).toHaveText('Manual')
 
   await clickButton(Command, 'togglePermissionMenu')

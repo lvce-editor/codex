@@ -12,23 +12,14 @@ void test('accepts protocol records', () => {
 
 for (const value of [undefined, null, 'value', 1, []]) {
   void test(`rejects non-record protocol value ${String(value)}`, () => {
-    assert.throws(
-      () => asRecord(value),
-      new TypeError('Codex app-server returned an invalid response'),
-    )
+    assert.throws(() => asRecord(value), new TypeError('Codex app-server returned an invalid response'))
   })
 }
 
 void test('rejects a thread without an id', () => {
-  assert.throws(
-    () => asThread({ status: { type: 'idle' } }),
-    new TypeError('Codex app-server returned an invalid thread'),
-  )
+  assert.throws(() => asThread({ status: { type: 'idle' } }), new TypeError('Codex app-server returned an invalid thread'))
 })
 
 void test('includes stderr when converting an error', () => {
-  assert.equal(
-    toError(new Error('failed'), ' detail\n').message,
-    'failed: detail',
-  )
+  assert.equal(toError(new Error('failed'), ' detail\n').message, 'failed: detail')
 })

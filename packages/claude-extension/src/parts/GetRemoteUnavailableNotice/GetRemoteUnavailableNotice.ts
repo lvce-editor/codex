@@ -2,10 +2,7 @@ import type { Notice } from '../Notices/Notices.ts'
 import { getWorkspaceHost } from '../GetWorkspaceHost/GetWorkspaceHost.ts'
 import { retry, remoteUnavailableCode } from '../Notices/Notices.ts'
 
-export const getRemoteUnavailableNotice = (
-  reason: string,
-  workspaceUri: string,
-): Notice => {
+export const getRemoteUnavailableNotice = (reason: string, workspaceUri: string): Notice => {
   const host = getWorkspaceHost(workspaceUri)
   const where = host ? `the remote host ${host}` : 'the remote host'
   return {

@@ -1,10 +1,6 @@
 import type { Test } from '@lvce-editor/test-with-playwright'
 // eslint-disable-next-line e2e/no-imports
-import {
-  clickButton,
-  submitPrompt,
-  useMockDataAndShowClaude,
-} from './_claude.virtual-dom-view.shared.ts'
+import { clickButton, submitPrompt, useMockDataAndShowClaude } from './_claude.virtual-dom-view.shared.ts'
 
 export const name = 'claude.virtual-dom-view.session-history'
 
@@ -14,12 +10,8 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   const history = Locator('.ClaudeHistory')
   const emptyHistory = Locator('.ClaudeHistoryEmpty')
   const historyItems = Locator('.ClaudeHistoryItem')
-  const currentTitle = Locator(
-    '.ClaudeHistoryItemCurrent .ClaudeHistoryItemTitle',
-  )
-  const currentTime = Locator(
-    '.ClaudeHistoryItemCurrent .ClaudeHistoryItemTime',
-  )
+  const currentTitle = Locator('.ClaudeHistoryItemCurrent .ClaudeHistoryItemTitle')
+  const currentTime = Locator('.ClaudeHistoryItemCurrent .ClaudeHistoryItemTime')
   const titles = Locator('.ClaudeHistoryItemTitle')
   const firstTitle = titles.nth(0)
   const secondTitle = titles.nth(1)
@@ -56,9 +48,7 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   // A follow-up prompt continues the Claude session of the opened chat.
   await submitPrompt(Command, 'Follow-up')
   await expect(outputs).toHaveCount(2)
-  await expect(followUpOutput).toHaveText(
-    '[resumed session-42] Mock Claude received: Follow-up',
-  )
+  await expect(followUpOutput).toHaveText('[resumed session-42] Mock Claude received: Follow-up')
 
   await clickButton(Command, 'toggleHistory')
   await expect(historyItems).toHaveCount(2)

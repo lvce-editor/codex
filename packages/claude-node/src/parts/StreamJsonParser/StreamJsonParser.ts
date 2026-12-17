@@ -33,8 +33,7 @@ export interface StreamState {
 
 export type JsonRecord = Readonly<Record<string, unknown>>
 
-export const isRecord = (value: unknown): value is JsonRecord =>
-  Boolean(value) && typeof value === 'object' && !Array.isArray(value)
+export const isRecord = (value: unknown): value is JsonRecord => Boolean(value) && typeof value === 'object' && !Array.isArray(value)
 
 export const oneHour = 3600
 
@@ -42,8 +41,4 @@ export const fiveMinutes = 300
 
 export const maximumToolResultCharacters = 4000
 
-export const rateLimitStatuses: readonly string[] = [
-  'allowed',
-  'allowed_warning',
-  'rejected',
-]
+export const rateLimitStatuses: readonly string[] = ['allowed', 'allowed_warning', 'rejected']

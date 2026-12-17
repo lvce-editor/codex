@@ -8,9 +8,7 @@ A Claude client that answers with mock data in the extension worker, so tests
 do not need the node process. That process is not available on the web, for
 example on the GitHub Pages test site.
 */
-export const createMockClaudeClient = (
-  data: Readonly<MockClaudeData>,
-): ClaudeClient => {
+export const createMockClaudeClient = (data: Readonly<MockClaudeData>): ClaudeClient => {
   if (data.unavailable) {
     return createUnavailableClaudeClient(data.unavailable)
   }

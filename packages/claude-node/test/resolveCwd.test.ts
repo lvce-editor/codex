@@ -28,10 +28,7 @@ void test('uses plain paths and file uris as they are', () => {
 })
 
 void test('uses the path of a remote workspace on the remote host', () => {
-  assert.equal(
-    getCwdPath('remote-ssh://user@example.com/home/user/my%20project'),
-    '/home/user/my project',
-  )
+  assert.equal(getCwdPath('remote-ssh://user@example.com/home/user/my%20project'), '/home/user/my project')
   assert.equal(getCwdPath('remote-ssh://example.com:2222/srv/app'), '/srv/app')
 })
 
@@ -45,17 +42,13 @@ void test('resolves existing folders only', () => {
   })
 })
 
-void test(
-  'resolves the folder of a remote workspace on the remote host',
-  { skip: isWindows },
-  () => {
-    withFolder((folder) => {
-      const uri = `remote-ssh://user@example.com${folder}`
-      assert.equal(resolveCwd(uri), folder)
-      assert.equal(resolveWorkspaceFolder(uri), folder)
-    })
-  },
-)
+void test('resolves the folder of a remote workspace on the remote host', { skip: isWindows }, () => {
+  withFolder((folder) => {
+    const uri = `remote-ssh://user@example.com${folder}`
+    assert.equal(resolveCwd(uri), folder)
+    assert.equal(resolveWorkspaceFolder(uri), folder)
+  })
+})
 
 void test('does not list files of a virtual workspace', () => {
   assert.equal(resolveWorkspaceFolder('memfs:///workspace'), '')

@@ -5,11 +5,7 @@ import { getEffortLabel } from '../src/parts/GetEffortLabel/GetEffortLabel.ts'
 import { getModelLabel } from '../src/parts/GetModelLabel/GetModelLabel.ts'
 import { selectModel } from '../src/parts/SelectModel/SelectModel.ts'
 
-const createModel = (
-  id: string,
-  efforts: readonly string[],
-  isDefault = false,
-): CodexModel => ({
+const createModel = (id: string, efforts: readonly string[], isDefault = false): CodexModel => ({
   defaultReasoningEffort: efforts[0] || '',
   description: '',
   displayName: `Model ${id}`,
@@ -22,10 +18,7 @@ const createModel = (
   })),
 })
 
-const models = [
-  createModel('a', ['medium', 'high'], true),
-  createModel('b', ['low']),
-]
+const models = [createModel('a', ['medium', 'high'], true), createModel('b', ['low'])]
 
 test('labels reasoning efforts', () => {
   expect(getEffortLabel('xhigh')).toBe('Extra high')
@@ -41,9 +34,7 @@ test('combines model and effort for the toolbar label', () => {
     settings: undefined,
   }
   expect(getModelLabel(base)).toBe('Model a Medium')
-  expect(getModelLabel({ ...base, selectedEffort: 'high' })).toBe(
-    'Model a High',
-  )
+  expect(getModelLabel({ ...base, selectedEffort: 'high' })).toBe('Model a High')
   expect(getModelLabel({ ...base, selectedModel: 'b' })).toBe('Model b Low')
   expect(
     getModelLabel({

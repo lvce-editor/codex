@@ -84,9 +84,7 @@ test('forks a mock session up to a message', async () => {
     snapshot = await client.readRun(forked.id, snapshot.version)
   }
   expect(snapshot.sessionId).toBe('session-42-fork')
-  expect(snapshot.output).toBe(
-    '[forked session-42 at mock-reply-mock-prompt-1] Mock Claude received: Again',
-  )
+  expect(snapshot.output).toBe('[forked session-42 at mock-reply-mock-prompt-1] Mock Claude received: Again')
 })
 
 test('rewinds mock code or reports why it cannot', async () => {
@@ -96,9 +94,7 @@ test('rewinds mock code or reports why it cannot', async () => {
     createMockClaudeClient({
       rewindError: 'No file checkpoint found for this message.',
     }).rewindFiles(options),
-  ).rejects.toThrow(
-    'Failed to rewind: No file checkpoint found for this message.',
-  )
+  ).rejects.toThrow('Failed to rewind: No file checkpoint found for this message.')
 })
 
 test('lists and reads saved mock sessions', async () => {
@@ -129,9 +125,7 @@ test('lists and reads saved mock sessions', async () => {
     ],
   })
 
-  expect(await client.listSessions('')).toEqual([
-    { ageMs: 60_000, sessionId: 'saved-session', title: 'Saved prompt' },
-  ])
+  expect(await client.listSessions('')).toEqual([{ ageMs: 60_000, sessionId: 'saved-session', title: 'Saved prompt' }])
   const [entry] = await client.readSession('', 'saved-session')
   expect(entry).toEqual(
     expect.objectContaining({

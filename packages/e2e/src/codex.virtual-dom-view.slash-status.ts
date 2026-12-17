@@ -1,12 +1,6 @@
 import type { Test } from '@lvce-editor/test-with-playwright'
 // eslint-disable-next-line e2e/no-imports
-import {
-  clickButton,
-  focusComposer,
-  mockRateLimits,
-  setPrompt,
-  useMockDataAndShowCodex,
-} from './_codex.virtual-dom-view.shared.ts'
+import { clickButton, focusComposer, mockRateLimits, setPrompt, useMockDataAndShowCodex } from './_codex.virtual-dom-view.shared.ts'
 
 export const name = 'codex.virtual-dom-view.slash-status'
 

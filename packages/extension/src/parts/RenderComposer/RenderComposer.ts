@@ -28,9 +28,7 @@ export const renderStatusPanelHeader = (): TreeNode =>
     }),
   ])
 
-export const renderStatusPanel = (
-  state: Readonly<CodexViewState>,
-): TreeNode[] => {
+export const renderStatusPanel = (state: Readonly<CodexViewState>): TreeNode[] => {
   if (!state.statusPanel.visible) {
     return []
   }
@@ -51,10 +49,7 @@ export const renderStatusPanel = (
 export const renderContextStrip = (state: Readonly<CodexViewState>): TreeNode =>
   div('CodexComposerContext', [
     ...renderStatusPanel(state),
-    div('CodexWorkLocally', [
-      span('CodexWorkLocallyIcon', ''),
-      span('CodexWorkLocallyLabel', 'Work locally'),
-    ]),
+    div('CodexWorkLocally', [span('CodexWorkLocallyIcon', ''), span('CodexWorkLocallyLabel', 'Work locally')]),
   ])
 
 export const renderComposer = (state: Readonly<CodexViewState>): TreeNode => {

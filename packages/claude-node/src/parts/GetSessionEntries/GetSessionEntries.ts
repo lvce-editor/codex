@@ -1,8 +1,5 @@
 import type { SessionEntry } from '../ClaudeTypes/ClaudeTypes.ts'
-import type {
-  JsonRecord,
-  StreamState,
-} from '../StreamJsonParser/StreamJsonParser.ts'
+import type { JsonRecord, StreamState } from '../StreamJsonParser/StreamJsonParser.ts'
 import { createStreamState } from '../CreateStreamState/CreateStreamState.ts'
 import { getActiveUuids } from '../GetActiveUuids/GetActiveUuids.ts'
 import { getPromptText } from '../GetPromptText/GetPromptText.ts'
@@ -20,11 +17,7 @@ const getTime = (record: JsonRecord): number => {
   return Number.isFinite(time) ? time : 0
 }
 
-const toEntry = (
-  { prompt, record, stream }: Readonly<Turn>,
-  sessionId: string,
-  index: number,
-): SessionEntry => {
+const toEntry = ({ prompt, record, stream }: Readonly<Turn>, sessionId: string, index: number): SessionEntry => {
   const promptId = getString(record, 'uuid')
   return {
     blocks: stream.blocks,
@@ -48,10 +41,7 @@ The prompts of a saved session with Claude's replies. The transcript has the
 same assistant and user messages as the stream-json output of a run, so they
 are read like the output of a run.
 */
-export const getSessionEntries = (
-  records: readonly JsonRecord[],
-  sessionId: string,
-): readonly SessionEntry[] => {
+export const getSessionEntries = (records: readonly JsonRecord[], sessionId: string): readonly SessionEntry[] => {
   const active = getActiveUuids(records)
   const turns: Turn[] = []
   for (const record of records) {

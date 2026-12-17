@@ -17,10 +17,7 @@ import { classifyRunError } from '../ClassifyRunError/ClassifyRunError.ts'
 import { getClaudeArgs, getRewindFilesArgs } from '../ClaudeArgs/ClaudeArgs.ts'
 import { createStreamState } from '../CreateStreamState/CreateStreamState.ts'
 import { getMockAuthStatus } from '../GetMockAuthStatus/GetMockAuthStatus.ts'
-import {
-  getMockRewindOutput,
-  getMockRunOutput,
-} from '../GetMockRunOutput/GetMockRunOutput.ts'
+import { getMockRewindOutput, getMockRunOutput } from '../GetMockRunOutput/GetMockRunOutput.ts'
 import { getMockTranscript } from '../GetMockTranscript/GetMockTranscript.ts'
 import { getNotInstalledMessage } from '../GetNotInstalledMessage/GetNotInstalledMessage.ts'
 import { getPromptCacheInfo } from '../GetPromptCacheInfo/GetPromptCacheInfo.ts'
@@ -100,13 +97,7 @@ export class MockClaudeRunner {
     }
   }
 
-  private finish(
-    run: MockRun,
-    status: RunStatus,
-    error = '',
-    errorKind: ErrorKind = '',
-    errorDetail = '',
-  ): void {
+  private finish(run: MockRun, status: RunStatus, error = '', errorKind: ErrorKind = '', errorDetail = ''): void {
     if (run.status !== 'running') {
       return
     }
@@ -123,10 +114,7 @@ export class MockClaudeRunner {
       .values()
       .filter((run) => run.status !== 'running')
       .toArray()
-    const excess = finished.slice(
-      0,
-      Math.max(0, finished.length - maximumFinishedRuns),
-    )
+    const excess = finished.slice(0, Math.max(0, finished.length - maximumFinishedRuns))
     for (const run of excess) {
       this.runs.delete(run.id)
     }
@@ -140,10 +128,7 @@ export class MockClaudeRunner {
     return run
   }
 
-  private async play(
-    run: MockRun,
-    output: Readonly<MockRunOutput>,
-  ): Promise<void> {
+  private async play(run: MockRun, output: Readonly<MockRunOutput>): Promise<void> {
     // Like the output of a child process, the output arrives after start
     // returns.
     await delay(0)
@@ -181,12 +166,7 @@ export class MockClaudeRunner {
 
   private async failNotInstalled(run: MockRun): Promise<void> {
     await delay(0)
-    this.finish(
-      run,
-      'failed',
-      getNotInstalledMessage(mockExecutable),
-      'notInstalled',
-    )
+    this.finish(run, 'failed', getNotInstalledMessage(mockExecutable), 'notInstalled')
   }
 
   start(options: Readonly<StartRunOptions>): RunSnapshot {
@@ -211,11 +191,7 @@ export class MockClaudeRunner {
     if (this.data.notInstalled) {
       void this.failNotInstalled(run)
     } else {
-      const output = getMockRunOutput(
-        this.data,
-        getClaudeArgs(options),
-        getPromptInput(prompt, run.promptId),
-      )
+      const output = getMockRunOutput(this.data, getClaudeArgs(options), getPromptInput(prompt, run.promptId))
       void this.play(run, output)
     }
     return this.snapshot(run)
@@ -264,20 +240,14 @@ export class MockClaudeRunner {
   }
 
   async readSession(sessionId: string): Promise<readonly SessionEntry[]> {
-    const session = this.data.sessions?.find(
-      (candidate) => candidate.sessionId === sessionId,
-    )
+    const session = this.data.sessions?.find((candidate) => candidate.sessionId === sessionId)
     if (!session) {
       throw new Error(`The Claude session ${sessionId} was not found.`)
     }
     return getSessionEntries(getMockTranscript(session), sessionId)
   }
 
-  async read(
-    runId: string,
-    afterVersion = -1,
-    timeout = defaultWaitTimeout,
-  ): Promise<RunSnapshot> {
+  async read(runId: string, afterVersion = -1, timeout = defaultWaitTimeout): Promise<RunSnapshot> {
     const run = this.getRun(runId)
     if (run.version > afterVersion || run.status !== 'running') {
       return this.snapshot(run)

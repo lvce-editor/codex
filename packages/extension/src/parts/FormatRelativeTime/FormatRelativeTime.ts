@@ -6,10 +6,7 @@ Formats the time of a chat like the recent chats menu of the Codex VS Code
 extension: "just now", "5m", "3h", "2d", "1w", "4mo", "1y". Days are counted
 in calendar days, like there.
 */
-export const formatRelativeTime = (
-  timestampSeconds: number,
-  nowMs: number,
-): string => {
+export const formatRelativeTime = (timestampSeconds: number, nowMs: number): string => {
   if (!timestampSeconds) {
     return ''
   }

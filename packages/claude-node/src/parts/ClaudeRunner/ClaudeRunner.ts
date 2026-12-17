@@ -78,37 +78,24 @@ export const checkpointEnvironment: Readonly<Record<string, string>> = {
 
 export const sourceIsTypeScript = import.meta.url.endsWith('.ts')
 
-export const mockClaudePath = fileURLToPath(
-  new URL(
-    sourceIsTypeScript ? '../../mockClaude.ts' : './mockClaude.js',
-    import.meta.url,
-  ),
-)
+export const mockClaudePath = fileURLToPath(new URL(sourceIsTypeScript ? '../../mockClaude.ts' : './mockClaude.js', import.meta.url))
 
 // A path that does not exist, used to test a missing Claude CLI.
-export const missingExecutable = join(
-  tmpdir(),
-  'lvce-claude-not-installed',
-  'claude-not-installed',
-)
+export const missingExecutable = join(tmpdir(), 'lvce-claude-not-installed', 'claude-not-installed')
 
 export class ClaudeRunner {
   private environment: Readonly<Record<string, string>> = {}
   private executable: string
   private nextRunId = 1
   private prefixArgs: readonly string[] = []
-  private readonly resolveExecutable: (
-    executable: string,
-  ) => ExecutableResolution
+  private readonly resolveExecutable: (executable: string) => ExecutableResolution
   private readonly runs = new Map<string, Run>()
   private readonly spawnProcess: SpawnProcess
 
   constructor(options: Readonly<ClaudeRunnerOptions> = {}) {
     this.executable = options.executable || 'claude'
     this.resolveExecutable =
-      options.resolveExecutable ||
-      ((executable): ExecutableResolution =>
-        resolveClaudeExecutable(executable, createResolveEnvironment()))
+      options.resolveExecutable || ((executable): ExecutableResolution => resolveClaudeExecutable(executable, createResolveEnvironment()))
     this.spawnProcess = options.spawn || spawn
   }
 
@@ -128,10 +115,7 @@ export class ClaudeRunner {
       return
     }
     this.executable = process.execPath
-    this.prefixArgs = [
-      mockClaudePath,
-      Buffer.from(JSON.stringify(data)).toString('base64url'),
-    ]
+    this.prefixArgs = [mockClaudePath, Buffer.from(JSON.stringify(data)).toString('base64url')]
     this.environment = { ELECTRON_RUN_AS_NODE: '1' }
   }
 
@@ -162,13 +146,7 @@ export class ClaudeRunner {
     }
   }
 
-  private finish(
-    run: Run,
-    status: RunStatus,
-    error = '',
-    errorKind: ErrorKind = '',
-    errorDetail = '',
-  ): void {
+  private finish(run: Run, status: RunStatus, error = '', errorKind: ErrorKind = '', errorDetail = ''): void {
     if (run.status !== 'running') {
       return
     }
@@ -186,10 +164,7 @@ export class ClaudeRunner {
       .values()
       .filter((run) => run.status !== 'running')
       .toArray()
-    const excess = finished.slice(
-      0,
-      Math.max(0, finished.length - maximumFinishedRuns),
-    )
+    const excess = finished.slice(0, Math.max(0, finished.length - maximumFinishedRuns))
     for (const run of excess) {
       this.runs.delete(run.id)
     }
@@ -228,29 +203,20 @@ export class ClaudeRunner {
     let child: ChildProcessWithoutNullStreams
     try {
       const resolution = this.resolveExecutable(executable)
-      child = this.spawnProcess(
-        resolution.command,
-        [...this.prefixArgs, ...getClaudeArgs(options)],
-        {
-          ...(cwd && { cwd }),
-          env: getExecutableEnvironment(resolution, {
-            ...process.env,
-            // The claude.environmentVariables setting can override the environment
-            // of the editor, but not the variables that the runner depends on.
-            ...options.environmentVariables,
-            ...checkpointEnvironment,
-            ...this.environment,
-          }),
-          stdio: ['pipe', 'pipe', 'pipe'],
-        },
-      )
+      child = this.spawnProcess(resolution.command, [...this.prefixArgs, ...getClaudeArgs(options)], {
+        ...(cwd && { cwd }),
+        env: getExecutableEnvironment(resolution, {
+          ...process.env,
+          // The claude.environmentVariables setting can override the environment
+          // of the editor, but not the variables that the runner depends on.
+          ...options.environmentVariables,
+          ...checkpointEnvironment,
+          ...this.environment,
+        }),
+        stdio: ['pipe', 'pipe', 'pipe'],
+      })
     } catch (error) {
-      this.finish(
-        run,
-        'failed',
-        getSpawnError(executable, error),
-        getSpawnErrorKind(error),
-      )
+      this.finish(run, 'failed', getSpawnError(executable, error), getSpawnErrorKind(error))
       return this.snapshot(run)
     }
     run.child = child
@@ -272,12 +238,7 @@ export class ClaudeRunner {
       // The exit or error handler reports why the process stopped reading.
     })
     child.on('error', (error) => {
-      this.finish(
-        run,
-        'failed',
-        getSpawnError(executable, error),
-        getSpawnErrorKind(error),
-      )
+      this.finish(run, 'failed', getSpawnError(executable, error), getSpawnErrorKind(error))
     })
     child.on('close', (code, signal) => {
       const error = classifyRunError(run.stream, {
@@ -312,17 +273,13 @@ export class ClaudeRunner {
     })
     try {
       const resolution = this.resolveExecutable(executable)
-      child = this.spawnProcess(
-        resolution.command,
-        [...this.prefixArgs, 'auth', 'status', '--json'],
-        {
-          env: getExecutableEnvironment(resolution, {
-            ...process.env,
-            ...this.environment,
-          }),
-          stdio: ['pipe', 'pipe', 'pipe'],
-        },
-      )
+      child = this.spawnProcess(resolution.command, [...this.prefixArgs, 'auth', 'status', '--json'], {
+        env: getExecutableEnvironment(resolution, {
+          ...process.env,
+          ...this.environment,
+        }),
+        stdio: ['pipe', 'pipe', 'pipe'],
+      })
     } catch (error) {
       return fail(error)
     }
@@ -357,30 +314,23 @@ export class ClaudeRunner {
   Restores the files that Claude changed since a prompt with
   `claude -p --resume <session> --rewind-files <prompt>`.
   */
-  async rewindFiles(
-    options: Readonly<RewindFilesOptions>,
-    timeout = rewindTimeout,
-  ): Promise<void> {
+  async rewindFiles(options: Readonly<RewindFilesOptions>, timeout = rewindTimeout): Promise<void> {
     const args = getRewindFilesArgs(options.sessionId, options.promptId)
     const { executable } = this
     const cwd = resolveCwd(options.cwd)
     const resolution = this.resolveExecutable(executable)
-    const child = this.spawnProcess(
-      resolution.command,
-      [...this.prefixArgs, ...args],
-      {
-        ...(cwd && { cwd }),
-        env: getExecutableEnvironment(resolution, {
-          ...process.env,
-          // The claude.environmentVariables setting can override the environment
-          // of the editor, but not the variables that the runner depends on.
-          ...options.environmentVariables,
-          ...checkpointEnvironment,
-          ...this.environment,
-        }),
-        stdio: ['pipe', 'pipe', 'pipe'],
-      },
-    )
+    const child = this.spawnProcess(resolution.command, [...this.prefixArgs, ...args], {
+      ...(cwd && { cwd }),
+      env: getExecutableEnvironment(resolution, {
+        ...process.env,
+        // The claude.environmentVariables setting can override the environment
+        // of the editor, but not the variables that the runner depends on.
+        ...options.environmentVariables,
+        ...checkpointEnvironment,
+        ...this.environment,
+      }),
+      stdio: ['pipe', 'pipe', 'pipe'],
+    })
     const { promise, reject, resolve } = Promise.withResolvers<void>()
     let output = ''
     const append = (chunk: string): void => {
@@ -413,11 +363,7 @@ export class ClaudeRunner {
     }
   }
 
-  async read(
-    runId: string,
-    afterVersion = -1,
-    timeout = defaultWaitTimeout,
-  ): Promise<RunSnapshot> {
+  async read(runId: string, afterVersion = -1, timeout = defaultWaitTimeout): Promise<RunSnapshot> {
     const run = this.getRun(runId)
     if (run.version > afterVersion || run.status !== 'running') {
       return this.snapshot(run)

@@ -29,9 +29,7 @@ export const parseNvmVersion = (name: string): readonly number[] => {
 /**
 Newest installed nvm Node versions first, as `<nvm>/versions/node/<v>/bin`.
 */
-export const getNvmBinDirectories = (
-  environment: ResolveEnvironment,
-): readonly string[] => {
+export const getNvmBinDirectories = (environment: ResolveEnvironment): readonly string[] => {
   const root = join(environment.homeDirectory, '.nvm', 'versions', 'node')
   return environment
     .listDirectory(root)
@@ -40,9 +38,7 @@ export const getNvmBinDirectories = (
     .map((name) => join(root, name, 'bin'))
 }
 
-export const getFallbackDirectories = (
-  environment: ResolveEnvironment,
-): readonly string[] => {
+export const getFallbackDirectories = (environment: ResolveEnvironment): readonly string[] => {
   const { env, homeDirectory, platform } = environment
   return [
     join(homeDirectory, '.local', 'bin'),
@@ -61,10 +57,7 @@ the nvm bin directory, so the usual per-user locations are searched when the
 name is not on PATH. Explicit paths are returned unchanged. When nothing is
 found, the original name is returned so the not-installed error is reported.
 */
-export const resolveClaudeExecutable = (
-  executable: string,
-  environment: ResolveEnvironment,
-): ExecutableResolution => {
+export const resolveClaudeExecutable = (executable: string, environment: ResolveEnvironment): ExecutableResolution => {
   const unresolved: ExecutableResolution = {
     command: executable,
     directory: undefined,
@@ -74,12 +67,8 @@ export const resolveClaudeExecutable = (
   }
   const { platform } = environment
   const names = getCommandNames(executable, platform)
-  const pathDirectories = getPathValue(environment.env)
-    .split(delimiter)
-    .filter(Boolean)
-  const onPath = pathDirectories.some((directory) =>
-    names.some((name) => environment.isExecutableFile(join(directory, name))),
-  )
+  const pathDirectories = getPathValue(environment.env).split(delimiter).filter(Boolean)
+  const onPath = pathDirectories.some((directory) => names.some((name) => environment.isExecutableFile(join(directory, name))))
   if (onPath) {
     return unresolved
   }

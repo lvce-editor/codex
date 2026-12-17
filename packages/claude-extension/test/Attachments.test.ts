@@ -16,9 +16,7 @@ test('formats files as @ mentions and quotes paths with spaces', () => {
 
 test('appends attachments to the prompt sent to the CLI', () => {
   expect(getPromptWithAttachments('Explain', [])).toBe('Explain')
-  expect(
-    getPromptWithAttachments('Explain', ['src/a.ts', 'docs/My Notes.md']),
-  ).toBe('Explain\n\n@src/a.ts @"docs/My Notes.md"')
+  expect(getPromptWithAttachments('Explain', ['src/a.ts', 'docs/My Notes.md'])).toBe('Explain\n\n@src/a.ts @"docs/My Notes.md"')
 })
 
 test('adds each file once and removes by index', () => {
@@ -39,9 +37,7 @@ test('inserts a mention at the end of the prompt', () => {
 test('moves the add menu selection with wrap around', () => {
   expect(getSelectedAddMenuItemId(0)).toBe('attachFile')
   expect(moveAddMenuSelection(0, 1)).toBe(1)
-  expect(getSelectedAddMenuItemId(moveAddMenuSelection(0, 1))).toBe(
-    'mentionFile',
-  )
+  expect(getSelectedAddMenuItemId(moveAddMenuSelection(0, 1))).toBe('mentionFile')
   expect(moveAddMenuSelection(1, 1)).toBe(0)
   expect(moveAddMenuSelection(0, -1)).toBe(1)
   expect(isAddMenuItemId('attachFile')).toBe(true)

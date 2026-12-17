@@ -1,13 +1,10 @@
 import type { MockClaudeData } from '../ClaudeTypes/ClaudeTypes.ts'
 import type { MockAuthStatusOutput } from '../MockClaudeOutput/MockClaudeOutput.ts'
 
-export const getMockAuthStatus = (
-  data: Readonly<MockClaudeData>,
-): MockAuthStatusOutput => {
+export const getMockAuthStatus = (data: Readonly<MockClaudeData>): MockAuthStatusOutput => {
   const account = data.account || {}
   const loggedIn = account.loggedIn ?? true
-  const subscriptionType =
-    account.subscriptionType === undefined ? 'pro' : account.subscriptionType
+  const subscriptionType = account.subscriptionType === undefined ? 'pro' : account.subscriptionType
   const authMethod = account.authMethod ?? (loggedIn ? 'claude.ai' : 'none')
   // Matches the fields printed by `claude auth status --json`.
   const status = {

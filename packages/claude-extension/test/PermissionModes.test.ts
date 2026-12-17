@@ -10,9 +10,7 @@ import { movePermissionSelection } from '../src/parts/MovePermissionSelection/Mo
 import { permissionModes } from '../src/parts/PermissionModes/PermissionModes.ts'
 
 test('lists the Modes of the Claude Code extension in order', () => {
-  expect(
-    permissionModes.map((mode) => [mode.id, mode.label, mode.cliValue]),
-  ).toEqual([
+  expect(permissionModes.map((mode) => [mode.id, mode.label, mode.cliValue])).toEqual([
     ['manual', 'Manual', 'default'],
     ['acceptEdits', 'Edit automatically', 'acceptEdits'],
     ['plan', 'Plan', 'plan'],
@@ -36,9 +34,7 @@ test('sends the chosen mode to the CLI', () => {
 
 test('checks the chosen mode in the menu', () => {
   const items = getPermissionMenuItems('auto')
-  expect(items.filter((item) => item.checked).map((item) => item.id)).toEqual([
-    'auto',
-  ])
+  expect(items.filter((item) => item.checked).map((item) => item.id)).toEqual(['auto'])
   expect(getPermissionMenuItems('')[0]?.checked).toBe(true)
 })
 
