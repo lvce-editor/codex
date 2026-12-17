@@ -1,15 +1,4 @@
-export type SlashCommandId =
-  | 'feedback'
-  | 'goal'
-  | 'ide-context'
-  | 'init'
-  | 'mcp'
-  | 'model'
-  | 'plan'
-  | 'reasoning'
-  | 'review'
-  | 'sketch'
-  | 'status'
+export type SlashCommandId = 'feedback' | 'goal' | 'ide-context' | 'init' | 'mcp' | 'model' | 'plan' | 'reasoning' | 'review' | 'sketch' | 'status'
 
 export interface SlashCommand {
   readonly description: string
@@ -42,26 +31,13 @@ export const command = (
 })
 
 export const slashCommands: readonly SlashCommand[] = [
-  command(
-    'review',
-    'Code review',
-    'Review uncommitted changes or compare against a branch',
-  ),
+  command('review', 'Code review', 'Review uncommitted changes or compare against a branch'),
   command('feedback', 'Feedback', 'Send feedback about this chat'),
   command('goal', 'Goal', 'Set a goal to keep pursuing'),
-  command(
-    'ide-context',
-    'IDE context',
-    'Include current selection, open files, and other context from your IDE',
-  ),
-  command(
-    'init',
-    'Init',
-    'Create an AGENTS.md file with instructions for Codex',
-    {
-      supported: true,
-    },
-  ),
+  command('ide-context', 'IDE context', 'Include current selection, open files, and other context from your IDE'),
+  command('init', 'Init', 'Create an AGENTS.md file with instructions for Codex', {
+    supported: true,
+  }),
   command('mcp', 'MCP', 'Show MCP server status'),
   command('model', 'Model', 'Choose the model for new chats', {
     hasSubmenu: true,

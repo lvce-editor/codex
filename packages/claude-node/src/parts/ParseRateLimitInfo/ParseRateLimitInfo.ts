@@ -1,13 +1,7 @@
-import type {
-  RateLimitInfo,
-  RateLimitStatus,
-} from '../ClaudeTypes/ClaudeTypes.ts'
+import type { RateLimitInfo, RateLimitStatus } from '../ClaudeTypes/ClaudeTypes.ts'
 import { getNumber } from '../GetNumber/GetNumber.ts'
 import { getString } from '../GetString/GetString.ts'
-import {
-  isRecord,
-  rateLimitStatuses,
-} from '../StreamJsonParser/StreamJsonParser.ts'
+import { isRecord, rateLimitStatuses } from '../StreamJsonParser/StreamJsonParser.ts'
 
 export const parseRateLimitInfo = (value: unknown): RateLimitInfo | null => {
   if (!isRecord(value)) {
@@ -23,7 +17,6 @@ export const parseRateLimitInfo = (value: unknown): RateLimitInfo | null => {
     resetsAt: getNumber(value, 'resetsAt', 0),
     status: status as RateLimitStatus,
     // Accept both a 0-1 fraction and a 0-100 percentage.
-    utilization:
-      utilization > 0 && utilization <= 1 ? utilization * 100 : utilization,
+    utilization: utilization > 0 && utilization <= 1 ? utilization * 100 : utilization,
   }
 }

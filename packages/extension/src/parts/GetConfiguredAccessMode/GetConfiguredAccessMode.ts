@@ -7,9 +7,7 @@ The access mode that matches the Codex configuration, or an empty string
 when the configuration matches none of the modes, for example a read-only
 sandbox.
 */
-export const getConfiguredAccessMode = (
-  settings: CodexSettings | undefined,
-): AccessModeId | '' => {
+export const getConfiguredAccessMode = (settings: CodexSettings | undefined): AccessModeId | '' => {
   if (!settings) {
     return ''
   }

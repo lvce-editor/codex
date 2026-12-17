@@ -1,11 +1,6 @@
 import type { Test } from '@lvce-editor/test-with-playwright'
 // eslint-disable-next-line e2e/no-imports
-import {
-  activeStatus,
-  clickButton,
-  createSessionUpdatedDaysAgo,
-  useMockDataAndShowCodex,
-} from './_codex.virtual-dom-view.shared.ts'
+import { activeStatus, clickButton, createSessionUpdatedDaysAgo, useMockDataAndShowCodex } from './_codex.virtual-dom-view.shared.ts'
 
 export const name = 'codex.virtual-dom-view.recent-chats'
 
@@ -24,10 +19,7 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   const times = Locator('.CodexRecentChatsTime')
   const progress = Locator('.CodexRecentChatsProgress')
   await expect(trigger).toHaveAttribute('title', 'Chat history')
-  await expect(trigger).toHaveAttribute(
-    'aria-label',
-    'Recent chats. 1 in progress',
-  )
+  await expect(trigger).toHaveAttribute('aria-label', 'Recent chats. 1 in progress')
   await expect(picker).toHaveCount(0)
 
   await clickButton(Command, 'toggleRecentChats')

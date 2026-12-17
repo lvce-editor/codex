@@ -1,13 +1,6 @@
 import type { Test } from '@lvce-editor/test-with-playwright'
 // eslint-disable-next-line e2e/no-imports
-import {
-  clickButton,
-  rateLimitEvent,
-  submitPrompt,
-  successResult,
-  textEvents,
-  useMockDataAndShowClaude,
-} from './_claude.virtual-dom-view.shared.ts'
+import { clickButton, rateLimitEvent, submitPrompt, successResult, textEvents, useMockDataAndShowClaude } from './_claude.virtual-dom-view.shared.ts'
 
 export const name = 'claude.virtual-dom-view.usage-warning-dismiss'
 
@@ -31,9 +24,7 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   const warningText = warning.locator('.ClaudeUsageWarningText')
   const status = Locator('.ClaudeRunStatus')
   await expect(status).toHaveText('Done')
-  await expect(warningText).toContainText(
-    "You've used 77% of your weekly limit · resets ",
-  )
+  await expect(warningText).toContainText("You've used 77% of your weekly limit · resets ")
   await clickButton(Command, 'dismissUsageWarning')
   await expect(warning).toHaveCount(0)
 }

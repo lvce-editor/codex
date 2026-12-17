@@ -11,25 +11,15 @@ import { textNode } from '../TextNode/TextNode.ts'
 The technical reason and error code, apart from the explanation, for example
 to search for or to mention in a bug report.
 */
-export const renderUnavailableDetails = (
-  notice: Readonly<Notice>,
-): TreeNode[] => {
+export const renderUnavailableDetails = (notice: Readonly<Notice>): TreeNode[] => {
   if (!notice.detail && !notice.code) {
     return []
   }
   return [
     div('ClaudeUnavailableDetails', [
       span('ClaudeUnavailableDetailsTitle', 'Details'),
-      ...(notice.detail
-        ? [
-            element(VirtualDomElements.Code, 'ClaudeUnavailableReason', [
-              textNode(notice.detail),
-            ]),
-          ]
-        : []),
-      ...(notice.code
-        ? [paragraph('ClaudeUnavailableCode', `Error code: ${notice.code}`)]
-        : []),
+      ...(notice.detail ? [element(VirtualDomElements.Code, 'ClaudeUnavailableReason', [textNode(notice.detail)])] : []),
+      ...(notice.code ? [paragraph('ClaudeUnavailableCode', `Error code: ${notice.code}`)] : []),
     ]),
   ]
 }

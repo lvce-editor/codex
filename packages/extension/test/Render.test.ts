@@ -1,13 +1,7 @@
 import { expect, test } from '@jest/globals'
-import type {
-  CodexModel,
-  CodexThread,
-} from '../src/parts/CodexTypes/CodexTypes.ts'
+import type { CodexModel, CodexThread } from '../src/parts/CodexTypes/CodexTypes.ts'
 import { render } from '../src/parts/Render/Render.ts'
-import {
-  createInitialState,
-  type CodexViewState,
-} from '../src/parts/ViewState/ViewState.ts'
+import { createInitialState, type CodexViewState } from '../src/parts/ViewState/ViewState.ts'
 
 const thread: CodexThread = {
   cliVersion: '0.1.0',
@@ -34,28 +28,21 @@ const model: CodexModel = {
   ],
 }
 
-const createState = (
-  overrides: Readonly<Partial<CodexViewState>> = {},
-): CodexViewState => ({
+const createState = (overrides: Readonly<Partial<CodexViewState>> = {}): CodexViewState => ({
   ...createInitialState(),
   loading: false,
   ...overrides,
 })
 
 const getText = (nodes: readonly Readonly<Record<string, unknown>>[]): string =>
-  nodes
-    .map((node) => (typeof node.text === 'string' ? node.text : ''))
-    .join(' ')
+  nodes.map((node) => (typeof node.text === 'string' ? node.text : '')).join(' ')
 
-const eightThreads: readonly CodexThread[] = Array.from(
-  { length: 8 },
-  (_, index) => ({
-    ...thread,
-    id: `thread-${index + 1}`,
-    name: `Session ${index + 1}`,
-    status: { type: 'idle' },
-  }),
-)
+const eightThreads: readonly CodexThread[] = Array.from({ length: 8 }, (_, index) => ({
+  ...thread,
+  id: `thread-${index + 1}`,
+  name: `Session ${index + 1}`,
+  status: { type: 'idle' },
+}))
 
 test('renders session names, status, and working directory', () => {
   const nodes = render(createState({ sessions: [thread] }))
@@ -63,12 +50,8 @@ test('renders session names, status, and working directory', () => {
   expect(getText(nodes)).toContain('Fix failing tests')
   expect(getText(nodes)).toContain('In progress')
   expect(getText(nodes)).toContain('/workspace/project')
-  expect(nodes).toContainEqual(
-    expect.objectContaining({ name: 'session:thread-1' }),
-  )
-  expect(nodes).toContainEqual(
-    expect.objectContaining({ name: 'stop:thread-1' }),
-  )
+  expect(nodes).toContainEqual(expect.objectContaining({ name: 'session:thread-1' }))
+  expect(nodes).toContainEqual(expect.objectContaining({ name: 'stop:thread-1' }))
   expect(nodes).toContainEqual(
     expect.objectContaining({
       ariaLabel: 'Refresh sessions',
@@ -122,27 +105,17 @@ test('renders the composer with work locally strip, placeholder and toolbar', ()
 
 test('hides model and access labels when settings are unavailable', () => {
   const nodes = render(createState())
-  expect(nodes).not.toContainEqual(
-    expect.objectContaining({ name: 'toggleAccessMenu' }),
-  )
-  expect(nodes).not.toContainEqual(
-    expect.objectContaining({ className: 'CodexModelLabel' }),
-  )
+  expect(nodes).not.toContainEqual(expect.objectContaining({ name: 'toggleAccessMenu' }))
+  expect(nodes).not.toContainEqual(expect.objectContaining({ className: 'CodexModelLabel' }))
 })
 
 test('limits the chat list and offers view all', () => {
   const nodes = render(createState({ sessions: eightThreads }))
-  expect(
-    nodes.filter((node) => node.className === 'CodexSession'),
-  ).toHaveLength(6)
+  expect(nodes.filter((node) => node.className === 'CodexSession')).toHaveLength(6)
   expect(getText(nodes)).toContain('View all (8)')
 
-  const expanded = render(
-    createState({ sessions: eightThreads, showAllSessions: true }),
-  )
-  expect(
-    expanded.filter((node) => node.className === 'CodexSession'),
-  ).toHaveLength(8)
+  const expanded = render(createState({ sessions: eightThreads, showAllSessions: true }))
+  expect(expanded.filter((node) => node.className === 'CodexSession')).toHaveLength(8)
   expect(getText(expanded)).toContain('Show less')
 })
 
@@ -153,11 +126,7 @@ test('renders the slash command popup with the selected row', () => {
       slashMenu: { dismissedPrompt: '', selectedIndex: 1, submenu: '' },
     }),
   )
-  const items = nodes.filter(
-    (node) =>
-      typeof node.className === 'string' &&
-      node.className.startsWith('CodexSlashItem'),
-  )
+  const items = nodes.filter((node) => typeof node.className === 'string' && node.className.startsWith('CodexSlashItem'))
   expect(items).toHaveLength(11)
   expect(items[1]).toEqual(
     expect.objectContaining({
@@ -193,15 +162,8 @@ test('renders the status panel with a rate limit bar', () => {
   expect(getText(nodes)).toContain('Status')
   expect(getText(nodes)).toContain('1d limit:')
   expect(getText(nodes)).toContain('84% left')
-  expect(
-    nodes.filter(
-      (node) =>
-        node.className === 'CodexRateLimitCell CodexRateLimitCellFilled',
-    ),
-  ).toHaveLength(17)
-  expect(
-    nodes.filter((node) => node.className === 'CodexRateLimitCell'),
-  ).toHaveLength(3)
+  expect(nodes.filter((node) => node.className === 'CodexRateLimitCell CodexRateLimitCellFilled')).toHaveLength(17)
+  expect(nodes.filter((node) => node.className === 'CodexRateLimitCell')).toHaveLength(3)
   expect(nodes).toContainEqual(expect.objectContaining({ name: 'closeStatus' }))
 })
 
@@ -255,8 +217,7 @@ test('renders a session transcript', () => {
 })
 
 test('renders a single-line detail header with a truncated title and icon back button', () => {
-  const longTitle =
-    'Please review every file in the repository and explain how the build works step by step'
+  const longTitle = 'Please review every file in the repository and explain how the build works step by step'
   const selectedSession: CodexThread = {
     ...thread,
     name: longTitle,
@@ -318,9 +279,7 @@ test('renders a single-line detail header with a truncated title and icon back b
 test('renders a loading spinner before sessions are available', () => {
   const nodes = render(createState({ loading: true }))
 
-  expect(nodes).toContainEqual(
-    expect.objectContaining({ className: 'CodexSpinner' }),
-  )
+  expect(nodes).toContainEqual(expect.objectContaining({ className: 'CodexSpinner' }))
   expect(getText(nodes)).toContain('Loading sessions…')
 })
 
@@ -342,9 +301,7 @@ test('renders the access picker button with the current access', () => {
       name: 'toggleAccessMenu',
     }),
   )
-  expect(nodes).not.toContainEqual(
-    expect.objectContaining({ className: 'CodexAccessMenu' }),
-  )
+  expect(nodes).not.toContainEqual(expect.objectContaining({ className: 'CodexAccessMenu' }))
 })
 
 test('renders the access picker menu with the current mode checked', () => {
@@ -362,17 +319,11 @@ test('renders the access picker menu with the current mode checked', () => {
     }),
   )
   const items = nodes.filter((node) => String(node.name).startsWith('access:'))
-  expect(items.map((node) => node.name)).toEqual([
-    'access:ask',
-    'access:auto',
-    'access:full',
-  ])
+  expect(items.map((node) => node.name)).toEqual(['access:ask', 'access:auto', 'access:full'])
   expect(items.map((node) => node.ariaChecked)).toEqual([false, false, true])
   expect(items[1]?.className).toBe('CodexAccessItem CodexAccessItemSelected')
   expect(getText(nodes)).toContain('Ask for approval')
-  expect(getText(nodes)).toContain(
-    'Only ask for actions detected as potentially unsafe',
-  )
+  expect(getText(nodes)).toContain('Only ask for actions detected as potentially unsafe')
   // The menu replaces the context strip above the composer.
   expect(getText(nodes)).not.toContain('Work locally')
 })

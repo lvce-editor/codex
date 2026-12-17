@@ -1,7 +1,4 @@
-export const formatResetTime = (
-  resetsAt: number | null,
-  now: number = Date.now(),
-): string => {
+export const formatResetTime = (resetsAt: number | null, now: number = Date.now()): string => {
   if (!resetsAt) {
     return ''
   }

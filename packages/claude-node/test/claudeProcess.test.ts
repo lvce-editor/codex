@@ -1,10 +1,7 @@
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types */
 import type { Rpc } from '@lvce-editor/rpc'
 import type { Duplex } from 'node:stream'
-import {
-  NodeForkedProcessRpcParent,
-  WebSocketRpcParent,
-} from '@lvce-editor/rpc'
+import { NodeForkedProcessRpcParent, WebSocketRpcParent } from '@lvce-editor/rpc'
 import assert from 'node:assert/strict'
 import { createServer } from 'node:http'
 import { test } from 'node:test'
@@ -16,12 +13,7 @@ void test('starts the packaged Claude process and invokes a representative comma
   let controlRpc: Rpc | undefined
   let rpc: Rpc | undefined
   try {
-    const processPath = fileURLToPath(
-      new URL(
-        '../../claude-extension/node/dist/claudeProcess.js',
-        import.meta.url,
-      ),
-    )
+    const processPath = fileURLToPath(new URL('../../claude-extension/node/dist/claudeProcess.js', import.meta.url))
     const childRpc = await NodeForkedProcessRpcParent.create({
       commandMap: {},
       path: processPath,
@@ -39,11 +31,7 @@ void test('starts the packaged Claude process and invokes a representative comma
       }
       const attach = async (): Promise<void> => {
         try {
-          await childRpc.invokeAndTransfer(
-            'NodeRpcProcess.handleWebSocket',
-            socket,
-            serializableRequest,
-          )
+          await childRpc.invokeAndTransfer('NodeRpcProcess.handleWebSocket', socket, serializableRequest)
           resolve()
         } catch (error) {
           reject(error)
@@ -65,11 +53,7 @@ void test('starts the packaged Claude process and invokes a representative comma
     const started = await rpc.invoke('Claude.startRun', { prompt: 'Hi' })
     let snapshot = await rpc.invoke('Claude.readRun', started.id)
     while (snapshot.status === 'running') {
-      snapshot = await rpc.invoke(
-        'Claude.readRun',
-        started.id,
-        snapshot.version,
-      )
+      snapshot = await rpc.invoke('Claude.readRun', started.id, snapshot.version)
     }
 
     assert.equal(snapshot.status, 'completed')

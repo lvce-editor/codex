@@ -14,26 +14,12 @@ export const renderNotice = (notice: Readonly<Notice>): TreeNode =>
   div(
     `ClaudeNotice ClaudeNotice${notice.kind} ClaudeNotice-${notice.id}`,
     [
-      element(VirtualDomElements.Strong, 'ClaudeNoticeTitle', [
-        textNode(notice.title),
-      ]),
+      element(VirtualDomElements.Strong, 'ClaudeNoticeTitle', [textNode(notice.title)]),
       paragraph('ClaudeNoticeMessage', notice.message),
       ...renderNoticeSteps('ClaudeNoticeSteps', notice.steps),
-      ...(notice.detail
-        ? [paragraph('ClaudeNoticeDetail', notice.detail)]
-        : []),
-      ...(notice.code
-        ? [paragraph('ClaudeNoticeCode', `Error code: ${notice.code}`)]
-        : []),
-      ...(notice.action
-        ? [
-            button(
-              notice.action.name,
-              notice.action.label,
-              'ClaudeButton ClaudeButtonSecondary ClaudeNoticeAction',
-            ),
-          ]
-        : []),
+      ...(notice.detail ? [paragraph('ClaudeNoticeDetail', notice.detail)] : []),
+      ...(notice.code ? [paragraph('ClaudeNoticeCode', `Error code: ${notice.code}`)] : []),
+      ...(notice.action ? [button(notice.action.name, notice.action.label, 'ClaudeButton ClaudeButtonSecondary ClaudeNoticeAction')] : []),
     ],
     { role: 'alert' },
   )

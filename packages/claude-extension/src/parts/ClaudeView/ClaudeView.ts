@@ -1,16 +1,10 @@
 import type { InstanceView } from '@lvce-editor/api'
 import type { ClaudeViewState } from '../Render/Render.ts'
-import {
-  createInstance,
-  type ActiveClaudeViewInstance,
-} from '../CreateInstance/CreateInstance.ts'
+import { createInstance, type ActiveClaudeViewInstance } from '../CreateInstance/CreateInstance.ts'
 
 export const viewId = 'claude.views.chat'
 
-export const view: InstanceView<
-  ActiveClaudeViewInstance,
-  Readonly<ClaudeViewState>
-> = {
+export const view: InstanceView<ActiveClaudeViewInstance, Readonly<ClaudeViewState>> = {
   commands: {
     'claude.addMenu.accept': (instance) => {
       // The file picker stays open until the user chooses a file.

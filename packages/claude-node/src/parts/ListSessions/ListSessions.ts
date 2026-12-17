@@ -1,15 +1,8 @@
 import { open, readdir, readFile, realpath, stat } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
-import type {
-  SessionEntry,
-  SessionOptions,
-  SessionSummary,
-} from '../ClaudeTypes/ClaudeTypes.ts'
-import {
-  getProjectFolderName,
-  isProjectFolder,
-} from '../GetProjectFolderName/GetProjectFolderName.ts'
+import type { SessionEntry, SessionOptions, SessionSummary } from '../ClaudeTypes/ClaudeTypes.ts'
+import { getProjectFolderName, isProjectFolder } from '../GetProjectFolderName/GetProjectFolderName.ts'
 import { getSessionEntries } from '../GetSessionEntries/GetSessionEntries.ts'
 import { getSessionTitle } from '../GetSessionTitle/GetSessionTitle.ts'
 import { parseTranscript } from '../ParseTranscript/ParseTranscript.ts'
@@ -36,12 +29,8 @@ export interface SessionFile {
   readonly size: number
 }
 
-export const getClaudeConfigFolder = (
-  options: Readonly<SessionOptions>,
-): string => {
-  const configured =
-    options.environmentVariables?.CLAUDE_CONFIG_DIR ||
-    process.env.CLAUDE_CONFIG_DIR
+export const getClaudeConfigFolder = (options: Readonly<SessionOptions>): string => {
+  const configured = options.environmentVariables?.CLAUDE_CONFIG_DIR || process.env.CLAUDE_CONFIG_DIR
   return configured || join(homedir(), '.claude')
 }
 
@@ -50,10 +39,7 @@ The folders with the sessions of a workspace folder. The CLI runs with the
 real path of the folder, so a folder opened through a symbolic link is also
 looked up by its real path.
 */
-export const getSessionFolders = async (
-  cwd: string,
-  options: Readonly<SessionOptions> = {},
-): Promise<readonly string[]> => {
+export const getSessionFolders = async (cwd: string, options: Readonly<SessionOptions> = {}): Promise<readonly string[]> => {
   const path = resolveCwd(cwd)
   if (!path) {
     return []
@@ -72,14 +58,10 @@ export const getSessionFolders = async (
   } catch {
     return []
   }
-  return folders
-    .filter((folder) => names.some((name) => isProjectFolder(folder, name)))
-    .map((folder) => join(projects, folder))
+  return folders.filter((folder) => names.some((name) => isProjectFolder(folder, name))).map((folder) => join(projects, folder))
 }
 
-export const getSessionFiles = async (
-  folders: readonly string[],
-): Promise<readonly SessionFile[]> => {
+export const getSessionFiles = async (folders: readonly string[]): Promise<readonly SessionFile[]> => {
   const files: SessionFile[] = []
   for (const folder of folders) {
     let names: readonly string[]
@@ -112,11 +94,7 @@ export const getSessionFiles = async (
   return files.toSorted((a, b) => b.mtimeMs - a.mtimeMs)
 }
 
-const readRange = async (
-  path: string,
-  position: number,
-  length: number,
-): Promise<string> => {
+const readRange = async (path: string, position: number, length: number): Promise<string> => {
   const handle = await open(path, 'r')
   try {
     const buffer = Buffer.alloc(length)
@@ -131,17 +109,12 @@ const readRange = async (
 The transcript text needed for the title. Partial lines at the edges of a
 large transcript are skipped by parseTranscript.
 */
-export const readSummaryText = async (
-  file: Readonly<SessionFile>,
-): Promise<string> => {
+export const readSummaryText = async (file: Readonly<SessionFile>): Promise<string> => {
   if (file.size <= maximumSummaryBytes) {
     return readFile(file.path, 'utf8')
   }
   const half = maximumSummaryBytes / 2
-  const [head, tail] = await Promise.all([
-    readRange(file.path, 0, half),
-    readRange(file.path, file.size - half, half),
-  ])
+  const [head, tail] = await Promise.all([readRange(file.path, 0, half), readRange(file.path, file.size - half, half)])
   return `${head}\n${tail}`
 }
 
@@ -186,11 +159,7 @@ export const listSessions = async (
 /**
 The prompts and replies of a saved session of the workspace folder.
 */
-export const readSession = async (
-  cwd: string,
-  sessionId: string,
-  options: Readonly<SessionOptions> = {},
-): Promise<readonly SessionEntry[]> => {
+export const readSession = async (cwd: string, sessionId: string, options: Readonly<SessionOptions> = {}): Promise<readonly SessionEntry[]> => {
   if (!sessionIdRegex.test(sessionId)) {
     throw new Error(`Invalid Claude session id: ${sessionId}`)
   }

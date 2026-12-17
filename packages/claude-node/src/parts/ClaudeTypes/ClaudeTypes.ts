@@ -1,7 +1,4 @@
-import type {
-  ChildProcessWithoutNullStreams,
-  SpawnOptionsWithoutStdio,
-} from 'node:child_process'
+import type { ChildProcessWithoutNullStreams, SpawnOptionsWithoutStdio } from 'node:child_process'
 
 export type RunStatus = 'completed' | 'failed' | 'running' | 'stopped'
 
@@ -9,16 +6,7 @@ export type RunStatus = 'completed' | 'failed' | 'running' | 'stopped'
 Why a run failed, so the view can show a specific, actionable message.
 Empty when the run did not fail.
 */
-export type ErrorKind =
-  | ''
-  | 'billing'
-  | 'exitCode'
-  | 'malformedOutput'
-  | 'notInstalled'
-  | 'notLoggedIn'
-  | 'overloaded'
-  | 'unknown'
-  | 'usageLimit'
+export type ErrorKind = '' | 'billing' | 'exitCode' | 'malformedOutput' | 'notInstalled' | 'notLoggedIn' | 'overloaded' | 'unknown' | 'usageLimit'
 
 export type RateLimitStatus = 'allowed' | 'allowed_warning' | 'rejected'
 

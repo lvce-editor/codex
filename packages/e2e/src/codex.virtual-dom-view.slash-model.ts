@@ -1,10 +1,6 @@
 import type { Test } from '@lvce-editor/test-with-playwright'
 // eslint-disable-next-line e2e/no-imports
-import {
-  clickButton,
-  setPrompt,
-  useMockDataAndShowCodex,
-} from './_codex.virtual-dom-view.shared.ts'
+import { clickButton, setPrompt, useMockDataAndShowCodex } from './_codex.virtual-dom-view.shared.ts'
 
 export const name = 'codex.virtual-dom-view.slash-model'
 
@@ -28,18 +24,14 @@ const models = [
     id: 'mock-mini',
     isDefault: false,
     model: 'mock-mini',
-    supportedReasoningEfforts: [
-      { description: 'Fast', reasoningEffort: 'low' },
-    ],
+    supportedReasoningEfforts: [{ description: 'Fast', reasoningEffort: 'low' }],
   },
 ]
 
 export const test: Test = async ({ Command, expect, Locator }) => {
   await useMockDataAndShowCodex(Command, [], { models })
   const items = Locator('.CodexSlashItem')
-  const checked = Locator(
-    '.CodexSlashItem:has(.CodexSlashCheck) .CodexSlashLabel',
-  )
+  const checked = Locator('.CodexSlashItem:has(.CodexSlashCheck) .CodexSlashLabel')
   const label = Locator('.CodexModelLabel')
 
   await setPrompt(Command, '/model')

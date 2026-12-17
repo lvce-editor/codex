@@ -36,5 +36,4 @@ export interface ForkSource {
   readonly sessionId: string
 }
 
-export const isMessageActionId = (id: string): id is MessageActionId =>
-  messageActions.some((action) => action.id === id)
+export const isMessageActionId = (id: string): id is MessageActionId => messageActions.some((action) => action.id === id)

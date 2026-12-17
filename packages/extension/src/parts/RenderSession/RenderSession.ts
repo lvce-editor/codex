@@ -14,19 +14,13 @@ import { paragraph } from '../Paragraph/Paragraph.ts'
 import { renderStatus } from '../RenderStatus/RenderStatus.ts'
 import { span } from '../Span/Span.ts'
 
-export const renderSession = (
-  thread: Readonly<CodexThread>,
-  stopping: boolean,
-): TreeNode =>
+export const renderSession = (thread: Readonly<CodexThread>, stopping: boolean): TreeNode =>
   div('CodexSession', [
     element(
       VirtualDomElements.Button,
       'CodexSessionOpen',
       [
-        div('CodexSessionTop', [
-          heading(3, 'CodexSessionTitle', getTitle(thread)),
-          renderStatus(thread),
-        ]),
+        div('CodexSessionTop', [heading(3, 'CodexSessionTitle', getTitle(thread)), renderStatus(thread)]),
         paragraph('CodexSessionCwd', thread.cwd),
         span('CodexSessionTime', formatTime(thread.updatedAt)),
       ],
@@ -37,12 +31,6 @@ export const renderSession = (
       },
     ),
     ...(isActive(thread.status)
-      ? [
-          button(
-            `stop:${thread.id}`,
-            stopping ? 'Stopping…' : 'Stop',
-            'CodexButton CodexButtonDanger CodexSessionStop',
-          ),
-        ]
+      ? [button(`stop:${thread.id}`, stopping ? 'Stopping…' : 'Stop', 'CodexButton CodexButtonDanger CodexSessionStop')]
       : []),
   ])

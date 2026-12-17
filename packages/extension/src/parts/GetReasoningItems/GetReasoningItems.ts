@@ -4,9 +4,7 @@ import { getCurrentEffort } from '../GetCurrentEffort/GetCurrentEffort.ts'
 import { getEffortLabel } from '../GetEffortLabel/GetEffortLabel.ts'
 import { getEffortOptions } from '../GetEffortOptions/GetEffortOptions.ts'
 
-export const getReasoningItems = (
-  state: Readonly<CodexViewState>,
-): readonly SlashMenuItem[] => {
+export const getReasoningItems = (state: Readonly<CodexViewState>): readonly SlashMenuItem[] => {
   const current = getCurrentEffort(state)
   return getEffortOptions(state).map((option) => ({
     checked: option.reasoningEffort === current,

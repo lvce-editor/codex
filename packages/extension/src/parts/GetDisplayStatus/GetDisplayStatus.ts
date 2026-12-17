@@ -1,9 +1,7 @@
 import type { ThreadStatus } from '../CodexTypes/CodexTypes.ts'
 import type { DisplayStatus } from '../Status/Status.ts'
 
-export const getDisplayStatus = (
-  status: Readonly<ThreadStatus>,
-): DisplayStatus => {
+export const getDisplayStatus = (status: Readonly<ThreadStatus>): DisplayStatus => {
   if (status.type === 'active') {
     if (status.activeFlags.includes('waitingOnApproval')) {
       return { className: 'Waiting', label: 'Waiting for approval' }

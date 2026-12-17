@@ -4,9 +4,7 @@ import { getCommandItems } from '../GetCommandItems/GetCommandItems.ts'
 import { getModelItems } from '../GetModelItems/GetModelItems.ts'
 import { getReasoningItems } from '../GetReasoningItems/GetReasoningItems.ts'
 
-export const getSlashMenuItems = (
-  state: Readonly<CodexViewState>,
-): readonly SlashMenuItem[] => {
+export const getSlashMenuItems = (state: Readonly<CodexViewState>): readonly SlashMenuItem[] => {
   if (state.mode !== 'list') {
     return []
   }

@@ -13,16 +13,13 @@ export interface ExitInfo {
   readonly stderr: string
 }
 
-export const notLoggedInMessage =
-  'Claude Code is not logged in. Run "claude auth login" in a terminal, then try again.'
+export const notLoggedInMessage = 'Claude Code is not logged in. Run "claude auth login" in a terminal, then try again.'
 
 export const messages: Readonly<Record<ErrorKind, string>> = {
   '': '',
-  billing:
-    'Your Claude account cannot use Claude Code right now. Check your plan or credit balance.',
+  billing: 'Your Claude account cannot use Claude Code right now. Check your plan or credit balance.',
   exitCode: '',
-  malformedOutput:
-    'Claude ended without a result because its output could not be read. Check that the claude.path setting points to Claude Code.',
+  malformedOutput: 'Claude ended without a result because its output could not be read. Check that the claude.path setting points to Claude Code.',
   notInstalled: '',
   notLoggedIn: notLoggedInMessage,
   overloaded: 'Claude is overloaded right now. Try again in a moment.',

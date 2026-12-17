@@ -1,21 +1,10 @@
 import type { Test } from '@lvce-editor/test-with-playwright'
 // eslint-disable-next-line e2e/no-imports
-import {
-  clickButton,
-  focusPrompt,
-  submitPrompt,
-  useMockDataAndShowClaude,
-} from './_claude.virtual-dom-view.shared.ts'
+import { clickButton, focusPrompt, submitPrompt, useMockDataAndShowClaude } from './_claude.virtual-dom-view.shared.ts'
 
 export const name = 'claude.virtual-dom-view.settings-escape-stops'
 
-export const test: Test = async ({
-  Command,
-  expect,
-  KeyBoard,
-  Locator,
-  Settings,
-}) => {
+export const test: Test = async ({ Command, expect, KeyBoard, Locator, Settings }) => {
   await Settings.update({
     'claude.escapeStopsClaude': false,
   })

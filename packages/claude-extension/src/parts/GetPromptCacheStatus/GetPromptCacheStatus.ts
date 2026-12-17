@@ -5,10 +5,7 @@ import { getMinutesLeft } from '../GetMinutesLeft/GetMinutesLeft.ts'
 The prompt cache indicator in the composer, or undefined when the cache is
 cold.
 */
-export const getPromptCacheStatus = (
-  expiresAt: number,
-  now: number,
-): PromptCacheStatus | undefined => {
+export const getPromptCacheStatus = (expiresAt: number, now: number): PromptCacheStatus | undefined => {
   if (!expiresAt || expiresAt <= now) {
     return undefined
   }

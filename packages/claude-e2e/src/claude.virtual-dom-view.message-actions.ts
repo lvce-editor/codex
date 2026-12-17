@@ -1,10 +1,6 @@
 import type { Test } from '@lvce-editor/test-with-playwright'
 // eslint-disable-next-line e2e/no-imports
-import {
-  clickButton,
-  submitPrompt,
-  useMockDataAndShowClaude,
-} from './_claude.virtual-dom-view.shared.ts'
+import { clickButton, submitPrompt, useMockDataAndShowClaude } from './_claude.virtual-dom-view.shared.ts'
 
 export const name = 'claude.virtual-dom-view.message-actions'
 
@@ -58,16 +54,12 @@ export const test: Test = async ({ Command, expect, Locator }) => {
 
   await submitPrompt(Command, 'Changed question')
   await expect(outputs).toHaveCount(2)
-  await expect(forkedOutput).toHaveText(
-    '[forked session-42 at mock-reply-mock-prompt-1] Mock Claude received: Changed question',
-  )
+  await expect(forkedOutput).toHaveText('[forked session-42 at mock-reply-mock-prompt-1] Mock Claude received: Changed question')
 
   // A follow-up prompt continues the forked session.
   await submitPrompt(Command, 'Follow-up')
   await expect(outputs).toHaveCount(3)
-  await expect(followUpOutput).toHaveText(
-    '[resumed session-42-fork] Mock Claude received: Follow-up',
-  )
+  await expect(followUpOutput).toHaveText('[resumed session-42-fork] Mock Claude received: Follow-up')
 
   // The chat that was forked stays in the session history.
   await clickButton(Command, 'toggleHistory')

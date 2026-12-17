@@ -7,10 +7,7 @@ import { withDetail } from '../WithDetail/WithDetail.ts'
 /**
 Returns why a finished run failed, or undefined when it succeeded.
 */
-export const classifyRunError = (
-  stream: Readonly<StreamState>,
-  exit: Readonly<ExitInfo>,
-): RunError | undefined => {
+export const classifyRunError = (stream: Readonly<StreamState>, exit: Readonly<ExitInfo>): RunError | undefined => {
   if (stream.isError || stream.apiError) {
     const kind = getStreamErrorKind(stream)
     const detail = stream.error || 'Claude reported an error'
@@ -21,9 +18,7 @@ export const classifyRunError = (
       return undefined
     }
     const detail =
-      exit.invalidLineCount > 0
-        ? `Received ${exit.invalidLineCount} line(s) that are not stream-json.`
-        : 'The CLI exited without reporting a result.'
+      exit.invalidLineCount > 0 ? `Received ${exit.invalidLineCount} line(s) that are not stream-json.` : 'The CLI exited without reporting a result.'
     return withDetail('malformedOutput', messages.malformedOutput, detail)
   }
   const stderr = exit.stderr.trim()

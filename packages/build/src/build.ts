@@ -18,20 +18,13 @@ fs.rmSync(join(root, 'dist'), { recursive: true, force: true })
 fs.mkdirSync(path.join(root, 'dist'))
 
 fs.copyFileSync(join(root, 'README.md'), join(root, 'dist', 'README.md'))
-fs.copyFileSync(
-  join(extension, 'extension.json'),
-  join(root, 'dist', 'extension.json'),
-)
+fs.copyFileSync(join(extension, 'extension.json'), join(root, 'dist', 'extension.json'))
 fs.cpSync(join(extension, 'media'), join(root, 'dist', 'media'), {
   recursive: true,
 })
 await esbuildBuild({
   bundle: true,
-  entryPoints: [
-    join(node, 'src', 'codexClient.ts'),
-    join(node, 'src', 'codexProcess.ts'),
-    join(node, 'src', 'mockCodex.ts'),
-  ],
+  entryPoints: [join(node, 'src', 'codexClient.ts'), join(node, 'src', 'codexProcess.ts'), join(node, 'src', 'mockCodex.ts')],
   banner: {
     js: "import { createRequire as __createRequire } from 'node:module'; const require = __createRequire(import.meta.url);",
   },

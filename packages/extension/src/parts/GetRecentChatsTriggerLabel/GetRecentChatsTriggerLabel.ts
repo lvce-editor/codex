@@ -1,2 +1,1 @@
-export const getRecentChatsTriggerLabel = (count: number): string =>
-  `Recent chats. ${count} in progress`
+export const getRecentChatsTriggerLabel = (count: number): string => `Recent chats. ${count} in progress`

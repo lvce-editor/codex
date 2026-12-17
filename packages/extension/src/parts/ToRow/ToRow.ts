@@ -5,10 +5,7 @@ import { getProgressBar } from '../GetProgressBar/GetProgressBar.ts'
 import { getRemainingPercent } from '../GetRemainingPercent/GetRemainingPercent.ts'
 import { getWindowLabel } from '../GetWindowLabel/GetWindowLabel.ts'
 
-export const toRow = (
-  window: Readonly<RateLimitWindow>,
-  now: number,
-): RateLimitRow => {
+export const toRow = (window: Readonly<RateLimitWindow>, now: number): RateLimitRow => {
   const remaining = getRemainingPercent(window.usedPercent)
   const reset = formatResetTime(window.resetsAt, now)
   return {

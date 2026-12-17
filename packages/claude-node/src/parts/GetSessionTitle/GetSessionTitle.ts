@@ -3,11 +3,7 @@ import { getPromptText } from '../GetPromptText/GetPromptText.ts'
 import { getString } from '../GetString/GetString.ts'
 
 // The latest non empty value of a field of the records of a type.
-const getLatest = (
-  records: readonly JsonRecord[],
-  type: string,
-  key: string,
-): string => {
+const getLatest = (records: readonly JsonRecord[], type: string, key: string): string => {
   for (let index = records.length - 1; index >= 0; index--) {
     const record = records[index]
     if (getString(record, 'type') !== type) {

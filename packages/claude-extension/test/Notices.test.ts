@@ -1,9 +1,5 @@
 import { expect, test } from '@jest/globals'
-import type {
-  AccountStatus,
-  ClaudeEntry,
-  RateLimitInfo,
-} from '../src/parts/ClaudeTypes/ClaudeTypes.ts'
+import type { AccountStatus, ClaudeEntry, RateLimitInfo } from '../src/parts/ClaudeTypes/ClaudeTypes.ts'
 import { getAccountLabel } from '../src/parts/GetAccountLabel/GetAccountLabel.ts'
 import { getAccountNotice } from '../src/parts/GetAccountNotice/GetAccountNotice.ts'
 import { getEntryErrorMessage } from '../src/parts/GetEntryErrorMessage/GetEntryErrorMessage.ts'
@@ -32,12 +28,8 @@ const limit = (overrides: Partial<RateLimitInfo> = {}): RateLimitInfo => ({
 
 test('labels the login method and plan', () => {
   expect(getAccountLabel(account())).toBe('Claude Pro')
-  expect(getAccountLabel(account({ subscriptionType: 'max' }))).toBe(
-    'Claude Max',
-  )
-  expect(getAccountLabel(account({ subscriptionType: '' }))).toBe(
-    'Claude account',
-  )
+  expect(getAccountLabel(account({ subscriptionType: 'max' }))).toBe('Claude Max')
+  expect(getAccountLabel(account({ subscriptionType: '' }))).toBe('Claude account')
   expect(getAccountLabel(account({ authMethod: 'api_key' }))).toBe('API key')
   expect(getAccountLabel(account({ loggedIn: false }))).toBe('')
 })
@@ -45,11 +37,7 @@ test('labels the login method and plan', () => {
 test('shows a notice for a missing CLI, a missing login and the free plan', () => {
   expect(getAccountNotice(null)).toBeUndefined()
   expect(getAccountNotice(account())).toBeUndefined()
-  expect(
-    getAccountNotice(
-      account({ error: 'Could not find the Claude CLI', installed: false }),
-    ),
-  ).toEqual(
+  expect(getAccountNotice(account({ error: 'Could not find the Claude CLI', installed: false }))).toEqual(
     expect.objectContaining({
       action: { label: 'Retry', name: 'refreshAccount' },
       id: 'notInstalled',
@@ -57,52 +45,31 @@ test('shows a notice for a missing CLI, a missing login and the free plan', () =
       message: 'Could not find the Claude CLI',
     }),
   )
-  expect(getAccountNotice(account({ loggedIn: false }))).toEqual(
-    expect.objectContaining({ id: 'notLoggedIn', kind: 'warning' }),
-  )
+  expect(getAccountNotice(account({ loggedIn: false }))).toEqual(expect.objectContaining({ id: 'notLoggedIn', kind: 'warning' }))
   // claude.disableLoginPrompt hides only the login notice.
   expect(getAccountNotice(account({ loggedIn: false }), true)).toBeUndefined()
-  expect(
-    getAccountNotice(account({ installed: false, loggedIn: false }), true),
-  ).toEqual(expect.objectContaining({ id: 'notInstalled' }))
-  expect(getAccountNotice(account({ subscriptionType: 'free' }))).toEqual(
-    expect.objectContaining({ id: 'freePlan' }),
-  )
+  expect(getAccountNotice(account({ installed: false, loggedIn: false }), true)).toEqual(expect.objectContaining({ id: 'notInstalled' }))
+  expect(getAccountNotice(account({ subscriptionType: 'free' }))).toEqual(expect.objectContaining({ id: 'freePlan' }))
 })
 
 test('describes usage limits for each plan', () => {
-  expect(getUsageLimitMessage(limit(), account())).toBe(
-    "You've hit your 5-hour limit. Upgrade to Max for higher limits.",
-  )
-  expect(
-    getUsageLimitMessage(
-      limit({ rateLimitType: 'seven_day' }),
-      account({ subscriptionType: 'max' }),
-    ),
-  ).toBe("You've hit your weekly limit.")
-  expect(getUsageLimitMessage(null, account({ authMethod: 'api_key' }))).toBe(
-    "You've hit your usage limit.",
-  )
-  expect(
-    getUsageLimitMessage(limit({ resetsAt: 1_800_000_000 }), account()),
-  ).toMatch(resetsRegex)
+  expect(getUsageLimitMessage(limit(), account())).toBe("You've hit your 5-hour limit. Upgrade to Max for higher limits.")
+  expect(getUsageLimitMessage(limit({ rateLimitType: 'seven_day' }), account({ subscriptionType: 'max' }))).toBe("You've hit your weekly limit.")
+  expect(getUsageLimitMessage(null, account({ authMethod: 'api_key' }))).toBe("You've hit your usage limit.")
+  expect(getUsageLimitMessage(limit({ resetsAt: 1_800_000_000 }), account())).toMatch(resetsRegex)
 })
 
 test('warns before the usage limit is reached', () => {
   expect(getUsageWarning(null)).toBeUndefined()
   expect(getUsageWarning(limit({ status: 'allowed' }))).toBeUndefined()
-  expect(
-    getUsageWarning(limit({ status: 'allowed_warning', utilization: 85.4 })),
-  ).toEqual({
+  expect(getUsageWarning(limit({ status: 'allowed_warning', utilization: 85.4 }))).toEqual({
     key: 'five_hour:0',
     message: "You've used 85% of your 5-hour limit",
     resetTime: '',
   })
-  expect(
-    getUsageWarning(
-      limit({ rateLimitType: 'seven_day_opus', status: 'allowed_warning' }),
-    )?.message,
-  ).toBe("You're close to your weekly Opus limit")
+  expect(getUsageWarning(limit({ rateLimitType: 'seven_day_opus', status: 'allowed_warning' }))?.message).toBe(
+    "You're close to your weekly Opus limit",
+  )
 })
 
 test('formats the warning for weekly limits with a reset time', () => {
@@ -120,12 +87,8 @@ test('formats the warning for weekly limits with a reset time', () => {
 })
 
 test('uses a new key for a new limit window so a dismissed warning returns', () => {
-  const first = getUsageWarning(
-    limit({ resetsAt: 1_800_000_000, status: 'allowed_warning' }),
-  )
-  const second = getUsageWarning(
-    limit({ resetsAt: 1_800_604_800, status: 'allowed_warning' }),
-  )
+  const first = getUsageWarning(limit({ resetsAt: 1_800_000_000, status: 'allowed_warning' }))
+  const second = getUsageWarning(limit({ resetsAt: 1_800_604_800, status: 'allowed_warning' }))
   expect(first?.key).not.toBe(second?.key)
 })
 
@@ -142,22 +105,13 @@ test('uses the plan-aware message for a failed prompt', () => {
     status: 'failed',
   }
 
-  expect(getEntryErrorMessage(entry, account())).toBe(
-    "You've hit your 5-hour limit. Upgrade to Max for higher limits.",
-  )
-  expect(
-    getEntryErrorMessage(
-      { ...entry, error: 'Boom', errorKind: 'exitCode' },
-      account(),
-    ),
-  ).toBe('Boom')
+  expect(getEntryErrorMessage(entry, account())).toBe("You've hit your 5-hour limit. Upgrade to Max for higher limits.")
+  expect(getEntryErrorMessage({ ...entry, error: 'Boom', errorKind: 'exitCode' }, account())).toBe('Boom')
 })
 
 test('explains when the node process is not available', () => {
   expect(getUnavailableNotice('')).toBeUndefined()
-  expect(
-    getUnavailableNotice('Node rpc is not available on this platform'),
-  ).toEqual(
+  expect(getUnavailableNotice('Node rpc is not available on this platform')).toEqual(
     expect.objectContaining({
       action: { label: 'Retry', name: 'refreshAccount' },
       id: 'unavailable',
@@ -165,31 +119,19 @@ test('explains when the node process is not available', () => {
       title: 'Claude Code is not available',
     }),
   )
-  const notice = getUnavailableNotice(
-    'Node rpc is not available on this platform',
-  )
+  const notice = getUnavailableNotice('Node rpc is not available on this platform')
   expect(notice?.detail).toBe('Node rpc is not available on this platform')
   expect(notice?.message).not.toContain('Node rpc')
-  expect(notice?.steps).toEqual([
-    'Open this folder in the Lvce Editor desktop app.',
-    'Or start Lvce Editor as a server and open it in the browser.',
-  ])
+  expect(notice?.steps).toEqual(['Open this folder in the Lvce Editor desktop app.', 'Or start Lvce Editor as a server and open it in the browser.'])
 })
 
 test('names the error code of the local node process notice', () => {
-  expect(getUnavailableNotice('Node rpc is not available')?.code).toBe(
-    'CLAUDE_NODE_UNAVAILABLE',
-  )
-  expect(
-    getUnavailableNotice('Node rpc is not available', 'file:///home/user')?.id,
-  ).toBe('unavailable')
+  expect(getUnavailableNotice('Node rpc is not available')?.code).toBe('CLAUDE_NODE_UNAVAILABLE')
+  expect(getUnavailableNotice('Node rpc is not available', 'file:///home/user')?.id).toBe('unavailable')
 })
 
 test('explains a remote connection failure without suggesting the desktop app', () => {
-  const notice = getUnavailableNotice(
-    'Remote SSH process connection closed before opening',
-    'remote-ssh://user@example.com/home/user/project',
-  )
+  const notice = getUnavailableNotice('Remote SSH process connection closed before opening', 'remote-ssh://user@example.com/home/user/project')
 
   expect(notice).toEqual(
     expect.objectContaining({
@@ -201,21 +143,14 @@ test('explains a remote connection failure without suggesting the desktop app', 
     }),
   )
   expect(notice?.message).toContain('the remote host example.com')
-  expect(notice?.detail).toBe(
-    'Remote SSH process connection closed before opening',
-  )
-  expect(notice?.steps?.[0]).toBe(
-    'Check that you can connect to the remote host example.com.',
-  )
+  expect(notice?.detail).toBe('Remote SSH process connection closed before opening')
+  expect(notice?.steps?.[0]).toBe('Check that you can connect to the remote host example.com.')
   expect(notice?.message).not.toContain('desktop app')
   expect(notice?.steps?.join(' ')).not.toContain('desktop app')
 })
 
 test('explains that virtual workspaces are not supported', () => {
-  const notice = getUnavailableNotice(
-    'Claude Code does not support memfs:// workspaces',
-    'memfs:///workspace',
-  )
+  const notice = getUnavailableNotice('Claude Code does not support memfs:// workspaces', 'memfs:///workspace')
 
   expect(notice).toEqual(
     expect.objectContaining({
@@ -228,8 +163,5 @@ test('explains that virtual workspaces are not supported', () => {
   expect(notice?.action).toBeUndefined()
   expect(notice?.message).toContain('memfs://')
   expect(notice?.detail).toBeUndefined()
-  expect(notice?.steps).toEqual([
-    'Open a local folder.',
-    'Or open a Remote SSH folder.',
-  ])
+  expect(notice?.steps).toEqual(['Open a local folder.', 'Or open a Remote SSH folder.'])
 })

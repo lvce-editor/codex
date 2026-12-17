@@ -20,15 +20,9 @@ export const gitTimeout = 10_000
 
 export const gitMaximumOutput = 64 * 1024 * 1024
 
-export const skippedFolders: ReadonlySet<string> = new Set([
-  '.git',
-  'node_modules',
-])
+export const skippedFolders: ReadonlySet<string> = new Set(['.git', 'node_modules'])
 
-export type ListFilesWithGit = (
-  cwd: string,
-  respectGitIgnore: boolean,
-) => Promise<readonly string[]>
+export type ListFilesWithGit = (cwd: string, respectGitIgnore: boolean) => Promise<readonly string[]>
 
 export interface ListWorkspaceFilesOptions extends ListFilesOptions {
   // Replaces git in tests.
@@ -44,42 +38,27 @@ export const getGitListArgs = (respectGitIgnore: boolean): string[] => [
   'ls-files',
   '--cached',
   '--others',
-  ...(respectGitIgnore
-    ? ['--exclude-standard']
-    : Array.from(skippedFolders, (folder) => `--exclude=${folder}`)),
+  ...(respectGitIgnore ? ['--exclude-standard'] : Array.from(skippedFolders, (folder) => `--exclude=${folder}`)),
   '-z',
 ]
 
 // Git comes from the PATH of the user, like in the terminal of the workspace.
-export const listFilesWithGit: ListFilesWithGit = async (
-  cwd,
-  respectGitIgnore,
-) => {
-  const { stdout } = await execFileAsync(
-    'git',
-    getGitListArgs(respectGitIgnore),
-    {
-      cwd,
-      encoding: 'utf8',
-      maxBuffer: gitMaximumOutput,
-      timeout: gitTimeout,
-      windowsHide: true,
-    },
-  )
+export const listFilesWithGit: ListFilesWithGit = async (cwd, respectGitIgnore) => {
+  const { stdout } = await execFileAsync('git', getGitListArgs(respectGitIgnore), {
+    cwd,
+    encoding: 'utf8',
+    maxBuffer: gitMaximumOutput,
+    timeout: gitTimeout,
+    windowsHide: true,
+  })
   return [...new Set(stdout.split('\0').filter(Boolean))]
 }
 
-export const listFilesWithReaddir = async (
-  root: string,
-): Promise<readonly string[]> => {
+export const listFilesWithReaddir = async (root: string): Promise<readonly string[]> => {
   const files: string[] = []
   const folders = [root]
   let visited = 0
-  while (
-    folders.length > 0 &&
-    files.length < maximumFiles &&
-    visited < maximumFolders
-  ) {
+  while (folders.length > 0 && files.length < maximumFiles && visited < maximumFolders) {
     const folder = folders.shift() as string
     visited++
     let dirents
@@ -109,10 +88,7 @@ without .git and node_modules.
 */
 export const listWorkspaceFiles = async (
   cwd: string,
-  {
-    listWithGit = listFilesWithGit,
-    respectGitIgnore = true,
-  }: Readonly<ListWorkspaceFilesOptions> = {},
+  { listWithGit = listFilesWithGit, respectGitIgnore = true }: Readonly<ListWorkspaceFilesOptions> = {},
 ): Promise<readonly string[]> => {
   const root = resolveWorkspaceFolder(cwd)
   if (!root) {

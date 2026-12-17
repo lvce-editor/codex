@@ -25,9 +25,7 @@ test('keeps each prompt sticky at the top of its turn with an opaque background'
   // The message actions menu opens below the prompt, so only its text
   // scrolls.
   expect(rule).not.toContain('overflow')
-  expect(getRuleBody(css, '.ClaudeUserMessageText')).toContain(
-    'overflow: auto;',
-  )
+  expect(getRuleBody(css, '.ClaudeUserMessageText')).toContain('overflow: auto;')
   expect(css).not.toMatch(entryRulePattern)
 })
 

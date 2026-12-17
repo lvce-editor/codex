@@ -10,11 +10,7 @@ import { fileURLToPath } from 'node:url'
 
 const require = createRequire(import.meta.url)
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
-const serverPath = join(
-  dirname(require.resolve('@lvce-editor/server/package.json')),
-  'bin',
-  'server.js',
-)
+const serverPath = join(dirname(require.resolve('@lvce-editor/server/package.json')), 'bin', 'server.js')
 
 const killTree = (child) => {
   if (process.platform === 'win32') {
@@ -57,35 +53,25 @@ const waitForUrl = (child) => {
 // browser workbench stayed blank.
 test('dev server serves the remote platform when an extension is linked', async () => {
   const profile = await mkdtemp(join(tmpdir(), 'codex-server-test-'))
-  const child = spawn(
-    process.execPath,
-    [
-      serverPath,
-      '--only-extension=packages/extension',
-      `--link=${join(root, 'packages', 'claude-extension')}`,
-    ],
-    {
-      cwd: root,
-      detached: process.platform !== 'win32',
-      env: {
-        ...process.env,
-        PORT: '0',
-        XDG_CACHE_HOME: join(profile, 'cache'),
-        XDG_CONFIG_HOME: join(profile, 'config'),
-        XDG_DATA_HOME: join(profile, 'data'),
-        XDG_STATE_HOME: join(profile, 'state'),
-      },
-      stdio: ['ignore', 'pipe', 'pipe'],
+  const child = spawn(process.execPath, [serverPath, '--only-extension=packages/extension', `--link=${join(root, 'packages', 'claude-extension')}`], {
+    cwd: root,
+    detached: process.platform !== 'win32',
+    env: {
+      ...process.env,
+      PORT: '0',
+      XDG_CACHE_HOME: join(profile, 'cache'),
+      XDG_CONFIG_HOME: join(profile, 'config'),
+      XDG_DATA_HOME: join(profile, 'data'),
+      XDG_STATE_HOME: join(profile, 'state'),
     },
-  )
+    stdio: ['ignore', 'pipe', 'pipe'],
+  })
   try {
     const url = await waitForUrl(child)
     const response = await fetch(url)
     assert.equal(response.status, 200)
     const html = await response.text()
-    const config = html.match(
-      /<script\b[^>]*\bid="Config"[^>]*>([\s\S]*?)<\/script>/,
-    )
+    const config = html.match(/<script\b[^>]*\bid="Config"[^>]*>([\s\S]*?)<\/script>/)
     assert.ok(config, 'index.html contains a Config script')
     assert.equal(JSON.parse(config[1]).platform, 'remote')
   } finally {

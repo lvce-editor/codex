@@ -8,19 +8,11 @@ const now = 1_800_000_000_000
 const minute = 60_000
 
 test('computes the expiry from the age of the latest cache use', () => {
-  expect(
-    getPromptCacheExpiresAt(
-      { ageMs: 19 * minute, ttlSeconds: 3600 },
-      3600,
-      now,
-    ),
-  ).toBe(now + 41 * minute)
+  expect(getPromptCacheExpiresAt({ ageMs: 19 * minute, ttlSeconds: 3600 }, 3600, now)).toBe(now + 41 * minute)
 })
 
 test('uses the default lifetime when the CLI did not report one', () => {
-  expect(getPromptCacheExpiresAt({ ageMs: 0, ttlSeconds: 0 }, 0, now)).toBe(
-    now + defaultPromptCacheTtlSeconds * 1000,
-  )
+  expect(getPromptCacheExpiresAt({ ageMs: 0, ttlSeconds: 0 }, 0, now)).toBe(now + defaultPromptCacheTtlSeconds * 1000)
 })
 
 test('shows the minutes left, rounded up', () => {

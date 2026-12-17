@@ -6,9 +6,7 @@ import { getCurrentAccessMode } from '../GetCurrentAccessMode/GetCurrentAccessMo
 The index of the item that the access menu highlights when it opens: the
 current mode, otherwise the first mode.
 */
-export const getInitialAccessIndex = (
-  state: Readonly<AccessSelection>,
-): number =>
+export const getInitialAccessIndex = (state: Readonly<AccessSelection>): number =>
   Math.max(
     0,
     accessModes.findIndex((mode) => mode.id === getCurrentAccessMode(state)),

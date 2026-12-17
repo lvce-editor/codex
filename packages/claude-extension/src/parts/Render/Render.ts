@@ -3,26 +3,12 @@
 import { VirtualDomElements } from '@lvce-editor/virtual-dom-worker'
 import type { ClaudeChat } from '../ChatHistory/ChatHistory.ts'
 import type { ClaudeSettings } from '../ClaudeSettings/ClaudeSettings.ts'
-import type {
-  AccountStatus,
-  ClaudeEntry,
-  OutputBlock,
-  RateLimitInfo,
-  RunStatus,
-  ToolBlock,
-} from '../ClaudeTypes/ClaudeTypes.ts'
-import type {
-  ForkSource,
-  MessageMenuState,
-} from '../MessageActions/MessageActions.ts'
+import type { AccountStatus, ClaudeEntry, OutputBlock, RateLimitInfo, RunStatus, ToolBlock } from '../ClaudeTypes/ClaudeTypes.ts'
+import type { ForkSource, MessageMenuState } from '../MessageActions/MessageActions.ts'
 import type { Notice } from '../Notices/Notices.ts'
 import type { SlashMenuState } from '../SlashCommands/SlashCommands.ts'
 import type { TreeNode } from '../VirtualDom/VirtualDom.ts'
-import {
-  addMenuItems,
-  addMenuTitle,
-  type AddMenuState,
-} from '../Attachments/Attachments.ts'
+import { addMenuItems, addMenuTitle, type AddMenuState } from '../Attachments/Attachments.ts'
 import { button } from '../Button/Button.ts'
 import { div } from '../Div/Div.ts'
 import { element } from '../Element/Element.ts'
@@ -35,6 +21,7 @@ import { getCurrentPermissionModeId } from '../GetCurrentPermissionModeId/GetCur
 import { getDateSeparatorLabels } from '../GetDateSeparatorLabels/GetDateSeparatorLabels.ts'
 import { getEntryClassName } from '../GetEntryClassName/GetEntryClassName.ts'
 import { getFolderName } from '../GetFolderName/GetFolderName.ts'
+import { getItemAt } from '../GetItemAt/GetItemAt.ts'
 import { getPermissionItemId } from '../GetPermissionItemId/GetPermissionItemId.ts'
 import { getPermissionLabel } from '../GetPermissionLabel/GetPermissionLabel.ts'
 import { getPermissionMenuItems } from '../GetPermissionMenuItems/GetPermissionMenuItems.ts'
@@ -47,10 +34,7 @@ import { getUsageWarning } from '../GetUsageWarning/GetUsageWarning.ts'
 import { headerButton } from '../HeaderButton/HeaderButton.ts'
 import { iconButton } from '../IconButton/IconButton.ts'
 import { paragraph } from '../Paragraph/Paragraph.ts'
-import {
-  permissionMenuTitle,
-  type PermissionMenuState,
-} from '../PermissionModes/PermissionModes.ts'
+import { permissionMenuTitle, type PermissionMenuState } from '../PermissionModes/PermissionModes.ts'
 import { renderAccount } from '../RenderAccount/RenderAccount.ts'
 import { renderAddMenuItem } from '../RenderAddMenuItem/RenderAddMenuItem.ts'
 import { renderComposerAttachments } from '../RenderComposerAttachments/RenderComposerAttachments.ts'
@@ -134,40 +118,31 @@ export const statusLabels: Readonly<Record<RunStatus, string>> = {
   stopped: 'Stopped',
 }
 
-export const isBusy = (state: Readonly<ClaudeViewState>): boolean =>
-  state.starting || Boolean(state.activeRunId)
+export const isBusy = (state: Readonly<ClaudeViewState>): boolean => state.starting || Boolean(state.activeRunId)
 
 /**
 Message actions cannot run while Claude works or code is being rewound.
 */
-export const isMessageActionBusy = (
-  state: Readonly<ClaudeViewState>,
-): boolean => isBusy(state) || state.rewinding
+export const isMessageActionBusy = (state: Readonly<ClaudeViewState>): boolean => isBusy(state) || state.rewinding
 
 /**
 The buttons of the Claude Code VS Code extension header: bookmark, session
 history and new chat.
 */
-export const renderHeaderActions = (
-  state: Readonly<ClaudeViewState>,
-): TreeNode =>
+export const renderHeaderActions = (state: Readonly<ClaudeViewState>): TreeNode =>
   div(
     'ClaudeHeaderActions',
     [
       headerButton(
         'toggleBookmark',
         state.bookmarked ? 'Remove bookmark' : 'Bookmark chat',
-        state.bookmarked
-          ? 'ClaudeBookmarkButton ClaudeBookmarkButtonActive'
-          : 'ClaudeBookmarkButton',
+        state.bookmarked ? 'ClaudeBookmarkButton ClaudeBookmarkButtonActive' : 'ClaudeBookmarkButton',
         { ariaPressed: state.bookmarked },
       ),
       headerButton(
         'toggleHistory',
         'Session history',
-        state.historyVisible
-          ? 'ClaudeHistoryButton ClaudeHeaderButtonActive'
-          : 'ClaudeHistoryButton',
+        state.historyVisible ? 'ClaudeHistoryButton ClaudeHeaderButtonActive' : 'ClaudeHistoryButton',
         { ariaExpanded: state.historyVisible, ariaHasPopup: 'menu' },
       ),
       headerButton('newChat', 'New chat', 'ClaudeNewChatButton'),
@@ -182,9 +157,7 @@ export const renderHeader = (state: Readonly<ClaudeViewState>): TreeNode =>
     renderHeaderActions(state),
   ])
 
-export const getCurrentChat = (
-  state: Readonly<ClaudeViewState>,
-): ClaudeChat => ({
+export const getCurrentChat = (state: Readonly<ClaudeViewState>): ClaudeChat => ({
   bookmarked: state.bookmarked,
   entries: state.entries,
   ...(state.forkSource && { forkSource: state.forkSource }),
@@ -197,32 +170,18 @@ export const getCurrentChat = (
 The session history menu below the header, like the past conversations of
 the Claude Code VS Code extension.
 */
-export const renderHistory = (
-  state: Readonly<ClaudeViewState>,
-  now: number,
-): TreeNode[] => {
+export const renderHistory = (state: Readonly<ClaudeViewState>, now: number): TreeNode[] => {
   if (!state.historyVisible) {
     return []
   }
-  const sections = getChatHistorySections(
-    state.history,
-    getCurrentChat(state),
-    now,
-    state.savedSessions,
-  )
-  const emptyText = state.loadingSessions
-    ? 'Loading sessions…'
-    : 'No previous chats'
+  const sections = getChatHistorySections(state.history, getCurrentChat(state), now, state.savedSessions)
+  const emptyText = state.loadingSessions ? 'Loading sessions…' : 'No previous chats'
   return [
     div(
       'ClaudeHistory',
       [
-        div('ClaudeHistoryHeader', [
-          span('ClaudeHistoryTitle', 'Session history'),
-        ]),
-        ...(sections.length > 0
-          ? sections.map(renderHistorySection)
-          : [paragraph('ClaudeHistoryEmpty', emptyText)]),
+        div('ClaudeHistoryHeader', [span('ClaudeHistoryTitle', 'Session history')]),
+        ...(sections.length > 0 ? sections.map(renderHistorySection) : [paragraph('ClaudeHistoryEmpty', emptyText)]),
       ],
       { ariaLabel: 'Session history', role: 'menu' },
     ),
@@ -233,15 +192,11 @@ export const renderHistory = (
 Whether the transcript shows the unavailable notice in place of the welcome
 text. A chat with messages keeps them and shows the notice above instead.
 */
-export const showsUnavailablePanel = (
-  state: Readonly<ClaudeViewState>,
-): boolean => Boolean(state.unavailable) && state.entries.length === 0
+export const showsUnavailablePanel = (state: Readonly<ClaudeViewState>): boolean => Boolean(state.unavailable) && state.entries.length === 0
 
 export const renderNotices = (state: Readonly<ClaudeViewState>): TreeNode[] =>
   [
-    showsUnavailablePanel(state)
-      ? undefined
-      : getUnavailableNotice(state.unavailable, state.cwd),
+    showsUnavailablePanel(state) ? undefined : getUnavailableNotice(state.unavailable, state.cwd),
     getAccountNotice(state.account, state.settings.disableLoginPrompt),
   ]
     .filter((notice): notice is Notice => Boolean(notice))
@@ -253,51 +208,24 @@ export const toolDotClasses: Readonly<Record<ToolBlock['status'], string>> = {
   running: 'ClaudeDotProgress',
 }
 
-export const renderToolCall = (
-  block: Readonly<ToolBlock>,
-  entryStatus: RunStatus,
-): TreeNode => {
+export const renderToolCall = (block: Readonly<ToolBlock>, entryStatus: RunStatus): TreeNode => {
   // A tool that never reported a result ended with its run.
-  const status =
-    entryStatus !== 'running' && block.status === 'running'
-      ? 'done'
-      : block.status
+  const status = entryStatus !== 'running' && block.status === 'running' ? 'done' : block.status
   const summary = getToolSummary(block.input)
   const result = block.result ? getToolResultPreview(block.result) : ''
-  const toolName = element(VirtualDomElements.Strong, 'ClaudeToolName', [
-    textNode(block.name),
+  const toolName = element(VirtualDomElements.Strong, 'ClaudeToolName', [textNode(block.name)])
+  return div(`ClaudeTimelineItem ClaudeToolCall ClaudeToolCall${status} ${toolDotClasses[status]}`, [
+    div('ClaudeToolHeader', [toolName, ...(summary ? [span('ClaudeToolSummary', summary)] : [])]),
+    ...(result ? [element(VirtualDomElements.Pre, 'ClaudeToolResult', [textNode(result)])] : []),
   ])
-  return div(
-    `ClaudeTimelineItem ClaudeToolCall ClaudeToolCall${status} ${toolDotClasses[status]}`,
-    [
-      div('ClaudeToolHeader', [
-        toolName,
-        ...(summary ? [span('ClaudeToolSummary', summary)] : []),
-      ]),
-      ...(result
-        ? [
-            element(VirtualDomElements.Pre, 'ClaudeToolResult', [
-              textNode(result),
-            ]),
-          ]
-        : []),
-    ],
-  )
 }
 
-export const renderBlock = (
-  block: Readonly<OutputBlock>,
-  isLast: boolean,
-  entryStatus: RunStatus,
-): TreeNode => {
+export const renderBlock = (block: Readonly<OutputBlock>, isLast: boolean, entryStatus: RunStatus): TreeNode => {
   if (block.type === 'tool') {
     return renderToolCall(block, entryStatus)
   }
   const dot = isLast && entryStatus === 'running' ? ' ClaudeDotProgress' : ''
-  return div(
-    `ClaudeTimelineItem ClaudeAssistantText${dot}`,
-    renderMarkdown(block.text),
-  )
+  return div(`ClaudeTimelineItem ClaudeAssistantText${dot}`, renderMarkdown(block.text))
 }
 
 export const renderTimeline = (entry: Readonly<ClaudeEntry>): TreeNode[] => {
@@ -307,58 +235,40 @@ export const renderTimeline = (entry: Readonly<ClaudeEntry>): TreeNode[] => {
   return [
     div(
       'ClaudeTimeline',
-      entry.blocks.map((block, index) =>
-        renderBlock(block, index === entry.blocks.length - 1, entry.status),
-      ),
+      entry.blocks.map((block, index) => renderBlock(block, index === entry.blocks.length - 1, entry.status)),
     ),
   ]
 }
 
-export const renderEntry = (
-  state: Readonly<ClaudeViewState>,
-  index: number,
-): TreeNode => {
-  const entry = state.entries[index]
+export const renderEntry = (state: Readonly<ClaudeViewState>, index: number): TreeNode => {
+  const entry = getItemAt(state.entries, index)
   if (!entry) {
     return div('ClaudeEntry', [])
   }
   return div(getEntryClassName(entry), [
-    renderUserMessage(
-      state.entries,
-      index,
-      state.messageMenu,
-      isMessageActionBusy(state),
-    ),
+    renderUserMessage(state.entries, index, state.messageMenu, isMessageActionBusy(state)),
     ...renderEntryAttachments(entry.attachments || []),
     ...renderTimeline(entry),
-    span(
-      `ClaudeRunStatus ClaudeRunStatus${entry.status}`,
-      statusLabels[entry.status],
-    ),
+    span(`ClaudeRunStatus ClaudeRunStatus${entry.status}`, statusLabels[entry.status]),
     ...renderEntryError(entry, state.account),
   ])
 }
 
-export const renderUsageWarning = (
-  state: Readonly<ClaudeViewState>,
-): TreeNode[] => {
+const nonBreakingSpace = '\u{A0}'
+
+export const renderUsageWarning = (state: Readonly<ClaudeViewState>): TreeNode[] => {
   const warning = getUsageWarning(state.rateLimit)
   if (!warning || warning.key === state.dismissedUsageWarning) {
     return []
   }
   const reset = warning.resetTime ? ` · resets ${warning.resetTime}` : ''
-  const separator = (): TreeNode =>
-    span('ClaudeUsageWarningSeparator', '\u{A0}· ')
+  const separator = (): TreeNode => span('ClaudeUsageWarningSeparator', `${nonBreakingSpace}· `)
   // Keeps the separator after the link, instead of wrapping it onto the next
   // line on its own.
-  const upgradeLink = element(
-    VirtualDomElements.Span,
-    'ClaudeUsageWarningNoWrap',
-    [
-      button('openUpgradePage', 'Get more usage', 'ClaudeUsageWarningAction'),
-      separator(),
-    ],
-  )
+  const upgradeLink = element(VirtualDomElements.Span, 'ClaudeUsageWarningNoWrap', [
+    button('openUpgradePage', 'Get more usage', 'ClaudeUsageWarningAction'),
+    separator(),
+  ])
   // Like the Claude Code VS Code extension, the message and its links flow
   // as one wrapping line in a banner attached to the top of the composer.
   const body = div('ClaudeUsageWarningBody', [
@@ -367,22 +277,11 @@ export const renderUsageWarning = (
     upgradeLink,
     button('openUsagePage', 'View usage', 'ClaudeUsageWarningAction'),
   ])
-  return [
-    div('ClaudeUsageWarning', [
-      body,
-      iconButton(
-        'dismissUsageWarning',
-        'Dismiss usage warning',
-        'ClaudeUsageWarningDismiss',
-      ),
-    ]),
-  ]
+  return [div('ClaudeUsageWarning', [body, iconButton('dismissUsageWarning', 'Dismiss usage warning', 'ClaudeUsageWarningDismiss')])]
 }
 
 export const renderEntries = (state: Readonly<ClaudeViewState>): TreeNode[] => {
-  const dateLabels = state.settings.showMessageTimestamps
-    ? getDateSeparatorLabels(state.entries)
-    : []
+  const dateLabels = state.settings.showMessageTimestamps ? getDateSeparatorLabels(state.entries) : []
   return state.entries.flatMap((_entry, index) => {
     const label = dateLabels[index]
     const rendered = renderEntry(state, index)
@@ -390,9 +289,7 @@ export const renderEntries = (state: Readonly<ClaudeViewState>): TreeNode[] => {
   })
 }
 
-export const renderTranscriptContent = (
-  state: Readonly<ClaudeViewState>,
-): TreeNode[] => {
+export const renderTranscriptContent = (state: Readonly<ClaudeViewState>): TreeNode[] => {
   if (state.entries.length > 0) {
     return renderEntries(state)
   }
@@ -404,48 +301,29 @@ export const renderTranscriptContent = (
 }
 
 export const renderTranscript = (state: Readonly<ClaudeViewState>): TreeNode =>
-  div(
-    state.settings.pinPrompt
-      ? 'ClaudeTranscript'
-      : 'ClaudeTranscript ClaudeTranscriptUnpinned',
-    renderTranscriptContent(state),
-  )
+  div(state.settings.pinPrompt ? 'ClaudeTranscript' : 'ClaudeTranscript ClaudeTranscriptUnpinned', renderTranscriptContent(state))
 
 /**
 Like the clock in the Claude Code VS Code extension: how long a follow-up
 prompt can reuse the cached conversation.
 */
-export const renderPromptCache = (
-  state: Readonly<ClaudeViewState>,
-  now: number,
-): TreeNode[] => {
+export const renderPromptCache = (state: Readonly<ClaudeViewState>, now: number): TreeNode[] => {
   const status = getPromptCacheStatus(state.promptCacheExpiresAt, now)
   if (!status) {
     return []
   }
-  return [
-    element(
-      VirtualDomElements.Span,
-      'ClaudePromptCache',
-      [textNode(status.label)],
-      { title: status.title },
-    ),
-  ]
+  return [element(VirtualDomElements.Span, 'ClaudePromptCache', [textNode(status.label)], { title: status.title })]
 }
 
 /**
 The Modes menu of the Claude Code VS Code extension. Arrow keys move the
 highlight and Enter chooses it.
 */
-export const renderPermissionMenu = (
-  state: Readonly<ClaudeViewState>,
-): TreeNode[] => {
+export const renderPermissionMenu = (state: Readonly<ClaudeViewState>): TreeNode[] => {
   if (!state.permissionMenu.visible) {
     return []
   }
-  const selectedIndex = getPermissionMenuSelectedIndex(
-    state.permissionMenu.selectedIndex,
-  )
+  const selectedIndex = getPermissionMenuSelectedIndex(state.permissionMenu.selectedIndex)
   const items = getPermissionMenuItems(state.selectedPermissionMode)
   return [
     div(
@@ -455,14 +333,10 @@ export const renderPermissionMenu = (
           span('ClaudePermissionMenuTitle', permissionMenuTitle),
           span('ClaudePermissionMenuHint', '⇧+tab to switch'),
         ]),
-        ...items.map((item, index) =>
-          renderPermissionItem(item, index === selectedIndex),
-        ),
+        ...items.map((item, index) => renderPermissionItem(item, index === selectedIndex)),
       ],
       {
-        ariaActivedescendant: getPermissionItemId(
-          items[selectedIndex]?.id || 'manual',
-        ),
+        ariaActivedescendant: getPermissionItemId(items[selectedIndex].id),
         ariaLabel: permissionMenuTitle,
         role: 'menu',
         tabIndex: 0,
@@ -471,9 +345,7 @@ export const renderPermissionMenu = (
   ]
 }
 
-export const renderPermissionButton = (
-  state: Readonly<ClaudeViewState>,
-): TreeNode => {
+export const renderPermissionButton = (state: Readonly<ClaudeViewState>): TreeNode => {
   const label = getPermissionLabel(state.selectedPermissionMode)
   const className = [
     'ClaudePermissionButton',
@@ -501,13 +373,9 @@ export const renderAddMenu = (state: Readonly<ClaudeViewState>): TreeNode[] => {
   return [
     div(
       'ClaudeAddMenu',
-      addMenuItems.map((item, index) =>
-        renderAddMenuItem(item, index === selectedIndex),
-      ),
+      addMenuItems.map((item, index) => renderAddMenuItem(item, index === selectedIndex)),
       {
-        ariaActivedescendant: getAddMenuItemId(
-          addMenuItems[selectedIndex]?.id || 'attachFile',
-        ),
+        ariaActivedescendant: getAddMenuItemId(addMenuItems[selectedIndex].id),
         ariaLabel: addMenuTitle,
         role: 'menu',
         tabIndex: 0,
@@ -519,9 +387,7 @@ export const renderAddMenu = (state: Readonly<ClaudeViewState>): TreeNode[] => {
 export const renderAddButton = (state: Readonly<ClaudeViewState>): TreeNode =>
   element(
     VirtualDomElements.Button,
-    state.addMenu.visible || state.pickingFile
-      ? 'ClaudeAddButton ClaudeAddButtonActive'
-      : 'ClaudeAddButton',
+    state.addMenu.visible || state.pickingFile ? 'ClaudeAddButton ClaudeAddButtonActive' : 'ClaudeAddButton',
     [span('ClaudeVisuallyHidden', addMenuTitle)],
     {
       ariaExpanded: state.addMenu.visible,
@@ -533,10 +399,7 @@ export const renderAddButton = (state: Readonly<ClaudeViewState>): TreeNode =>
     },
   )
 
-export const renderComposer = (
-  state: Readonly<ClaudeViewState>,
-  now: number,
-): TreeNode => {
+export const renderComposer = (state: Readonly<ClaudeViewState>, now: number): TreeNode => {
   const busy = isBusy(state)
   const stopLabel = state.stopping ? 'Stopping…' : 'Stop'
   const folder = getFolderName(state.cwd)
@@ -564,19 +427,12 @@ export const renderComposer = (
       div('ClaudeComposerFooterSpacer', []),
       busy
         ? iconButton('stop', stopLabel, 'ClaudeIconButton ClaudeStopButton')
-        : iconButton(
-            'submit',
-            'Send',
-            'ClaudeIconButton ClaudeSendButton ClaudeSubmitButton',
-          ),
+        : iconButton('submit', 'Send', 'ClaudeIconButton ClaudeSendButton ClaudeSubmitButton'),
     ]),
   ])
 }
 
-export const render = (
-  state: Readonly<ClaudeViewState>,
-  now: number = Date.now(),
-): ReturnType<typeof flatten> =>
+export const render = (state: Readonly<ClaudeViewState>, now: number = Date.now()): ReturnType<typeof flatten> =>
   flatten(
     div('ClaudeRoot', [
       renderHeader(state),

@@ -1,15 +1,6 @@
 export type RunStatus = 'completed' | 'failed' | 'running' | 'stopped'
 
-export type ErrorKind =
-  | ''
-  | 'billing'
-  | 'exitCode'
-  | 'malformedOutput'
-  | 'notInstalled'
-  | 'notLoggedIn'
-  | 'overloaded'
-  | 'unknown'
-  | 'usageLimit'
+export type ErrorKind = '' | 'billing' | 'exitCode' | 'malformedOutput' | 'notInstalled' | 'notLoggedIn' | 'overloaded' | 'unknown' | 'usageLimit'
 
 export type RateLimitStatus = 'allowed' | 'allowed_warning' | 'rejected'
 

@@ -5,9 +5,7 @@ import { getSlashQuery } from '../GetSlashQuery/GetSlashQuery.ts'
 import { matchesQuery } from '../MatchesQuery/MatchesQuery.ts'
 import { slashCommands } from '../SlashCommands/SlashCommands.ts'
 
-export const getCommandItems = (
-  state: Readonly<CodexViewState>,
-): readonly SlashMenuItem[] => {
+export const getCommandItems = (state: Readonly<CodexViewState>): readonly SlashMenuItem[] => {
   const query = getSlashQuery(state.prompt)
   if (query === undefined) {
     return []

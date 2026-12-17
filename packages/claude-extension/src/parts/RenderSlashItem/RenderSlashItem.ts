@@ -4,17 +4,11 @@ import type { TreeNode } from '../VirtualDom/VirtualDom.ts'
 import { element } from '../Element/Element.ts'
 import { span } from '../Span/Span.ts'
 
-export const renderSlashItem = (
-  command: Readonly<SlashCommand>,
-  selected: boolean,
-): TreeNode =>
+export const renderSlashItem = (command: Readonly<SlashCommand>, selected: boolean): TreeNode =>
   element(
     VirtualDomElements.Button,
     selected ? 'ClaudeSlashItem ClaudeSlashItemSelected' : 'ClaudeSlashItem',
-    [
-      span('ClaudeSlashItemLabel', command.label),
-      span('ClaudeSlashItemDescription', command.description),
-    ],
+    [span('ClaudeSlashItemLabel', command.label), span('ClaudeSlashItemDescription', command.description)],
     {
       ariaSelected: selected,
       id: `ClaudeSlashItem-${command.id}`,

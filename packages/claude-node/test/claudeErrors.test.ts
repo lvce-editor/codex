@@ -1,9 +1,6 @@
 import assert from 'node:assert/strict'
 import { afterEach, test } from 'node:test'
-import type {
-  MockClaudeData,
-  RunSnapshot,
-} from '../src/parts/ClaudeTypes/ClaudeTypes.ts'
+import type { MockClaudeData, RunSnapshot } from '../src/parts/ClaudeTypes/ClaudeTypes.ts'
 import { ClaudeRunner, parseAccountStatus } from '../src/claudeClient.ts'
 
 const notLoggedInRegex = /not logged in/
@@ -27,9 +24,7 @@ const createRunner = (data: Readonly<MockClaudeData>): ClaudeRunner => {
   return runner
 }
 
-const runToEnd = async (
-  data: Readonly<MockClaudeData>,
-): Promise<RunSnapshot> => {
+const runToEnd = async (data: Readonly<MockClaudeData>): Promise<RunSnapshot> => {
   const runner = createRunner(data)
   const started = runner.start({ prompt: 'Hello' })
   let snapshot = await runner.read(started.id)
@@ -132,7 +127,7 @@ void test('reports a usage warning on a successful run', async () => {
   assert.equal(snapshot.status, 'completed')
   assert.equal(snapshot.errorKind, '')
   assert.equal(snapshot.rateLimit?.status, 'allowed_warning')
-  assert.equal(snapshot.rateLimit?.utilization, 90)
+  assert.equal(snapshot.rateLimit.utilization, 90)
 })
 
 void test('classifies billing and overload errors', async () => {

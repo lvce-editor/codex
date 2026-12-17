@@ -6,11 +6,6 @@ import { element } from '../Element/Element.ts'
 import { renderBarCell } from '../RenderBarCell/RenderBarCell.ts'
 
 export const renderBar = (bar: string): TreeNode =>
-  element(
-    VirtualDomElements.Span,
-    'CodexRateLimitBar',
-    Array.from(bar, renderBarCell),
-    {
-      ariaHidden: true,
-    },
-  )
+  element(VirtualDomElements.Span, 'CodexRateLimitBar', Array.from(bar, renderBarCell), {
+    ariaHidden: true,
+  })

@@ -1,10 +1,4 @@
-import type {
-  CodexModel,
-  CodexSettings,
-  CodexThread,
-  RateLimits,
-  StartSessionOptions,
-} from '../CodexTypes/CodexTypes.ts'
+import type { CodexModel, CodexSettings, CodexThread, RateLimits, StartSessionOptions } from '../CodexTypes/CodexTypes.ts'
 
 export interface CodexClient {
   readonly dispose: () => Promise<void>
@@ -13,18 +7,13 @@ export interface CodexClient {
   readonly readRateLimits: () => Promise<RateLimits>
   readonly readSession: (threadId: string) => Promise<CodexThread>
   readonly readSettings: (cwd: string) => Promise<CodexSettings>
-  readonly startSession: (
-    options: Readonly<StartSessionOptions>,
-  ) => Promise<CodexThread>
+  readonly startSession: (options: Readonly<StartSessionOptions>) => Promise<CodexThread>
   readonly stopSession: (threadId: string) => Promise<void>
 }
 
 export interface NodeRpc {
   readonly dispose: () => Promise<void>
-  readonly invoke: (
-    method: string,
-    ...params: readonly unknown[]
-  ) => Promise<unknown>
+  readonly invoke: (method: string, ...params: readonly unknown[]) => Promise<unknown>
 }
 
 export interface CreateCodexClientOptions {

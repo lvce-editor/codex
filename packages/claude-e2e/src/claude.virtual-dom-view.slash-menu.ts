@@ -1,21 +1,10 @@
 import type { Test } from '@lvce-editor/test-with-playwright'
 // eslint-disable-next-line e2e/no-imports
-import {
-  clickButton,
-  focusPrompt,
-  setPrompt,
-  useMockDataAndShowClaude,
-} from './_claude.virtual-dom-view.shared.ts'
+import { clickButton, focusPrompt, setPrompt, useMockDataAndShowClaude } from './_claude.virtual-dom-view.shared.ts'
 
 export const name = 'claude.virtual-dom-view.slash-menu'
 
-export const test: Test = async ({
-  Command,
-  expect,
-  KeyBoard,
-  Locator,
-  QuickPick,
-}) => {
+export const test: Test = async ({ Command, expect, KeyBoard, Locator, QuickPick }) => {
   await useMockDataAndShowClaude(Command, {
     files: ['README.md', 'src/main.ts'],
   })
@@ -26,9 +15,7 @@ export const test: Test = async ({
   const selected = Locator('.ClaudeSlashItemSelected .ClaudeSlashItemLabel')
   const permissionMenu = Locator('.ClaudePermissionMenu')
   const quickPickItems = Locator('.QuickPickItem')
-  const attachment = Locator(
-    '.ClaudeComposerAttachments .ClaudeAttachmentLabel',
-  )
+  const attachment = Locator('.ClaudeComposerAttachments .ClaudeAttachmentLabel')
   await expect(menu).toHaveCount(0)
 
   // A slash at the start of the prompt opens the menu, and the prompt keeps the focus.

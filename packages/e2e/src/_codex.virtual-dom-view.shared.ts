@@ -8,9 +8,8 @@ interface ComponentInfo {
 }
 
 const getViewUid = async (Command: Command): Promise<number> => {
-  const components = (await Command.execute(
-    'ComponentState.getComponents',
-  )) as readonly ComponentInfo[]
+  // eslint-disable-next-line e2e/prefer-typed-api -- pinned @lvce-editor/test-with-playwright does not type this fixture call
+  const components = (await Command.execute('ComponentState.getComponents')) as readonly ComponentInfo[]
   const component = components.find((item) => item.moduleId === 'ExtensionView')
   if (!component) {
     throw new Error('Expected Codex extension view')
@@ -18,51 +17,20 @@ const getViewUid = async (Command: Command): Promise<number> => {
   return component.uid
 }
 
-export const setPrompt = async (
-  Command: Command,
-  value: string,
-): Promise<void> => {
-  await Command.execute(
-    'Viewlet.executeViewletCommand',
-    await getViewUid(Command),
-    'handleInput',
-    'prompt',
-    value,
-  )
+export const setPrompt = async (Command: Command, value: string): Promise<void> => {
+  await Command.execute('Viewlet.executeViewletCommand', await getViewUid(Command), 'handleInput', 'prompt', value)
 }
 
-export const setRecentChatsFilter = async (
-  Command: Command,
-  value: string,
-): Promise<void> => {
-  await Command.execute(
-    'Viewlet.executeViewletCommand',
-    await getViewUid(Command),
-    'handleInput',
-    'recentChatsFilter',
-    value,
-  )
+export const setRecentChatsFilter = async (Command: Command, value: string): Promise<void> => {
+  await Command.execute('Viewlet.executeViewletCommand', await getViewUid(Command), 'handleInput', 'recentChatsFilter', value)
 }
 
 export const focusComposer = async (Command: Command): Promise<void> => {
-  await Command.execute(
-    'Viewlet.executeViewletCommand',
-    await getViewUid(Command),
-    'handleFocus',
-    'prompt',
-  )
+  await Command.execute('Viewlet.executeViewletCommand', await getViewUid(Command), 'handleFocus', 'prompt')
 }
 
-export const clickButton = async (
-  Command: Command,
-  name: string,
-): Promise<void> => {
-  await Command.execute(
-    'Viewlet.executeViewletCommand',
-    await getViewUid(Command),
-    'handleClick',
-    name,
-  )
+export const clickButton = async (Command: Command, name: string): Promise<void> => {
+  await Command.execute('Viewlet.executeViewletCommand', await getViewUid(Command), 'handleClick', name)
 }
 
 export interface MockRateLimitWindow {
@@ -95,10 +63,7 @@ export const mockRateLimits: MockRateLimits = {
 export type MockStatus =
   | { readonly type: 'idle' | 'notLoaded' | 'systemError' }
   | {
-      readonly activeFlags: readonly (
-        | 'waitingOnApproval'
-        | 'waitingOnUserInput'
-      )[]
+      readonly activeFlags: readonly ('waitingOnApproval' | 'waitingOnUserInput')[]
       readonly type: 'active'
     }
 
@@ -126,10 +91,7 @@ export interface MockTurn {
 export const activeStatus: MockStatus = { activeFlags: [], type: 'active' }
 const finishedStatus: MockStatus = { type: 'idle' }
 
-export const createSession = (
-  number: number,
-  status: MockStatus = finishedStatus,
-): MockThread => ({
+export const createSession = (number: number, status: MockStatus = finishedStatus): MockThread => ({
   cliVersion: 'mock-1.0.0',
   createdAt: 1_700_000_000 + number,
   cwd: `/workspace/project-${number}`,
@@ -165,22 +127,15 @@ const daySeconds = 86_400
 A session that was last updated the given number of days ago, for checking
 the relative times of the recent chats picker.
 */
-export const createSessionUpdatedDaysAgo = (
-  number: number,
-  name: string,
-  daysAgo: number,
-  status: MockStatus = finishedStatus,
-): MockThread => ({
+export const createSessionUpdatedDaysAgo = (number: number, name: string, daysAgo: number, status: MockStatus = finishedStatus): MockThread => ({
   ...createSession(number, status),
   name,
   preview: name,
+  // eslint-disable-next-line e2e/no-nondeterministic-values -- the picker computes relative times against the real clock
   updatedAt: Math.floor(Date.now() / 1000) - daysAgo * daySeconds,
 })
 
-export const createSessions = (
-  count: number,
-  status: MockStatus = finishedStatus,
-): readonly MockThread[] =>
+export const createSessions = (count: number, status: MockStatus = finishedStatus): readonly MockThread[] =>
   Array.from({ length: count }, (_, index) => createSession(index + 1, status))
 
 export const useMockDataAndShowCodex = async (

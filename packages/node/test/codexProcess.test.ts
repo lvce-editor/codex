@@ -1,10 +1,7 @@
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types */
 import type { Rpc } from '@lvce-editor/rpc'
 import type { Duplex } from 'node:stream'
-import {
-  NodeForkedProcessRpcParent,
-  WebSocketRpcParent,
-} from '@lvce-editor/rpc'
+import { NodeForkedProcessRpcParent, WebSocketRpcParent } from '@lvce-editor/rpc'
 import assert from 'node:assert/strict'
 import { createServer } from 'node:http'
 import { test } from 'node:test'
@@ -16,9 +13,7 @@ void test('starts the packaged Codex process and invokes a representative comman
   let controlRpc: Rpc | undefined
   let rpc: Rpc | undefined
   try {
-    const processPath = fileURLToPath(
-      new URL('../../extension/node/dist/codexProcess.js', import.meta.url),
-    )
+    const processPath = fileURLToPath(new URL('../../extension/node/dist/codexProcess.js', import.meta.url))
     const childRpc = await NodeForkedProcessRpcParent.create({
       commandMap: {},
       path: processPath,
@@ -36,11 +31,7 @@ void test('starts the packaged Codex process and invokes a representative comman
       }
       const attach = async (): Promise<void> => {
         try {
-          await childRpc.invokeAndTransfer(
-            'NodeRpcProcess.handleWebSocket',
-            socket,
-            serializableRequest,
-          )
+          await childRpc.invokeAndTransfer('NodeRpcProcess.handleWebSocket', socket, serializableRequest)
           resolve()
         } catch (error) {
           reject(error)

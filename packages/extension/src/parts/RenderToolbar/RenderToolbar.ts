@@ -14,25 +14,12 @@ export const renderToolbar = (state: Readonly<CodexViewState>): TreeNode => {
   const accessLabel = getAccessLabel(state)
   const modelLabel = getModelLabel(state)
   return div('CodexComposerToolbar', [
-    toolbarButton('openSlashMenu', 'CodexComposerAdd', 'Add commands', [
-      span('CodexVisuallyHidden', 'Add commands'),
-    ]),
+    toolbarButton('openSlashMenu', 'CodexComposerAdd', 'Add commands', [span('CodexVisuallyHidden', 'Add commands')]),
     ...(accessLabel ? [renderAccessButton(state, accessLabel)] : []),
     div('CodexComposerToolbarSpacer', []),
-    ...(modelLabel
-      ? [
-          toolbarButton('openModelMenu', 'CodexModelLabel', 'Choose model', [
-            textNode(modelLabel),
-          ]),
-        ]
-      : []),
-    toolbarButton(
-      'submitPrompt',
-      state.starting
-        ? 'CodexSendButton CodexSendButtonBusy'
-        : 'CodexSendButton',
-      state.starting ? 'Starting…' : 'Send',
-      [span('CodexVisuallyHidden', state.starting ? 'Starting…' : 'Send')],
-    ),
+    ...(modelLabel ? [toolbarButton('openModelMenu', 'CodexModelLabel', 'Choose model', [textNode(modelLabel)])] : []),
+    toolbarButton('submitPrompt', state.starting ? 'CodexSendButton CodexSendButtonBusy' : 'CodexSendButton', state.starting ? 'Starting…' : 'Send', [
+      span('CodexVisuallyHidden', state.starting ? 'Starting…' : 'Send'),
+    ]),
   ])
 }

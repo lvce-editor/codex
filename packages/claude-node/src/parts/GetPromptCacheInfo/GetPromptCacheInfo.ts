@@ -1,10 +1,7 @@
 import type { PromptCacheInfo } from '../ClaudeTypes/ClaudeTypes.ts'
 import type { StreamState } from '../StreamJsonParser/StreamJsonParser.ts'
 
-export const getPromptCacheInfo = (
-  state: StreamState,
-  now: number,
-): PromptCacheInfo | null => {
+export const getPromptCacheInfo = (state: StreamState, now: number): PromptCacheInfo | null => {
   if (!state.promptCacheUsedAt) {
     return null
   }

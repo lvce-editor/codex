@@ -17,30 +17,16 @@ The detail header is a single line: a back icon, the title truncated with an
 ellipsis (the full title and working directory are in the tooltip), and the
 status and stop controls.
 */
-export const renderDetailHeader = (
-  state: Readonly<CodexViewState>,
-  thread: Readonly<CodexThread>,
-): TreeNode => {
+export const renderDetailHeader = (state: Readonly<CodexViewState>, thread: Readonly<CodexThread>): TreeNode => {
   const title = getTitle(thread)
   return element(VirtualDomElements.Header, 'CodexHeader CodexDetailHeader', [
     iconButton('back', 'Back', 'CodexBackButton'),
-    element(
-      VirtualDomElements.H2,
-      'CodexTitle CodexDetailTitle',
-      [textNode(title)],
-      { title: `${title} — ${thread.cwd}` },
-    ),
+    element(VirtualDomElements.H2, 'CodexTitle CodexDetailTitle', [textNode(title)], { title: `${title} — ${thread.cwd}` }),
     div('CodexHeaderActions', [
       renderRecentChatsButton(state),
       renderStatus(thread),
       ...(isActive(thread.status)
-        ? [
-            button(
-              `stop:${thread.id}`,
-              state.stoppingThreadId ? 'Stopping…' : 'Stop',
-              'CodexButton CodexButtonDanger CodexDetailStop',
-            ),
-          ]
+        ? [button(`stop:${thread.id}`, state.stoppingThreadId ? 'Stopping…' : 'Stop', 'CodexButton CodexButtonDanger CodexDetailStop')]
         : []),
     ]),
   ])

@@ -2,9 +2,7 @@ import { expect, jest, test } from '@jest/globals'
 import { createClaudeClient } from '../src/parts/CreateClaudeClient/CreateClaudeClient.ts'
 
 test('uses the declared node rpc for prompt runs', async () => {
-  const invoke = jest.fn(
-    async (_method: string, ..._params: readonly unknown[]) => ({}),
-  )
+  const invoke = jest.fn(async (_method: string, ..._params: readonly unknown[]) => ({}))
   const dispose = jest.fn(async () => {})
   const client = await createClaudeClient({
     createRpc: async () => ({ dispose, invoke }),
@@ -48,17 +46,8 @@ test('uses the declared node rpc for prompt runs', async () => {
     promptId: 'prompt-1',
     sessionId: 'session-1',
   })
-  expect(invoke).toHaveBeenCalledWith(
-    'Claude.listSessions',
-    'remote-ssh://user@example.com/home/user/app',
-    {},
-  )
-  expect(invoke).toHaveBeenCalledWith(
-    'Claude.readSession',
-    '/workspace',
-    'session-1',
-    { environmentVariables: { CLAUDE_CONFIG_DIR: '/config' } },
-  )
+  expect(invoke).toHaveBeenCalledWith('Claude.listSessions', 'remote-ssh://user@example.com/home/user/app', {})
+  expect(invoke).toHaveBeenCalledWith('Claude.readSession', '/workspace', 'session-1', { environmentVariables: { CLAUDE_CONFIG_DIR: '/config' } })
   expect(dispose).toHaveBeenCalledTimes(1)
 })
 

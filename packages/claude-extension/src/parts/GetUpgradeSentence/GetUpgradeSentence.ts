@@ -1,8 +1,6 @@
 import type { AccountStatus } from '../ClaudeTypes/ClaudeTypes.ts'
 
-export const getUpgradeSentence = (
-  account: Readonly<AccountStatus> | null,
-): string => {
+export const getUpgradeSentence = (account: Readonly<AccountStatus> | null): string => {
   if (account?.authMethod !== 'claude.ai') {
     return ''
   }

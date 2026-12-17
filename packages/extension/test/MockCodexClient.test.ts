@@ -19,10 +19,7 @@ test('lists, starts and stops sessions with mock data', async () => {
   })
 
   const sessions = await client.listSessions()
-  expect(sessions.map((session) => session.id)).toEqual([
-    'thread-2',
-    'thread-1',
-  ])
+  expect(sessions.map((session) => session.id)).toEqual(['thread-2', 'thread-1'])
 
   const started = await client.startSession({ cwd: '', prompt: 'Fix it' })
   expect(started.status).toEqual({ activeFlags: [], type: 'active' })
@@ -36,9 +33,7 @@ test('lists, starts and stops sessions with mock data', async () => {
   expect(stopped.status).toEqual({ type: 'idle' })
   expect(stopped.turns.map((turn) => turn.status)).toEqual(['interrupted'])
 
-  await expect(client.readSession('missing-thread')).rejects.toThrow(
-    'Unknown thread: missing-thread',
-  )
+  await expect(client.readSession('missing-thread')).rejects.toThrow('Unknown thread: missing-thread')
 })
 
 test('limits sessions to the mock page size', async () => {
@@ -61,9 +56,7 @@ test('reads mock models, settings and rate limits', async () => {
     reasoningEffort: null,
     sandboxMode: 'danger-full-access',
   })
-  await expect(client.readRateLimits()).rejects.toThrow(
-    'Rate limits are unavailable for this account',
-  )
+  await expect(client.readRateLimits()).rejects.toThrow('Rate limits are unavailable for this account')
 
   const limited = createMockCodexClient({
     rateLimits: {

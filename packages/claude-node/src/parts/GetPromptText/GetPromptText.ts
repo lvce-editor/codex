@@ -25,8 +25,7 @@ const commandNameRegex = /<command-name>([^<]*)<\/command-name>/
 const commandArgsRegex = /<command-args>([^<]*)<\/command-args>/
 const bashInputRegex = /^<bash-input>([\s\S]*)<\/bash-input>$/
 
-const isHidden = (text: string): boolean =>
-  hiddenPrefixes.some((prefix) => text.startsWith(prefix))
+const isHidden = (text: string): boolean => hiddenPrefixes.some((prefix) => text.startsWith(prefix))
 
 // A slash command is saved as tags, like <command-name>/init</command-name>.
 const formatPrompt = (text: string): string => {
