@@ -100,3 +100,48 @@ test('rewinds mock code or reports why it cannot', async () => {
     'Failed to rewind: No file checkpoint found for this message.',
   )
 })
+
+test('lists and reads saved mock sessions', async () => {
+  const client = createMockClaudeClient({
+    sessions: [
+      {
+        ageMs: 60_000,
+        lines: [
+          {
+            message: { content: 'Saved prompt', role: 'user' },
+            parentUuid: null,
+            type: 'user',
+            uuid: 'prompt-1',
+          },
+          {
+            message: {
+              content: [{ text: 'Saved reply', type: 'text' }],
+              id: 'message-1',
+              role: 'assistant',
+            },
+            parentUuid: 'prompt-1',
+            type: 'assistant',
+            uuid: 'reply-1',
+          },
+        ],
+        sessionId: 'saved-session',
+      },
+    ],
+  })
+
+  expect(await client.listSessions('')).toEqual([
+    { ageMs: 60_000, sessionId: 'saved-session', title: 'Saved prompt' },
+  ])
+  const [entry] = await client.readSession('', 'saved-session')
+  expect(entry).toEqual(
+    expect.objectContaining({
+      messageId: 'reply-1',
+      output: 'Saved reply',
+      prompt: 'Saved prompt',
+      promptId: 'prompt-1',
+      sessionId: 'saved-session',
+      status: 'completed',
+    }),
+  )
+  await client.dispose()
+})

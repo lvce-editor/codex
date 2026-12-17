@@ -120,6 +120,30 @@ export interface ListFilesOptions {
   readonly respectGitIgnore?: boolean
 }
 
+/**
+A saved session of the Claude CLI in the workspace folder, such as a chat
+started with `claude` in a terminal. The node process reads it where the CLI
+runs, which is the remote host for remote workspaces.
+*/
+export interface SessionSummary {
+  // Milliseconds since the session was last changed.
+  readonly ageMs: number
+  readonly sessionId: string
+  readonly title: string
+}
+
+export interface SessionOptions {
+  // Environment variables of the Claude CLI, such as CLAUDE_CONFIG_DIR.
+  readonly environmentVariables?: Readonly<Record<string, string>>
+}
+
+export interface MockSession {
+  readonly ageMs?: number
+  // Transcript lines; strings are written as raw lines.
+  readonly lines: readonly unknown[]
+  readonly sessionId: string
+}
+
 export interface MockAccount {
   readonly authMethod?: string
   readonly loggedIn?: boolean
@@ -139,6 +163,8 @@ export interface MockClaudeData {
   readonly resultText?: string
   readonly rewindError?: string
   readonly sessionId?: string
+  // Saved sessions of the Claude CLI in the workspace folder.
+  readonly sessions?: readonly MockSession[]
   readonly stderr?: string
   /**
   Behave as if the node process could not start, with this error message.

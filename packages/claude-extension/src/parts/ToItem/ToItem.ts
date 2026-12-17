@@ -11,5 +11,5 @@ export const toItem = (
   current,
   id: current ? currentChatId : chat.id,
   time: formatRelativeTime(chat.updatedAt, nowMs),
-  title: getChatTitle(chat.entries),
+  title: getChatTitle(chat.entries, chat.title),
 })

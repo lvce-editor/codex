@@ -97,6 +97,8 @@ export interface ClaudeViewState {
   historyVisible: boolean
   // A message about a finished action, such as rewinding code.
   info: string
+  // Whether the saved sessions of the Claude CLI are being read.
+  loadingSessions: boolean
   messageMenu: MessageMenuState
   permissionMenu: PermissionMenuState
   // Whether the file picker of the + button is open.
@@ -109,6 +111,10 @@ export interface ClaudeViewState {
   rateLimit: RateLimitInfo | null
   // Whether code is being rewound to a prompt.
   rewinding: boolean
+  // Saved sessions of the Claude CLI in the workspace folder, without entries.
+  // They are read where the CLI runs, which is the remote host for remote
+  // workspaces.
+  savedSessions: readonly ClaudeChat[]
   // The mode chosen in the Modes picker, or an empty string for the CLI default.
   selectedPermissionMode: string
   sessionId: string
@@ -202,7 +208,11 @@ export const renderHistory = (
     state.history,
     getCurrentChat(state),
     now,
+    state.savedSessions,
   )
+  const emptyText = state.loadingSessions
+    ? 'Loading sessions…'
+    : 'No previous chats'
   return [
     div(
       'ClaudeHistory',
@@ -212,7 +222,7 @@ export const renderHistory = (
         ]),
         ...(sections.length > 0
           ? sections.map(renderHistorySection)
-          : [paragraph('ClaudeHistoryEmpty', 'No previous chats')]),
+          : [paragraph('ClaudeHistoryEmpty', emptyText)]),
       ],
       { ariaLabel: 'Session history', role: 'menu' },
     ),

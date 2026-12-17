@@ -13,6 +13,17 @@ export interface MockAccount {
   readonly subscriptionType?: string | null
 }
 
+/**
+A saved session of the Claude CLI, with the lines of its transcript in
+~/.claude/projects. On a remote workspace, the node process reads them on the
+remote host.
+*/
+export interface MockSession {
+  readonly ageMs?: number
+  readonly lines: readonly unknown[]
+  readonly sessionId: string
+}
+
 export interface MockClaudeData {
   /**
   Reported by the mock `claude auth status --json`. Defaults to Pro.
@@ -38,6 +49,10 @@ export interface MockClaudeData {
   */
   readonly rewindError?: string
   readonly sessionId?: string
+  /**
+  Saved sessions of the Claude CLI in the workspace folder.
+  */
+  readonly sessions?: readonly MockSession[]
   readonly stderr?: string
   /**
   Behave as if the node process could not start, with this error message.

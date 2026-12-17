@@ -20,7 +20,10 @@ import {
   openedAddMenu,
   type AddMenuItemId,
 } from '../Attachments/Attachments.ts'
-import { currentChatId } from '../ChatHistory/ChatHistory.ts'
+import {
+  currentChatId,
+  savedSessionIdPrefix,
+} from '../ChatHistory/ChatHistory.ts'
 import { createChatId } from '../CreateChatId/CreateChatId.ts'
 import { createClaudeClient } from '../CreateClaudeClient/CreateClaudeClient.ts'
 import { delay } from '../Delay/Delay.ts'
@@ -74,6 +77,7 @@ import {
   slashCommands,
   slashMenuContextKey,
 } from '../SlashCommands/SlashCommands.ts'
+import { toSavedSession } from '../ToSavedSession/ToSavedSession.ts'
 import { truncate } from '../Truncate/Truncate.ts'
 
 export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
@@ -227,6 +231,7 @@ export const createInstance = async (
   let disposed = false
   let followedRunId = ''
   let accountRequest = 0
+  let sessionsRequest = 0
   // Where focus goes when the message actions menu closes: back to its button,
   // or to the prompt input after a fork.
   let messageMenuReturnFocus = ''
@@ -431,6 +436,40 @@ export const createInstance = async (
   }
 
   /**
+  Reads the saved sessions of the Claude CLI in the workspace folder, such as
+  chats started with `claude` in a terminal. The node process reads them where
+  the CLI runs, which is the remote host for remote workspaces.
+  */
+  const loadSessions = async (): Promise<void> => {
+    const request = ++sessionsRequest
+    state.loadingSessions = true
+    requestRerender()
+    try {
+      const client = await getClient()
+      await loadSettings()
+      const sessions = await client.listSessions(
+        state.cwd,
+        getEnvironmentOption(state),
+      )
+      if (disposed || request !== sessionsRequest) {
+        return
+      }
+      const now = Date.now()
+      state.savedSessions = sessions.map((session) =>
+        toSavedSession(session, now),
+      )
+    } catch {
+      // The node process cannot start, or is from a version without saved
+      // sessions. The history still shows the chats of this view.
+    }
+    if (disposed || request !== sessionsRequest) {
+      return
+    }
+    state.loadingSessions = false
+    requestRerender()
+  }
+
+  /**
   Lets the user pick a workspace file. Returns an empty string when the
   picker was cancelled.
   */
@@ -509,7 +548,9 @@ export const createInstance = async (
       cwd: state.cwd,
       dismissedUsageWarning: state.dismissedUsageWarning,
       history,
+      loadingSessions: state.loadingSessions,
       rateLimit: state.rateLimit,
+      savedSessions: state.savedSessions,
       selectedPermissionMode: state.selectedPermissionMode,
       settings: state.settings,
       unavailable: state.unavailable,
@@ -576,6 +617,46 @@ export const createInstance = async (
     state.prompt = entry.prompt
     state.attachments = entry.attachments || []
     messageMenuReturnFocus = inputSelector
+  }
+
+  // Opens a saved session of the Claude CLI with its messages. A follow-up
+  // prompt resumes it.
+  const openSavedSession = async (id: string): Promise<void> => {
+    const session = state.savedSessions.find((item) => item.id === id)
+    if (!session || state.starting) {
+      return
+    }
+    let entries: readonly ClaudeEntry[]
+    try {
+      const client = await getClient()
+      await loadSettings()
+      entries = await client.readSession(
+        state.cwd,
+        session.sessionId,
+        getEnvironmentOption(state),
+      )
+    } catch (error) {
+      state.error = getErrorMessage(error)
+      state.historyVisible = false
+      requestRerender()
+      return
+    }
+    // A prompt that is still starting would be added to the wrong chat.
+    if (disposed || state.starting) {
+      return
+    }
+    await instance.stop()
+    showChat(
+      {
+        bookmarked: false,
+        chatId: '',
+        chatUpdatedAt: session.updatedAt,
+        entries,
+        forkSource: null,
+        sessionId: session.sessionId,
+      },
+      archiveCurrentChat(),
+    )
   }
 
   // Clicks on items of lists, such as `permission:plan`.
@@ -858,6 +939,10 @@ export const createInstance = async (
         requestRerender()
         return
       }
+      if (id.startsWith(savedSessionIdPrefix)) {
+        await openSavedSession(id)
+        return
+      }
       const chat = state.history.find((item) => item.id === id)
       // A prompt that is still starting would be added to the wrong chat.
       if (!chat || state.starting) {
@@ -928,6 +1013,8 @@ export const createInstance = async (
     // Forgets all chats, for example when tests use new mock data.
     async reset(): Promise<void> {
       followedRunId = ''
+      // Sessions read for the previous mock data are not shown.
+      sessionsRequest++
       await loadSettings()
       // Starting a new chat keeps the chosen mode, like the Modes picker of
       // the Claude Code VS Code extension.
@@ -1029,6 +1116,7 @@ export const createInstance = async (
         composerFocused: false,
         historyVisible: false,
         info: '',
+        loadingSessions: false,
         messageMenu: closedMessageMenu,
         permissionMenu: closedPermissionMenu,
         pickingFile: false,
@@ -1151,6 +1239,8 @@ export const createInstance = async (
         state.addMenu = closedAddMenu
         state.messageMenu = closedMessageMenu
         state.permissionMenu = closedPermissionMenu
+        // Sessions can be started outside of the view at any time.
+        void loadSessions()
       }
       requestRerender()
     },

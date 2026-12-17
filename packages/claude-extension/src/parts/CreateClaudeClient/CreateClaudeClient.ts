@@ -2,7 +2,12 @@ import type {
   CreateClaudeClientOptions,
   ClaudeClient,
 } from '../ClaudeClient/ClaudeClient.ts'
-import type { AccountStatus, RunSnapshot } from '../ClaudeTypes/ClaudeTypes.ts'
+import type {
+  AccountStatus,
+  ClaudeEntry,
+  RunSnapshot,
+  SessionSummary,
+} from '../ClaudeTypes/ClaudeTypes.ts'
 import { createDefaultRpc } from '../CreateDefaultRpc/CreateDefaultRpc.ts'
 import { getExecutable } from '../GetExecutable/GetExecutable.ts'
 import { getWorkspaceKind } from '../GetWorkspaceKind/GetWorkspaceKind.ts'
@@ -33,8 +38,21 @@ export const createClaudeClient = async (
         cwd,
         listOptions,
       )) as readonly string[],
+    listSessions: async (cwd, sessionOptions = {}) =>
+      (await rpc.invoke(
+        'Claude.listSessions',
+        cwd,
+        sessionOptions,
+      )) as readonly SessionSummary[],
     readRun: async (runId, afterVersion) =>
       (await rpc.invoke('Claude.readRun', runId, afterVersion)) as RunSnapshot,
+    readSession: async (cwd, sessionId, sessionOptions = {}) =>
+      (await rpc.invoke(
+        'Claude.readSession',
+        cwd,
+        sessionId,
+        sessionOptions,
+      )) as readonly ClaudeEntry[],
     rewindFiles: async (rewindOptions): Promise<void> => {
       await rpc.invoke('Claude.rewindFiles', rewindOptions)
     },

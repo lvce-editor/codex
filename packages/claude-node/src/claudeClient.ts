@@ -5,9 +5,13 @@ import type {
   MockClaudeData,
   RewindFilesOptions,
   RunSnapshot,
+  SessionEntry,
+  SessionOptions,
+  SessionSummary,
   StartRunOptions,
 } from './parts/ClaudeTypes/ClaudeTypes.ts'
 import { ClaudeRunner } from './parts/ClaudeRunner/ClaudeRunner.ts'
+import { listSessions, readSession } from './parts/ListSessions/ListSessions.ts'
 import { listWorkspaceFiles } from './parts/ListWorkspaceFiles/ListWorkspaceFiles.ts'
 
 export {
@@ -26,10 +30,19 @@ export const commandMap = {
     cwd: string,
     options?: Readonly<ListFilesOptions>,
   ): Promise<readonly string[]> => listWorkspaceFiles(cwd, options),
+  'Claude.listSessions': (
+    cwd: string,
+    options?: Readonly<SessionOptions>,
+  ): Promise<readonly SessionSummary[]> => listSessions(cwd, options),
   'Claude.readRun': (
     runId: string,
     afterVersion?: number,
   ): Promise<RunSnapshot> => runner.read(runId, afterVersion),
+  'Claude.readSession': (
+    cwd: string,
+    sessionId: string,
+    options?: Readonly<SessionOptions>,
+  ): Promise<readonly SessionEntry[]> => readSession(cwd, sessionId, options),
   'Claude.rewindFiles': (
     options: Readonly<RewindFilesOptions>,
   ): Promise<void> => runner.rewindFiles(options),
