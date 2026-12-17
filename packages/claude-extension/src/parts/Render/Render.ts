@@ -347,15 +347,33 @@ export const renderUsageWarning = (
     return []
   }
   const reset = warning.resetTime ? ` · resets ${warning.resetTime}` : ''
+  const separator = (): TreeNode =>
+    span('ClaudeUsageWarningSeparator', '\u{A0}· ')
+  // Keeps the separator after the link, instead of wrapping it onto the next
+  // line on its own.
+  const upgradeLink = element(
+    VirtualDomElements.Span,
+    'ClaudeUsageWarningNoWrap',
+    [
+      button('openUpgradePage', 'Get more usage', 'ClaudeUsageWarningAction'),
+      separator(),
+    ],
+  )
+  // Like the Claude Code VS Code extension, the message and its links flow
+  // as one wrapping line in a banner attached to the top of the composer.
+  const body = div('ClaudeUsageWarningBody', [
+    span('ClaudeUsageWarningText', `${warning.message}${reset}`),
+    separator(),
+    upgradeLink,
+    button('openUsagePage', 'View usage', 'ClaudeUsageWarningAction'),
+  ])
   return [
     div('ClaudeUsageWarning', [
-      span('ClaudeUsageWarningText', `${warning.message}${reset}`),
-      button('openUpgradePage', 'Get more usage', 'ClaudeUsageWarningAction'),
-      button('openUsagePage', 'View usage', 'ClaudeUsageWarningAction'),
+      body,
       iconButton(
         'dismissUsageWarning',
         'Dismiss usage warning',
-        'ClaudeIconButton ClaudeUsageWarningDismiss',
+        'ClaudeUsageWarningDismiss',
       ),
     ]),
   ]
