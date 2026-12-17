@@ -175,6 +175,39 @@ test('renders a usage warning above the composer with actions and dismiss', () =
   )
 })
 
+test('renders the usage warning links inline and attached to the composer', () => {
+  const state: ClaudeViewState = {
+    ...createInitialState(),
+    rateLimit: {
+      rateLimitType: 'seven_day',
+      resetsAt: 0,
+      status: 'allowed_warning',
+      utilization: 89,
+    },
+  }
+  const nodes = render(state)
+  const classNames = nodes.map((node) => node.className)
+  const warningIndex = classNames.indexOf('ClaudeUsageWarning')
+  const composerIndex = classNames.indexOf('ClaudeComposer')
+
+  expect(findByClass(state, 'ClaudeUsageWarningSeparator')).toHaveLength(2)
+  expect(findByClass(state, 'ClaudeUsageWarningBody')).toHaveLength(1)
+  expect(findByClass(state, 'ClaudeUsageWarningDismiss')[0]).toEqual(
+    expect.objectContaining({ className: 'ClaudeUsageWarningDismiss' }),
+  )
+  expect(warningIndex).toBeGreaterThan(-1)
+  expect(
+    classNames
+      .slice(warningIndex + 1, composerIndex)
+      .every(
+        (className) =>
+          typeof className !== 'string' ||
+          className.startsWith('ClaudeUsageWarning') ||
+          className === 'ClaudeVisuallyHidden',
+      ),
+  ).toBe(true)
+})
+
 test('hides the usage warning once it is dismissed', () => {
   const rateLimit = {
     rateLimitType: 'five_hour',
