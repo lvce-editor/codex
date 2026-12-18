@@ -29,6 +29,8 @@ test('declares an isolated Claude view and node cli rpc', async () => {
     when: 'claude.chatFocus',
   })
   for (const keybinding of [
+    { command: 'claude.modelMenu.accept', key: 'Enter', when: 'claude.modelMenuFocus' },
+    { command: 'claude.modelMenu.close', key: 'Escape', when: 'claude.modelMenuFocus' },
     { command: 'claude.submit', key: 'Enter', when: 'claude.enterSends' },
     {
       command: 'claude.submit',

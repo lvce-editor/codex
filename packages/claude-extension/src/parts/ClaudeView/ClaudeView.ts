@@ -44,6 +44,22 @@ export const view: InstanceView<ActiveClaudeViewInstance, Readonly<ClaudeViewSta
       instance.moveMessageMenuSelection(-1)
       return instance
     },
+    'claude.modelMenu.accept': (instance) => {
+      instance.acceptModelMenu()
+      return instance
+    },
+    'claude.modelMenu.close': (instance) => {
+      instance.closeModelMenu()
+      return instance
+    },
+    'claude.modelMenu.selectNext': (instance) => {
+      instance.moveModelMenuSelection(1)
+      return instance
+    },
+    'claude.modelMenu.selectPrevious': (instance) => {
+      instance.moveModelMenuSelection(-1)
+      return instance
+    },
     'claude.newChat': async (instance) => {
       await instance.newChat()
       return instance

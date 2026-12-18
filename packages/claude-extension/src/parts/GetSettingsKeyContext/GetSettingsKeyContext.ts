@@ -15,7 +15,7 @@ export const escapeStopsContextKey = 'claude.escapeStops'
 Whether a menu that handles Enter and Escape itself is open.
 */
 export const isMenuOpen = (state: Readonly<ClaudeViewState>): boolean =>
-  state.addMenu.visible || state.permissionMenu.visible || Boolean(state.messageMenu.entryId) || isSlashMenuOpen(state)
+  state.addMenu.visible || state.modelMenu.visible || state.permissionMenu.visible || Boolean(state.messageMenu.entryId) || isSlashMenuOpen(state)
 
 /**
 The keybinding context of the keys that the settings change: Enter and

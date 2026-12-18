@@ -37,6 +37,7 @@ test('menus keep Enter and Escape', () => {
   const menus: readonly Partial<ClaudeViewState>[] = [
     { addMenu: openedAddMenu },
     { permissionMenu: { selectedIndex: 0, visible: true } },
+    { modelMenu: { selectedIndex: 0, visible: true } },
     { messageMenu: { entryId: 'run-1', selectedIndex: 0 } },
     { prompt: '/' },
   ]

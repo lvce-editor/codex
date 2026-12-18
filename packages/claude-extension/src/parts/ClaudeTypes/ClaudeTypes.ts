@@ -87,10 +87,14 @@ export interface AccountStatus {
 
 export interface StartRunOptions {
   readonly cwd: string
+  // Continue in a new session instead of adding to the resumed one.
+  // An effort level of the Claude CLI, or absent for its default effort.
+  readonly effort?: string
   // Environment variables of the Claude CLI.
   readonly environmentVariables?: Readonly<Record<string, string>>
-  // Continue in a new session instead of adding to the resumed one.
   readonly forkSession?: boolean
+  // A model alias of the Claude CLI, or absent for its default model.
+  readonly model?: string
   readonly permissionMode?: string
   readonly prompt: string
   // Resume the session only up to this assistant message.

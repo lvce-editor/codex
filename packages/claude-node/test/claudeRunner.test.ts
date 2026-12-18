@@ -65,6 +65,26 @@ void test('builds print mode arguments for the Claude CLI', () => {
   assert.deepEqual(getClaudeArgs({ sessionId: 'session-1' }).slice(-2), ['--resume', 'session-1'])
 })
 
+void test('passes the chosen model and effort to the Claude CLI', () => {
+  assert.deepEqual(getClaudeArgs({ effort: 'medium', model: 'opus' }).slice(-4), ['--model', 'opus', '--effort', 'medium'])
+  assert.deepEqual(getClaudeArgs({ model: 'sonnet', permissionMode: 'plan', sessionId: 'session-1' }).slice(-6), [
+    '--permission-mode',
+    'plan',
+    '--model',
+    'sonnet',
+    '--resume',
+    'session-1',
+  ])
+  assert.equal(getClaudeArgs({}).includes('--model'), false)
+  assert.equal(getClaudeArgs({}).includes('--effort'), false)
+  assert.throws(() => getClaudeArgs({ model: 'claude-opus-5-5' }), {
+    message: 'Unknown model: claude-opus-5-5',
+  })
+  assert.throws(() => getClaudeArgs({ effort: 'extreme' }), {
+    message: 'Unknown effort: extreme',
+  })
+})
+
 void test('passes the chosen permission mode to the Claude CLI', () => {
   assert.deepEqual(getClaudeArgs({ permissionMode: 'plan' }), [
     '-p',
