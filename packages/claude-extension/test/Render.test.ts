@@ -844,7 +844,9 @@ test('renders the / menu with its sections while the prompt is a slash', () => {
   const state: ClaudeViewState = { ...createInitialState(), prompt: '/' }
 
   expect(findByClass(state, 'ClaudeSlashMenu')).toHaveLength(1)
-  expect(getTexts(state)).toEqual(expect.arrayContaining(['Context', 'Attach file…', 'Mention file from this project…', 'New chat', 'Mode', 'Modes']))
+  expect(getTexts(state)).toEqual(
+    expect.arrayContaining(['Context', 'Attach file…', 'Mention file from this project…', 'New chat', 'Clear session', 'Mode', 'Modes']),
+  )
   expect(findByClass(state, 'ClaudeSlashItemSelected')).toHaveLength(1)
 })
 
