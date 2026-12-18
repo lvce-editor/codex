@@ -907,6 +907,216 @@ Jump to latest button floats over the bottom of the transcript. */
   word-break: break-word;
 }
 
+/* The question card of the AskUserQuestion tool above the composer, like the
+Claude Code VS Code extension. */
+.ClaudeQuestion {
+  background: var(--InputBackground, #313131);
+  border: 1px solid var(--InputBorder, #3c3c3c);
+  border-radius: 10px;
+  box-sizing: border-box;
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0 10px 8px;
+  max-height: 60vh;
+  outline: none;
+  overflow: auto;
+  padding: 10px 12px;
+}
+
+.ClaudeQuestion:focus-within {
+  border-color: var(--ClaudeAccent, #c6613f);
+}
+
+.ClaudeQuestionTop {
+  align-items: flex-start;
+  display: flex;
+  gap: 8px;
+}
+
+.ClaudeQuestionItems {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.ClaudeQuestionItem {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ClaudeQuestionHeader {
+  color: var(--DescriptionForeground, #9d9d9d);
+  font-size: 11px;
+  text-transform: uppercase;
+}
+
+.ClaudeQuestionTitle {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 18px;
+  overflow-wrap: anywhere;
+}
+
+.ClaudeQuestionOptions {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-left: 12px;
+}
+
+.ClaudeQuestionOption {
+  align-items: flex-start;
+  background: transparent;
+  border: none;
+  border-radius: 4px;
+  color: inherit;
+  cursor: pointer;
+  display: flex;
+  font: inherit;
+  gap: 8px;
+  padding: 4px 8px;
+  text-align: left;
+  width: 100%;
+}
+
+/* The highlight follows the arrow keys and the pointer. */
+.ClaudeQuestionOption:hover,
+.ClaudeQuestion:focus .ClaudeQuestionOptionFocused {
+  background: var(--ListInactiveSelectionBackground, #37373d);
+}
+
+.ClaudeQuestionMark {
+  border: 1px solid var(--DescriptionForeground, #9d9d9d);
+  box-sizing: border-box;
+  flex: 0 0 auto;
+  height: 14px;
+  margin-top: 2px;
+  position: relative;
+  width: 14px;
+}
+
+.ClaudeQuestionRadio {
+  border-radius: 50%;
+}
+
+.ClaudeQuestionCheckbox {
+  border-radius: 3px;
+}
+
+.ClaudeQuestionOptionChecked .ClaudeQuestionMark {
+  border-color: var(--ClaudeAccent, #c6613f);
+}
+
+.ClaudeQuestionOptionChecked .ClaudeQuestionRadio::after {
+  background: var(--ClaudeAccent, #c6613f);
+  border-radius: 50%;
+  content: '';
+  inset: 2px;
+  position: absolute;
+}
+
+.ClaudeQuestionOptionChecked .ClaudeQuestionCheckbox {
+  background: var(--ClaudeAccent, #c6613f);
+}
+
+.ClaudeQuestionOptionChecked .ClaudeQuestionCheckbox::after {
+  color: #faf9f5;
+  content: '✓';
+  font-size: 11px;
+  inset: 0;
+  line-height: 12px;
+  position: absolute;
+  text-align: center;
+}
+
+.ClaudeQuestionOptionText {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.ClaudeQuestionOptionLabel {
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.ClaudeQuestionOptionDescription {
+  color: var(--DescriptionForeground, #9d9d9d);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.ClaudeQuestionOtherInput {
+  background: var(--InputBackground, #313131);
+  border: 1px solid var(--InputBorder, #3c3c3c);
+  border-radius: 4px;
+  box-sizing: border-box;
+  color: inherit;
+  font: inherit;
+  margin: 2px 0 0 30px;
+  padding: 4px 8px;
+  width: calc(100% - 30px);
+}
+
+.ClaudeQuestionOtherInput:focus {
+  border-color: var(--ClaudeAccent, #c6613f);
+  outline: none;
+}
+
+.ClaudeQuestionClose {
+  align-items: center;
+  background: transparent;
+  border: none;
+  border-radius: 3px;
+  color: var(--DescriptionForeground, #9d9d9d);
+  cursor: pointer;
+  display: flex;
+  flex: 0 0 auto;
+  font-size: 15px;
+  height: 20px;
+  justify-content: center;
+  padding: 0;
+  width: 20px;
+}
+
+.ClaudeQuestionClose::before {
+  content: '×';
+  line-height: 1;
+}
+
+.ClaudeQuestionClose:hover {
+  background: var(--ToolbarHoverBackground, rgba(90, 93, 94, 0.31));
+}
+
+.ClaudeQuestionSubmit {
+  background: var(--ClaudeAccent, #c6613f);
+  border: none;
+  border-radius: 5px;
+  color: #faf9f5;
+  cursor: pointer;
+  font: inherit;
+  padding: 6px 10px;
+  text-align: left;
+}
+
+.ClaudeQuestionSubmit:disabled {
+  background: var(--ButtonSecondaryBackground, #3a3a3a);
+  color: var(--DescriptionForeground, #9d9d9d);
+  cursor: default;
+}
+
+.ClaudeQuestionHint {
+  color: var(--DescriptionForeground, #9d9d9d);
+  font-size: 11px;
+}
+
 .ClaudeComposer {
   background: var(--InputBackground, #313131);
   border: 1px solid var(--InputBorder, #3c3c3c);

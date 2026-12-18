@@ -45,7 +45,9 @@ export interface MockClaudeData {
   readonly commandsError?: string
   readonly delayMs?: number
   /**
-  Stream-json events after the init event; strings are raw lines.
+  Stream-json events after the init event; strings are raw lines. After a
+  control_request event, the mock CLI waits for its control response and
+  writes the tool result that the CLI would write, see askQuestionEvents.
   */
   readonly events?: readonly unknown[]
   readonly exitCode?: number
@@ -160,6 +162,50 @@ export const toolUseEvents = (id: string, name: string, input: Readonly<Record<s
   },
 ]
 
+export interface MockQuestion {
+  readonly header?: string
+  readonly multiSelect?: boolean
+  readonly options: readonly { readonly description?: string; readonly label: string }[]
+  readonly question: string
+}
+
+/**
+Claude calls the AskUserQuestion tool, and the CLI asks for the answers with a
+can_use_tool control request, like `claude -p --permission-prompt-tool stdio`
+2.1.352. The mock CLI then waits for the answers.
+*/
+export const askQuestionEvents = (id: string, questions: readonly MockQuestion[], requestId = 'mock-request-1'): readonly unknown[] => {
+  const input = {
+    questions: questions.map((question) => ({ header: '', multiSelect: false, ...question })),
+  }
+  return [
+    ...toolUseEvents(id, 'AskUserQuestion', input),
+    {
+      request: {
+        display_name: 'AskUserQuestion',
+        input,
+        requires_user_interaction: true,
+        subtype: 'can_use_tool',
+        tool_name: 'AskUserQuestion',
+        tool_use_id: id,
+      },
+      request_id: requestId,
+      type: 'control_request',
+    },
+  ]
+}
+
+/**
+The tool result of the CLI after the answers, in the wording of claude 2.1.352.
+*/
+export const answeredQuestionsText = (answers: Readonly<Record<string, string>>): string => {
+  const parts: string[] = []
+  for (const [question, answer] of Object.entries(answers)) {
+    parts.push(`"${question}"="${answer}"`)
+  }
+  return `Your questions have been answered: ${parts.join(', ')}. You can now continue with these answers in mind.`
+}
+
 export const toolResultEvent = (id: string, content: string, isError = false): unknown => ({
   message: {
     content: [
@@ -234,6 +280,13 @@ const getViewUid = async (Command: Command): Promise<number> => {
 
 export const setPrompt = async (Command: Command, value: string): Promise<void> => {
   await Command.execute('Viewlet.executeViewletCommand', await getViewUid(Command), 'handleInput', 'prompt', value)
+}
+
+/**
+Types the answer for the Other option of a question.
+*/
+export const setQuestionOtherText = async (Command: Command, questionIndex: number, value: string): Promise<void> => {
+  await Command.execute('Viewlet.executeViewletCommand', await getViewUid(Command), 'handleInput', `questionOther:${questionIndex}`, value)
 }
 
 export const clickButton = async (Command: Command, name: string): Promise<void> => {

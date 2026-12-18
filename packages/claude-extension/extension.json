@@ -137,6 +137,26 @@
       "label": "Claude Code: Close Account & Usage"
     },
     {
+      "id": "claude.question.selectNext",
+      "label": "Claude Code: Highlight Next Answer"
+    },
+    {
+      "id": "claude.question.selectPrevious",
+      "label": "Claude Code: Highlight Previous Answer"
+    },
+    {
+      "id": "claude.question.toggle",
+      "label": "Claude Code: Choose Highlighted Answer"
+    },
+    {
+      "id": "claude.question.submit",
+      "label": "Claude Code: Submit Answer"
+    },
+    {
+      "id": "claude.question.cancel",
+      "label": "Claude Code: Cancel Questions"
+    },
+    {
       "id": "claude.slashMenu.accept",
       "label": "Claude Code: Accept Slash Command"
     },
@@ -274,6 +294,31 @@
       "key": "Escape",
       "command": "claude.usagePanel.close",
       "when": "claude.usagePanelFocus"
+    },
+    {
+      "key": "DownArrow",
+      "command": "claude.question.selectNext",
+      "when": "claude.questionFocus"
+    },
+    {
+      "key": "UpArrow",
+      "command": "claude.question.selectPrevious",
+      "when": "claude.questionFocus"
+    },
+    {
+      "key": "Space",
+      "command": "claude.question.toggle",
+      "when": "claude.questionFocus"
+    },
+    {
+      "key": "Enter",
+      "command": "claude.question.submit",
+      "when": "claude.questionSubmit"
+    },
+    {
+      "key": "Escape",
+      "command": "claude.question.cancel",
+      "when": "claude.questionCancel"
     },
     {
       "key": "Shift+Tab",

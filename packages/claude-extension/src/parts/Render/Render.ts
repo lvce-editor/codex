@@ -6,6 +6,7 @@ import type { ClaudeSettings } from '../ClaudeSettings/ClaudeSettings.ts'
 import type { AccountStatus, ClaudeEntry, CliCommand, OutputBlock, RateLimitInfo, RunStatus, ToolBlock } from '../ClaudeTypes/ClaudeTypes.ts'
 import type { ForkSource, MessageMenuState } from '../MessageActions/MessageActions.ts'
 import type { Notice } from '../Notices/Notices.ts'
+import type { QuestionFormState } from '../QuestionForm/QuestionForm.ts'
 import type { SlashMenuState } from '../SlashCommands/SlashCommands.ts'
 import type { UsagePanelState } from '../UsagePanel/UsagePanel.ts'
 import type { TreeNode } from '../VirtualDom/VirtualDom.ts'
@@ -57,6 +58,7 @@ import { renderNotice } from '../RenderNotice/RenderNotice.ts'
 import { renderPermissionIcon } from '../RenderPermissionIcon/RenderPermissionIcon.ts'
 import { renderPermissionItem } from '../RenderPermissionItem/RenderPermissionItem.ts'
 import { renderPermissionMenuHint } from '../RenderPermissionMenuHint/RenderPermissionMenuHint.ts'
+import { renderQuestion } from '../RenderQuestion/RenderQuestion.ts'
 import { renderSlashMenu } from '../RenderSlashMenu/RenderSlashMenu.ts'
 import { renderUnavailable } from '../RenderUnavailable/RenderUnavailable.ts'
 import { renderUsagePanel } from '../RenderUsagePanel/RenderUsagePanel.ts'
@@ -109,6 +111,9 @@ export interface ClaudeViewState {
   promptCacheExpiresAt: number
   // The last reported prompt cache lifetime in seconds, or 0 when unknown.
   promptCacheTtlSeconds: number
+  // Questions of the AskUserQuestion tool that Claude waits for, with the
+  // answers being chosen, or null.
+  question: QuestionFormState | null
   rateLimit: RateLimitInfo | null
   // Whether code is being rewound to a prompt.
   rewinding: boolean
@@ -547,6 +552,7 @@ export const render = (state: Readonly<ClaudeViewState>, now: number = Date.now(
       renderTranscript(state),
       ...renderJumpToLatest(state),
       ...renderUsageWarning(state),
+      ...renderQuestion(state.question),
       renderComposer(state, now),
       renderUsagePanel(state.usagePanel, state.account),
     ]),

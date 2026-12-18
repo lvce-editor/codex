@@ -61,6 +61,8 @@ void test('builds print mode arguments for the Claude CLI', () => {
     'stream-json',
     '--verbose',
     '--include-partial-messages',
+    '--permission-prompt-tool',
+    'stdio',
   ])
   assert.deepEqual(getClaudeArgs({ sessionId: 'session-1' }).slice(-2), ['--resume', 'session-1'])
 })
@@ -94,6 +96,8 @@ void test('passes the chosen permission mode to the Claude CLI', () => {
     'stream-json',
     '--verbose',
     '--include-partial-messages',
+    '--permission-prompt-tool',
+    'stdio',
     '--permission-mode',
     'plan',
   ])
@@ -455,4 +459,144 @@ void test('reports a Claude CLI that does not list its commands', async () => {
   const result = await missing.listCommands({ cwd: '' })
   assert.deepEqual(result.commands, [])
   assert.match(result.error, missingCliRegex)
+})
+
+const askQuestionEvents: readonly unknown[] = [
+  {
+    message: {
+      content: [
+        {
+          id: 'tool-1',
+          input: { questions: [{ header: 'Color', multiSelect: false, options: [{ label: 'Red' }, { label: 'Green' }], question: 'Which color?' }] },
+          name: 'AskUserQuestion',
+          type: 'tool_use',
+        },
+      ],
+      id: 'message-1',
+      role: 'assistant',
+      type: 'message',
+    },
+    type: 'assistant',
+  },
+  {
+    request: {
+      input: { questions: [{ header: 'Color', multiSelect: false, options: [{ label: 'Red' }, { label: 'Green' }], question: 'Which color?' }] },
+      subtype: 'can_use_tool',
+      tool_name: 'AskUserQuestion',
+      tool_use_id: 'tool-1',
+    },
+    request_id: 'request-1',
+    type: 'control_request',
+  },
+  { is_error: false, result: 'Green it is.', subtype: 'success', type: 'result' },
+]
+
+const waitForQuestion = async (runner: ClaudeRunner, runId: string): Promise<RunSnapshot> => {
+  let snapshot = await runner.read(runId)
+  while (!snapshot.question) {
+    assert.equal(snapshot.status, 'running')
+    snapshot = await runner.read(runId, snapshot.version)
+  }
+  return snapshot
+}
+
+void test('asks the questions of the AskUserQuestion tool and sends the answers', async () => {
+  const runner = createRunner({ events: askQuestionEvents })
+  const started = runner.start({ prompt: 'Ask me' })
+
+  const asked = await waitForQuestion(runner, started.id)
+  assert.ok(asked.question)
+  assert.equal(asked.question.requestId, 'request-1')
+  assert.equal(asked.question.toolUseId, 'tool-1')
+  assert.equal(asked.question.questions.at(0)?.question, 'Which color?')
+
+  const answered = runner.answerQuestion(started.id, 'request-1', { 'Which color?': 'Green' })
+  assert.equal(answered.question, null)
+  assert.throws(() => runner.answerQuestion(started.id, 'request-1', null), { message: 'The question was already answered.' })
+  const snapshot = await waitForEnd(runner, started.id)
+
+  assert.equal(snapshot.status, 'completed')
+  const tool = snapshot.blocks.find((block) => block.type === 'tool')
+  assert.equal(tool?.type === 'tool' && tool.status, 'done')
+  assert.equal(
+    tool?.type === 'tool' && tool.result,
+    'Your questions have been answered: "Which color?"="Green". You can now continue with these answers in mind.',
+  )
+})
+
+void test('cancels the questions of the AskUserQuestion tool', async () => {
+  const runner = createRunner({ events: askQuestionEvents })
+  const started = runner.start({ prompt: 'Ask me' })
+  await waitForQuestion(runner, started.id)
+
+  runner.answerQuestion(started.id, 'request-1', null)
+  const snapshot = await waitForEnd(runner, started.id)
+
+  assert.equal(snapshot.status, 'completed')
+  const tool = snapshot.blocks.find((block) => block.type === 'tool')
+  assert.equal(tool?.type === 'tool' && tool.status, 'error')
+  assert.equal(tool?.type === 'tool' && tool.result, 'The user declined to answer the questions.')
+})
+
+void test('forgets the questions of a stopped run', async () => {
+  const runner = createRunner({ events: askQuestionEvents })
+  const started = runner.start({ prompt: 'Ask me' })
+  await waitForQuestion(runner, started.id)
+
+  const stopped = runner.stop(started.id)
+
+  assert.equal(stopped.status, 'stopped')
+  assert.equal(stopped.question, null)
+})
+
+void test('answers control requests and ends stdin after the result', async () => {
+  // Like the Claude CLI, the fake CLI writes a permission request, echoes the
+  // control responses it receives and exits only when stdin ends.
+  const code = `
+const lines = []
+let buffer = ''
+const write = (event) => process.stdout.write(JSON.stringify(event) + '\\n')
+process.stdin.setEncoding('utf8')
+process.stdin.on('data', (chunk) => {
+  buffer += chunk
+  let index
+  while ((index = buffer.indexOf('\\n')) !== -1) {
+    const event = JSON.parse(buffer.slice(0, index))
+    buffer = buffer.slice(index + 1)
+    if (event.type === 'user') {
+      write({ type: 'system', subtype: 'init', session_id: 'session-1' })
+      write({ type: 'control_request', request_id: 'request-1', request: { subtype: 'can_use_tool', tool_name: 'Bash', input: {}, tool_use_id: 'tool-1' } })
+      write({ type: 'control_request', request_id: 'request-2', request: { subtype: 'mcp_message' } })
+    } else if (event.type === 'control_response') {
+      lines.push(event.response)
+      if (lines.length === 2) {
+        write({ type: 'assistant', message: { id: 'message-1', role: 'assistant', content: [{ type: 'text', text: JSON.stringify(lines) }] } })
+        write({ type: 'result', subtype: 'success', is_error: false, result: 'done' })
+      }
+    }
+  }
+})
+process.stdin.on('end', () => process.exit(0))
+`
+  const runner = new ClaudeRunner({
+    resolveExecutable: (executable): ExecutableResolution => ({
+      command: executable,
+      directory: undefined,
+    }),
+    spawn: (): ChildProcessWithoutNullStreams => spawnNode(code),
+  })
+  runners.add(runner)
+  const started = runner.start({ prompt: 'Run a command' })
+
+  const snapshot = await waitForEnd(runner, started.id)
+
+  assert.equal(snapshot.status, 'completed')
+  assert.deepEqual(JSON.parse(snapshot.output), [
+    {
+      request_id: 'request-1',
+      response: { behavior: 'deny', message: "Claude requested permissions to use Bash, but you haven't granted it yet." },
+      subtype: 'success',
+    },
+    { error: 'Unsupported control request: mcp_message', request_id: 'request-2', subtype: 'error' },
+  ])
 })
