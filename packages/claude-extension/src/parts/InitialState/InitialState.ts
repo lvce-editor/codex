@@ -4,6 +4,7 @@ import { closedModelMenu } from '../ClaudeModels/ClaudeModels.ts'
 import { defaultSettings } from '../ClaudeSettings/ClaudeSettings.ts'
 import { closedMessageMenu } from '../MessageActions/MessageActions.ts'
 import { closedSlashMenu } from '../SlashCommands/SlashCommands.ts'
+import { closedUsagePanel } from '../UsagePanel/UsagePanel.ts'
 
 export const createInitialState = (): ClaudeViewState => ({
   account: null,
@@ -42,4 +43,5 @@ export const createInitialState = (): ClaudeViewState => ({
   starting: false,
   stopping: false,
   unavailable: '',
+  usagePanel: closedUsagePanel,
 })

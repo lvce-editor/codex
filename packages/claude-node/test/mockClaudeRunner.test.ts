@@ -229,6 +229,27 @@ void test('reads the same account as the mock CLI', async () => {
   }
 })
 
+void test('reads the same usage as the mock CLI', async () => {
+  const cases: readonly MockClaudeData[] = [{}, { usageText: 'Current session: 5% used · resets 1:50pm (UTC)' }, { usageError: 'Not logged in' }]
+  for (const data of cases) {
+    const expected = await createProcessRunner(data).getUsage({ cwd: '' })
+    const actual = await createMemoryRunner(data).getUsage()
+    assert.deepEqual(actual, expected)
+  }
+  const usage = await createProcessRunner({}).getUsage({ cwd: '' })
+  assert.equal(usage.error, '')
+  assert.deepEqual(
+    usage.limits.map((limit) => [limit.name, limit.percent]),
+    [
+      ['Current session', 31],
+      ['Current week (all models)', 15],
+      ['Current week (Fable)', 0],
+    ],
+  )
+  const failed = await createProcessRunner({ usageError: 'Not logged in' }).getUsage({ cwd: '' })
+  assert.equal(failed.error, 'Not logged in')
+})
+
 void test('reports a missing Claude CLI for runs and the account', async () => {
   const runner = createMemoryRunner({ notInstalled: true })
   const snapshot = await runToEnd(runner)

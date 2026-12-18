@@ -48,6 +48,7 @@ import { getCurrentChat, isBusy, isMessageActionBusy, render, type ClaudeViewSta
 import { closedSlashMenu, slashCommands, slashMenuContextKey, usagePrompt } from '../SlashCommands/SlashCommands.ts'
 import { toSavedSession } from '../ToSavedSession/ToSavedSession.ts'
 import { truncate } from '../Truncate/Truncate.ts'
+import { closedUsagePanel, usagePanelContextKey, usagePanelFocusSelector, type UsagePeriodId } from '../UsagePanel/UsagePanel.ts'
 
 export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
   readonly acceptAddMenu: () => Promise<void>
@@ -61,6 +62,7 @@ export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
   readonly closeModelMenu: () => void
   readonly closePermissionMenu: () => void
   readonly closeSlashMenu: () => void
+  readonly closeUsagePanel: () => void
   readonly cyclePermissionMode: () => void
   readonly getComponentState: () => ClaudeViewState
   readonly mentionFile: () => Promise<void>
@@ -82,6 +84,7 @@ export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
   readonly selectModelOption: (group: ModelMenuGroup, value: string) => void
   readonly selectPermissionMode: (id: string) => void
   readonly selectSlashCommand: (id: string) => Promise<void>
+  readonly selectUsagePeriod: (period: UsagePeriodId) => void
   readonly setComponentState: (state: Readonly<ClaudeViewState>) => void
   readonly showUsage: () => Promise<void>
   readonly stop: () => Promise<void>
@@ -162,6 +165,13 @@ export const focusTargets: readonly FocusTarget[] = [
     menuSelector: modelMenuFocusSelector,
     triggerSelector: modelMenuTriggerSelector,
   },
+  // The Account & Usage panel opens from the / menu of the prompt, so focus
+  // returns to the prompt when it closes.
+  {
+    contextKey: usagePanelContextKey,
+    menuSelector: usagePanelFocusSelector,
+    triggerSelector: inputSelector,
+  },
 ]
 
 // Returns the selector to focus after a context change. A new chat always
@@ -233,6 +243,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
   let accountRequest = 0
   let newChatFocusToggle = false
   let sessionsRequest = 0
+  let usageRequest = 0
   // Where focus goes when the message actions menu closes: back to its button,
   // or to the prompt input after a fork.
   let messageMenuReturnFocus = ''
@@ -416,6 +427,30 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       }
       // The node process cannot start, for example in a browser.
       state.unavailable = getErrorMessage(error)
+    }
+    requestRerender()
+  }
+
+  /**
+  Reads the plan usage for the Account & Usage panel with the /usage command
+  of the Claude CLI. The previous report stays visible meanwhile.
+  */
+  const loadUsage = async (): Promise<void> => {
+    const request = ++usageRequest
+    try {
+      const client = await getClient()
+      await loadSettings()
+      const report = await client.getUsage({ cwd: state.cwd, ...getEnvironmentOption(state) })
+      if (disposed || request !== usageRequest) {
+        return
+      }
+      state.usagePanel = { ...state.usagePanel, error: report.error, loading: false, report }
+    } catch (error) {
+      if (disposed || request !== usageRequest) {
+        return
+      }
+      // The node process cannot start, or is from a version without /usage.
+      state.usagePanel = { ...state.usagePanel, error: getErrorMessage(error), loading: false }
     }
     requestRerender()
   }
@@ -794,6 +829,16 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       state.slashMenu = { ...state.slashMenu, dismissedPrompt: state.prompt }
       requestRerender()
     },
+    // The report stays for the next time the panel opens, while it reads the
+    // usage again.
+    closeUsagePanel(): void {
+      if (!state.usagePanel.visible) {
+        return
+      }
+      usageRequest++
+      state.usagePanel = { ...state.usagePanel, loading: false, visible: false }
+      requestRerender()
+    },
     cyclePermissionMode(): void {
       state.selectedPermissionMode = getNextPermissionModeId(state.selectedPermissionMode)
       requestRerender()
@@ -828,6 +873,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         [permissionMenuContextKey]: state.permissionMenu.visible,
         // The keys of the / menu work while the prompt has the focus.
         [slashMenuContextKey]: isSlashMenuOpen(state) && state.composerFocused,
+        [usagePanelContextKey]: state.usagePanel.visible,
         ...getSettingsKeyContext(state),
       }
     },
@@ -853,6 +899,9 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         return
       }
       switch (name) {
+        case 'closeUsagePanel':
+          instance.closeUsagePanel()
+          return
         case 'dismissUsageWarning':
           state.dismissedUsageWarning = getUsageWarning(state.rateLimit)?.key || ''
           requestRerender()
@@ -889,6 +938,12 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
           return
         case 'togglePermissionMenu':
           instance.togglePermissionMenu()
+          return
+        case 'usagePeriod:day':
+          instance.selectUsagePeriod('day')
+          return
+        case 'usagePeriod:week':
+          instance.selectUsagePeriod('week')
           return
         default:
           await handlePrefixedClick(name)
@@ -1142,6 +1197,10 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         }
       }
     },
+    selectUsagePeriod(period: UsagePeriodId): void {
+      state.usagePanel = { ...state.usagePanel, period }
+      requestRerender()
+    },
     setComponentState(newState: Readonly<ClaudeViewState>): void {
       // A saved login state can be stale, so keep the current one and read it
       // again. Saved state from before the Modes picker lacks its fields.
@@ -1163,6 +1222,8 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         settings: state.settings,
         slashMenu: closedSlashMenu,
         unavailable: state.unavailable,
+        // The usage can be outdated, so the panel reads it again when it opens.
+        usagePanel: closedUsagePanel,
       }
       restored = true
       if (state.activeRunId && state.activeRunId !== followedRunId) {
@@ -1172,13 +1233,18 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       void loadAccount()
       void loadSettings()
     },
-    // Runs the /usage command of the Claude CLI in the chat. The files
-    // attached in the composer stay attached for the next prompt.
+    // Opens the Account & Usage panel, like the /usage command of the Claude
+    // Code VS Code extension, and reads the login and plan usage again. The
+    // files attached in the composer stay attached for the next prompt.
     async showUsage(): Promise<void> {
-      if (isMessageActionBusy(state)) {
-        return
-      }
-      await startPrompt(usagePrompt, [], false)
+      state.addMenu = closedAddMenu
+      state.historyVisible = false
+      state.messageMenu = closedMessageMenu
+      state.modelMenu = closedModelMenu
+      state.permissionMenu = closedPermissionMenu
+      state.usagePanel = { ...state.usagePanel, error: '', loading: true, visible: true }
+      requestRerender()
+      await Promise.all([loadAccount(), loadUsage()])
     },
     async stop(): Promise<void> {
       const runId = state.activeRunId
@@ -1197,10 +1263,18 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       requestRerender()
     },
     async submit(): Promise<void> {
+      const prompt = state.prompt.trim()
+      // Like the Claude Code VS Code extension, /usage opens the Account &
+      // Usage panel instead of asking Claude, also while Claude works.
+      if (prompt === usagePrompt) {
+        state.prompt = ''
+        state.slashMenu = closedSlashMenu
+        await instance.showUsage()
+        return
+      }
       if (isMessageActionBusy(state)) {
         return
       }
-      const prompt = state.prompt.trim()
       if (!prompt) {
         state.error = 'Enter a prompt for Claude.'
         requestRerender()

@@ -93,10 +93,76 @@ Result of `claude auth status --json`.
 */
 export interface AccountStatus {
   readonly authMethod: string
+  // The email address of a claude.ai login, or an empty string.
+  readonly email: string
   readonly error: string
   readonly installed: boolean
   readonly loggedIn: boolean
+  // The organization of a claude.ai login, or an empty string.
+  readonly organization: string
   readonly subscriptionType: string
+}
+
+/**
+A plan usage limit from the /usage command of the Claude CLI, such as
+"Current session: 31% used · 3h 36m of 5h · resets Dec 18, 5:50pm (UTC)".
+*/
+export interface UsageLimit {
+  // Other details, such as "3h 36m of 5h", or an empty string.
+  readonly detail: string
+  // The name the CLI shows, such as "Current week (all models)".
+  readonly name: string
+  // Share of the limit used, from 0 to 100.
+  readonly percent: number
+  // When the limit resets, as the CLI shows it, such as "Dec 18, 5:50pm (UTC)".
+  readonly resetsAt: string
+}
+
+/**
+A suggestion of the /usage command with the share of the usage it is about,
+such as "63%  Start fresh when you switch tasks · run /clear".
+*/
+export interface UsageTip {
+  readonly detail: string
+  readonly percent: number
+  readonly title: string
+}
+
+/**
+A period of the "What's contributing to your usage?" part of /usage, such as
+"Last 24h · 13000 requests · 199 sessions".
+*/
+export interface UsagePeriod {
+  // Such as "13000 requests · 199 sessions".
+  readonly detail: string
+  // Other lines of the period, such as "Top skills: /review 4%".
+  readonly extra: readonly string[]
+  // Such as "Last 24h".
+  readonly label: string
+  readonly tips: readonly UsageTip[]
+}
+
+/**
+The plan usage that the /usage command of the Claude CLI reports.
+*/
+export interface UsageReport {
+  // Why the usage could not be read, or an empty string.
+  readonly error: string
+  readonly limits: readonly UsageLimit[]
+  // How the contributions were estimated, such as "Approximate · sessions on
+  // this machine only · shares overlap".
+  readonly note: string
+  readonly periods: readonly UsagePeriod[]
+  // The first line, such as which subscription powers Claude Code.
+  readonly summary: string
+  // The complete output of the command.
+  readonly text: string
+}
+
+export interface UsageOptions {
+  readonly cwd: string
+  // Environment variables of the Claude CLI, such as CLAUDE_CONFIG_DIR.
+  readonly environmentVariables?: Readonly<Record<string, string>>
 }
 
 export interface StartRunOptions {
@@ -207,7 +273,9 @@ export interface MockSession {
 
 export interface MockAccount {
   readonly authMethod?: string
+  readonly email?: string
   readonly loggedIn?: boolean
+  readonly orgName?: string
   readonly subscriptionType?: string | null
 }
 
@@ -245,6 +313,14 @@ export interface MockClaudeData {
   */
   readonly sessions?: readonly MockSession[]
   readonly stderr?: string
+  /**
+  Why the /usage command fails, written as an error result.
+  */
+  readonly usageError?: string
+  /**
+  The output of the /usage command. Defaults to mockUsageText.
+  */
+  readonly usageText?: string
 }
 
 export type SpawnProcess = (

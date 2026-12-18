@@ -7,10 +7,13 @@ export const getMockAuthStatus = (data: Readonly<MockClaudeData>): MockAuthStatu
   const subscriptionType = account.subscriptionType === undefined ? 'pro' : account.subscriptionType
   const authMethod = account.authMethod ?? (loggedIn ? 'claude.ai' : 'none')
   // Matches the fields printed by `claude auth status --json`.
+  const claudeAi = loggedIn && authMethod === 'claude.ai'
+  const email = account.email ?? 'user@example.com'
   const status = {
     apiProvider: 'firstParty',
     authMethod,
     loggedIn,
+    ...(claudeAi && email && { email, orgName: account.orgName ?? `${email}'s Organization` }),
     ...(loggedIn && subscriptionType !== null && { subscriptionType }),
   }
   return {

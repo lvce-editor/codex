@@ -79,10 +79,54 @@ export interface RunSnapshot {
 
 export interface AccountStatus {
   readonly authMethod: string
+  // The email address of a claude.ai login. Missing from a node process older
+  // than the Account & Usage panel.
+  readonly email?: string
   readonly error: string
   readonly installed: boolean
   readonly loggedIn: boolean
+  // The organization of a claude.ai login. Missing from a node process older
+  // than the Account & Usage panel.
+  readonly organization?: string
   readonly subscriptionType: string
+}
+
+// The plan usage of the /usage command of the Claude CLI; see the node
+// package.
+
+export interface UsageLimit {
+  readonly detail: string
+  readonly name: string
+  readonly percent: number
+  readonly resetsAt: string
+}
+
+export interface UsageTip {
+  readonly detail: string
+  readonly percent: number
+  readonly title: string
+}
+
+export interface UsagePeriod {
+  readonly detail: string
+  readonly extra: readonly string[]
+  readonly label: string
+  readonly tips: readonly UsageTip[]
+}
+
+export interface UsageReport {
+  readonly error: string
+  readonly limits: readonly UsageLimit[]
+  readonly note: string
+  readonly periods: readonly UsagePeriod[]
+  readonly summary: string
+  readonly text: string
+}
+
+export interface UsageOptions {
+  readonly cwd: string
+  // Environment variables of the Claude CLI, such as CLAUDE_CONFIG_DIR.
+  readonly environmentVariables?: Readonly<Record<string, string>>
 }
 
 export interface StartRunOptions {
@@ -141,7 +185,9 @@ export interface MockSession {
 
 export interface MockAccount {
   readonly authMethod?: string
+  readonly email?: string
   readonly loggedIn?: boolean
+  readonly orgName?: string
   readonly subscriptionType?: string | null
 }
 
@@ -165,6 +211,10 @@ export interface MockClaudeData {
   Behave as if the node process could not start, with this error message.
   */
   readonly unavailable?: string
+  // Why the /usage command fails.
+  readonly usageError?: string
+  // The output of the /usage command.
+  readonly usageText?: string
 }
 
 export interface ClaudeEntry {

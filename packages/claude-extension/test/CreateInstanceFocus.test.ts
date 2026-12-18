@@ -45,3 +45,10 @@ test('getFocusSelector returns focus to the message actions button when its menu
   const after = context(false, { 'claude.messageMenuFocus': false })
   expect(getFocusSelector(before, after, '[name="messageActions:entry-1"]')).toBe('[name="messageActions:entry-1"]')
 })
+
+test('getFocusSelector focuses the Account & Usage panel and returns focus to the prompt when it closes', () => {
+  const closed = context(false, { 'claude.usagePanelFocus': false })
+  const open = context(false, { 'claude.usagePanelFocus': true })
+  expect(getFocusSelector(closed, open, noReturnSelector)).toBe('.ClaudeUsagePanel')
+  expect(getFocusSelector(open, closed, noReturnSelector)).toBe(inputSelector)
+})

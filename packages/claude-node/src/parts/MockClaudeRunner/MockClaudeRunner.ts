@@ -10,6 +10,7 @@ import type {
   SessionEntry,
   SessionSummary,
   StartRunOptions,
+  UsageReport,
 } from '../ClaudeTypes/ClaudeTypes.ts'
 import type { MockRunOutput } from '../MockClaudeOutput/MockClaudeOutput.ts'
 import type { StreamState } from '../StreamJsonParser/StreamJsonParser.ts'
@@ -19,6 +20,7 @@ import { createStreamState } from '../CreateStreamState/CreateStreamState.ts'
 import { getMockAuthStatus } from '../GetMockAuthStatus/GetMockAuthStatus.ts'
 import { getMockRewindOutput, getMockRunOutput } from '../GetMockRunOutput/GetMockRunOutput.ts'
 import { getMockTranscript } from '../GetMockTranscript/GetMockTranscript.ts'
+import { getMockUsageOutput } from '../GetMockUsageOutput/GetMockUsageOutput.ts'
 import { getNotInstalledMessage } from '../GetNotInstalledMessage/GetNotInstalledMessage.ts'
 import { getPromptCacheInfo } from '../GetPromptCacheInfo/GetPromptCacheInfo.ts'
 import { getPromptInput } from '../GetPromptInput/GetPromptInput.ts'
@@ -28,6 +30,7 @@ import { getSessionTitle } from '../GetSessionTitle/GetSessionTitle.ts'
 import { handleClaudeEvent } from '../HandleClaudeEvent/HandleClaudeEvent.ts'
 import { JsonLineDecoder } from '../JsonLineDecoder/JsonLineDecoder.ts'
 import { parseAccountStatus } from '../ParseAccountStatus/ParseAccountStatus.ts'
+import { getUsageErrorReport, parseUsageOutput } from '../ParseUsageOutput/ParseUsageOutput.ts'
 
 // Runs the mock Claude CLI output in memory instead of in a child process.
 // It does not use node APIs, so tests can use it where no node process is
@@ -201,13 +204,26 @@ export class MockClaudeRunner {
     if (this.data.notInstalled) {
       return {
         authMethod: '',
+        email: '',
         error: getNotInstalledMessage(mockExecutable),
         installed: false,
         loggedIn: false,
+        organization: '',
         subscriptionType: '',
       }
     }
     return parseAccountStatus(getMockAuthStatus(this.data).stdout)
+  }
+
+  async getUsage(): Promise<UsageReport> {
+    if (this.data.notInstalled) {
+      return getUsageErrorReport(getNotInstalledMessage(mockExecutable))
+    }
+    const delayMs = this.data.delayMs ?? 0
+    if (delayMs) {
+      await delay(delayMs)
+    }
+    return parseUsageOutput(getMockUsageOutput(this.data).stdout)
   }
 
   async rewindFiles(options: Readonly<RewindFilesOptions>): Promise<void> {

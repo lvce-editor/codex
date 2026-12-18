@@ -1457,3 +1457,203 @@ the check mark. */
   background: var(--InputBorder, #3c3c3c);
   color: inherit;
 }
+
+/* The Account & Usage panel of the /usage command, over the chat like the
+panel of the Claude Code VS Code extension. */
+.ClaudeUsageOverlay {
+  align-items: flex-start;
+  background: rgb(0 0 0 / 0.4);
+  box-sizing: border-box;
+  display: flex;
+  inset: 0;
+  justify-content: center;
+  padding: 36px 8px 8px;
+  position: absolute;
+  z-index: 30;
+}
+
+.ClaudeUsageOverlayHidden {
+  display: none;
+}
+
+.ClaudeUsagePanel {
+  background: var(--MenuBackground, #252526);
+  border: 1px solid var(--MenuBorder, #454545);
+  border-radius: 6px;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.45);
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  max-height: 100%;
+  max-width: 100%;
+  min-height: 0;
+  outline: none;
+  width: 420px;
+}
+
+.ClaudeUsagePanelHeader {
+  align-items: center;
+  display: flex;
+  flex: 0 0 auto;
+  justify-content: space-between;
+  padding: 12px 12px 4px 16px;
+}
+
+.ClaudeUsagePanelTitle {
+  font-size: 15px;
+  font-weight: 600;
+  margin: 0;
+}
+
+.ClaudeUsagePanelClose {
+  align-items: center;
+  background: transparent;
+  border: none;
+  border-radius: 3px;
+  color: var(--DescriptionForeground, #9d9d9d);
+  cursor: pointer;
+  display: flex;
+  font-size: 18px;
+  height: 22px;
+  justify-content: center;
+  padding: 0;
+  width: 22px;
+}
+
+.ClaudeUsagePanelClose::before {
+  content: '×';
+  line-height: 1;
+}
+
+.ClaudeUsagePanelClose:hover {
+  background: var(--ToolbarHoverBackground, rgb(90 93 94 / 0.31));
+  color: inherit;
+}
+
+.ClaudeUsagePanelBody {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-height: 0;
+  overflow: auto;
+  padding: 4px 16px 16px;
+}
+
+.ClaudeUsageSection {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ClaudeUsageSectionTitle {
+  color: var(--DescriptionForeground, #9d9d9d);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  margin: 4px 0 0;
+  text-transform: uppercase;
+}
+
+.ClaudeUsageRow,
+.ClaudeUsageLimitHeader,
+.ClaudeUsageTip {
+  align-items: baseline;
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+}
+
+.ClaudeUsageRowValue {
+  overflow-wrap: anywhere;
+  text-align: right;
+}
+
+.ClaudeUsageLimit {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ClaudeUsageBar {
+  background: var(--ScrollBarSliderBackground, rgb(121 121 121 / 0.4));
+  border-radius: 2px;
+  height: 4px;
+  overflow: hidden;
+}
+
+.ClaudeUsageBarFill {
+  background: var(--FocusBorder, #0078d4);
+  height: 100%;
+}
+
+.ClaudeUsageLimitReset,
+.ClaudeUsageNote,
+.ClaudeUsageExtra,
+.ClaudeUsageLoading,
+.ClaudeUsageTipDetail,
+.ClaudeUsageTipPercent {
+  color: var(--DescriptionForeground, #9d9d9d);
+  font-size: 11px;
+}
+
+.ClaudeUsageNote,
+.ClaudeUsageExtra,
+.ClaudeUsageLoading,
+.ClaudeUsageError {
+  margin: 0;
+}
+
+.ClaudeUsageError {
+  color: var(--ErrorForeground, #f48771);
+}
+
+.ClaudeUsageText {
+  font-family: inherit;
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+.ClaudeUsageLink {
+  align-self: flex-start;
+  background: transparent;
+  border: none;
+  color: inherit;
+  cursor: pointer;
+  font-size: 13px;
+  padding: 0;
+  text-decoration: underline;
+}
+
+.ClaudeUsagePeriodToggle {
+  align-self: flex-start;
+  border: 1px solid var(--MenuBorder, #454545);
+  border-radius: 3px;
+  display: flex;
+  overflow: hidden;
+}
+
+.ClaudeUsagePeriodButton {
+  background: transparent;
+  border: none;
+  color: var(--DescriptionForeground, #9d9d9d);
+  cursor: pointer;
+  font-size: 11px;
+  padding: 2px 10px;
+}
+
+.ClaudeUsagePeriodButtonSelected {
+  background: var(--ListActiveSelectionBackground, #04395e);
+  color: var(--ListActiveSelectionForeground, #ffffff);
+}
+
+.ClaudeUsageTipText {
+  min-width: 0;
+}
+
+.ClaudeUsageTipTitle {
+  font-weight: 600;
+}
+
+.ClaudeUsageTipPercent {
+  flex: 0 0 auto;
+}

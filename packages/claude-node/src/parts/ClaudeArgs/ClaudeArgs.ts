@@ -91,3 +91,15 @@ export const getRewindFilesArgs = (sessionId: string, promptId: string): readonl
   assertId(promptId, 'prompt id')
   return ['-p', '--resume', sessionId, '--rewind-files', promptId]
 }
+
+/**
+The prompt of the Claude CLI's own /usage command. The CLI answers it without
+asking the model, so it does not count towards the usage it reports.
+*/
+export const usageCommand = '/usage'
+
+/**
+Arguments of `claude -p /usage`, which prints the plan usage as a JSON result
+without saving a session.
+*/
+export const getUsageArgs = (): readonly string[] => ['-p', usageCommand, '--output-format', 'json', '--no-session-persistence']

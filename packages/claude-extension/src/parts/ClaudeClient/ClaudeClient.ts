@@ -7,11 +7,15 @@ import type {
   SessionOptions,
   SessionSummary,
   StartRunOptions,
+  UsageOptions,
+  UsageReport,
 } from '../ClaudeTypes/ClaudeTypes.ts'
 
 export interface ClaudeClient {
   readonly dispose: () => Promise<void>
   readonly getAccount: () => Promise<AccountStatus>
+  // The plan usage, from the /usage command of the Claude CLI.
+  readonly getUsage: (options: Readonly<UsageOptions>) => Promise<UsageReport>
   readonly listFiles: (cwd: string, options?: Readonly<ListFilesOptions>) => Promise<readonly string[]>
   // The saved sessions of the Claude CLI in the workspace folder.
   readonly listSessions: (cwd: string, options?: Readonly<SessionOptions>) => Promise<readonly SessionSummary[]>

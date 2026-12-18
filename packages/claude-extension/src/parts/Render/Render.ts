@@ -7,6 +7,7 @@ import type { AccountStatus, ClaudeEntry, OutputBlock, RateLimitInfo, RunStatus,
 import type { ForkSource, MessageMenuState } from '../MessageActions/MessageActions.ts'
 import type { Notice } from '../Notices/Notices.ts'
 import type { SlashMenuState } from '../SlashCommands/SlashCommands.ts'
+import type { UsagePanelState } from '../UsagePanel/UsagePanel.ts'
 import type { TreeNode } from '../VirtualDom/VirtualDom.ts'
 import { addMenuItems, addMenuTitle, type AddMenuState } from '../Attachments/Attachments.ts'
 import { button } from '../Button/Button.ts'
@@ -58,6 +59,7 @@ import { renderPermissionItem } from '../RenderPermissionItem/RenderPermissionIt
 import { renderPermissionMenuHint } from '../RenderPermissionMenuHint/RenderPermissionMenuHint.ts'
 import { renderSlashMenu } from '../RenderSlashMenu/RenderSlashMenu.ts'
 import { renderUnavailable } from '../RenderUnavailable/RenderUnavailable.ts'
+import { renderUsagePanel } from '../RenderUsagePanel/RenderUsagePanel.ts'
 import { renderUserMessage } from '../RenderUserMessage/RenderUserMessage.ts'
 import { span } from '../Span/Span.ts'
 import { textNode } from '../TextNode/TextNode.ts'
@@ -124,6 +126,8 @@ export interface ClaudeViewState {
   stopping: boolean
   // Why the Claude CLI cannot be used at all, such as a missing node process.
   unavailable: string
+  // The Account & Usage panel of the /usage command.
+  usagePanel: UsagePanelState
 }
 
 export const statusLabels: Readonly<Record<RunStatus, string>> = {
@@ -507,5 +511,6 @@ export const render = (state: Readonly<ClaudeViewState>, now: number = Date.now(
       renderTranscript(state),
       ...renderUsageWarning(state),
       renderComposer(state, now),
+      renderUsagePanel(state.usagePanel, state.account),
     ]),
   )

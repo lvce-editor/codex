@@ -15,17 +15,21 @@ export const parseAccountStatus = (stdout: string): AccountStatus => {
   if (!isRecord(parsed) || typeof parsed.loggedIn !== 'boolean') {
     return {
       authMethod: '',
+      email: '',
       error: 'Could not read the login status from "claude auth status".',
       installed: true,
       loggedIn: false,
+      organization: '',
       subscriptionType: '',
     }
   }
   return {
     authMethod: getStringField(parsed, 'authMethod'),
+    email: getStringField(parsed, 'email'),
     error: '',
     installed: true,
     loggedIn: parsed.loggedIn,
+    organization: getStringField(parsed, 'orgName'),
     subscriptionType: getStringField(parsed, 'subscriptionType'),
   }
 }

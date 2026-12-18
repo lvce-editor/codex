@@ -9,7 +9,9 @@ interface ComponentInfo {
 
 export interface MockAccount {
   readonly authMethod?: string
+  readonly email?: string
   readonly loggedIn?: boolean
+  readonly orgName?: string
   readonly subscriptionType?: string | null
 }
 
@@ -58,6 +60,14 @@ export interface MockClaudeData {
   Behave as if the node process could not start, with this error message.
   */
   readonly unavailable?: string
+  /**
+  Why the mock /usage command fails.
+  */
+  readonly usageError?: string
+  /**
+  The output of the mock /usage command.
+  */
+  readonly usageText?: string
 }
 
 // The events below follow `claude -p --output-format stream-json --verbose

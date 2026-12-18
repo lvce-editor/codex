@@ -88,6 +88,12 @@ export const view: InstanceView<ActiveClaudeViewInstance, Readonly<ClaudeViewSta
       await instance.refreshAccount()
       return instance
     },
+    'claude.showUsage': (instance) => {
+      // The usage is read in the background, so do not hold up other
+      // commands of this view meanwhile.
+      void instance.showUsage()
+      return instance
+    },
     'claude.slashMenu.accept': (instance) => {
       // Attach file and Mention file keep the menu's prompt until a file is
       // chosen, so do not hold up other events of this view meanwhile.
@@ -120,6 +126,10 @@ export const view: InstanceView<ActiveClaudeViewInstance, Readonly<ClaudeViewSta
     },
     'claude.toggleHistory': (instance) => {
       instance.toggleHistory()
+      return instance
+    },
+    'claude.usagePanel.close': (instance) => {
+      instance.closeUsagePanel()
       return instance
     },
   },
