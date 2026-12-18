@@ -208,17 +208,21 @@ void test('reads the account from claude auth status', async () => {
 
   assert.deepEqual(pro, {
     authMethod: 'claude.ai',
+    email: 'user@example.com',
     error: '',
     installed: true,
     loggedIn: true,
+    organization: "user@example.com's Organization",
     subscriptionType: 'pro',
   })
   assert.equal(max.subscriptionType, 'max')
   assert.deepEqual(loggedOut, {
     authMethod: 'none',
+    email: '',
     error: '',
     installed: true,
     loggedIn: false,
+    organization: '',
     subscriptionType: '',
   })
 })
@@ -237,5 +241,23 @@ void test('parses real auth status output', () => {
 
   assert.equal(loggedOut.loggedIn, false)
   assert.equal(loggedOut.authMethod, 'none')
+  assert.equal(loggedOut.email, '')
+
+  // Captured from claude 2.1.352 with a claude.ai login (ids shortened).
+  const loggedIn = parseAccountStatus(
+    JSON.stringify({
+      apiProvider: 'firstParty',
+      authMethod: 'claude.ai',
+      email: 'someone@example.com',
+      loggedIn: true,
+      orgId: 'org-1',
+      orgName: "someone@example.com's Organization",
+      planTier: 'max_20x',
+      subscriptionType: 'max',
+    }),
+  )
+  assert.equal(loggedIn.email, 'someone@example.com')
+  assert.equal(loggedIn.organization, "someone@example.com's Organization")
+  assert.equal(loggedIn.subscriptionType, 'max')
   assert.match(parseAccountStatus('Unknown command').error, loginStatusRegex)
 })

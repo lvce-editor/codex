@@ -19,10 +19,12 @@ import type {
   RunStatus,
   SpawnProcess,
   StartRunOptions,
+  UsageOptions,
+  UsageReport,
 } from '../ClaudeTypes/ClaudeTypes.ts'
 import type { StreamState } from '../StreamJsonParser/StreamJsonParser.ts'
 import { classifyRunError } from '../ClassifyRunError/ClassifyRunError.ts'
-import { getClaudeArgs, getRewindFilesArgs } from '../ClaudeArgs/ClaudeArgs.ts'
+import { getClaudeArgs, getRewindFilesArgs, getUsageArgs } from '../ClaudeArgs/ClaudeArgs.ts'
 import { createResolveEnvironment } from '../CreateResolveEnvironment/CreateResolveEnvironment.ts'
 import { createStreamState } from '../CreateStreamState/CreateStreamState.ts'
 import { getExecutableEnvironment } from '../GetExecutableEnvironment/GetExecutableEnvironment.ts'
@@ -35,6 +37,7 @@ import { handleClaudeEvent } from '../HandleClaudeEvent/HandleClaudeEvent.ts'
 import { isNotFound } from '../IsNotFound/IsNotFound.ts'
 import { JsonLineDecoder } from '../JsonLineDecoder/JsonLineDecoder.ts'
 import { parseAccountStatus } from '../ParseAccountStatus/ParseAccountStatus.ts'
+import { getUsageErrorReport, parseUsageOutput } from '../ParseUsageOutput/ParseUsageOutput.ts'
 import { resolveClaudeExecutable } from '../ResolveClaudeExecutable/ResolveClaudeExecutable.ts'
 import { resolveCwd } from '../ResolveCwd/ResolveCwd.ts'
 
@@ -67,6 +70,10 @@ export const accountTimeout = 15_000
 export const maximumAccountOutput = 64_000
 
 export const rewindTimeout = 60_000
+
+// The CLI reads the usage from the server and the local sessions, which takes
+// a few seconds.
+export const usageTimeout = 60_000
 
 /**
 Lets the CLI save the files before each prompt changes them, so code can be
@@ -266,9 +273,11 @@ export class ClaudeRunner {
     let child: ChildProcessWithoutNullStreams
     const fail = (error: unknown): AccountStatus => ({
       authMethod: '',
+      email: '',
       error: getSpawnError(executable, error),
       installed: !isNotFound(error),
       loggedIn: false,
+      organization: '',
       subscriptionType: '',
     })
     try {
@@ -304,6 +313,53 @@ export class ClaudeRunner {
     child.on('close', () => {
       // The CLI exits with code 1 when logged out but still prints JSON.
       resolve(parseAccountStatus(stdout))
+    })
+    const result = await promise
+    clearTimeout(timer)
+    return result
+  }
+
+  /**
+  Reads the plan usage with the /usage command of the Claude CLI, like the
+  Account & Usage panel of the Claude Code VS Code extension. The CLI answers
+  it without asking the model.
+  */
+  async getUsage(options: Readonly<UsageOptions>, timeout = usageTimeout): Promise<UsageReport> {
+    const { executable } = this
+    const cwd = resolveCwd(options.cwd)
+    let child: ChildProcessWithoutNullStreams
+    try {
+      const resolution = this.resolveExecutable(executable)
+      child = this.spawnProcess(resolution.command, [...this.prefixArgs, ...getUsageArgs()], {
+        ...(cwd && { cwd }),
+        env: getExecutableEnvironment(resolution, {
+          ...process.env,
+          ...options.environmentVariables,
+          ...this.environment,
+        }),
+        stdio: ['pipe', 'pipe', 'pipe'],
+      })
+    } catch (error) {
+      return getUsageErrorReport(getSpawnError(executable, error))
+    }
+    const { promise, resolve } = Promise.withResolvers<UsageReport>()
+    let stdout = ''
+    const timer = setTimeout(() => {
+      child.kill()
+      resolve(getUsageErrorReport('"claude /usage" did not respond.'))
+    }, timeout)
+    child.stdout.setEncoding('utf8')
+    child.stdout.on('data', (chunk: string) => {
+      stdout = `${stdout}${chunk}`.slice(0, maximumAccountOutput)
+    })
+    child.stderr.resume()
+    child.stdin.on('error', () => {})
+    child.stdin.end()
+    child.on('error', (error) => {
+      resolve(getUsageErrorReport(getSpawnError(executable, error)))
+    })
+    child.on('close', () => {
+      resolve(parseUsageOutput(stdout))
     })
     const result = await promise
     clearTimeout(timer)

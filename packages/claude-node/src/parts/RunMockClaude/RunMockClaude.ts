@@ -1,28 +1,45 @@
+import type { MockClaudeData } from '../ClaudeTypes/ClaudeTypes.ts'
+import type { MockAuthStatusOutput } from '../MockClaudeOutput/MockClaudeOutput.ts'
 import { decodeMockData } from '../DecodeMockData/DecodeMockData.ts'
 import { getMockAuthStatus } from '../GetMockAuthStatus/GetMockAuthStatus.ts'
 import { getMockRewindOutput, getMockRunOutput } from '../GetMockRunOutput/GetMockRunOutput.ts'
+import { getMockUsageOutput } from '../GetMockUsageOutput/GetMockUsageOutput.ts'
 import { isAuthStatus } from '../IsAuthStatus/IsAuthStatus.ts'
+import { isUsageCommand } from '../IsUsageCommand/IsUsageCommand.ts'
 import { readStdin } from '../ReadStdin/ReadStdin.ts'
 import { sleep } from '../Sleep/Sleep.ts'
+
+const writeOutput = (output: Readonly<MockAuthStatusOutput>): void => {
+  process.stdout.write(output.stdout)
+  if (output.exitCode) {
+    process.exitCode = output.exitCode
+  }
+}
+
+/**
+The output of a command of the mock CLI that is not a prompt run, such as
+`claude auth status`, or undefined for a prompt run.
+*/
+const getCommandOutput = (data: Readonly<MockClaudeData>, cliArgs: readonly string[]): MockAuthStatusOutput | undefined => {
+  if (isAuthStatus(cliArgs)) {
+    return getMockAuthStatus(data)
+  }
+  if (isUsageCommand(cliArgs)) {
+    return getMockUsageOutput(data)
+  }
+  const rewindIndex = cliArgs.indexOf('--rewind-files')
+  if (rewindIndex !== -1) {
+    return getMockRewindOutput(data, cliArgs[rewindIndex + 1] || '')
+  }
+  return undefined
+}
 
 export const runMockClaude = async (args: readonly string[]): Promise<void> => {
   const data = decodeMockData(args[0])
   const cliArgs = args.slice(1)
-  if (isAuthStatus(cliArgs)) {
-    const status = getMockAuthStatus(data)
-    process.stdout.write(status.stdout)
-    if (status.exitCode) {
-      process.exitCode = status.exitCode
-    }
-    return
-  }
-  const rewindIndex = cliArgs.indexOf('--rewind-files')
-  if (rewindIndex !== -1) {
-    const rewind = getMockRewindOutput(data, cliArgs[rewindIndex + 1] || '')
-    process.stdout.write(rewind.stdout)
-    if (rewind.exitCode) {
-      process.exitCode = rewind.exitCode
-    }
+  const commandOutput = getCommandOutput(data, cliArgs)
+  if (commandOutput) {
+    writeOutput(commandOutput)
     return
   }
   const input = await readStdin()

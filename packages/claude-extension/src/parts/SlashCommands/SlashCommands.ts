@@ -45,7 +45,7 @@ export const slashCommands: readonly SlashCommand[] = [
     section: 'Mode',
   },
   {
-    description: 'Show plan usage limits',
+    description: 'Show your account and plan usage limits',
     id: 'usage',
     label: 'Usage',
     section: 'Account',
@@ -53,8 +53,8 @@ export const slashCommands: readonly SlashCommand[] = [
 ]
 
 /**
-The prompt of the Claude CLI's own /usage command. The CLI answers it without
-asking the model, so it does not count towards the usage it reports.
+A prompt that opens the Account & Usage panel instead of being sent, like the
+/usage command of the Claude CLI.
 */
 export const usagePrompt = '/usage'
 

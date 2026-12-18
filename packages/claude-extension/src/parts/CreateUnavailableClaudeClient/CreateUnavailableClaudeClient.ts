@@ -11,6 +11,7 @@ export const createUnavailableClaudeClient = (reason: string): ClaudeClient => {
   return {
     dispose: async (): Promise<void> => {},
     getAccount: fail,
+    getUsage: fail,
     listFiles: fail,
     listSessions: fail,
     readRun: fail,

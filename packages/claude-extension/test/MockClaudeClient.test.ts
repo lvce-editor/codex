@@ -17,11 +17,24 @@ test('answers prompts with mock data in the extension worker', async () => {
   expect(snapshot.output).toBe('Hi there')
   expect(await client.getAccount()).toEqual({
     authMethod: 'claude.ai',
+    email: 'user@example.com',
     error: '',
     installed: true,
     loggedIn: true,
+    organization: "user@example.com's Organization",
     subscriptionType: 'pro',
   })
+  await client.dispose()
+})
+
+test('reads the plan usage of the /usage command with mock data', async () => {
+  const client = createMockClaudeClient({ usageText: 'Current session: 5% used · resets 1:50pm (UTC)' })
+  const report = await client.getUsage({ cwd: '' })
+  expect(report.error).toBe('')
+  expect(report.limits).toEqual([{ detail: '', name: 'Current session', percent: 5, resetsAt: '1:50pm (UTC)' }])
+
+  const failed = await createMockClaudeClient({ usageError: 'Not logged in' }).getUsage({ cwd: '' })
+  expect(failed.error).toBe('Not logged in')
   await client.dispose()
 })
 

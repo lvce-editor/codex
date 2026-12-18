@@ -129,6 +129,14 @@
       "label": "Claude Code: Toggle Session History"
     },
     {
+      "id": "claude.showUsage",
+      "label": "Claude Code: Show Account & Usage"
+    },
+    {
+      "id": "claude.usagePanel.close",
+      "label": "Claude Code: Close Account & Usage"
+    },
+    {
       "id": "claude.slashMenu.accept",
       "label": "Claude Code: Accept Slash Command"
     },
@@ -261,6 +269,11 @@
       "key": "Escape",
       "command": "claude.messageMenu.close",
       "when": "claude.messageMenuFocus"
+    },
+    {
+      "key": "Escape",
+      "command": "claude.usagePanel.close",
+      "when": "claude.usagePanelFocus"
     },
     {
       "key": "Shift+Tab",

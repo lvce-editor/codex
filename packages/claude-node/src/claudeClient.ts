@@ -9,6 +9,8 @@ import type {
   SessionOptions,
   SessionSummary,
   StartRunOptions,
+  UsageOptions,
+  UsageReport,
 } from './parts/ClaudeTypes/ClaudeTypes.ts'
 import { ClaudeRunner } from './parts/ClaudeRunner/ClaudeRunner.ts'
 import { listSessions, readSession } from './parts/ListSessions/ListSessions.ts'
@@ -21,6 +23,7 @@ const runner = new ClaudeRunner()
 export const commandMap = {
   'Claude.configure': (options: Readonly<ConfigureOptions>): void => runner.configure(options),
   'Claude.getAccount': (): Promise<AccountStatus> => runner.getAccount(),
+  'Claude.getUsage': (options: Readonly<UsageOptions>): Promise<UsageReport> => runner.getUsage(options),
   'Claude.listFiles': (cwd: string, options?: Readonly<ListFilesOptions>): Promise<readonly string[]> => listWorkspaceFiles(cwd, options),
   'Claude.listSessions': (cwd: string, options?: Readonly<SessionOptions>): Promise<readonly SessionSummary[]> => listSessions(cwd, options),
   'Claude.readRun': (runId: string, afterVersion?: number): Promise<RunSnapshot> => runner.read(runId, afterVersion),
