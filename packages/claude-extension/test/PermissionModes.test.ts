@@ -12,9 +12,18 @@ import { permissionModes } from '../src/parts/PermissionModes/PermissionModes.ts
 test('lists the Modes of the Claude Code extension in order', () => {
   expect(permissionModes.map((mode) => [mode.id, mode.label, mode.cliValue])).toEqual([
     ['manual', 'Manual', 'default'],
-    ['acceptEdits', 'Edit automatically', 'acceptEdits'],
+    ['acceptEdits', 'Accept edits', 'acceptEdits'],
     ['plan', 'Plan', 'plan'],
     ['auto', 'Auto', 'auto'],
+  ])
+})
+
+test('describes each mode like the Mode menu of the Claude Code extension', () => {
+  expect(permissionModes.map((mode) => mode.description)).toEqual([
+    'Asks before edits and most commands',
+    'Edits and deletes project files without asking',
+    'Explores and presents a plan before editing',
+    'Runs what it judges lower-risk, blocks the rest, rarely asks',
   ])
 })
 

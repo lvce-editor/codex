@@ -307,10 +307,57 @@ test('renders the Modes menu with the highlighted and checked items', () => {
     selectedPermissionMode: 'plan',
   }
 
-  expect(findByClass(state, 'ClaudePermissionMenu')).toHaveLength(1)
-  expect(getTexts(state)).toEqual(expect.arrayContaining(['Modes', '⇧+tab to switch', 'Manual', 'Edit automatically', 'Plan', 'Auto']))
+  expect(findByClass(state, 'ClaudePermissionMenu')).toEqual([expect.objectContaining({ ariaLabel: 'Mode', role: 'menu' })])
+  expect(findByClass(state, 'ClaudePermissionMenuTitle')).toHaveLength(1)
+  expect(getTexts(state)).toEqual(expect.arrayContaining(['Mode', '⇧', ' + ', 'tab', ' to switch', 'Manual', 'Accept edits', 'Plan', 'Auto']))
+  expect(findByClass(state, 'ClaudeKey')).toEqual([
+    expect.objectContaining({ type: VirtualDomElements.Kbd }),
+    expect.objectContaining({ type: VirtualDomElements.Kbd }),
+  ])
   expect(findByClass(state, 'ClaudePermissionItemSelected')).toEqual([expect.objectContaining({ name: 'permission:acceptEdits' })])
   expect(findByClass(state, 'ClaudePermissionItemChecked')).toEqual([expect.objectContaining({ name: 'permission:plan' })])
+})
+
+test('renders an icon for each mode, like the Claude Code extension', () => {
+  const state: ClaudeViewState = {
+    ...createInitialState(),
+    permissionMenu: { selectedIndex: 0, visible: true },
+    selectedPermissionMode: 'auto',
+  }
+  const icons = findByClass(state, 'ClaudePermissionIcon').map((node: Readonly<Record<string, unknown>>) => node.className)
+
+  // The Mode button shows the icon of the chosen mode, followed by the menu
+  // items.
+  expect(icons).toEqual([
+    'ClaudePermissionIcon ClaudePermissionIcon-manual',
+    'ClaudePermissionIcon ClaudePermissionIcon-acceptEdits',
+    'ClaudePermissionIcon ClaudePermissionIcon-plan',
+    'ClaudePermissionIcon ClaudePermissionIcon-auto',
+    'ClaudePermissionIcon ClaudePermissionIcon-auto',
+  ])
+  expect(findByClass(state, 'ClaudePermissionIcon')[0]).toEqual(expect.objectContaining({ ariaHidden: true, childCount: 0 }))
+})
+
+test('places the Mode button next to the send button', () => {
+  const nodes = render(createInitialState())
+  const footerIndex = nodes.findIndex((node) => node.className === 'ClaudeComposerFooter')
+  const names: string[] = []
+  let index = footerIndex + 1
+  for (let child = 0; child < (nodes[footerIndex].childCount as number); child++) {
+    names.push(String(nodes[index].className))
+    let pending = nodes[index].childCount as number
+    index++
+    while (pending > 0) {
+      pending += (nodes[index].childCount as number) - 1
+      index++
+    }
+  }
+
+  expect(names.slice(-3)).toEqual([
+    'ClaudeComposerFooterSpacer',
+    'ClaudePermissionButton ClaudePermissionButton-manual',
+    'ClaudeIconButton ClaudeSendButton ClaudeSubmitButton',
+  ])
 })
 
 test('renders the add button, its menu and attached files', () => {
