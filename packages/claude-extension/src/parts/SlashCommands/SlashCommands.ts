@@ -3,7 +3,7 @@
 // listed: the model and effort settings are not available to the Claude CLI
 // integration yet.
 
-export type SlashCommandId = 'attachFile' | 'mentionFile' | 'newChat' | 'modes'
+export type SlashCommandId = 'attachFile' | 'mentionFile' | 'modes' | 'newChat' | 'usage'
 
 export interface SlashCommand {
   readonly description: string
@@ -44,7 +44,19 @@ export const slashCommands: readonly SlashCommand[] = [
     label: 'Modes',
     section: 'Mode',
   },
+  {
+    description: 'Show plan usage limits',
+    id: 'usage',
+    label: 'Usage',
+    section: 'Account',
+  },
 ]
+
+/**
+The prompt of the Claude CLI's own /usage command. The CLI answers it without
+asking the model, so it does not count towards the usage it reports.
+*/
+export const usagePrompt = '/usage'
 
 export const slashMenuTitle = 'Commands'
 

@@ -45,7 +45,7 @@ import { upgradeUrl, usageUrl } from '../Notices/Notices.ts'
 import { removeAttachment } from '../RemoveAttachment/RemoveAttachment.ts'
 import { removeChat } from '../RemoveChat/RemoveChat.ts'
 import { getCurrentChat, isBusy, isMessageActionBusy, render, type ClaudeViewState } from '../Render/Render.ts'
-import { closedSlashMenu, slashCommands, slashMenuContextKey } from '../SlashCommands/SlashCommands.ts'
+import { closedSlashMenu, slashCommands, slashMenuContextKey, usagePrompt } from '../SlashCommands/SlashCommands.ts'
 import { toSavedSession } from '../ToSavedSession/ToSavedSession.ts'
 import { truncate } from '../Truncate/Truncate.ts'
 
@@ -83,6 +83,7 @@ export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
   readonly selectPermissionMode: (id: string) => void
   readonly selectSlashCommand: (id: string) => Promise<void>
   readonly setComponentState: (state: Readonly<ClaudeViewState>) => void
+  readonly showUsage: () => Promise<void>
   readonly stop: () => Promise<void>
   readonly submit: () => Promise<void>
   readonly toggleAddMenu: () => void
@@ -669,6 +670,67 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     }
   }
 
+  // Sends a prompt with the given attachments to the Claude CLI and adds its
+  // turn to the chat. The prompt of the composer is cleared only when it was
+  // the prompt that was sent.
+  const startPrompt = async (prompt: string, attachments: readonly string[], fromComposer: boolean): Promise<void> => {
+    state.starting = true
+    state.error = ''
+    state.info = ''
+    requestRerender()
+    try {
+      const client = await getClient()
+      await loadSettings()
+      const permissionMode = getPermissionCliValue(state.selectedPermissionMode)
+      // The first prompt of a forked chat continues the session it was
+      // forked from, in a new session.
+      const fork = state.sessionId ? null : state.forkSource
+      const snapshot = await client.startRun({
+        cwd: state.cwd,
+        prompt: getPromptWithAttachments(prompt, attachments),
+        sessionId: fork ? fork.sessionId : state.sessionId,
+        ...getEnvironmentOption(state),
+        ...(fork && { forkSession: true, resumeSessionAt: fork.messageId }),
+        ...(permissionMode && { permissionMode }),
+        ...getModelRunOptions(state.selectedModel, state.selectedEffort),
+      })
+      state.chatUpdatedAt = Date.now()
+      state.entries = [
+        ...state.entries,
+        {
+          attachments,
+          blocks: snapshot.blocks,
+          createdAt: Date.now(),
+          error: snapshot.error,
+          errorDetail: snapshot.errorDetail,
+          errorKind: snapshot.errorKind,
+          id: snapshot.id,
+          ...(snapshot.messageId && { messageId: snapshot.messageId }),
+          output: snapshot.output,
+          prompt,
+          ...(snapshot.promptId && { promptId: snapshot.promptId }),
+          rateLimit: snapshot.rateLimit,
+          ...(snapshot.sessionId && { sessionId: snapshot.sessionId }),
+          status: snapshot.status,
+        },
+      ]
+      if (fromComposer) {
+        state.prompt = ''
+      }
+      // Keep files attached while the run was starting.
+      state.attachments = state.attachments.filter((path) => !attachments.includes(path))
+      if (snapshot.status === 'running') {
+        state.activeRunId = snapshot.id
+        void followRun(snapshot.id)
+      }
+    } catch (error) {
+      state.error = getErrorMessage(error)
+    } finally {
+      state.starting = false
+      requestRerender()
+    }
+  }
+
   const instance: ActiveClaudeViewInstance = {
     async acceptAddMenu(): Promise<void> {
       if (state.addMenu.visible) {
@@ -1047,7 +1109,8 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       requestRerender()
     },
     // Replaces the / prompt with the command. Attach file and Mention file
-    // open the file picker, and Modes opens the Modes menu.
+    // open the file picker, Modes opens the Modes menu and Usage shows the
+    // plan usage limits.
     async selectSlashCommand(id: string): Promise<void> {
       const command = slashCommands.find((candidate) => candidate.id === id)
       if (!command) {
@@ -1071,6 +1134,10 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         }
         case 'newChat': {
           await instance.newChat()
+          return
+        }
+        case 'usage': {
+          await instance.showUsage()
           return
         }
       }
@@ -1105,6 +1172,14 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       void loadAccount()
       void loadSettings()
     },
+    // Runs the /usage command of the Claude CLI in the chat. The files
+    // attached in the composer stay attached for the next prompt.
+    async showUsage(): Promise<void> {
+      if (isMessageActionBusy(state)) {
+        return
+      }
+      await startPrompt(usagePrompt, [], false)
+    },
     async stop(): Promise<void> {
       const runId = state.activeRunId
       if (!runId || state.stopping) {
@@ -1131,60 +1206,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         requestRerender()
         return
       }
-      state.starting = true
-      state.error = ''
-      state.info = ''
-      requestRerender()
-      try {
-        const client = await getClient()
-        await loadSettings()
-        const permissionMode = getPermissionCliValue(state.selectedPermissionMode)
-        const { attachments } = state
-        // The first prompt of a forked chat continues the session it was
-        // forked from, in a new session.
-        const fork = state.sessionId ? null : state.forkSource
-        const snapshot = await client.startRun({
-          cwd: state.cwd,
-          prompt: getPromptWithAttachments(prompt, attachments),
-          sessionId: fork ? fork.sessionId : state.sessionId,
-          ...getEnvironmentOption(state),
-          ...(fork && { forkSession: true, resumeSessionAt: fork.messageId }),
-          ...(permissionMode && { permissionMode }),
-          ...getModelRunOptions(state.selectedModel, state.selectedEffort),
-        })
-        state.chatUpdatedAt = Date.now()
-        state.entries = [
-          ...state.entries,
-          {
-            attachments,
-            blocks: snapshot.blocks,
-            createdAt: Date.now(),
-            error: snapshot.error,
-            errorDetail: snapshot.errorDetail,
-            errorKind: snapshot.errorKind,
-            id: snapshot.id,
-            ...(snapshot.messageId && { messageId: snapshot.messageId }),
-            output: snapshot.output,
-            prompt,
-            ...(snapshot.promptId && { promptId: snapshot.promptId }),
-            rateLimit: snapshot.rateLimit,
-            ...(snapshot.sessionId && { sessionId: snapshot.sessionId }),
-            status: snapshot.status,
-          },
-        ]
-        state.prompt = ''
-        // Keep files attached while the run was starting.
-        state.attachments = state.attachments.filter((path) => !attachments.includes(path))
-        if (snapshot.status === 'running') {
-          state.activeRunId = snapshot.id
-          void followRun(snapshot.id)
-        }
-      } catch (error) {
-        state.error = getErrorMessage(error)
-      } finally {
-        state.starting = false
-        requestRerender()
-      }
+      await startPrompt(prompt, state.attachments, true)
     },
     toggleAddMenu(): void {
       if (state.addMenu.visible) {

@@ -20,9 +20,10 @@ test('reads the query of a prompt that starts with a slash', () => {
 })
 
 test('lists every command for a bare slash and filters by the query', () => {
-  expect(getSlashMenuItems(withPrompt('/')).map((item) => item.id)).toEqual(['attachFile', 'mentionFile', 'newChat', 'modes'])
+  expect(getSlashMenuItems(withPrompt('/')).map((item) => item.id)).toEqual(['attachFile', 'mentionFile', 'newChat', 'modes', 'usage'])
   expect(getSlashMenuItems(withPrompt('/mod')).map((item) => item.id)).toEqual(['modes'])
   expect(getSlashMenuItems(withPrompt('/file')).map((item) => item.id)).toEqual(['attachFile', 'mentionFile'])
+  expect(getSlashMenuItems(withPrompt('/usage')).map((item) => item.id)).toEqual(['usage'])
   expect(getSlashMenuItems(withPrompt('/zzz'))).toEqual([])
   expect(getSlashMenuItems(withPrompt('hello'))).toEqual([])
 })

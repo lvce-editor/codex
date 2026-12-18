@@ -293,3 +293,66 @@ void test('reports no prompt cache when no response used it', () => {
   assert.equal(getPromptCacheTtl(undefined), -1)
   assert.equal(getPromptCacheTtl({ cache_read_input_tokens: 5 }), 0)
 })
+
+// Trimmed from `claude -p --input-format stream-json` 2.1.347 for a /usage
+// prompt. The CLI answers its own commands with a synthetic message without
+// asking the model.
+void test('shows the reply of a CLI command like /usage', () => {
+  const text = 'Current week (all models): 60% used · resets Dec 22, 1pm (UTC)\nCurrent week (Fable): 90% used · resets Dec 22, 1pm (UTC)'
+  const zeroUsage = {
+    cache_creation: {
+      ephemeral_1h_input_tokens: 0,
+      ephemeral_5m_input_tokens: 0,
+    },
+    cache_creation_input_tokens: 0,
+    cache_read_input_tokens: 0,
+    input_tokens: 0,
+    output_tokens: 0,
+  }
+  const state = apply([
+    {
+      command_uuid: 'prompt-1',
+      session_id: 'session-1',
+      state: 'started',
+      type: 'command_lifecycle',
+    },
+    { session_id: 'session-1', subtype: 'init', type: 'system' },
+    {
+      message: {
+        content: [{ text, type: 'text' }],
+        id: 'local-1',
+        model: '<synthetic>',
+        role: 'assistant',
+        stop_reason: 'end_turn',
+        type: 'message',
+        usage: zeroUsage,
+      },
+      parent_tool_use_id: null,
+      session_id: 'session-1',
+      type: 'assistant',
+      uuid: 'reply-1',
+    },
+    {
+      is_error: false,
+      num_turns: 0,
+      result: text,
+      session_id: 'session-1',
+      subtype: 'success',
+      total_cost_usd: 0,
+      type: 'result',
+      usage: zeroUsage,
+    },
+    {
+      command_uuid: 'prompt-1',
+      session_id: 'session-1',
+      state: 'completed',
+      type: 'command_lifecycle',
+    },
+  ])
+
+  assert.equal(state.output, text)
+  assert.deepEqual(state.blocks, [{ text, type: 'text' }])
+  assert.equal(state.error, '')
+  assert.equal(state.isError, false)
+  assert.equal(getPromptCacheInfo(state, Date.now()), null)
+})
