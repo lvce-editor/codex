@@ -1,8 +1,4 @@
-import {
-  minutesPerWeek,
-  minutesPerDay,
-  minutesPerHour,
-} from '../RateLimitDisplay/RateLimitDisplay.ts'
+import { minutesPerWeek, minutesPerDay, minutesPerHour } from '../RateLimitDisplay/RateLimitDisplay.ts'
 
 export const getWindowLabel = (minutes: number | null): string => {
   if (!minutes || minutes <= 0) {

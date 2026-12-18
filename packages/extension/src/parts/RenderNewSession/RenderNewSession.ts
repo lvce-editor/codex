@@ -14,23 +14,14 @@ import { textNode } from '../TextNode/TextNode.ts'
 
 export const renderNewSession = (state: Readonly<CodexViewState>): TreeNode =>
   div('CodexRoot', [
-    renderHeader('New Codex session', [
-      button('cancelNewSession', 'Cancel', 'CodexButton CodexButtonSecondary'),
-    ]),
+    renderHeader('New Codex session', [button('cancelNewSession', 'Cancel', 'CodexButton CodexButtonSecondary')]),
     div('CodexComposer', [
-      element(VirtualDomElements.Label, 'CodexLabel', [
-        textNode('Workspace'),
-        input('cwd', state.cwd, 'Absolute workspace path'),
-      ]),
+      element(VirtualDomElements.Label, 'CodexLabel', [textNode('Workspace'), input('cwd', state.cwd, 'Absolute workspace path')]),
       element(VirtualDomElements.Label, 'CodexLabel', [
         textNode('What should Codex do?'),
         textArea('prompt', state.prompt, 'Describe a task for Codex'),
       ]),
       ...(state.error ? [paragraph('CodexErrorMessage', state.error)] : []),
-      button(
-        'startSession',
-        state.starting ? 'Starting…' : 'Start session',
-        'CodexButton CodexButtonPrimary CodexStartButton',
-      ),
+      button('startSession', state.starting ? 'Starting…' : 'Start session', 'CodexButton CodexButtonPrimary CodexStartButton'),
     ]),
   ])

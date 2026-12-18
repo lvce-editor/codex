@@ -6,10 +6,7 @@ import { textNode } from '../TextNode/TextNode.ts'
 /**
 What the user can do about a notice, as a list.
 */
-export const renderNoticeSteps = (
-  className: string,
-  steps: readonly string[] = [],
-): TreeNode[] => {
+export const renderNoticeSteps = (className: string, steps: readonly string[] = []): TreeNode[] => {
   if (steps.length === 0) {
     return []
   }
@@ -17,9 +14,7 @@ export const renderNoticeSteps = (
     element(
       VirtualDomElements.Ul,
       className,
-      steps.map((step) =>
-        element(VirtualDomElements.Li, `${className}Item`, [textNode(step)]),
-      ),
+      steps.map((step) => element(VirtualDomElements.Li, `${className}Item`, [textNode(step)])),
     ),
   ]
 }

@@ -1,17 +1,10 @@
 import type { ToolBlock } from '../ClaudeTypes/ClaudeTypes.ts'
-import type {
-  StreamState,
-  JsonRecord,
-} from '../StreamJsonParser/StreamJsonParser.ts'
+import type { StreamState, JsonRecord } from '../StreamJsonParser/StreamJsonParser.ts'
 import { getString } from '../GetString/GetString.ts'
 import { separate } from '../Separate/Separate.ts'
 import { stringifyInput } from '../StringifyInput/StringifyInput.ts'
 
-export const appendBlockStart = (
-  state: StreamState,
-  block: JsonRecord,
-  streamIndex?: number,
-): StreamState => {
+export const appendBlockStart = (state: StreamState, block: JsonRecord, streamIndex?: number): StreamState => {
   const type = getString(block, 'type')
   let next: StreamState
   if (type === 'text') {

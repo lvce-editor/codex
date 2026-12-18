@@ -5,11 +5,7 @@ import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import { delimiter } from 'node:path'
 import { afterEach, test } from 'node:test'
-import type {
-  ExecutableResolution,
-  MockClaudeData,
-  RunSnapshot,
-} from '../src/parts/ClaudeTypes/ClaudeTypes.ts'
+import type { ExecutableResolution, MockClaudeData, RunSnapshot } from '../src/parts/ClaudeTypes/ClaudeTypes.ts'
 import { ClaudeRunner, getClaudeArgs } from '../src/claudeClient.ts'
 import { getRewindFilesArgs } from '../src/parts/ClaudeArgs/ClaudeArgs.ts'
 
@@ -39,10 +35,7 @@ const createRunner = (data?: Readonly<MockClaudeData>): ClaudeRunner => {
   return runner
 }
 
-const waitForEnd = async (
-  runner: ClaudeRunner,
-  runId: string,
-): Promise<RunSnapshot> => {
+const waitForEnd = async (runner: ClaudeRunner, runId: string): Promise<RunSnapshot> => {
   let snapshot = await runner.read(runId)
   while (snapshot.status === 'running') {
     snapshot = await runner.read(runId, snapshot.version)
@@ -50,11 +43,7 @@ const waitForEnd = async (
   return snapshot
 }
 
-const waitForOutput = async (
-  runner: ClaudeRunner,
-  runId: string,
-  expected: string,
-): Promise<RunSnapshot> => {
+const waitForOutput = async (runner: ClaudeRunner, runId: string, expected: string): Promise<RunSnapshot> => {
   let snapshot = await runner.read(runId)
   while (!snapshot.output.includes(expected)) {
     assert.equal(snapshot.status, 'running')
@@ -73,10 +62,27 @@ void test('builds print mode arguments for the Claude CLI', () => {
     '--verbose',
     '--include-partial-messages',
   ])
-  assert.deepEqual(getClaudeArgs({ sessionId: 'session-1' }).slice(-2), [
+  assert.deepEqual(getClaudeArgs({ sessionId: 'session-1' }).slice(-2), ['--resume', 'session-1'])
+})
+
+void test('passes the chosen model and effort to the Claude CLI', () => {
+  assert.deepEqual(getClaudeArgs({ effort: 'medium', model: 'opus' }).slice(-4), ['--model', 'opus', '--effort', 'medium'])
+  assert.deepEqual(getClaudeArgs({ model: 'sonnet', permissionMode: 'plan', sessionId: 'session-1' }).slice(-6), [
+    '--permission-mode',
+    'plan',
+    '--model',
+    'sonnet',
     '--resume',
     'session-1',
   ])
+  assert.equal(getClaudeArgs({}).includes('--model'), false)
+  assert.equal(getClaudeArgs({}).includes('--effort'), false)
+  assert.throws(() => getClaudeArgs({ model: 'claude-opus-5-5' }), {
+    message: 'Unknown model: claude-opus-5-5',
+  })
+  assert.throws(() => getClaudeArgs({ effort: 'extreme' }), {
+    message: 'Unknown effort: extreme',
+  })
 })
 
 void test('passes the chosen permission mode to the Claude CLI', () => {
@@ -91,10 +97,12 @@ void test('passes the chosen permission mode to the Claude CLI', () => {
     '--permission-mode',
     'plan',
   ])
-  assert.deepEqual(
-    getClaudeArgs({ permissionMode: 'auto', sessionId: 'session-1' }).slice(-4),
-    ['--permission-mode', 'auto', '--resume', 'session-1'],
-  )
+  assert.deepEqual(getClaudeArgs({ permissionMode: 'auto', sessionId: 'session-1' }).slice(-4), [
+    '--permission-mode',
+    'auto',
+    '--resume',
+    'session-1',
+  ])
   assert.throws(() => getClaudeArgs({ permissionMode: 'bypassPermissions' }), {
     message: 'Unknown permission mode: bypassPermissions',
   })
@@ -107,13 +115,7 @@ void test('forks a session up to a message', () => {
       resumeSessionAt: 'message-1',
       sessionId: 'session-1',
     }).slice(-5),
-    [
-      '--resume',
-      'session-1',
-      '--resume-session-at',
-      'message-1',
-      '--fork-session',
-    ],
+    ['--resume', 'session-1', '--resume-session-at', 'message-1', '--fork-session'],
   )
   assert.throws(() => getClaudeArgs({ forkSession: true }), {
     message: 'Forking needs the session to fork.',
@@ -124,13 +126,7 @@ void test('forks a session up to a message', () => {
 })
 
 void test('builds arguments to rewind code to a prompt', () => {
-  assert.deepEqual(getRewindFilesArgs('session-1', 'prompt-1'), [
-    '-p',
-    '--resume',
-    'session-1',
-    '--rewind-files',
-    'prompt-1',
-  ])
+  assert.deepEqual(getRewindFilesArgs('session-1', 'prompt-1'), ['-p', '--resume', 'session-1', '--rewind-files', 'prompt-1'])
   assert.throws(() => getRewindFilesArgs('session-1', '-x'), {
     message: 'Invalid prompt id: -x',
   })
@@ -178,10 +174,7 @@ void test('sends the prompt on stdin and resumes a session', async () => {
 
   const snapshot = await waitForEnd(runner, started.id)
 
-  assert.equal(
-    snapshot.output,
-    '[resumed session-7] Mock Claude received: Explain this',
-  )
+  assert.equal(snapshot.output, '[resumed session-7] Mock Claude received: Explain this')
   assert.equal(snapshot.sessionId, 'session-7')
 })
 
@@ -207,10 +200,7 @@ void test('runs a fork of a session up to a message', async () => {
 
   const snapshot = await waitForEnd(runner, started.id)
 
-  assert.equal(
-    snapshot.output,
-    '[forked session-7 at message-3] Mock Claude received: Try again',
-  )
+  assert.equal(snapshot.output, '[forked session-7 at message-3] Mock Claude received: Try again')
   assert.equal(snapshot.sessionId, 'session-7-fork')
 })
 
@@ -263,25 +253,22 @@ void test('passes the environment variables of the setting to the Claude CLI', a
   assert.equal(environments.length, 2)
   for (const environment of environments) {
     assert.equal(environment?.ANTHROPIC_MODEL, 'claude-opus-5-5')
-    assert.equal(environment?.CLAUDE_CODE_ENABLE_SDK_FILE_CHECKPOINTING, '1')
+    assert.equal(environment.CLAUDE_CODE_ENABLE_SDK_FILE_CHECKPOINTING, '1')
   }
 })
 
 void test('rewinds code to a prompt', async () => {
   const runner = createRunner({})
-  await assert.doesNotReject(
-    runner.rewindFiles({ promptId: 'prompt-1', sessionId: 'session-7' }),
-  )
+  await assert.doesNotReject(runner.rewindFiles({ promptId: 'prompt-1', sessionId: 'session-7' }))
 })
 
 void test('reports why code cannot be rewound', async () => {
   const runner = createRunner({
     rewindError: 'No file checkpoint found for this message.',
   })
-  await assert.rejects(
-    runner.rewindFiles({ promptId: 'prompt-1', sessionId: 'session-7' }),
-    { message: 'Failed to rewind: No file checkpoint found for this message.' },
-  )
+  await assert.rejects(runner.rewindFiles({ promptId: 'prompt-1', sessionId: 'session-7' }), {
+    message: 'Failed to rewind: No file checkpoint found for this message.',
+  })
 })
 
 void test('stops a running prompt', async () => {
@@ -341,8 +328,7 @@ void test('rejects unknown runs', async () => {
   await assert.rejects(runner.read('run-404'), unknownRunRegex)
 })
 
-const spawnNode = (code: string): ChildProcessWithoutNullStreams =>
-  spawn(process.execPath, ['-e', code], { stdio: ['pipe', 'pipe', 'pipe'] })
+const spawnNode = (code: string): ChildProcessWithoutNullStreams => spawn(process.execPath, ['-e', code], { stdio: ['pipe', 'pipe', 'pipe'] })
 
 void test('spawns the resolved Claude executable with its directory on PATH', async () => {
   const calls: { command: string; path: string | undefined }[] = []
@@ -353,9 +339,7 @@ void test('spawns the resolved Claude executable with its directory on PATH', as
     }),
     spawn: (command, _arguments, options): ChildProcessWithoutNullStreams => {
       // Windows stores the variable as `Path`, so match the key case-insensitively.
-      const pathKey = Object.keys(options.env ?? {}).find(
-        (name) => name.toUpperCase() === 'PATH',
-      )
+      const pathKey = Object.keys(options.env ?? {}).find((name) => name.toUpperCase() === 'PATH')
       calls.push({
         command,
         path: pathKey === undefined ? undefined : options.env?.[pathKey],

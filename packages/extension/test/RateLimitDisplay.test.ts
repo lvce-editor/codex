@@ -32,9 +32,7 @@ test('formats reset times', () => {
   const resetsAt = Date.UTC(2026, 0, 2, 12, 36) / 1000
   expect(formatResetTime(null)).toBe('')
   expect(formatResetTime(resetsAt, resetsAt * 1000)).toMatch(sameDayRegex)
-  expect(formatResetTime(resetsAt, resetsAt * 1000 + 3 * 86_400_000)).toMatch(
-    otherDayRegex,
-  )
+  expect(formatResetTime(resetsAt, resetsAt * 1000 + 3 * 86_400_000)).toMatch(otherDayRegex)
 })
 
 test('creates rows for available windows only', () => {

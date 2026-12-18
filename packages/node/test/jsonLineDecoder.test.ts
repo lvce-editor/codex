@@ -10,10 +10,7 @@ void test('decodes messages split across chunks', () => {
 
 void test('decodes multiple messages and ignores invalid lines', () => {
   const decoder = new JsonLineDecoder()
-  assert.deepEqual(
-    decoder.push('\nnot json\n{"method":"thread/started"}\n{"id":2}\n'),
-    [{ method: 'thread/started' }, { id: 2 }],
-  )
+  assert.deepEqual(decoder.push('\nnot json\n{"method":"thread/started"}\n{"id":2}\n'), [{ method: 'thread/started' }, { id: 2 }])
 })
 
 void test('reset discards an incomplete message', () => {

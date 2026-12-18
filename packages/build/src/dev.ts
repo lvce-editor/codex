@@ -36,10 +36,7 @@ const contexts = [
   }),
   await esbuild.context({
     bundle: true,
-    entryPoints: [
-      path.join(claudeNode, 'src', 'claudeProcess.ts'),
-      path.join(claudeNode, 'src', 'mockClaude.ts'),
-    ],
+    entryPoints: [path.join(claudeNode, 'src', 'claudeProcess.ts'), path.join(claudeNode, 'src', 'mockClaude.ts')],
     banner: {
       js: "import { createRequire as __createRequire } from 'node:module'; const require = __createRequire(import.meta.url);",
     },
@@ -60,14 +57,7 @@ for (const context of contexts) {
 const server = spawn(
   process.execPath,
   [
-    path.join(
-      root,
-      'node_modules',
-      '@lvce-editor',
-      'server',
-      'bin',
-      'server.js',
-    ),
+    path.join(root, 'node_modules', '@lvce-editor', 'server', 'bin', 'server.js'),
     '--only-extension=packages/extension',
     `--link=${claudeExtension}`,
     '--test-path=packages/e2e',

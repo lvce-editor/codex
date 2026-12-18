@@ -3,15 +3,25 @@ Permission modes the Claude CLI accepts from the picker. `bypassPermissions`
 and `dontAsk` are deliberately not offered by the extension, so the RPC
 boundary rejects them.
 */
-export const permissionModes: readonly string[] = [
-  'acceptEdits',
-  'auto',
-  'default',
-  'plan',
-]
+export const permissionModes: readonly string[] = ['acceptEdits', 'auto', 'default', 'plan']
+
+// cspell:ignore xhigh
+
+/**
+Model aliases of the Claude CLI, which always use its latest model of that
+family. Without a choice the CLI picks its default model.
+*/
+export const models: readonly string[] = ['fable', 'opus', 'sonnet']
+
+/**
+Effort levels of the Claude CLI. Without a choice the CLI uses its default.
+*/
+export const efforts: readonly string[] = ['low', 'medium', 'high', 'xhigh', 'max']
 
 export interface ClaudeArgsOptions {
+  readonly effort?: string
   readonly forkSession?: boolean
+  readonly model?: string
   readonly permissionMode?: string
   readonly resumeSessionAt?: string
   readonly sessionId?: string
@@ -31,14 +41,15 @@ export const assertId = (value: string, name: string): void => {
 The prompt is written as a stream-json user message, so the extension knows
 its uuid in the session. Rewinding code to the prompt needs that uuid.
 */
-export const getClaudeArgs = ({
-  forkSession,
-  permissionMode,
-  resumeSessionAt,
-  sessionId,
-}: Readonly<ClaudeArgsOptions> = {}): readonly string[] => {
+const assertClaudeArgs = ({ effort, forkSession, model, permissionMode, resumeSessionAt, sessionId }: Readonly<ClaudeArgsOptions>): void => {
   if (permissionMode && !permissionModes.includes(permissionMode)) {
     throw new Error(`Unknown permission mode: ${permissionMode}`)
+  }
+  if (model && !models.includes(model)) {
+    throw new Error(`Unknown model: ${model}`)
+  }
+  if (effort && !efforts.includes(effort)) {
+    throw new Error(`Unknown effort: ${effort}`)
   }
   if (sessionId) {
     assertId(sessionId, 'session id')
@@ -49,6 +60,11 @@ export const getClaudeArgs = ({
   if (!sessionId && (resumeSessionAt || forkSession)) {
     throw new Error('Forking needs the session to fork.')
   }
+}
+
+export const getClaudeArgs = (options: Readonly<ClaudeArgsOptions> = {}): readonly string[] => {
+  assertClaudeArgs(options)
+  const { effort, forkSession, model, permissionMode, resumeSessionAt, sessionId } = options
   return [
     '-p',
     '--input-format',
@@ -58,6 +74,8 @@ export const getClaudeArgs = ({
     '--verbose',
     '--include-partial-messages',
     ...(permissionMode ? ['--permission-mode', permissionMode] : []),
+    ...(model ? ['--model', model] : []),
+    ...(effort ? ['--effort', effort] : []),
     ...(sessionId ? ['--resume', sessionId] : []),
     ...(resumeSessionAt ? ['--resume-session-at', resumeSessionAt] : []),
     ...(forkSession ? ['--fork-session'] : []),
@@ -68,10 +86,7 @@ export const getClaudeArgs = ({
 Arguments of `claude -p --resume <session> --rewind-files <prompt>`, which
 restores the files edited since the prompt and exits.
 */
-export const getRewindFilesArgs = (
-  sessionId: string,
-  promptId: string,
-): readonly string[] => {
+export const getRewindFilesArgs = (sessionId: string, promptId: string): readonly string[] => {
   assertId(sessionId, 'session id')
   assertId(promptId, 'prompt id')
   return ['-p', '--resume', sessionId, '--rewind-files', promptId]

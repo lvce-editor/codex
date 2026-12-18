@@ -42,11 +42,7 @@ export const getListItem = (line: string): ListItem | undefined => {
     index++
   }
   const marker = trimmed[index]
-  if (
-    index > 0 &&
-    (marker === '.' || marker === ')') &&
-    trimmed[index + 1] === ' '
-  ) {
+  if (index > 0 && (marker === '.' || marker === ')') && trimmed[index + 1] === ' ') {
     return { ordered: true, text: trimmed.slice(index + 2) }
   }
   return undefined
@@ -59,10 +55,7 @@ export interface InlineSpan {
 }
 
 // Returns the `code` or **bold** span starting at index, if any.
-export const getInlineSpan = (
-  text: string,
-  index: number,
-): InlineSpan | undefined => {
+export const getInlineSpan = (text: string, index: number): InlineSpan | undefined => {
   const marker = text.startsWith('**', index) ? '**' : text[index]
   if (marker !== '`' && marker !== '**') {
     return undefined
@@ -109,8 +102,7 @@ export const renderParagraph = (lines: readonly string[]): TreeNode => {
 }
 
 export const renderHeading = (heading: Readonly<Heading>): TreeNode => {
-  const type =
-    heading.level <= 2 ? VirtualDomElements.H3 : VirtualDomElements.H4
+  const type = heading.level <= 2 ? VirtualDomElements.H3 : VirtualDomElements.H4
   const children = renderInline(heading.text)
   return element(type, 'ClaudeMarkdownHeading', children)
 }
@@ -120,10 +112,7 @@ export const renderListItem = (text: string): TreeNode => {
   return element(VirtualDomElements.Li, '', children)
 }
 
-export const renderList = (
-  ordered: boolean,
-  items: readonly string[],
-): TreeNode => {
+export const renderList = (ordered: boolean, items: readonly string[]): TreeNode => {
   const type = ordered ? VirtualDomElements.Ol : VirtualDomElements.Ul
   const children = items.map(renderListItem)
   return element(type, 'ClaudeMarkdownList', children)

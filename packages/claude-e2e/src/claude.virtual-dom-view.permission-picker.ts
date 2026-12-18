@@ -1,27 +1,32 @@
 import type { Test } from '@lvce-editor/test-with-playwright'
 // eslint-disable-next-line e2e/no-imports
-import {
-  clickButton,
-  useMockDataAndShowClaude,
-} from './_claude.virtual-dom-view.shared.ts'
+import { clickButton, useMockDataAndShowClaude } from './_claude.virtual-dom-view.shared.ts'
 
 export const name = 'claude.virtual-dom-view.permission-picker'
 
 export const test: Test = async ({ Command, expect, Locator }) => {
   await useMockDataAndShowClaude(Command)
 
+  const composer = Locator('.ClaudeComposer')
   const button = Locator('.ClaudePermissionButton')
   const menu = Locator('.ClaudePermissionMenu')
-  const selected = Locator(
-    '.ClaudePermissionItemSelected .ClaudePermissionItemLabel',
-  )
-  const checked = Locator(
-    '.ClaudePermissionItemChecked .ClaudePermissionItemLabel',
-  )
+  const selected = Locator('.ClaudePermissionItemSelected .ClaudePermissionItemLabel')
+  const checked = Locator('.ClaudePermissionItemChecked .ClaudePermissionItemLabel')
+  const title = Locator('.ClaudePermissionMenuTitle')
+  const hint = Locator('.ClaudePermissionMenuHint')
+  const acceptEdits = Locator('#ClaudePermissionItem-acceptEdits .ClaudePermissionItemLabel')
   await expect(button).toHaveText('Manual')
 
   await clickButton(Command, 'togglePermissionMenu')
   await expect(menu).toBeVisible()
+  // Like the Mode menu of the Claude Code VS Code extension, the menu floats
+  // over the prompt instead of growing the composer.
+  await expect(menu).toHaveCSS('position', 'absolute')
+  await expect(composer).toHaveCSS('position', 'relative')
+  await expect(composer).toHaveCSS('overflow', 'visible')
+  await expect(title).toHaveText('Mode')
+  await expect(hint).toHaveText('⇧ + tab to switch')
+  await expect(acceptEdits).toHaveText('Accept edits')
   // The current mode is highlighted and checked when the menu opens.
   await expect(selected).toHaveText('Manual')
   await expect(checked).toHaveText('Manual')
@@ -45,4 +50,8 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   await clickButton(Command, 'togglePermissionMenu')
   await clickButton(Command, 'permission:auto')
   await expect(button).toHaveText('Auto')
+
+  await clickButton(Command, 'togglePermissionMenu')
+  await clickButton(Command, 'permission:acceptEdits')
+  await expect(button).toHaveText('Accept edits')
 }

@@ -14,9 +14,7 @@ import { span } from '../Span/Span.ts'
 The access picker of the Codex VS Code extension: it chooses how Codex
 actions are approved in new chats.
 */
-export const renderAccessMenu = (
-  state: Readonly<CodexViewState>,
-): readonly TreeNode[] => {
+export const renderAccessMenu = (state: Readonly<CodexViewState>): readonly TreeNode[] => {
   if (!state.accessMenu.visible) {
     return []
   }
@@ -26,17 +24,11 @@ export const renderAccessMenu = (
     div(
       'CodexAccessMenu',
       [
-        div('CodexAccessMenuHeader', [
-          span('CodexAccessMenuTitle', accessMenuTitle),
-        ]),
-        ...items.map((item, index) =>
-          renderAccessItem(item, index === selectedIndex),
-        ),
+        div('CodexAccessMenuHeader', [span('CodexAccessMenuTitle', accessMenuTitle)]),
+        ...items.map((item, index) => renderAccessItem(item, index === selectedIndex)),
       ],
       {
-        ariaActivedescendant: getAccessItemId(
-          items[selectedIndex]?.id || 'ask',
-        ),
+        ariaActivedescendant: getAccessItemId(items[selectedIndex].id),
         ariaLabel: accessMenuTitle,
         role: 'menu',
         tabIndex: 0,

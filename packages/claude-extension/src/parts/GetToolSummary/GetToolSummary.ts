@@ -10,8 +10,6 @@ export const getToolSummary = (input: string): string => {
       return truncate(value)
     }
   }
-  const firstString = Object.values(record).find(
-    (value): value is string => typeof value === 'string' && value.length > 0,
-  )
+  const firstString = Object.values(record).find((value): value is string => typeof value === 'string' && value.length > 0)
   return firstString ? truncate(firstString) : ''
 }

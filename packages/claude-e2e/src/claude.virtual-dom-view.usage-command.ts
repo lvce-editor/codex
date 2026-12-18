@@ -1,21 +1,10 @@
 import type { Test } from '@lvce-editor/test-with-playwright'
 // eslint-disable-next-line e2e/no-imports
-import {
-  clickButton,
-  focusPrompt,
-  setPrompt,
-  useMockDataAndShowClaude,
-} from './_claude.virtual-dom-view.shared.ts'
+import { clickButton, focusPrompt, setPrompt, useMockDataAndShowClaude } from './_claude.virtual-dom-view.shared.ts'
 
 export const name = 'claude.virtual-dom-view.usage-command'
 
-export const test: Test = async ({
-  Command,
-  expect,
-  KeyBoard,
-  Locator,
-  QuickPick,
-}) => {
+export const test: Test = async ({ Command, expect, KeyBoard, Locator, QuickPick }) => {
   await useMockDataAndShowClaude(Command, {
     files: ['README.md', 'src/main.ts'],
   })
@@ -24,9 +13,7 @@ export const test: Test = async ({
   const menu = Locator('.ClaudeSlashMenu')
   const items = Locator('.ClaudeSlashItem')
   const selected = Locator('.ClaudeSlashItemSelected .ClaudeSlashItemLabel')
-  const attachment = Locator(
-    '.ClaudeComposerAttachments .ClaudeAttachmentLabel',
-  )
+  const attachment = Locator('.ClaudeComposerAttachments .ClaudeAttachmentLabel')
   const userMessage = Locator('.ClaudeUserMessage')
   const output = Locator('.ClaudeAssistantText')
   const status = Locator('.ClaudeRunStatus')

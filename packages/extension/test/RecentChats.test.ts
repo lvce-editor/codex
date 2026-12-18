@@ -9,11 +9,7 @@ import { getRecentChatToOpen } from '../src/parts/GetRecentChatToOpen/GetRecentC
 import { isRecentChatsOpen } from '../src/parts/IsRecentChatsOpen/IsRecentChatsOpen.ts'
 import { moveRecentChatsSelection } from '../src/parts/MoveRecentChatsSelection/MoveRecentChatsSelection.ts'
 import { render } from '../src/parts/Render/Render.ts'
-import {
-  createInitialState,
-  type CodexViewState,
-  type RecentChatsState,
-} from '../src/parts/ViewState/ViewState.ts'
+import { createInitialState, type CodexViewState, type RecentChatsState } from '../src/parts/ViewState/ViewState.ts'
 
 const now = new Date(2026, 11, 8, 22, 59, 0).getTime()
 
@@ -23,11 +19,7 @@ const minute = 60
 const hour = 60 * minute
 const day = 24 * hour
 
-const createThread = (
-  id: string,
-  name: string,
-  overrides: Readonly<Partial<CodexThread>> = {},
-): CodexThread => ({
+const createThread = (id: string, name: string, overrides: Readonly<Partial<CodexThread>> = {}): CodexThread => ({
   cliVersion: '0.1.0',
   createdAt: 1_700_000_000,
   cwd: `/workspace/${id}`,
@@ -50,10 +42,7 @@ const sessions: readonly CodexThread[] = [
   }),
 ]
 
-const createState = (
-  recentChats: Readonly<Partial<RecentChatsState>>,
-  overrides: Readonly<Partial<CodexViewState>> = {},
-): CodexViewState => ({
+const createState = (recentChats: Readonly<Partial<RecentChatsState>>, overrides: Readonly<Partial<CodexViewState>> = {}): CodexViewState => ({
   ...createInitialState(),
   loading: false,
   recentChats: {
@@ -116,19 +105,14 @@ test('lists recent chats with their relative time and progress', () => {
 })
 
 test('marks the open chat as current', () => {
-  const state = createState(
-    {},
-    { mode: 'detail', selectedSession: sessions[1] },
-  )
+  const state = createState({}, { mode: 'detail', selectedSession: sessions[1] })
   const items = getRecentChatItems(state, now)
   expect(items.map((item) => item.current)).toEqual([false, true, false])
 })
 
 test('filters case-insensitively by title and ignores surrounding spaces', () => {
   const state = createState({ filter: '  USB ' })
-  expect(getRecentChatItems(state, now).map((item) => item.id)).toEqual([
-    'thread-2',
-  ])
+  expect(getRecentChatItems(state, now).map((item) => item.id)).toEqual(['thread-2'])
 })
 
 test('shows the empty message for no chats and for no matches', () => {
@@ -147,9 +131,7 @@ test('moves the highlighted chat with wrap-around', () => {
 
 test('opens the highlighted chat or else the first match', () => {
   expect(getRecentChatToOpen(createState({}))).toBe('thread-1')
-  expect(getRecentChatToOpen(createState({ selectedIndex: 2 }))).toBe(
-    'thread-3',
-  )
+  expect(getRecentChatToOpen(createState({ selectedIndex: 2 }))).toBe('thread-3')
   expect(getRecentChatToOpen(createState({ filter: 'apt' }))).toBe('thread-3')
   expect(getRecentChatToOpen(createState({ filter: 'zzz' }))).toBe('')
 })
@@ -172,15 +154,12 @@ test('renders the history button in the chats header', () => {
     expect.objectContaining({
       ariaExpanded: false,
       ariaLabel: 'Recent chats. 1 in progress',
-      className:
-        'CodexIconButton CodexRecentChatsButton CodexRecentChatsButtonBusy',
+      className: 'CodexIconButton CodexRecentChatsButton CodexRecentChatsButtonBusy',
       name: 'toggleRecentChats',
       title: 'Chat history',
     }),
   )
-  expect(dom).not.toContainEqual(
-    expect.objectContaining({ className: 'CodexRecentChats' }),
-  )
+  expect(dom).not.toContainEqual(expect.objectContaining({ className: 'CodexRecentChats' }))
 })
 
 test('renders the search field and chats of the open picker', () => {
@@ -193,9 +172,7 @@ test('renders the search field and chats of the open picker', () => {
       value: 'u',
     }),
   )
-  expect(dom).toContainEqual(
-    expect.objectContaining({ name: 'clearRecentChatsFilter' }),
-  )
+  expect(dom).toContainEqual(expect.objectContaining({ name: 'clearRecentChatsFilter' }))
   expect(dom).toContainEqual(
     expect.objectContaining({
       ariaSelected: true,
@@ -204,18 +181,12 @@ test('renders the search field and chats of the open picker', () => {
       role: 'option',
     }),
   )
-  expect(dom).toContainEqual(
-    expect.objectContaining({ className: 'CodexRecentChatsProgress' }),
-  )
+  expect(dom).toContainEqual(expect.objectContaining({ className: 'CodexRecentChatsProgress' }))
 })
 
 test('renders the history button in the chat detail header', () => {
-  const dom = render(
-    createState({}, { mode: 'detail', selectedSession: sessions[0] }),
-  )
-  expect(dom).toContainEqual(
-    expect.objectContaining({ name: 'toggleRecentChats' }),
-  )
+  const dom = render(createState({}, { mode: 'detail', selectedSession: sessions[0] }))
+  expect(dom).toContainEqual(expect.objectContaining({ name: 'toggleRecentChats' }))
   expect(dom).toContainEqual(
     expect.objectContaining({
       ariaCurrent: 'page',

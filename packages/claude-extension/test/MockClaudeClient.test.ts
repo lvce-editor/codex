@@ -84,9 +84,7 @@ test('forks a mock session up to a message', async () => {
     snapshot = await client.readRun(forked.id, snapshot.version)
   }
   expect(snapshot.sessionId).toBe('session-42-fork')
-  expect(snapshot.output).toBe(
-    '[forked session-42 at mock-reply-mock-prompt-1] Mock Claude received: Again',
-  )
+  expect(snapshot.output).toBe('[forked session-42 at mock-reply-mock-prompt-1] Mock Claude received: Again')
 })
 
 test('rewinds mock code or reports why it cannot', async () => {
@@ -96,7 +94,48 @@ test('rewinds mock code or reports why it cannot', async () => {
     createMockClaudeClient({
       rewindError: 'No file checkpoint found for this message.',
     }).rewindFiles(options),
-  ).rejects.toThrow(
-    'Failed to rewind: No file checkpoint found for this message.',
+  ).rejects.toThrow('Failed to rewind: No file checkpoint found for this message.')
+})
+
+test('lists and reads saved mock sessions', async () => {
+  const client = createMockClaudeClient({
+    sessions: [
+      {
+        ageMs: 60_000,
+        lines: [
+          {
+            message: { content: 'Saved prompt', role: 'user' },
+            parentUuid: null,
+            type: 'user',
+            uuid: 'prompt-1',
+          },
+          {
+            message: {
+              content: [{ text: 'Saved reply', type: 'text' }],
+              id: 'message-1',
+              role: 'assistant',
+            },
+            parentUuid: 'prompt-1',
+            type: 'assistant',
+            uuid: 'reply-1',
+          },
+        ],
+        sessionId: 'saved-session',
+      },
+    ],
+  })
+
+  expect(await client.listSessions('')).toEqual([{ ageMs: 60_000, sessionId: 'saved-session', title: 'Saved prompt' }])
+  const [entry] = await client.readSession('', 'saved-session')
+  expect(entry).toEqual(
+    expect.objectContaining({
+      messageId: 'reply-1',
+      output: 'Saved reply',
+      prompt: 'Saved prompt',
+      promptId: 'prompt-1',
+      sessionId: 'saved-session',
+      status: 'completed',
+    }),
   )
+  await client.dispose()
 })

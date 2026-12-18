@@ -6,9 +6,7 @@ import { movePermissionSelection } from '../MovePermissionSelection/MovePermissi
 /**
 The next mode after the current one, used by Shift+Tab.
 */
-export const getNextPermissionModeId = (
-  selectedPermissionMode: string,
-): PermissionModeId => {
+export const getNextPermissionModeId = (selectedPermissionMode: string): PermissionModeId => {
   const current = getInitialPermissionIndex(selectedPermissionMode)
   return getSelectedPermissionModeId(movePermissionSelection(current, 1))
 }

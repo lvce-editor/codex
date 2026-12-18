@@ -15,9 +15,7 @@ The history button in the header, like the "Chat history" button of the Codex
 VS Code extension. While chats are in progress it shows a progress indicator
 instead of the history icon.
 */
-export const renderRecentChatsButton = (
-  state: Readonly<CodexViewState>,
-): TreeNode => {
+export const renderRecentChatsButton = (state: Readonly<CodexViewState>): TreeNode => {
   const count = getInProgressCount(state)
   const open = isRecentChatsOpen(state)
   const className = [
@@ -30,12 +28,10 @@ export const renderRecentChatsButton = (
     VirtualDomElements.Button,
     className,
     [
-      element(
-        VirtualDomElements.Span,
-        'CodexVisuallyHidden',
-        [textNode(getInProgressAnnouncement(count))],
-        { ariaAtomic: 'true', ariaLive: 'polite' },
-      ),
+      element(VirtualDomElements.Span, 'CodexVisuallyHidden', [textNode(getInProgressAnnouncement(count))], {
+        ariaAtomic: 'true',
+        ariaLive: 'polite',
+      }),
     ],
     {
       ariaExpanded: open,

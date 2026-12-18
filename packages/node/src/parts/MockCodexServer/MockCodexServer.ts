@@ -1,10 +1,7 @@
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types */
 
 import { createInterface } from 'node:readline'
-import type {
-  IncomingMessage,
-  MockData,
-} from '../MockCodexTypes/MockCodexTypes.ts'
+import type { IncomingMessage, MockData } from '../MockCodexTypes/MockCodexTypes.ts'
 import { getMockConfig } from '../GetMockConfig/GetMockConfig.ts'
 import { getMockModels } from '../GetMockModels/GetMockModels.ts'
 import { getThreadSettings } from '../GetThreadSettings/GetThreadSettings.ts'
@@ -18,9 +15,7 @@ export class MockCodexServer {
 
   constructor(data: Readonly<MockData>) {
     this.data = data
-    this.store = new MockThreadStore(
-      Array.isArray(data.threads) ? data.threads : [],
-    )
+    this.store = new MockThreadStore(Array.isArray(data.threads) ? data.threads : [])
     this.pageSize = Math.max(1, Number(data.pageSize) || 100)
     this.listDelayMs = Math.max(0, Number(data.listDelayMs) || 0)
   }
@@ -74,12 +69,7 @@ export class MockCodexServer {
       return
     }
     if (method === 'thread/list') {
-      const result = this.store.list(
-        params.cursor,
-        params.limit,
-        this.pageSize,
-        params.sortDirection,
-      )
+      const result = this.store.list(params.cursor, params.limit, this.pageSize, params.sortDirection)
       globalThis.setTimeout(() => this.sendResult(id, result), this.listDelayMs)
       return
     }
@@ -166,9 +156,7 @@ export class MockCodexServer {
       try {
         this.handleRequest(JSON.parse(line) as IncomingMessage)
       } catch (error) {
-        process.stderr.write(
-          `${error instanceof Error ? error.stack : error}\n`,
-        )
+        process.stderr.write(`${error instanceof Error ? error.stack : error}\n`)
       }
     })
   }

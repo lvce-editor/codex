@@ -1,16 +1,10 @@
 import type { InstanceView } from '@lvce-editor/api'
 import type { CodexViewState } from '../ViewState/ViewState.ts'
-import {
-  createInstance,
-  type ActiveCodexViewInstance,
-} from '../CreateInstance/CreateInstance.ts'
+import { createInstance, type ActiveCodexViewInstance } from '../CreateInstance/CreateInstance.ts'
 
 export const viewId = 'codex.views.sessions'
 
-export const view: InstanceView<
-  ActiveCodexViewInstance,
-  Readonly<CodexViewState>
-> = {
+export const view: InstanceView<ActiveCodexViewInstance, Readonly<CodexViewState>> = {
   commands: {
     'codex.accessMenu.accept': (instance) => {
       instance.acceptAccessMode()

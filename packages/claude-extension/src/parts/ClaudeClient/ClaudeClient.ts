@@ -1,36 +1,32 @@
 import type {
   AccountStatus,
+  ClaudeEntry,
   ListFilesOptions,
   RewindFilesOptions,
   RunSnapshot,
+  SessionOptions,
+  SessionSummary,
   StartRunOptions,
 } from '../ClaudeTypes/ClaudeTypes.ts'
 
 export interface ClaudeClient {
   readonly dispose: () => Promise<void>
   readonly getAccount: () => Promise<AccountStatus>
-  readonly listFiles: (
-    cwd: string,
-    options?: Readonly<ListFilesOptions>,
-  ) => Promise<readonly string[]>
-  readonly readRun: (
-    runId: string,
-    afterVersion: number,
-  ) => Promise<RunSnapshot>
+  readonly listFiles: (cwd: string, options?: Readonly<ListFilesOptions>) => Promise<readonly string[]>
+  // The saved sessions of the Claude CLI in the workspace folder.
+  readonly listSessions: (cwd: string, options?: Readonly<SessionOptions>) => Promise<readonly SessionSummary[]>
+  readonly readRun: (runId: string, afterVersion: number) => Promise<RunSnapshot>
+  // The prompts and replies of a saved session.
+  readonly readSession: (cwd: string, sessionId: string, options?: Readonly<SessionOptions>) => Promise<readonly ClaudeEntry[]>
   // Restores the files that Claude changed since a prompt.
   readonly rewindFiles: (options: Readonly<RewindFilesOptions>) => Promise<void>
-  readonly startRun: (
-    options: Readonly<StartRunOptions>,
-  ) => Promise<RunSnapshot>
+  readonly startRun: (options: Readonly<StartRunOptions>) => Promise<RunSnapshot>
   readonly stopRun: (runId: string) => Promise<RunSnapshot>
 }
 
 export interface NodeRpc {
   readonly dispose: () => Promise<void>
-  readonly invoke: (
-    method: string,
-    ...params: readonly unknown[]
-  ) => Promise<unknown>
+  readonly invoke: (method: string, ...params: readonly unknown[]) => Promise<unknown>
 }
 
 export interface CreateClaudeClientOptions {

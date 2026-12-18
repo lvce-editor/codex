@@ -1,8 +1,4 @@
-import type {
-  AppServerMessage,
-  CodexThread,
-  ThreadStatus,
-} from '../AppServerTypes/AppServerTypes.ts'
+import type { AppServerMessage, CodexThread, ThreadStatus } from '../AppServerTypes/AppServerTypes.ts'
 import { asThread } from '../AsThread/AsThread.ts'
 
 export class ThreadStatuses {

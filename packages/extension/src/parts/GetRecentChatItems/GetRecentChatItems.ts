@@ -5,12 +5,8 @@ import { getMatchingSessions } from '../GetMatchingSessions/GetMatchingSessions.
 import { getRecentChatTitle } from '../GetRecentChatTitle/GetRecentChatTitle.ts'
 import { isActive } from '../IsActive/IsActive.ts'
 
-export const getRecentChatItems = (
-  state: Readonly<CodexViewState>,
-  nowMs: number,
-): readonly RecentChatItem[] => {
-  const currentId =
-    state.mode === 'detail' ? state.selectedSession?.id || '' : ''
+export const getRecentChatItems = (state: Readonly<CodexViewState>, nowMs: number): readonly RecentChatItem[] => {
+  const currentId = state.mode === 'detail' ? state.selectedSession?.id || '' : ''
   return getMatchingSessions(state).map((thread) => ({
     current: thread.id === currentId,
     cwd: thread.cwd,

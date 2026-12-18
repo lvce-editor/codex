@@ -13,6 +13,17 @@ export interface MockAccount {
   readonly subscriptionType?: string | null
 }
 
+/**
+A saved session of the Claude CLI, with the lines of its transcript in
+~/.claude/projects. On a remote workspace, the node process reads them on the
+remote host.
+*/
+export interface MockSession {
+  readonly ageMs?: number
+  readonly lines: readonly unknown[]
+  readonly sessionId: string
+}
+
 export interface MockClaudeData {
   /**
   Reported by the mock `claude auth status --json`. Defaults to Pro.
@@ -38,6 +49,10 @@ export interface MockClaudeData {
   */
   readonly rewindError?: string
   readonly sessionId?: string
+  /**
+  Saved sessions of the Claude CLI in the workspace folder.
+  */
+  readonly sessions?: readonly MockSession[]
   readonly stderr?: string
   /**
   Behave as if the node process could not start, with this error message.
@@ -50,10 +65,7 @@ export interface MockClaudeData {
 // claude 2.1.339; rate limit and error codes follow SDKRateLimitEvent and
 // SDKAssistantMessageError in @anthropic-ai/claude-agent-sdk.
 
-export const textEvents = (
-  text: string,
-  messageId = 'mock-message-1',
-): readonly unknown[] => [
+export const textEvents = (text: string, messageId = 'mock-message-1'): readonly unknown[] => [
   {
     event: { message: { id: messageId }, type: 'message_start' },
     type: 'stream_event',
@@ -89,10 +101,7 @@ export const oneHourCacheUsage: Readonly<Record<string, unknown>> = {
   output_tokens: 1,
 }
 
-export const textEventsWithUsage = (
-  text: string,
-  usage: Readonly<Record<string, unknown>>,
-): readonly unknown[] => [
+export const textEventsWithUsage = (text: string, usage: Readonly<Record<string, unknown>>): readonly unknown[] => [
   {
     event: { message: { id: 'mock-message-1', usage }, type: 'message_start' },
     type: 'stream_event',
@@ -101,11 +110,7 @@ export const textEventsWithUsage = (
 ]
 
 // A tool call streamed as the second content block of a message.
-export const toolUseEvents = (
-  id: string,
-  name: string,
-  input: Readonly<Record<string, unknown>>,
-): readonly unknown[] => [
+export const toolUseEvents = (id: string, name: string, input: Readonly<Record<string, unknown>>): readonly unknown[] => [
   {
     event: {
       content_block: { id, input: {}, name, type: 'tool_use' },
@@ -124,11 +129,7 @@ export const toolUseEvents = (
   },
 ]
 
-export const toolResultEvent = (
-  id: string,
-  content: string,
-  isError = false,
-): unknown => ({
+export const toolResultEvent = (id: string, content: string, isError = false): unknown => ({
   message: {
     content: [
       {
@@ -150,11 +151,7 @@ export const successResult = (text: string): unknown => ({
   type: 'result',
 })
 
-export const apiErrorEvents = (
-  error: string,
-  text: string,
-  apiError?: string,
-): readonly unknown[] => [
+export const apiErrorEvents = (error: string, text: string, apiError?: string): readonly unknown[] => [
   {
     error,
     is_api_error_message: true,
@@ -177,24 +174,15 @@ export const apiErrorEvents = (
   },
 ]
 
-export const notLoggedInEvents: readonly unknown[] = apiErrorEvents(
-  'authentication_failed',
-  'Not logged in · Please run /login',
-  'no_credential',
-)
+export const notLoggedInEvents: readonly unknown[] = apiErrorEvents('authentication_failed', 'Not logged in · Please run /login', 'no_credential')
 
-export const rateLimitEvent = (
-  info: Readonly<Record<string, unknown>>,
-): unknown => ({
+export const rateLimitEvent = (info: Readonly<Record<string, unknown>>): unknown => ({
   rate_limit_info: info,
   type: 'rate_limit_event',
   uuid: 'mock-rate-limit-1',
 })
 
-export const usageLimitEvents = (
-  rateLimitType: string,
-  resetsAt?: number,
-): readonly unknown[] => [
+export const usageLimitEvents = (rateLimitType: string, resetsAt?: number): readonly unknown[] => [
   rateLimitEvent({
     rateLimitType,
     ...(resetsAt && { resetsAt }),
@@ -204,9 +192,8 @@ export const usageLimitEvents = (
 ]
 
 const getViewUid = async (Command: Command): Promise<number> => {
-  const components = (await Command.execute(
-    'ComponentState.getComponents',
-  )) as readonly ComponentInfo[]
+  // eslint-disable-next-line e2e/prefer-typed-api -- pinned @lvce-editor/test-with-playwright does not type this fixture call
+  const components = (await Command.execute('ComponentState.getComponents')) as readonly ComponentInfo[]
   const component = components.find((item) => item.moduleId === 'ExtensionView')
   if (!component) {
     throw new Error('Expected Claude extension view')
@@ -214,51 +201,23 @@ const getViewUid = async (Command: Command): Promise<number> => {
   return component.uid
 }
 
-export const setPrompt = async (
-  Command: Command,
-  value: string,
-): Promise<void> => {
-  await Command.execute(
-    'Viewlet.executeViewletCommand',
-    await getViewUid(Command),
-    'handleInput',
-    'prompt',
-    value,
-  )
+export const setPrompt = async (Command: Command, value: string): Promise<void> => {
+  await Command.execute('Viewlet.executeViewletCommand', await getViewUid(Command), 'handleInput', 'prompt', value)
 }
 
-export const clickButton = async (
-  Command: Command,
-  name: string,
-): Promise<void> => {
-  await Command.execute(
-    'Viewlet.executeViewletCommand',
-    await getViewUid(Command),
-    'handleClick',
-    name,
-  )
+export const clickButton = async (Command: Command, name: string): Promise<void> => {
+  await Command.execute('Viewlet.executeViewletCommand', await getViewUid(Command), 'handleClick', name)
 }
 
-export const useMockDataAndShowClaude = async (
-  Command: Command,
-  data: Readonly<MockClaudeData> = {},
-): Promise<void> => {
+export const useMockDataAndShowClaude = async (Command: Command, data: Readonly<MockClaudeData> = {}): Promise<void> => {
   await Command.executeExtensionCommand('claude.show', data)
 }
 
-export const submitPrompt = async (
-  Command: Command,
-  value: string,
-): Promise<void> => {
+export const submitPrompt = async (Command: Command, value: string): Promise<void> => {
   await setPrompt(Command, value)
   await Command.executeExtensionCommand('claude.submit')
 }
 
 export const focusPrompt = async (Command: Command): Promise<void> => {
-  await Command.execute(
-    'Viewlet.executeViewletCommand',
-    await getViewUid(Command),
-    'handleFocus',
-    'prompt',
-  )
+  await Command.execute('Viewlet.executeViewletCommand', await getViewUid(Command), 'handleFocus', 'prompt')
 }

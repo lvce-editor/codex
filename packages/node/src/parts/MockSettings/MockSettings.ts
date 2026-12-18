@@ -9,11 +9,7 @@ export const defaultMockModels: readonly unknown[] = [
     id: 'mock-codex',
     isDefault: true,
     model: 'mock-codex',
-    supportedReasoningEfforts: [
-      effort('low', 'Fast responses'),
-      effort('medium', 'Balanced reasoning'),
-      effort('high', 'Deeper reasoning'),
-    ],
+    supportedReasoningEfforts: [effort('low', 'Fast responses'), effort('medium', 'Balanced reasoning'), effort('high', 'Deeper reasoning')],
   },
 ]
 

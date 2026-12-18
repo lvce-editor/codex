@@ -18,20 +18,10 @@ export const renderUnavailable = (notice: Readonly<Notice>): TreeNode =>
     `ClaudeUnavailable ClaudeUnavailable-${notice.id}`,
     [
       div('ClaudeUnavailableIcon', [], { ariaHidden: true }),
-      element(VirtualDomElements.H3, 'ClaudeUnavailableTitle', [
-        textNode(notice.title),
-      ]),
+      element(VirtualDomElements.H3, 'ClaudeUnavailableTitle', [textNode(notice.title)]),
       paragraph('ClaudeUnavailableMessage', notice.message),
       ...renderNoticeSteps('ClaudeUnavailableSteps', notice.steps),
-      ...(notice.action
-        ? [
-            button(
-              notice.action.name,
-              notice.action.label,
-              'ClaudeButton ClaudeUnavailableAction',
-            ),
-          ]
-        : []),
+      ...(notice.action ? [button(notice.action.name, notice.action.label, 'ClaudeButton ClaudeUnavailableAction')] : []),
       ...renderUnavailableDetails(notice),
     ],
     { role: 'alert' },

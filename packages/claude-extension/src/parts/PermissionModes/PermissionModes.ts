@@ -27,38 +27,37 @@ export interface PermissionSelection {
 }
 
 /**
-The approval modes of the Modes picker of the Claude Code VS Code extension.
+The approval modes of the Mode menu of the Claude Code VS Code extension, with
+its labels and descriptions.
 */
 export const permissionModes: readonly PermissionMode[] = [
   {
     cliValue: 'default',
-    description: 'Claude will ask for approval before making each edit',
+    description: 'Asks before edits and most commands',
     id: 'manual',
     label: 'Manual',
   },
   {
     cliValue: 'acceptEdits',
-    description: 'Claude will edit your selected text or the whole file',
+    description: 'Edits and deletes project files without asking',
     id: 'acceptEdits',
-    label: 'Edit automatically',
+    label: 'Accept edits',
   },
   {
     cliValue: 'plan',
-    description:
-      'Claude will explore the code and present a plan before editing',
+    description: 'Explores and presents a plan before editing',
     id: 'plan',
     label: 'Plan',
   },
   {
     cliValue: 'auto',
-    description:
-      'Claude will approve actions that pass a safety check and pause for anything risky',
+    description: 'Runs what it judges lower-risk, blocks the rest, rarely asks',
     id: 'auto',
     label: 'Auto',
   },
 ]
 
-export const permissionMenuTitle = 'Modes'
+export const permissionMenuTitle = 'Mode'
 
 // Without a choice the CLI runs in its default, manual, approval mode.
 export const defaultPermissionModeId: PermissionModeId = 'manual'

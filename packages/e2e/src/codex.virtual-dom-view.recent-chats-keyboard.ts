@@ -1,10 +1,6 @@
 import type { Test } from '@lvce-editor/test-with-playwright'
 // eslint-disable-next-line e2e/no-imports
-import {
-  clickButton,
-  createSessionUpdatedDaysAgo,
-  useMockDataAndShowCodex,
-} from './_codex.virtual-dom-view.shared.ts'
+import { clickButton, createSessionUpdatedDaysAgo, useMockDataAndShowCodex } from './_codex.virtual-dom-view.shared.ts'
 
 export const name = 'codex.virtual-dom-view.recent-chats-keyboard'
 
@@ -16,9 +12,7 @@ export const test: Test = async ({ Command, expect, KeyBoard, Locator }) => {
   ])
 
   const picker = Locator('.CodexRecentChats')
-  const selected = Locator(
-    '.CodexRecentChatsItemSelected .CodexRecentChatsTitle',
-  )
+  const selected = Locator('.CodexRecentChatsItemSelected .CodexRecentChatsTitle')
   await clickButton(Command, 'toggleRecentChats')
   await expect(picker).toBeVisible()
   await expect(selected).toHaveCount(0)

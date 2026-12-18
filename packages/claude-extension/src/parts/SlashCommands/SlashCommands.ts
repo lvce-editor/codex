@@ -3,12 +3,7 @@
 // listed: the model and effort settings are not available to the Claude CLI
 // integration yet.
 
-export type SlashCommandId =
-  | 'attachFile'
-  | 'mentionFile'
-  | 'modes'
-  | 'newChat'
-  | 'usage'
+export type SlashCommandId = 'attachFile' | 'mentionFile' | 'modes' | 'newChat' | 'usage'
 
 export interface SlashCommand {
   readonly description: string

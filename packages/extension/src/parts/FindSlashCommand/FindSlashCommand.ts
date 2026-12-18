@@ -7,9 +7,5 @@ export const findSlashCommand = (prompt: string): SlashCommand | undefined => {
   if (!query) {
     return undefined
   }
-  return slashCommands.find(
-    (candidate) =>
-      candidate.id === query ||
-      candidate.label.toLowerCase().replaceAll(' ', '-') === query,
-  )
+  return slashCommands.find((candidate) => candidate.id === query || candidate.label.toLowerCase().replaceAll(' ', '-') === query)
 }

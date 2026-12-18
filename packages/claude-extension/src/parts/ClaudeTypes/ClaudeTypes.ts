@@ -1,15 +1,6 @@
 export type RunStatus = 'completed' | 'failed' | 'running' | 'stopped'
 
-export type ErrorKind =
-  | ''
-  | 'billing'
-  | 'exitCode'
-  | 'malformedOutput'
-  | 'notInstalled'
-  | 'notLoggedIn'
-  | 'overloaded'
-  | 'unknown'
-  | 'usageLimit'
+export type ErrorKind = '' | 'billing' | 'exitCode' | 'malformedOutput' | 'notInstalled' | 'notLoggedIn' | 'overloaded' | 'unknown' | 'usageLimit'
 
 export type RateLimitStatus = 'allowed' | 'allowed_warning' | 'rejected'
 
@@ -96,10 +87,14 @@ export interface AccountStatus {
 
 export interface StartRunOptions {
   readonly cwd: string
+  // Continue in a new session instead of adding to the resumed one.
+  // An effort level of the Claude CLI, or absent for its default effort.
+  readonly effort?: string
   // Environment variables of the Claude CLI.
   readonly environmentVariables?: Readonly<Record<string, string>>
-  // Continue in a new session instead of adding to the resumed one.
   readonly forkSession?: boolean
+  // A model alias of the Claude CLI, or absent for its default model.
+  readonly model?: string
   readonly permissionMode?: string
   readonly prompt: string
   // Resume the session only up to this assistant message.
@@ -118,6 +113,30 @@ export interface RewindFilesOptions {
 export interface ListFilesOptions {
   // Leave out files that .gitignore lists. Defaults to true.
   readonly respectGitIgnore?: boolean
+}
+
+/**
+A saved session of the Claude CLI in the workspace folder, such as a chat
+started with `claude` in a terminal. The node process reads it where the CLI
+runs, which is the remote host for remote workspaces.
+*/
+export interface SessionSummary {
+  // Milliseconds since the session was last changed.
+  readonly ageMs: number
+  readonly sessionId: string
+  readonly title: string
+}
+
+export interface SessionOptions {
+  // Environment variables of the Claude CLI, such as CLAUDE_CONFIG_DIR.
+  readonly environmentVariables?: Readonly<Record<string, string>>
+}
+
+export interface MockSession {
+  readonly ageMs?: number
+  // Transcript lines; strings are written as raw lines.
+  readonly lines: readonly unknown[]
+  readonly sessionId: string
 }
 
 export interface MockAccount {
@@ -139,6 +158,8 @@ export interface MockClaudeData {
   readonly resultText?: string
   readonly rewindError?: string
   readonly sessionId?: string
+  // Saved sessions of the Claude CLI in the workspace folder.
+  readonly sessions?: readonly MockSession[]
   readonly stderr?: string
   /**
   Behave as if the node process could not start, with this error message.

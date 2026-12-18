@@ -1,7 +1,4 @@
-import type {
-  ChildProcessWithoutNullStreams,
-  SpawnOptionsWithoutStdio,
-} from 'node:child_process'
+import type { ChildProcessWithoutNullStreams, SpawnOptionsWithoutStdio } from 'node:child_process'
 
 export interface AppServerError {
   readonly message?: unknown

@@ -4,10 +4,7 @@ import { getForkSource } from '../src/parts/GetForkSource/GetForkSource.ts'
 import { isMessageActionEnabled } from '../src/parts/IsMessageActionEnabled/IsMessageActionEnabled.ts'
 import { moveMessageMenuSelection } from '../src/parts/MoveMessageMenuSelection/MoveMessageMenuSelection.ts'
 
-const createTurn = (
-  id: string,
-  ids: Partial<Pick<ClaudeEntry, 'messageId' | 'promptId' | 'sessionId'>>,
-): ClaudeEntry => ({
+const createTurn = (id: string, ids: Partial<Pick<ClaudeEntry, 'messageId' | 'promptId' | 'sessionId'>>): ClaudeEntry => ({
   blocks: [],
   error: '',
   errorDetail: '',

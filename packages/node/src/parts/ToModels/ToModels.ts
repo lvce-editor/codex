@@ -7,7 +7,5 @@ export const toModels = (response: unknown): readonly CodexModel[] => {
   if (!Array.isArray(data)) {
     return []
   }
-  return data
-    .map(toModel)
-    .filter((model): model is CodexModel => Boolean(model))
+  return data.map(toModel).filter((model): model is CodexModel => Boolean(model))
 }

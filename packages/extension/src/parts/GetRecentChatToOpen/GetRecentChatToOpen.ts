@@ -5,9 +5,7 @@ import { getRecentChatsSelectedIndex } from '../GetRecentChatsSelectedIndex/GetR
 /**
 The chat that Enter opens: the highlighted chat, otherwise the first match.
 */
-export const getRecentChatToOpen = (
-  state: Readonly<CodexViewState>,
-): string => {
+export const getRecentChatToOpen = (state: Readonly<CodexViewState>): string => {
   const sessions = getMatchingSessions(state)
   const index = Math.max(0, getRecentChatsSelectedIndex(state))
   return sessions[index]?.id || ''

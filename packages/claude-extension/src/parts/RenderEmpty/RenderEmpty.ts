@@ -9,9 +9,4 @@ import { paragraph } from '../Paragraph/Paragraph.ts'
 import { textNode } from '../TextNode/TextNode.ts'
 
 export const renderEmpty = (cwd: string): TreeNode =>
-  div('ClaudeEmpty', [
-    element(VirtualDomElements.H3, 'ClaudeEmptyTitle', [
-      textNode('Claude Code'),
-    ]),
-    paragraph('ClaudeEmptyText', getEmptyText(cwd)),
-  ])
+  div('ClaudeEmpty', [element(VirtualDomElements.H3, 'ClaudeEmptyTitle', [textNode('Claude Code')]), paragraph('ClaudeEmptyText', getEmptyText(cwd))])

@@ -7,7 +7,5 @@ export const decodeMockData = (value: string | undefined): MockClaudeData => {
   if (!value) {
     return {}
   }
-  return JSON.parse(
-    Buffer.from(value, 'base64url').toString('utf8'),
-  ) as MockClaudeData
+  return JSON.parse(Buffer.from(value, 'base64url').toString('utf8')) as MockClaudeData
 }

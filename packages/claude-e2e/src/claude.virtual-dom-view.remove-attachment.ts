@@ -1,10 +1,6 @@
 import type { Test } from '@lvce-editor/test-with-playwright'
 // eslint-disable-next-line e2e/no-imports
-import {
-  clickButton,
-  submitPrompt,
-  useMockDataAndShowClaude,
-} from './_claude.virtual-dom-view.shared.ts'
+import { clickButton, submitPrompt, useMockDataAndShowClaude } from './_claude.virtual-dom-view.shared.ts'
 
 export const name = 'claude.virtual-dom-view.remove-attachment'
 
@@ -13,9 +9,7 @@ export const test: Test = async ({ Command, expect, Locator, QuickPick }) => {
     files: ['README.md', 'src/main.ts'],
   })
   const quickPickItems = Locator('.QuickPickItem')
-  const attachment = Locator(
-    '.ClaudeComposerAttachments .ClaudeAttachmentLabel',
-  )
+  const attachment = Locator('.ClaudeComposerAttachments .ClaudeAttachmentLabel')
   const output = Locator('.ClaudeAssistantText')
   const userAttachments = Locator('.ClaudeEntryAttachments')
 

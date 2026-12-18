@@ -89,9 +89,7 @@ void test('uses complete assistant messages when partial messages are missing', 
 })
 
 void test('reports error results', () => {
-  const state = apply([
-    { is_error: true, result: 'Not logged in', type: 'result' },
-  ])
+  const state = apply([{ is_error: true, result: 'Not logged in', type: 'result' }])
 
   assert.equal(state.isError, true)
   assert.equal(state.error, 'Not logged in')
@@ -300,8 +298,7 @@ void test('reports no prompt cache when no response used it', () => {
 // prompt. The CLI answers its own commands with a synthetic message without
 // asking the model.
 void test('shows the reply of a CLI command like /usage', () => {
-  const text =
-    'Current week (all models): 60% used · resets Dec 22, 1pm (UTC)\nCurrent week (Fable): 90% used · resets Dec 22, 1pm (UTC)'
+  const text = 'Current week (all models): 60% used · resets Dec 22, 1pm (UTC)\nCurrent week (Fable): 90% used · resets Dec 22, 1pm (UTC)'
   const zeroUsage = {
     cache_creation: {
       ephemeral_1h_input_tokens: 0,

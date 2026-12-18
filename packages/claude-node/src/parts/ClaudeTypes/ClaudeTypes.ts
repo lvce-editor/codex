@@ -1,7 +1,4 @@
-import type {
-  ChildProcessWithoutNullStreams,
-  SpawnOptionsWithoutStdio,
-} from 'node:child_process'
+import type { ChildProcessWithoutNullStreams, SpawnOptionsWithoutStdio } from 'node:child_process'
 
 export type RunStatus = 'completed' | 'failed' | 'running' | 'stopped'
 
@@ -9,16 +6,7 @@ export type RunStatus = 'completed' | 'failed' | 'running' | 'stopped'
 Why a run failed, so the view can show a specific, actionable message.
 Empty when the run did not fail.
 */
-export type ErrorKind =
-  | ''
-  | 'billing'
-  | 'exitCode'
-  | 'malformedOutput'
-  | 'notInstalled'
-  | 'notLoggedIn'
-  | 'overloaded'
-  | 'unknown'
-  | 'usageLimit'
+export type ErrorKind = '' | 'billing' | 'exitCode' | 'malformedOutput' | 'notInstalled' | 'notLoggedIn' | 'overloaded' | 'unknown' | 'usageLimit'
 
 export type RateLimitStatus = 'allowed' | 'allowed_warning' | 'rejected'
 
@@ -113,6 +101,8 @@ export interface AccountStatus {
 
 export interface StartRunOptions {
   readonly cwd?: string
+  // An effort level of the Claude CLI, or absent for its default effort.
+  readonly effort?: string
   /**
   Environment variables of the Claude CLI, from the claude.environmentVariables
   setting.
@@ -122,6 +112,8 @@ export interface StartRunOptions {
   Continue in a new session instead of adding to the resumed one.
   */
   readonly forkSession?: boolean
+  // A model alias of the Claude CLI, or absent for its default model.
+  readonly model?: string
   readonly permissionMode?: string
   readonly prompt: string
   /**
@@ -155,6 +147,62 @@ export interface ListFilesOptions {
   setting. Defaults to true.
   */
   readonly respectGitIgnore?: boolean
+}
+
+/**
+A saved session of the Claude CLI in the workspace folder, from
+~/.claude/projects, such as a chat started with `claude` in a terminal.
+*/
+export interface SessionSummary {
+  /**
+  Milliseconds since the session was last changed. An age instead of a time
+  keeps it correct when the node process runs on a remote machine with a
+  different clock.
+  */
+  readonly ageMs: number
+  readonly sessionId: string
+  // The name or AI title of the session, or its first prompt.
+  readonly title: string
+}
+
+/**
+A prompt of a saved session with Claude's reply, in the format of a finished
+run.
+*/
+export interface SessionEntry {
+  readonly blocks: readonly OutputBlock[]
+  // When the prompt was sent, in milliseconds, or 0 when unknown.
+  readonly createdAt: number
+  readonly error: string
+  readonly errorDetail: string
+  readonly errorKind: ErrorKind
+  readonly id: string
+  readonly messageId: string
+  readonly output: string
+  readonly prompt: string
+  readonly promptId: string
+  readonly rateLimit: null
+  readonly sessionId: string
+  readonly status: RunStatus
+}
+
+export interface SessionOptions {
+  /**
+  Environment variables of the Claude CLI, from the claude.environmentVariables
+  setting. CLAUDE_CONFIG_DIR changes where the CLI saves sessions.
+  */
+  readonly environmentVariables?: Readonly<Record<string, string>>
+}
+
+/**
+A saved session for tests, with the lines of its transcript file.
+*/
+export interface MockSession {
+  // Milliseconds since the session was last changed. Defaults to 0.
+  readonly ageMs?: number
+  // Transcript lines; strings are written as raw lines.
+  readonly lines: readonly unknown[]
+  readonly sessionId: string
 }
 
 export interface MockAccount {
@@ -192,6 +240,10 @@ export interface MockClaudeData {
   */
   readonly rewindError?: string
   readonly sessionId?: string
+  /**
+  Saved sessions of the Claude CLI in the workspace folder.
+  */
+  readonly sessions?: readonly MockSession[]
   readonly stderr?: string
 }
 

@@ -6,10 +6,7 @@ import { getSlashMenuItems } from '../src/parts/GetSlashMenuItems/GetSlashMenuIt
 import { getSlashQuery } from '../src/parts/GetSlashQuery/GetSlashQuery.ts'
 import { isSlashMenuOpen } from '../src/parts/IsSlashMenuOpen/IsSlashMenuOpen.ts'
 import { moveSelection } from '../src/parts/MoveSelection/MoveSelection.ts'
-import {
-  createInitialState,
-  type CodexViewState,
-} from '../src/parts/ViewState/ViewState.ts'
+import { createInitialState, type CodexViewState } from '../src/parts/ViewState/ViewState.ts'
 
 const model: CodexModel = {
   defaultReasoningEffort: 'medium',
@@ -24,9 +21,7 @@ const model: CodexModel = {
   ],
 }
 
-const createState = (
-  overrides: Readonly<Partial<CodexViewState>> = {},
-): CodexViewState => ({
+const createState = (overrides: Readonly<Partial<CodexViewState>> = {}): CodexViewState => ({
   ...createInitialState(),
   loading: false,
   models: [model],
@@ -58,23 +53,15 @@ test('lists all commands for a bare slash', () => {
 })
 
 test('filters commands by prefix of a word', () => {
-  expect(
-    getSlashMenuItems(createState({ prompt: '/st' })).map((item) => item.id),
-  ).toEqual(['status'])
-  expect(
-    getSlashMenuItems(createState({ prompt: '/re' })).map((item) => item.id),
-  ).toEqual(['review', 'reasoning'])
+  expect(getSlashMenuItems(createState({ prompt: '/st' })).map((item) => item.id)).toEqual(['status'])
+  expect(getSlashMenuItems(createState({ prompt: '/re' })).map((item) => item.id)).toEqual(['review', 'reasoning'])
   expect(getSlashMenuItems(createState({ prompt: '/zzz' }))).toEqual([])
 })
 
 test('shows the current model and effort as descriptions', () => {
   const items = getSlashMenuItems(createState({ prompt: '/' }))
-  expect(items.find((item) => item.id === 'model')?.description).toBe(
-    'Test Model Medium',
-  )
-  expect(items.find((item) => item.id === 'reasoning')?.description).toBe(
-    'Medium',
-  )
+  expect(items.find((item) => item.id === 'model')?.description).toBe('Test Model Medium')
+  expect(items.find((item) => item.id === 'reasoning')?.description).toBe('Medium')
 })
 
 test('does not open after it was dismissed for the same prompt', () => {
@@ -91,9 +78,7 @@ test('lists models and reasoning efforts in submenus', () => {
       slashMenu: { dismissedPrompt: '', selectedIndex: 0, submenu: 'model' },
     }),
   )
-  expect(models).toEqual([
-    expect.objectContaining({ checked: true, id: 'model:test-model' }),
-  ])
+  expect(models).toEqual([expect.objectContaining({ checked: true, id: 'model:test-model' })])
   const efforts = getSlashMenuItems(
     createState({
       selectedEffort: 'low',
@@ -114,12 +99,7 @@ test('wraps keyboard selection', () => {
   const state = createState({ prompt: '/re' })
   expect(getSelectedIndex(state)).toBe(0)
   expect(moveSelection(state, -1)).toBe(1)
-  expect(
-    moveSelection(
-      { ...state, slashMenu: { ...state.slashMenu, selectedIndex: 1 } },
-      1,
-    ),
-  ).toBe(0)
+  expect(moveSelection({ ...state, slashMenu: { ...state.slashMenu, selectedIndex: 1 } }, 1)).toBe(0)
 })
 
 test('finds a fully typed command', () => {

@@ -1,9 +1,6 @@
 import assert from 'node:assert/strict'
 import { afterEach, test } from 'node:test'
-import type {
-  MockClaudeData,
-  RunSnapshot,
-} from '../src/parts/ClaudeTypes/ClaudeTypes.ts'
+import type { MockClaudeData, RunSnapshot } from '../src/parts/ClaudeTypes/ClaudeTypes.ts'
 import { ClaudeRunner } from '../src/claudeClient.ts'
 import { MockClaudeRunner } from '../src/parts/MockClaudeRunner/MockClaudeRunner.ts'
 
@@ -39,18 +36,13 @@ const createProcessRunner = (data: Readonly<MockClaudeData>): ClaudeRunner => {
   return runner
 }
 
-const createMemoryRunner = (
-  data: Readonly<MockClaudeData>,
-): MockClaudeRunner => {
+const createMemoryRunner = (data: Readonly<MockClaudeData>): MockClaudeRunner => {
   const runner = new MockClaudeRunner(data)
   runners.add(runner)
   return runner
 }
 
-const runToEnd = async (
-  runner: Runner,
-  sessionId?: string,
-): Promise<RunSnapshot> => {
+const runToEnd = async (runner: Runner, sessionId?: string): Promise<RunSnapshot> => {
   const started = runner.start({
     prompt: ' Hello ',
     ...(sessionId && { sessionId }),
@@ -66,33 +58,19 @@ const runToEnd = async (
 // The version counts output chunks, which depend on how the child process
 // output is split, so it is not compared. The node process uses a random
 // prompt uuid, and the mock CLI derives the reply uuid from it.
-const withoutVersion = (
-  snapshot: Readonly<RunSnapshot>,
-): Omit<RunSnapshot, 'messageId' | 'promptId' | 'version'> => {
-  const {
-    messageId: _messageId,
-    promptId: _promptId,
-    version: _version,
-    ...rest
-  } = snapshot
+const withoutVersion = (snapshot: Readonly<RunSnapshot>): Omit<RunSnapshot, 'messageId' | 'promptId' | 'version'> => {
+  const { messageId: _messageId, promptId: _promptId, version: _version, ...rest } = snapshot
   return rest
 }
 
-const assertSameRun = async (
-  data: Readonly<MockClaudeData>,
-  sessionId?: string,
-): Promise<RunSnapshot> => {
+const assertSameRun = async (data: Readonly<MockClaudeData>, sessionId?: string): Promise<RunSnapshot> => {
   const expected = await runToEnd(createProcessRunner(data), sessionId)
   const actual = await runToEnd(createMemoryRunner(data), sessionId)
   assert.deepEqual(withoutVersion(actual), withoutVersion(expected))
   return actual
 }
 
-const apiErrorEvents = (
-  error: string,
-  text: string,
-  apiError?: string,
-): readonly unknown[] => [
+const apiErrorEvents = (error: string, text: string, apiError?: string): readonly unknown[] => [
   {
     error,
     is_api_error_message: true,
@@ -125,10 +103,7 @@ void test('streams the same text as the mock CLI', async () => {
 void test('resumes a session like the mock CLI', async () => {
   const snapshot = await assertSameRun({}, 'session-7')
   assert.equal(snapshot.sessionId, 'session-7')
-  assert.equal(
-    snapshot.output,
-    '[resumed session-7] Mock Claude received: Hello',
-  )
+  assert.equal(snapshot.output, '[resumed session-7] Mock Claude received: Hello')
 })
 
 void test('reports a failed CLI like the mock CLI', async () => {
@@ -162,11 +137,7 @@ void test('reports error results like the mock CLI', async () => {
 
 void test('classifies scripted events like the mock CLI', async () => {
   const notLoggedIn = await assertSameRun({
-    events: apiErrorEvents(
-      'authentication_failed',
-      'Not logged in · Please run /login',
-      'no_credential',
-    ),
+    events: apiErrorEvents('authentication_failed', 'Not logged in · Please run /login', 'no_credential'),
   })
   assert.equal(notLoggedIn.errorKind, 'notLoggedIn')
 

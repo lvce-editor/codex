@@ -7,10 +7,7 @@ import { isValidTime } from '../IsValidTime/IsValidTime.ts'
 The date label to show above each entry, or an empty string when the entry
 was sent on the same local day as the entry before it or has no time.
 */
-export const getDateSeparatorLabels = (
-  entries: readonly DatedEntry[],
-  locale?: string,
-): readonly string[] => {
+export const getDateSeparatorLabels = (entries: readonly DatedEntry[], locale?: string): readonly string[] => {
   let previousDay = ''
   return entries.map((entry) => {
     if (!isValidTime(entry.createdAt)) {

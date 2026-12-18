@@ -1,10 +1,7 @@
 import { expect, test } from '@jest/globals'
 import type { ClaudeEntry } from '../src/parts/ClaudeTypes/ClaudeTypes.ts'
 import { addChat } from '../src/parts/AddChat/AddChat.ts'
-import {
-  maximumChats,
-  type ClaudeChat,
-} from '../src/parts/ChatHistory/ChatHistory.ts'
+import { maximumChats, type ClaudeChat } from '../src/parts/ChatHistory/ChatHistory.ts'
 import { createChatId } from '../src/parts/CreateChatId/CreateChatId.ts'
 import { formatRelativeTime } from '../src/parts/FormatRelativeTime/FormatRelativeTime.ts'
 import { getChatHistorySections } from '../src/parts/GetChatHistorySections/GetChatHistorySections.ts'
@@ -23,12 +20,7 @@ const entry = (prompt: string): ClaudeEntry => ({
   status: 'completed',
 })
 
-const chat = (
-  id: string,
-  updatedAt: number,
-  bookmarked = false,
-  prompt = id,
-): ClaudeChat => ({
+const chat = (id: string, updatedAt: number, bookmarked = false, prompt = id): ClaudeChat => ({
   bookmarked,
   entries: [entry(prompt)],
   id,
@@ -45,9 +37,7 @@ const emptyChat: ClaudeChat = {
 }
 
 test('uses the first line of the first prompt as the title', () => {
-  expect(
-    getChatTitle([entry('  Fix the build\nand run tests'), entry('x')]),
-  ).toBe('Fix the build')
+  expect(getChatTitle([entry('  Fix the build\nand run tests'), entry('x')])).toBe('Fix the build')
   expect(getChatTitle([])).toBe('Untitled')
   const blankPrompt = ' '.repeat(3)
   expect(getChatTitle([entry(blankPrompt)])).toBe('Untitled')
@@ -111,11 +101,7 @@ test('formats relative times', () => {
 test('lists bookmarks first, then recent chats, each newest first', () => {
   const now = 10 * 60_000
   const current = { ...chat('', now, false, 'Current'), id: '' }
-  const sections = getChatHistorySections(
-    [chat('old', 60_000), chat('new', 5 * 60_000), chat('saved', 0, true)],
-    current,
-    now,
-  )
+  const sections = getChatHistorySections([chat('old', 60_000), chat('new', 5 * 60_000), chat('saved', 0, true)], current, now)
 
   expect(sections).toEqual([
     {
@@ -161,7 +147,62 @@ test('lists bookmarks first, then recent chats, each newest first', () => {
 
 test('omits an empty open chat and empty sections', () => {
   expect(getChatHistorySections([], emptyChat, 0)).toEqual([])
-  expect(
-    getChatHistorySections([], { ...emptyChat, bookmarked: true }, 0),
-  ).toEqual([])
+  expect(getChatHistorySections([], { ...emptyChat, bookmarked: true }, 0)).toEqual([])
+})
+
+const saved = (sessionId: string, updatedAt: number): ClaudeChat => ({
+  bookmarked: false,
+  entries: [],
+  id: `session:${sessionId}`,
+  sessionId,
+  title: `Title of ${sessionId}\nsecond line`,
+  updatedAt,
+})
+
+test('lists saved sessions of the Claude CLI with the chats of the view', () => {
+  const now = 10 * 60_000
+  const sections = getChatHistorySections([chat('a', 2 * 60_000)], emptyChat, now, [
+    saved('cli-new', 8 * 60_000),
+    saved('session-a', 9 * 60_000),
+    saved('cli-old', 0),
+  ])
+
+  // session-a is continued by chat a already.
+  expect(sections).toEqual([
+    {
+      items: [
+        {
+          bookmarked: false,
+          current: false,
+          id: 'session:cli-new',
+          time: '2m',
+          title: 'Title of cli-new',
+        },
+        {
+          bookmarked: false,
+          current: false,
+          id: 'a',
+          time: '8m',
+          title: 'a',
+        },
+        {
+          bookmarked: false,
+          current: false,
+          id: 'session:cli-old',
+          time: '',
+          title: 'Title of cli-old',
+        },
+      ],
+      title: 'Recent',
+    },
+  ])
+  // The open chat continues a saved session.
+  expect(getChatHistorySections([], { ...chat('', now), sessionId: 'cli-new' }, now, [saved('cli-new', 0)])[0]?.items.map((item) => item.id)).toEqual(
+    ['current'],
+  )
+})
+
+test('prefers the first prompt over the title of a saved session', () => {
+  expect(getChatTitle([entry('Prompt')], 'Saved title')).toBe('Prompt')
+  expect(getChatTitle([], 'Saved title')).toBe('Saved title')
 })

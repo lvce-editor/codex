@@ -15,28 +15,25 @@ const createHarness = () => {
     deadline: undefined,
     timerCleared: false,
   }
-  const wait = runInNewContext(
-    `${patchWaitingAssertions(original)}\nwaitForTestCondition`,
-    {
-      clearTimeout: () => {
-        state.timerCleared = true
-      },
-      document: { documentElement: {} },
-      MutationObserver: class {
-        constructor(callback) {
-          state.callback = callback
-        }
-        observe() {}
-        disconnect() {
-          state.disconnected = true
-        }
-      },
-      setTimeout: (callback) => {
-        state.deadline = callback
-        return 1
-      },
+  const wait = runInNewContext(`${patchWaitingAssertions(original)}\nwaitForTestCondition`, {
+    clearTimeout: () => {
+      state.timerCleared = true
     },
-  )
+    document: { documentElement: {} },
+    MutationObserver: class {
+      constructor(callback) {
+        state.callback = callback
+      }
+      observe() {}
+      disconnect() {
+        state.disconnected = true
+      }
+    },
+    setTimeout: (callback) => {
+      state.deadline = callback
+      return 1
+    },
+  })
   return { state, wait }
 }
 
@@ -94,10 +91,7 @@ test('applying the server patch twice leaves one implementation', () => {
 })
 
 test('rejects an incompatible renderer bundle', () => {
-  assert.throws(
-    () => patchWaitingAssertions(''),
-    /assertion functions not found/,
-  )
+  assert.throws(() => patchWaitingAssertions(''), /assertion functions not found/)
 })
 
 test('maps numeric condition types to renderer condition names', async () => {
@@ -113,26 +107,19 @@ const getParsedSelector = locator => locator;
 const querySelectorOne = () => ({ visible: true });
 const querySelector = () => [1, 2];
 ${original}`
-  const { checkMultiElementCondition, checkSingleElementCondition } =
-    runInNewContext(
-      `${patchWaitingAssertions(renderer)}\n({ checkMultiElementCondition, checkSingleElementCondition })`,
-      {
-        clearTimeout: () => {},
-        document: { documentElement: {} },
-        MutationObserver: class {
-          observe() {}
-          disconnect() {}
-        },
-        setTimeout: () => 1,
+  const { checkMultiElementCondition, checkSingleElementCondition } = runInNewContext(
+    `${patchWaitingAssertions(renderer)}\n({ checkMultiElementCondition, checkSingleElementCondition })`,
+    {
+      clearTimeout: () => {},
+      document: { documentElement: {} },
+      MutationObserver: class {
+        observe() {}
+        disconnect() {}
       },
-    )
+      setTimeout: () => 1,
+    },
+  )
   assert.equal((await checkSingleElementCondition('.Item', 2)).error, false)
-  assert.equal(
-    (await checkSingleElementCondition('.Item', 'toBeVisible')).error,
-    false,
-  )
-  assert.equal(
-    (await checkMultiElementCondition('.Item', 3, { count: 2 })).error,
-    false,
-  )
+  assert.equal((await checkSingleElementCondition('.Item', 'toBeVisible')).error, false)
+  assert.equal((await checkMultiElementCondition('.Item', 3, { count: 2 })).error, false)
 })

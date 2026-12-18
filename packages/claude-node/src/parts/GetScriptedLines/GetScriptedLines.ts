@@ -1,10 +1,6 @@
 import type { MockOutputLine } from '../MockClaudeOutput/MockClaudeOutput.ts'
 
-export const getScriptedLines = (
-  events: readonly unknown[],
-  sessionId: string,
-  delayMs: number,
-): readonly MockOutputLine[] => {
+export const getScriptedLines = (events: readonly unknown[], sessionId: string, delayMs: number): readonly MockOutputLine[] => {
   const lines: MockOutputLine[] = []
   for (const event of events) {
     if (typeof event === 'string') {

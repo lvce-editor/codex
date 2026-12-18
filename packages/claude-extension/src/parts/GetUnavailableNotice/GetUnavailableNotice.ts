@@ -9,10 +9,7 @@ import { retry, nodeUnavailableCode } from '../Notices/Notices.ts'
 The notice for a node process that could not start. It depends on the
 workspace, because the process runs where the workspace files are.
 */
-export const getUnavailableNotice = (
-  reason: string,
-  workspaceUri = '',
-): Notice | undefined => {
+export const getUnavailableNotice = (reason: string, workspaceUri = ''): Notice | undefined => {
   if (!reason) {
     return undefined
   }
@@ -29,12 +26,8 @@ export const getUnavailableNotice = (
     detail: reason,
     id: 'unavailable',
     kind: 'error',
-    message:
-      'Claude Code runs the claude CLI through Node.js, which is not available here.',
-    steps: [
-      'Open this folder in the Lvce Editor desktop app.',
-      'Or start Lvce Editor as a server and open it in the browser.',
-    ],
+    message: 'Claude Code runs the claude CLI through Node.js, which is not available here.',
+    steps: ['Open this folder in the Lvce Editor desktop app.', 'Or start Lvce Editor as a server and open it in the browser.'],
     title: 'Claude Code is not available',
   }
 }

@@ -38,8 +38,7 @@ export const planNames: Readonly<Record<string, string>> = {
 
 export const apiKeyRegex = /api|key/i
 
-export const notLoggedInMessage =
-  'Run "claude auth login" in a terminal to log in with your Claude account or an API key, then click Retry.'
+export const notLoggedInMessage = 'Run "claude auth login" in a terminal to log in with your Claude account or an API key, then click Retry.'
 
 export const nodeUnavailableCode = 'CLAUDE_NODE_UNAVAILABLE'
 

@@ -1,18 +1,11 @@
-import type {
-  StreamState,
-  JsonRecord,
-} from '../StreamJsonParser/StreamJsonParser.ts'
+import type { StreamState, JsonRecord } from '../StreamJsonParser/StreamJsonParser.ts'
 import { appendBlockStart } from '../AppendBlockStart/AppendBlockStart.ts'
 import { getString } from '../GetString/GetString.ts'
 import { handleDelta } from '../HandleDelta/HandleDelta.ts'
 import { handleUsage } from '../HandleUsage/HandleUsage.ts'
 import { isRecord } from '../StreamJsonParser/StreamJsonParser.ts'
 
-export const handleStreamEvent = (
-  state: StreamState,
-  event: JsonRecord,
-  now: number,
-): StreamState => {
+export const handleStreamEvent = (state: StreamState, event: JsonRecord, now: number): StreamState => {
   const type = getString(event, 'type')
   if (type === 'message_start' && isRecord(event.message)) {
     // The API reports the cache usage of a request when its response starts.

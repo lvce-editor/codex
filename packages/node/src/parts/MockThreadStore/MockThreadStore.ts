@@ -1,10 +1,5 @@
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types */
-import type {
-  MockThread,
-  MockThreadSettings,
-  MockTurn,
-  MockTurnSettings,
-} from '../MockCodexTypes/MockCodexTypes.ts'
+import type { MockThread, MockThreadSettings, MockTurn, MockTurnSettings } from '../MockCodexTypes/MockCodexTypes.ts'
 
 interface MockThreadPage {
   readonly backwardsCursor: string | null
@@ -47,18 +42,10 @@ export class MockThreadStore {
     return { thread, turn }
   }
 
-  list(
-    cursor: unknown,
-    limit: unknown,
-    pageSize: number,
-    sortDirection: unknown,
-  ): MockThreadPage {
+  list(cursor: unknown, limit: unknown, pageSize: number, sortDirection: unknown): MockThreadPage {
     const start = Number(cursor) || 0
     const actualLimit = Math.min(Number(limit) || pageSize, pageSize)
-    const sortedThreads =
-      sortDirection === 'desc'
-        ? this.threads.toSorted((a, b) => b.updatedAt - a.updatedAt)
-        : this.threads
+    const sortedThreads = sortDirection === 'desc' ? this.threads.toSorted((a, b) => b.updatedAt - a.updatedAt) : this.threads
     const page = sortedThreads.slice(start, start + actualLimit)
     const next = start + page.length
     return {
@@ -96,27 +83,15 @@ export class MockThreadStore {
     return thread
   }
 
-  startTurn(
-    threadId: unknown,
-    input: unknown,
-    settings: Readonly<MockTurnSettings> = {},
-  ): MockTurnResult | undefined {
+  startTurn(threadId: unknown, input: unknown, settings: Readonly<MockTurnSettings> = {}): MockTurnResult | undefined {
     const thread = this.read(threadId)
     if (!thread) {
       return undefined
     }
     const now = Math.floor(Date.now() / 1000)
     const inputs = Array.isArray(input) ? input : []
-    const textInput = inputs.find(
-      (item): item is { readonly text: string; readonly type: 'text' } =>
-        Boolean(
-          item &&
-          typeof item === 'object' &&
-          'type' in item &&
-          item.type === 'text' &&
-          'text' in item &&
-          typeof item.text === 'string',
-        ),
+    const textInput = inputs.find((item): item is { readonly text: string; readonly type: 'text' } =>
+      Boolean(item && typeof item === 'object' && 'type' in item && item.type === 'text' && 'text' in item && typeof item.text === 'string'),
     )
     const text = textInput?.text || ''
     const turn: MockTurn = {

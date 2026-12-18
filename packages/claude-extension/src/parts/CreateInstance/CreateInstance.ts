@@ -1,26 +1,12 @@
 import type { VirtualDomNode } from '@lvce-editor/virtual-dom-worker'
-import {
-  getWorkspaceFolder,
-  openUri,
-  showQuickPick,
-  type ViewContext,
-  type ViewEvent,
-  type VirtualDomViewInstance,
-} from '@lvce-editor/api'
+import { getWorkspaceFolder, openUri, showQuickPick, type ViewContext, type ViewEvent, type VirtualDomViewInstance } from '@lvce-editor/api'
 import type { ClaudeClient } from '../ClaudeClient/ClaudeClient.ts'
-import type {
-  ClaudeEntry,
-  ErrorKind,
-  RunSnapshot,
-} from '../ClaudeTypes/ClaudeTypes.ts'
+import type { ClaudeEntry, ErrorKind, RunSnapshot } from '../ClaudeTypes/ClaudeTypes.ts'
 import { addAttachment } from '../AddAttachment/AddAttachment.ts'
 import { addChat } from '../AddChat/AddChat.ts'
-import {
-  closedAddMenu,
-  openedAddMenu,
-  type AddMenuItemId,
-} from '../Attachments/Attachments.ts'
-import { currentChatId } from '../ChatHistory/ChatHistory.ts'
+import { closedAddMenu, openedAddMenu, type AddMenuItemId } from '../Attachments/Attachments.ts'
+import { currentChatId, savedSessionIdPrefix } from '../ChatHistory/ChatHistory.ts'
+import { closedModelMenu, findClaudeEffort, findClaudeModel, type ModelMenuGroup } from '../ClaudeModels/ClaudeModels.ts'
 import { createChatId } from '../CreateChatId/CreateChatId.ts'
 import { createClaudeClient } from '../CreateClaudeClient/CreateClaudeClient.ts'
 import { delay } from '../Delay/Delay.ts'
@@ -29,6 +15,10 @@ import { getClaudeSettings } from '../GetClaudeSettings/GetClaudeSettings.ts'
 import { getErrorMessage } from '../GetErrorMessage/GetErrorMessage.ts'
 import { getForkSource } from '../GetForkSource/GetForkSource.ts'
 import { getInitialPermissionIndex } from '../GetInitialPermissionIndex/GetInitialPermissionIndex.ts'
+import { getItemAt } from '../GetItemAt/GetItemAt.ts'
+import { getModelChoice } from '../GetModelChoice/GetModelChoice.ts'
+import { getModelMenuItems } from '../GetModelMenuItems/GetModelMenuItems.ts'
+import { getModelRunOptions } from '../GetModelRunOptions/GetModelRunOptions.ts'
 import { getNextPermissionModeId } from '../GetNextPermissionModeId/GetNextPermissionModeId.ts'
 import { getPermissionCliValue } from '../GetPermissionCliValue/GetPermissionCliValue.ts'
 import { getPromptCacheExpiresAt } from '../GetPromptCacheExpiresAt/GetPromptCacheExpiresAt.ts'
@@ -45,46 +35,30 @@ import { insertMention } from '../InsertMention/InsertMention.ts'
 import { isAddMenuItemId } from '../IsAddMenuItemId/IsAddMenuItemId.ts'
 import { isMessageActionEnabled } from '../IsMessageActionEnabled/IsMessageActionEnabled.ts'
 import { isSlashMenuOpen } from '../IsSlashMenuOpen/IsSlashMenuOpen.ts'
-import {
-  closedMessageMenu,
-  isMessageActionId,
-  messageActions,
-  type ForkSource,
-  type MessageActionId,
-} from '../MessageActions/MessageActions.ts'
+import { closedMessageMenu, isMessageActionId, messageActions, type ForkSource, type MessageActionId } from '../MessageActions/MessageActions.ts'
 import { moveAddMenuSelection } from '../MoveAddMenuSelection/MoveAddMenuSelection.ts'
-import {
-  getMessageMenuSelectedIndex,
-  moveMessageMenuSelection,
-} from '../MoveMessageMenuSelection/MoveMessageMenuSelection.ts'
+import { getMessageMenuSelectedIndex, moveMessageMenuSelection } from '../MoveMessageMenuSelection/MoveMessageMenuSelection.ts'
+import { moveModelMenuSelection } from '../MoveModelMenuSelection/MoveModelMenuSelection.ts'
 import { movePermissionSelection } from '../MovePermissionSelection/MovePermissionSelection.ts'
 import { moveSlashSelection } from '../MoveSlashSelection/MoveSlashSelection.ts'
 import { upgradeUrl, usageUrl } from '../Notices/Notices.ts'
 import { removeAttachment } from '../RemoveAttachment/RemoveAttachment.ts'
 import { removeChat } from '../RemoveChat/RemoveChat.ts'
-import {
-  getCurrentChat,
-  isBusy,
-  isMessageActionBusy,
-  render,
-  type ClaudeViewState,
-} from '../Render/Render.ts'
-import {
-  closedSlashMenu,
-  slashCommands,
-  slashMenuContextKey,
-  usagePrompt,
-} from '../SlashCommands/SlashCommands.ts'
+import { getCurrentChat, isBusy, isMessageActionBusy, render, type ClaudeViewState } from '../Render/Render.ts'
+import { closedSlashMenu, slashCommands, slashMenuContextKey, usagePrompt } from '../SlashCommands/SlashCommands.ts'
+import { toSavedSession } from '../ToSavedSession/ToSavedSession.ts'
 import { truncate } from '../Truncate/Truncate.ts'
 
 export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
   readonly acceptAddMenu: () => Promise<void>
   readonly acceptMessageMenu: () => Promise<void>
+  readonly acceptModelMenu: () => void
   readonly acceptPermissionMode: () => void
   readonly acceptSlashMenu: () => Promise<void>
   readonly attachFile: () => Promise<void>
   readonly closeAddMenu: () => void
   readonly closeMessageMenu: () => void
+  readonly closeModelMenu: () => void
   readonly closePermissionMenu: () => void
   readonly closeSlashMenu: () => void
   readonly cyclePermissionMode: () => void
@@ -92,23 +66,20 @@ export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
   readonly mentionFile: () => Promise<void>
   readonly moveAddMenuSelection: (delta: number) => void
   readonly moveMessageMenuSelection: (delta: number) => void
+  readonly moveModelMenuSelection: (delta: number) => void
   readonly movePermissionSelection: (delta: number) => void
   readonly moveSlashSelection: (delta: number) => void
   readonly newChat: () => Promise<void>
   readonly openChat: (id: string) => Promise<void>
+  readonly openModelMenu: () => void
   readonly openPermissionMenu: () => void
   readonly refreshAccount: () => Promise<void>
   readonly removeAttachment: (index: number) => void
-  readonly renderFocus: (
-    oldContext: Readonly<Record<string, boolean>>,
-    newContext: Readonly<Record<string, boolean>>,
-  ) => string
+  readonly renderFocus: (oldContext: Readonly<Record<string, boolean>>, newContext: Readonly<Record<string, boolean>>) => string
   readonly reset: () => Promise<void>
-  readonly runMessageAction: (
-    action: MessageActionId,
-    entryId: string,
-  ) => Promise<void>
+  readonly runMessageAction: (action: MessageActionId, entryId: string) => Promise<void>
   readonly selectAddMenuItem: (id: AddMenuItemId) => Promise<void>
+  readonly selectModelOption: (group: ModelMenuGroup, value: string) => void
   readonly selectPermissionMode: (id: string) => void
   readonly selectSlashCommand: (id: string) => Promise<void>
   readonly setComponentState: (state: Readonly<ClaudeViewState>) => void
@@ -119,6 +90,7 @@ export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
   readonly toggleBookmark: () => void
   readonly toggleHistory: () => void
   readonly toggleMessageMenu: (entryId: string) => void
+  readonly toggleModelMenu: () => void
   readonly togglePermissionMenu: () => void
 }
 
@@ -132,6 +104,12 @@ export const permissionMenuContextKey = 'claude.permissionMenuFocus'
 export const permissionMenuFocusSelector = '.ClaudePermissionMenu'
 
 export const permissionMenuTriggerSelector = '[name="togglePermissionMenu"]'
+
+export const modelMenuContextKey = 'claude.modelMenuFocus'
+
+export const modelMenuFocusSelector = '.ClaudeModelMenu'
+
+export const modelMenuTriggerSelector = '[name="toggleModelMenu"]'
 
 export const addMenuContextKey = 'claude.addMenuFocus'
 
@@ -148,20 +126,19 @@ export const inputSelector = '.ClaudeInput'
 /**
 Environment variables to send with a run, when the setting has any.
 */
-export const getEnvironmentOption = (
-  state: Readonly<ClaudeViewState>,
-): { environmentVariables?: Readonly<Record<string, string>> } => {
+export const getEnvironmentOption = (state: Readonly<ClaudeViewState>): { environmentVariables?: Readonly<Record<string, string>> } => {
   const { environmentVariables } = state.settings
-  return Object.keys(environmentVariables).length > 0
-    ? { environmentVariables }
-    : {}
+  return Object.keys(environmentVariables).length > 0 ? { environmentVariables } : {}
 }
 
-export const getMessageMenuTriggerSelector = (entryId: string): string =>
-  `[name="messageActions:${entryId}"]`
+export const getMessageMenuTriggerSelector = (entryId: string): string => `[name="messageActions:${entryId}"]`
 
-export const getRewoundMessage = (prompt: string): string =>
-  `Rewound code to before "${truncate(prompt)}".`
+export const getRewoundMessage = (prompt: string): string => `Rewound code to before "${truncate(prompt)}".`
+
+// The new chat context key flips on every new chat, so the host sees a context
+// change even when the state is already empty and focus should always move to
+// the prompt.
+export const newChatFocusContextKey = 'claude.newChatFocus'
 
 export interface FocusTarget {
   readonly contextKey: string
@@ -180,7 +157,42 @@ export const focusTargets: readonly FocusTarget[] = [
     menuSelector: permissionMenuFocusSelector,
     triggerSelector: permissionMenuTriggerSelector,
   },
+  {
+    contextKey: modelMenuContextKey,
+    menuSelector: modelMenuFocusSelector,
+    triggerSelector: modelMenuTriggerSelector,
+  },
 ]
+
+// Returns the selector to focus after a context change. A new chat always
+// focuses the prompt, even when the state it produces is unchanged. The first
+// context report has no old value, so it does not steal focus.
+export const getFocusSelector = (
+  oldContext: Readonly<Record<string, boolean>>,
+  newContext: Readonly<Record<string, boolean>>,
+  messageMenuReturnSelector: string,
+): string => {
+  if (newChatFocusContextKey in oldContext && oldContext[newChatFocusContextKey] !== newContext[newChatFocusContextKey]) {
+    return inputSelector
+  }
+  for (const target of focusTargets) {
+    if (!oldContext[target.contextKey] && newContext[target.contextKey]) {
+      return target.menuSelector
+    }
+  }
+  if (!oldContext[messageMenuContextKey] && newContext[messageMenuContextKey]) {
+    return messageMenuFocusSelector
+  }
+  for (const target of focusTargets) {
+    if (oldContext[target.contextKey] && !newContext[target.contextKey]) {
+      return target.triggerSelector
+    }
+  }
+  if (oldContext[messageMenuContextKey] && !newContext[messageMenuContextKey]) {
+    return messageMenuReturnSelector
+  }
+  return ''
+}
 
 // All Claude views share one node process connection, so recreating a view
 // (for example after switching the side bar) does not restart that process.
@@ -192,10 +204,7 @@ export const clientState: {
   promise: undefined,
 }
 
-export const createSharedClient = async (
-  generation: number,
-  workspaceUri: string,
-): Promise<ClaudeClient> => {
+export const createSharedClient = async (generation: number, workspaceUri: string): Promise<ClaudeClient> => {
   try {
     return await createClaudeClient({ workspaceUri })
   } catch (error) {
@@ -208,13 +217,8 @@ export const createSharedClient = async (
   }
 }
 
-export const getSharedClient = (
-  workspaceUri: string,
-): Promise<ClaudeClient> => {
-  clientState.promise ||= createSharedClient(
-    clientState.generation,
-    workspaceUri,
-  )
+export const getSharedClient = (workspaceUri: string): Promise<ClaudeClient> => {
+  clientState.promise ||= createSharedClient(clientState.generation, workspaceUri)
   return clientState.promise
 }
 
@@ -222,13 +226,13 @@ export const activeInstances = new Set<ActiveClaudeViewInstance>()
 
 export const initialAccountTimeout = 2000
 
-export const createInstance = async (
-  context?: ViewContext,
-): Promise<ActiveClaudeViewInstance> => {
+export const createInstance = async (context?: ViewContext): Promise<ActiveClaudeViewInstance> => {
   let state: ClaudeViewState = createInitialState()
   let disposed = false
   let followedRunId = ''
   let accountRequest = 0
+  let newChatFocusToggle = false
+  let sessionsRequest = 0
   // Where focus goes when the message actions menu closes: back to its button,
   // or to the prompt input after a fork.
   let messageMenuReturnFocus = ''
@@ -267,10 +271,7 @@ export const createInstance = async (
     if (disposed) {
       return
     }
-    const delayMs = getPromptCacheRefreshDelay(
-      state.promptCacheExpiresAt,
-      Date.now(),
-    )
+    const delayMs = getPromptCacheRefreshDelay(state.promptCacheExpiresAt, Date.now())
     if (delayMs === -1) {
       return
     }
@@ -306,13 +307,8 @@ export const createInstance = async (
     }
   }
 
-  const updateEntry = (
-    runId: string,
-    update: (entry: Readonly<ClaudeEntry>) => ClaudeEntry,
-  ): void => {
-    state.entries = state.entries.map((entry) =>
-      entry.id === runId ? update(entry) : entry,
-    )
+  const updateEntry = (runId: string, update: (entry: Readonly<ClaudeEntry>) => ClaudeEntry): void => {
+    state.entries = state.entries.map((entry) => (entry.id === runId ? update(entry) : entry))
   }
 
   const openUsageLink = async (url: string): Promise<void> => {
@@ -324,10 +320,7 @@ export const createInstance = async (
     }
   }
 
-  const accountErrorKinds: readonly ErrorKind[] = [
-    'notInstalled',
-    'notLoggedIn',
-  ]
+  const accountErrorKinds: readonly ErrorKind[] = ['notInstalled', 'notLoggedIn']
 
   const applySnapshot = (snapshot: Readonly<RunSnapshot>): void => {
     updateEntry(snapshot.id, (entry) => ({
@@ -352,14 +345,9 @@ export const createInstance = async (
     }
     if (snapshot.promptCache) {
       // A response that only reads the cache does not report its lifetime.
-      const ttlSeconds =
-        snapshot.promptCache.ttlSeconds || state.promptCacheTtlSeconds
+      const ttlSeconds = snapshot.promptCache.ttlSeconds || state.promptCacheTtlSeconds
       state.promptCacheTtlSeconds = ttlSeconds
-      state.promptCacheExpiresAt = getPromptCacheExpiresAt(
-        snapshot.promptCache,
-        ttlSeconds,
-        Date.now(),
-      )
+      state.promptCacheExpiresAt = getPromptCacheExpiresAt(snapshot.promptCache, ttlSeconds, Date.now())
       schedulePromptCacheRerender()
     }
     if (accountErrorKinds.includes(snapshot.errorKind)) {
@@ -433,6 +421,35 @@ export const createInstance = async (
   }
 
   /**
+  Reads the saved sessions of the Claude CLI in the workspace folder, such as
+  chats started with `claude` in a terminal. The node process reads them where
+  the CLI runs, which is the remote host for remote workspaces.
+  */
+  const loadSessions = async (): Promise<void> => {
+    const request = ++sessionsRequest
+    state.loadingSessions = true
+    requestRerender()
+    try {
+      const client = await getClient()
+      await loadSettings()
+      const sessions = await client.listSessions(state.cwd, getEnvironmentOption(state))
+      if (disposed || request !== sessionsRequest) {
+        return
+      }
+      const now = Date.now()
+      state.savedSessions = sessions.map((session) => toSavedSession(session, now))
+    } catch {
+      // The node process cannot start, or is from a version without saved
+      // sessions. The history still shows the chats of this view.
+    }
+    if (disposed || request !== sessionsRequest) {
+      return
+    }
+    state.loadingSessions = false
+    requestRerender()
+  }
+
+  /**
   Lets the user pick a workspace file. Returns an empty string when the
   picker was cancelled.
   */
@@ -456,10 +473,7 @@ export const createInstance = async (
     return typeof picked === 'string' ? picked : ''
   }
 
-  const pickFile = async (
-    placeholder: string,
-    apply: (path: string) => void,
-  ): Promise<void> => {
+  const pickFile = async (placeholder: string, apply: (path: string) => void): Promise<void> => {
     state.addMenu = closedAddMenu
     state.pickingFile = true
     requestRerender()
@@ -490,17 +504,7 @@ export const createInstance = async (
   // Shows a chat, keeping the history, workspace, login, usage limit and
   // chosen mode. Those belong to the account rather than to a chat.
   const showChat = (
-    chat: Readonly<
-      Pick<
-        ClaudeViewState,
-        | 'bookmarked'
-        | 'chatId'
-        | 'chatUpdatedAt'
-        | 'entries'
-        | 'forkSource'
-        | 'sessionId'
-      >
-    >,
+    chat: Readonly<Pick<ClaudeViewState, 'bookmarked' | 'chatId' | 'chatUpdatedAt' | 'entries' | 'forkSource' | 'sessionId'>>,
     history: ClaudeViewState['history'],
   ): void => {
     followedRunId = ''
@@ -511,7 +515,9 @@ export const createInstance = async (
       cwd: state.cwd,
       dismissedUsageWarning: state.dismissedUsageWarning,
       history,
+      loadingSessions: state.loadingSessions,
       rateLimit: state.rateLimit,
+      savedSessions: state.savedSessions,
       selectedPermissionMode: state.selectedPermissionMode,
       settings: state.settings,
       unavailable: state.unavailable,
@@ -559,7 +565,7 @@ export const createInstance = async (
   history.
   */
   const forkChat = (index: number, forkSource: ForkSource | null): void => {
-    const entry = state.entries[index]
+    const entry = getItemAt(state.entries, index)
     if (!entry) {
       return
     }
@@ -580,6 +586,43 @@ export const createInstance = async (
     messageMenuReturnFocus = inputSelector
   }
 
+  // Opens a saved session of the Claude CLI with its messages. A follow-up
+  // prompt resumes it.
+  const openSavedSession = async (id: string): Promise<void> => {
+    const session = state.savedSessions.find((item) => item.id === id)
+    if (!session || state.starting) {
+      return
+    }
+    let entries: readonly ClaudeEntry[]
+    try {
+      const client = await getClient()
+      await loadSettings()
+      entries = await client.readSession(state.cwd, session.sessionId, getEnvironmentOption(state))
+    } catch (error) {
+      state.error = getErrorMessage(error)
+      state.historyVisible = false
+      requestRerender()
+      return
+    }
+    // A prompt that is still starting would be added to the wrong chat.
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- disposed and state.starting can change while the session is read
+    if (disposed || state.starting) {
+      return
+    }
+    await instance.stop()
+    showChat(
+      {
+        bookmarked: false,
+        chatId: '',
+        chatUpdatedAt: session.updatedAt,
+        entries,
+        forkSource: null,
+        sessionId: session.sessionId,
+      },
+      archiveCurrentChat(),
+    )
+  }
+
   // Clicks on items of lists, such as `permission:plan`.
   const handlePrefixedClick = async (name: string): Promise<void> => {
     if (name.startsWith('addMenu:')) {
@@ -593,6 +636,11 @@ export const createInstance = async (
       // Like the file picker, a command can wait for the user, so do not hold
       // up other events of this view meanwhile.
       void instance.selectSlashCommand(name.slice('slash:'.length))
+    } else if (name.startsWith('modelChoice:')) {
+      const choice = getModelChoice(name.slice('modelChoice:'.length))
+      if (choice) {
+        instance.selectModelOption(choice.group, choice.value)
+      }
     } else if (name.startsWith('permission:')) {
       instance.selectPermissionMode(name.slice('permission:'.length))
     } else if (name.startsWith('removeAttachment:')) {
@@ -625,11 +673,7 @@ export const createInstance = async (
   // Sends a prompt with the given attachments to the Claude CLI and adds its
   // turn to the chat. The prompt of the composer is cleared only when it was
   // the prompt that was sent.
-  const startPrompt = async (
-    prompt: string,
-    attachments: readonly string[],
-    fromComposer: boolean,
-  ): Promise<void> => {
+  const startPrompt = async (prompt: string, attachments: readonly string[], fromComposer: boolean): Promise<void> => {
     state.starting = true
     state.error = ''
     state.info = ''
@@ -648,6 +692,7 @@ export const createInstance = async (
         ...getEnvironmentOption(state),
         ...(fork && { forkSession: true, resumeSessionAt: fork.messageId }),
         ...(permissionMode && { permissionMode }),
+        ...getModelRunOptions(state.selectedModel, state.selectedEffort),
       })
       state.chatUpdatedAt = Date.now()
       state.entries = [
@@ -673,9 +718,7 @@ export const createInstance = async (
         state.prompt = ''
       }
       // Keep files attached while the run was starting.
-      state.attachments = state.attachments.filter(
-        (path) => !attachments.includes(path),
-      )
+      state.attachments = state.attachments.filter((path) => !attachments.includes(path))
       if (snapshot.status === 'running') {
         state.activeRunId = snapshot.id
         void followRun(snapshot.id)
@@ -691,24 +734,28 @@ export const createInstance = async (
   const instance: ActiveClaudeViewInstance = {
     async acceptAddMenu(): Promise<void> {
       if (state.addMenu.visible) {
-        await instance.selectAddMenuItem(
-          getSelectedAddMenuItemId(state.addMenu.selectedIndex),
-        )
+        await instance.selectAddMenuItem(getSelectedAddMenuItemId(state.addMenu.selectedIndex))
       }
     },
     async acceptMessageMenu(): Promise<void> {
       const { entryId, selectedIndex } = state.messageMenu
-      const action =
-        messageActions[getMessageMenuSelectedIndex(selectedIndex)]?.id
-      if (entryId && action) {
+      const action = messageActions[getMessageMenuSelectedIndex(selectedIndex)].id
+      if (entryId) {
         await instance.runMessageAction(action, entryId)
       }
     },
+    acceptModelMenu(): void {
+      if (!state.modelMenu.visible) {
+        return
+      }
+
+      const items = getModelMenuItems(state.selectedModel, state.selectedEffort)
+      const item = items[moveModelMenuSelection(state.modelMenu.selectedIndex, 0, items.length)]
+      instance.selectModelOption(item.group, item.value)
+    },
     acceptPermissionMode(): void {
       if (state.permissionMenu.visible) {
-        instance.selectPermissionMode(
-          getSelectedPermissionModeId(state.permissionMenu.selectedIndex),
-        )
+        instance.selectPermissionMode(getSelectedPermissionModeId(state.permissionMenu.selectedIndex))
       }
     },
     async acceptSlashMenu(): Promise<void> {
@@ -717,10 +764,7 @@ export const createInstance = async (
       }
 
       const items = getSlashMenuItems(state)
-      const index = getSlashSelectedIndex(
-        state.slashMenu.selectedIndex,
-        items.length,
-      )
+      const index = getSlashSelectedIndex(state.slashMenu.selectedIndex, items.length)
       await instance.selectSlashCommand(items[index].id)
     },
     async attachFile(): Promise<void> {
@@ -736,8 +780,13 @@ export const createInstance = async (
       state.messageMenu = closedMessageMenu
       requestRerender()
     },
+    closeModelMenu(): void {
+      state.modelMenu = closedModelMenu
+      requestRerender()
+    },
     closePermissionMenu(): void {
       state.permissionMenu = closedPermissionMenu
+      state.modelMenu = closedModelMenu
       requestRerender()
     },
     // Keeps the prompt, but hides its menu until the prompt changes.
@@ -746,9 +795,7 @@ export const createInstance = async (
       requestRerender()
     },
     cyclePermissionMode(): void {
-      state.selectedPermissionMode = getNextPermissionModeId(
-        state.selectedPermissionMode,
-      )
+      state.selectedPermissionMode = getNextPermissionModeId(state.selectedPermissionMode)
       requestRerender()
     },
     async dispose(): Promise<void> {
@@ -776,6 +823,8 @@ export const createInstance = async (
         'claude.chatFocus': true,
         'claude.running': isBusy(state),
         [messageMenuContextKey]: Boolean(state.messageMenu.entryId),
+        [modelMenuContextKey]: state.modelMenu.visible,
+        [newChatFocusContextKey]: newChatFocusToggle,
         [permissionMenuContextKey]: state.permissionMenu.visible,
         // The keys of the / menu work while the prompt has the focus.
         [slashMenuContextKey]: isSlashMenuOpen(state) && state.composerFocused,
@@ -792,10 +841,7 @@ export const createInstance = async (
         }
         return
       }
-      if (
-        name === 'prompt' &&
-        (event.type === 'focus' || event.type === 'blur')
-      ) {
+      if (name === 'prompt' && (event.type === 'focus' || event.type === 'blur')) {
         state.composerFocused = event.type === 'focus'
         if (state.composerFocused) {
           // For example whether Enter sends the prompt.
@@ -808,8 +854,7 @@ export const createInstance = async (
       }
       switch (name) {
         case 'dismissUsageWarning':
-          state.dismissedUsageWarning =
-            getUsageWarning(state.rateLimit)?.key || ''
+          state.dismissedUsageWarning = getUsageWarning(state.rateLimit)?.key || ''
           requestRerender()
           return
         case 'newChat':
@@ -839,6 +884,9 @@ export const createInstance = async (
         case 'toggleHistory':
           instance.toggleHistory()
           return
+        case 'toggleModelMenu':
+          instance.toggleModelMenu()
+          return
         case 'togglePermissionMenu':
           instance.togglePermissionMenu()
           return
@@ -867,10 +915,18 @@ export const createInstance = async (
       }
       state.messageMenu = {
         ...state.messageMenu,
-        selectedIndex: moveMessageMenuSelection(
-          state.messageMenu.selectedIndex,
-          delta,
-        ),
+        selectedIndex: moveMessageMenuSelection(state.messageMenu.selectedIndex, delta),
+      }
+      requestRerender()
+    },
+    moveModelMenuSelection(delta: number): void {
+      if (!state.modelMenu.visible) {
+        return
+      }
+      const count = getModelMenuItems(state.selectedModel, state.selectedEffort).length
+      state.modelMenu = {
+        ...state.modelMenu,
+        selectedIndex: moveModelMenuSelection(state.modelMenu.selectedIndex, delta, count),
       }
       requestRerender()
     },
@@ -881,10 +937,7 @@ export const createInstance = async (
 
       state.permissionMenu = {
         ...state.permissionMenu,
-        selectedIndex: movePermissionSelection(
-          state.permissionMenu.selectedIndex,
-          delta,
-        ),
+        selectedIndex: movePermissionSelection(state.permissionMenu.selectedIndex, delta),
       }
       requestRerender()
     },
@@ -894,17 +947,16 @@ export const createInstance = async (
       }
       state.slashMenu = {
         ...state.slashMenu,
-        selectedIndex: moveSlashSelection(
-          state.slashMenu.selectedIndex,
-          delta,
-          getSlashMenuItems(state).length,
-        ),
+        selectedIndex: moveSlashSelection(state.slashMenu.selectedIndex, delta, getSlashMenuItems(state).length),
       }
       requestRerender()
     },
     async newChat(): Promise<void> {
       await instance.stop()
       await loadSettings()
+      // Every new chat flips the toggle, so the context change requests focus
+      // for the prompt on each click, even when nothing else changed.
+      newChatFocusToggle = !newChatFocusToggle
       // The previous chat stays available in the session history.
       showChat(
         {
@@ -926,6 +978,10 @@ export const createInstance = async (
         requestRerender()
         return
       }
+      if (id.startsWith(savedSessionIdPrefix)) {
+        await openSavedSession(id)
+        return
+      }
       const chat = state.history.find((item) => item.id === id)
       // A prompt that is still starting would be added to the wrong chat.
       if (!chat || state.starting) {
@@ -945,10 +1001,27 @@ export const createInstance = async (
         removeChat(archiveCurrentChat(), chat.id),
       )
     },
+    openModelMenu(): void {
+      state.addMenu = closedAddMenu
+      state.historyVisible = false
+      state.messageMenu = closedMessageMenu
+      state.permissionMenu = closedPermissionMenu
+      // The checked row is highlighted first, so Enter keeps the choice.
+      const items = getModelMenuItems(state.selectedModel, state.selectedEffort)
+      state.modelMenu = {
+        selectedIndex: Math.max(
+          0,
+          items.findIndex((item) => item.checked),
+        ),
+        visible: true,
+      }
+      requestRerender()
+    },
     openPermissionMenu(): void {
       state.addMenu = closedAddMenu
       state.historyVisible = false
       state.messageMenu = closedMessageMenu
+      state.modelMenu = closedModelMenu
       state.permissionMenu = {
         selectedIndex: getInitialPermissionIndex(state.selectedPermissionMode),
         visible: true,
@@ -965,43 +1038,22 @@ export const createInstance = async (
     render(): readonly VirtualDomNode[] {
       return render(state)
     },
-    renderFocus(
-      oldContext: Readonly<Record<string, boolean>>,
-      newContext: Readonly<Record<string, boolean>>,
-    ): string {
-      for (const target of focusTargets) {
-        if (!oldContext[target.contextKey] && newContext[target.contextKey]) {
-          return target.menuSelector
-        }
-      }
-      if (
-        !oldContext[messageMenuContextKey] &&
-        newContext[messageMenuContextKey]
-      ) {
-        return messageMenuFocusSelector
-      }
-      for (const target of focusTargets) {
-        if (oldContext[target.contextKey] && !newContext[target.contextKey]) {
-          return target.triggerSelector
-        }
-      }
-      if (
-        oldContext[messageMenuContextKey] &&
-        !newContext[messageMenuContextKey]
-      ) {
-        return messageMenuReturnFocus
-      }
-      return ''
+    renderFocus(oldContext: Readonly<Record<string, boolean>>, newContext: Readonly<Record<string, boolean>>): string {
+      return getFocusSelector(oldContext, newContext, messageMenuReturnFocus)
     },
     // Forgets all chats, for example when tests use new mock data.
     async reset(): Promise<void> {
       followedRunId = ''
+      // Sessions read for the previous mock data are not shown.
+      sessionsRequest++
       await loadSettings()
       // Starting a new chat keeps the chosen mode, like the Modes picker of
       // the Claude Code VS Code extension.
       state = {
         ...createInitialState(),
         cwd: state.cwd,
+        selectedEffort: state.selectedEffort,
+        selectedModel: state.selectedModel,
         selectedPermissionMode: state.selectedPermissionMode,
         settings: state.settings,
       }
@@ -1010,22 +1062,11 @@ export const createInstance = async (
       requestRerender()
       await loadAccount()
     },
-    async runMessageAction(
-      action: MessageActionId,
-      entryId: string,
-    ): Promise<void> {
+    async runMessageAction(action: MessageActionId, entryId: string): Promise<void> {
       state.messageMenu = closedMessageMenu
       const index = state.entries.findIndex((entry) => entry.id === entryId)
-      const entry = state.entries[index]
-      if (
-        !entry ||
-        !isMessageActionEnabled(
-          action,
-          state.entries,
-          index,
-          isMessageActionBusy(state),
-        )
-      ) {
+      const entry = getItemAt(state.entries, index)
+      if (!entry || !isMessageActionEnabled(action, state.entries, index, isMessageActionBusy(state))) {
         requestRerender()
         return
       }
@@ -1046,15 +1087,25 @@ export const createInstance = async (
       state.info = info
     },
     async selectAddMenuItem(id: AddMenuItemId): Promise<void> {
-      await (id === 'mentionFile'
-        ? instance.mentionFile()
-        : instance.attachFile())
+      await (id === 'mentionFile' ? instance.mentionFile() : instance.attachFile())
+    },
+    // Chooses a model or effort level of the Model menu. The menu closes, like
+    // the Mode menu.
+    selectModelOption(group: ModelMenuGroup, value: string): void {
+      if (group === 'model' && (value === '' || findClaudeModel(value))) {
+        state.selectedModel = value
+      } else if (group === 'effort' && (value === '' || findClaudeEffort(value))) {
+        state.selectedEffort = value
+      }
+      state.modelMenu = closedModelMenu
+      requestRerender()
     },
     selectPermissionMode(id: string): void {
       if (findPermissionMode(id)) {
         state.selectedPermissionMode = id
       }
       state.permissionMenu = closedPermissionMenu
+      state.modelMenu = closedModelMenu
       requestRerender()
     },
     // Replaces the / prompt with the command. Attach file and Mention file
@@ -1102,7 +1153,9 @@ export const createInstance = async (
         composerFocused: false,
         historyVisible: false,
         info: '',
+        loadingSessions: false,
         messageMenu: closedMessageMenu,
+        modelMenu: closedModelMenu,
         permissionMenu: closedPermissionMenu,
         pickingFile: false,
         rewinding: false,
@@ -1163,6 +1216,7 @@ export const createInstance = async (
       state.historyVisible = false
       state.messageMenu = closedMessageMenu
       state.permissionMenu = closedPermissionMenu
+      state.modelMenu = closedModelMenu
       state.addMenu = openedAddMenu
       requestRerender()
     },
@@ -1176,6 +1230,9 @@ export const createInstance = async (
         state.addMenu = closedAddMenu
         state.messageMenu = closedMessageMenu
         state.permissionMenu = closedPermissionMenu
+        state.modelMenu = closedModelMenu
+        // Sessions can be started outside of the view at any time.
+        void loadSessions()
       }
       requestRerender()
     },
@@ -1190,9 +1247,17 @@ export const createInstance = async (
       state.addMenu = closedAddMenu
       state.historyVisible = false
       state.permissionMenu = closedPermissionMenu
+      state.modelMenu = closedModelMenu
       state.messageMenu = { entryId, selectedIndex: 0 }
       messageMenuReturnFocus = getMessageMenuTriggerSelector(entryId)
       requestRerender()
+    },
+    toggleModelMenu(): void {
+      if (state.modelMenu.visible) {
+        instance.closeModelMenu()
+      } else {
+        instance.openModelMenu()
+      }
     },
     togglePermissionMenu(): void {
       if (state.permissionMenu.visible) {
@@ -1214,9 +1279,6 @@ export const createInstance = async (
   // Include the login state and settings in the first render when they are
   // quick to read. A rerender requested before the view is registered would be
   // lost.
-  await Promise.race([
-    Promise.all([loadAccount(), loadInitialSettings()]),
-    delay(initialAccountTimeout),
-  ])
+  await Promise.race([Promise.all([loadAccount(), loadInitialSettings()]), delay(initialAccountTimeout)])
   return instance
 }

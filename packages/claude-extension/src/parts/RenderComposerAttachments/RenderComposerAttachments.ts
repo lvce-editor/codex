@@ -6,9 +6,7 @@ import { getFileName } from '../GetFileName/GetFileName.ts'
 import { iconButton } from '../IconButton/IconButton.ts'
 import { renderAttachmentLabel } from '../RenderAttachmentLabel/RenderAttachmentLabel.ts'
 
-export const renderComposerAttachments = (
-  attachments: readonly string[],
-): TreeNode[] =>
+export const renderComposerAttachments = (attachments: readonly string[]): TreeNode[] =>
   attachments.length > 0
     ? [
         div(
@@ -16,11 +14,7 @@ export const renderComposerAttachments = (
           attachments.map((path, index) =>
             div('ClaudeAttachment', [
               renderAttachmentLabel(path),
-              iconButton(
-                `removeAttachment:${index}`,
-                `Remove ${getFileName(path)}`,
-                'ClaudeAttachmentRemove',
-              ),
+              iconButton(`removeAttachment:${index}`, `Remove ${getFileName(path)}`, 'ClaudeAttachmentRemove'),
             ]),
           ),
         ),
