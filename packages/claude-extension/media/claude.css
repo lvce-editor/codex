@@ -918,6 +918,20 @@ Jump to latest button floats over the bottom of the transcript. */
   white-space: pre;
 }
 
+/* Code blocks wrap long lines instead of scrolling sideways. A wrapped row is
+   indented under the first row, like the Claude Code VS Code extension. */
+.ClaudeCodeBlock {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.ClaudeCodeLine {
+  display: block;
+  min-height: 1lh;
+  padding-left: 2ch;
+  text-indent: -2ch;
+}
+
 .ClaudeToolHeader {
   display: flex;
   gap: 6px;
