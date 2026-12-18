@@ -8,18 +8,33 @@ const checkMultiElementCondition = async () => {};
 const checkConditionError = () => {};
 `
 
+const createDocument = (listeners = new Map()) => ({
+  addEventListener(type, listener, capture) {
+    assert.equal(capture, true)
+    listeners.set(type, listener)
+  },
+  documentElement: {},
+  removeEventListener(type, listener, capture) {
+    assert.equal(capture, true)
+    if (listeners.get(type) === listener) {
+      listeners.delete(type)
+    }
+  },
+})
+
 const createHarness = () => {
   const state = {
     callback: undefined,
     disconnected: false,
     deadline: undefined,
+    listeners: new Map(),
     timerCleared: false,
   }
   const wait = runInNewContext(`${patchWaitingAssertions(original)}\nwaitForTestCondition`, {
     clearTimeout: () => {
       state.timerCleared = true
     },
-    document: { documentElement: {} },
+    document: createDocument(state.listeners),
     MutationObserver: class {
       constructor(callback) {
         state.callback = callback
@@ -55,7 +70,28 @@ test('waits for a matching DOM change and releases the observer and deadline', a
   assert.equal((await pending).error, false)
   assert.equal(state.disconnected, true)
   assert.equal(state.timerCleared, true)
+  assert.equal(state.listeners.size, 0)
 })
+
+for (const type of ['focusin', 'focusout']) {
+  test(`rechecks the condition on ${type} without a DOM change`, async () => {
+    const { state, wait } = createHarness()
+    let focused = false
+    let settled = false
+    const pending = wait(() => focused).then((result) => {
+      settled = true
+      return result
+    })
+    await Promise.resolve()
+    assert.equal(settled, false)
+    focused = true
+    state.listeners.get(type)()
+    assert.equal((await pending).error, false)
+    assert.equal(state.disconnected, true)
+    assert.equal(state.timerCleared, true)
+    assert.equal(state.listeners.size, 0)
+  })
+}
 
 test('accepts a condition that already matches', async () => {
   const { state, wait } = createHarness()
@@ -71,6 +107,7 @@ test('fails when the condition still does not match at the deadline', async () =
   assert.equal((await pending).error, true)
   assert.equal(state.disconnected, true)
   assert.equal(state.timerCleared, true)
+  assert.equal(state.listeners.size, 0)
 })
 
 test('propagates predicate errors and releases pending resources', async () => {
@@ -83,11 +120,26 @@ test('propagates predicate errors and releases pending resources', async () => {
   )
   assert.equal(state.disconnected, true)
   assert.equal(state.timerCleared, true)
+  assert.equal(state.listeners.size, 0)
 })
 
 test('applying the server patch twice leaves one implementation', () => {
   const patched = patchWaitingAssertions(original)
   assert.equal(patchWaitingAssertions(patched), patched)
+})
+
+test('replaces the implementation of an earlier version of the patch', () => {
+  const earlier = `const before = 1;
+const getTestConditionName = fnName => fnName;
+const waitForTestCondition = check => Promise.resolve({ error: !check() });
+const checkSingleElementCondition = async () => {};
+const checkMultiElementCondition = async () => {};
+const checkConditionError = () => {};
+`
+  const patched = patchWaitingAssertions(earlier)
+  assert.equal(patched, patchWaitingAssertions(`const before = 1;\n${original}`))
+  assert.equal(patched.split('const waitForTestCondition =').length, 2)
+  assert.match(patched, /addEventListener\('focusin'/)
 })
 
 test('rejects an incompatible renderer bundle', () => {
@@ -111,7 +163,7 @@ ${original}`
     `${patchWaitingAssertions(renderer)}\n({ checkMultiElementCondition, checkSingleElementCondition })`,
     {
       clearTimeout: () => {},
-      document: { documentElement: {} },
+      document: createDocument(),
       MutationObserver: class {
         observe() {}
         disconnect() {}

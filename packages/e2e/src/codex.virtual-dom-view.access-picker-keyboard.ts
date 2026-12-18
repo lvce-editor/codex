@@ -31,14 +31,22 @@ export const test: Test = async ({ Command, expect, KeyBoard, Locator }) => {
   await KeyBoard.press('ArrowUp')
   await KeyBoard.press('ArrowUp')
   await expect(selected).toHaveText('Full access')
+  // The menu takes the focus a few frames after it renders, while the arrow
+  // keys already move the highlight. KeyBoard.press sends the key to the
+  // focused element, and Enter on the still focused toggle button does not
+  // reach the menu keybindings, so wait for the focus before closing.
+  await expect(menu).toBeFocused()
   await KeyBoard.press('Escape')
   await expect(menu).toHaveCount(0)
   await expect(button).toHaveText('Full access')
 
   await clickButton(Command, 'toggleAccessMenu')
+  await expect(menu).toBeVisible()
+  await expect(selected).toHaveText('Full access')
   await KeyBoard.press('ArrowDown')
   await KeyBoard.press('ArrowDown')
   await expect(selected).toHaveText('Approve for me')
+  await expect(menu).toBeFocused()
   await KeyBoard.press('Enter')
   await expect(menu).toHaveCount(0)
   await expect(button).toHaveText('Approve for me')

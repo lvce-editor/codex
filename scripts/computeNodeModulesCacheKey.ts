@@ -13,6 +13,9 @@ const locations: string[] = [
   '.github/workflows/release.yml',
   '.nvmrc',
   'scripts/computeNodeModulesCacheKey.ts',
+  // The server postinstall patches the installed renderer.
+  'packages/server/src/postinstall.js',
+  'packages/server/src/patchWaitingAssertions.js',
 ]
 
 const getAbsolutePath = (relativePath: string): string => {
