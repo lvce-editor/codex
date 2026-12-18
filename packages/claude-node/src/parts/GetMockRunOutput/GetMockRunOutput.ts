@@ -39,6 +39,9 @@ export const getMockRunOutput = (data: Readonly<MockClaudeData>, cliArgs: readon
   const resumeLabel = getResumeLabel(resumed, resumeSessionAt, forked)
   const chunks = data.chunks || [...(resumeLabel ? [resumeLabel] : []), 'Mock Claude received: ', prompt]
   const delayMs = data.delayMs ?? 0
+  // A run whose prompt contains failingPrompt exits with an error, like a CLI
+  // that fails, while the other runs still succeed.
+  const failed = Boolean(data.failingPrompt && prompt.includes(data.failingPrompt))
   const lines: MockOutputLine[] = [
     {
       delayMs: 0,
@@ -51,7 +54,7 @@ export const getMockRunOutput = (data: Readonly<MockClaudeData>, cliArgs: readon
     ...(data.events ? getScriptedLines(data.events, sessionId, delayMs) : getTextStreamLines(chunks, sessionId, delayMs)),
   ]
   const hang = Boolean(data.hang)
-  const exitCode = data.exitCode || 0
+  const exitCode = failed ? 1 : data.exitCode || 0
   if (!hang && !exitCode && !data.events) {
     // The complete message follows its streamed parts, with the uuid that it
     // has in the session.
@@ -87,7 +90,7 @@ export const getMockRunOutput = (data: Readonly<MockClaudeData>, cliArgs: readon
     exitCode: hang ? 0 : exitCode,
     hang,
     lines,
-    stderr: data.stderr || '',
+    stderr: failed ? data.stderr || 'The mock CLI failed.' : data.stderr || '',
   }
 }
 

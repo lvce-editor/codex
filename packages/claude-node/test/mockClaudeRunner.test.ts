@@ -56,6 +56,15 @@ const runToEnd = async (runner: Runner, sessionId?: string): Promise<RunSnapshot
   return snapshot
 }
 
+const runPrompt = async (runner: Runner, prompt: string): Promise<RunSnapshot> => {
+  const started = runner.start({ prompt })
+  let snapshot = await runner.read(started.id)
+  while (snapshot.status === 'running') {
+    snapshot = await runner.read(started.id, snapshot.version)
+  }
+  return snapshot
+}
+
 // The version counts output chunks, which depend on how the child process
 // output is split, so it is not compared. The node process uses a random
 // prompt uuid, and the mock CLI derives the reply uuid from it.
@@ -116,6 +125,16 @@ void test('reports a failed CLI like the mock CLI', async () => {
   assert.equal(snapshot.status, 'failed')
   assert.equal(snapshot.error, 'Invalid API key')
   assert.equal(snapshot.errorKind, 'exitCode')
+})
+
+void test('fails only the runs whose prompt contains failingPrompt', async () => {
+  const runner = createMemoryRunner({ failingPrompt: 'First', stderr: 'Mock failure' })
+  const failed = await runPrompt(runner, 'First turn')
+  assert.equal(failed.status, 'failed')
+  assert.equal(failed.error, 'Mock failure')
+  const succeeded = await runPrompt(runner, 'Second turn')
+  assert.equal(succeeded.status, 'completed')
+  assert.equal(succeeded.output, 'Mock Claude received: Second turn')
 })
 
 void test('keeps partial output of a crash like the mock CLI', async () => {
