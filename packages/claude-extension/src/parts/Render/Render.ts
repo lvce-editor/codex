@@ -8,6 +8,7 @@ import type { TimelineNode } from '../GroupBlocks/GroupBlocks.ts'
 import type { ForkSource, MessageMenuState } from '../MessageActions/MessageActions.ts'
 import type { Notice } from '../Notices/Notices.ts'
 import type { QuestionFormState } from '../QuestionForm/QuestionForm.ts'
+import type { QueuedPrompt } from '../QueuedPrompts/QueuedPrompts.ts'
 import type { SlashMenuState } from '../SlashCommands/SlashCommands.ts'
 import type { UsagePanelState } from '../UsagePanel/UsagePanel.ts'
 import type { TreeNode } from '../VirtualDom/VirtualDom.ts'
@@ -120,6 +121,9 @@ export interface ClaudeViewState {
   // Questions of the AskUserQuestion tool that Claude waits for, with the
   // answers being chosen, or null.
   question: QuestionFormState | null
+  // Prompts submitted while Claude works, in the order they are sent. They
+  // are sent when the active run ends, see QueuedPrompts.
+  queuedPrompts: readonly QueuedPrompt[]
   rateLimit: RateLimitInfo | null
   // Whether code is being rewound to a prompt.
   rewinding: boolean
@@ -413,9 +417,32 @@ export const renderEntries = (state: Readonly<ClaudeViewState>): TreeNode[] => {
   })
 }
 
+/**
+The prompts that wait for the active run to end. They are shown after the
+turns, like the Queued messages of the Claude Code VS Code extension. A queue
+left after a stop says when it runs.
+*/
+export const renderQueuedPrompts = (state: Readonly<ClaudeViewState>): TreeNode[] => {
+  if (state.queuedPrompts.length === 0) {
+    return []
+  }
+  const items = state.queuedPrompts.map((item, index) =>
+    div('ClaudeQueuedMessage', [
+      span('ClaudeQueuedLabel', 'Queued'),
+      paragraph('ClaudeQueuedText', item.prompt),
+      iconButton(`removeQueued:${index}`, 'Remove queued message', 'ClaudeIconButton ClaudeQueuedRemove'),
+    ]),
+  )
+  if (isBusy(state)) {
+    return items
+  }
+  return [...items, paragraph('ClaudeQueuedHint', 'Queued messages run after your next prompt.')]
+}
+
 export const renderTranscriptContent = (state: Readonly<ClaudeViewState>): TreeNode[] => {
-  if (state.entries.length > 0) {
-    return renderEntries(state)
+  const queued = renderQueuedPrompts(state)
+  if (state.entries.length > 0 || queued.length > 0) {
+    return [...renderEntries(state), ...queued]
   }
   const unavailable = getUnavailableNotice(state.unavailable, state.cwd)
   if (unavailable) {
@@ -611,7 +638,7 @@ export const renderComposer = (state: Readonly<ClaudeViewState>, now: number): T
       onBlur: 'handleBlur',
       onFocus: 'handleFocus',
       onInput: 'handleInput',
-      placeholder: 'Ask Claude to do something…',
+      placeholder: busy ? 'Queue another message…' : 'Ask Claude to do something…',
       value: state.prompt,
     }),
     ...(state.error ? [paragraph('ClaudeErrorMessage', state.error)] : []),
@@ -629,9 +656,13 @@ export const renderComposer = (state: Readonly<ClaudeViewState>, now: number): T
       // the send button.
       renderModelButton(state),
       renderPermissionButton(state),
-      busy
-        ? iconButton('stop', stopLabel, 'ClaudeIconButton ClaudeStopButton')
-        : iconButton('submit', 'Send', 'ClaudeIconButton ClaudeSendButton ClaudeSubmitButton'),
+      ...(busy
+        ? [
+            // A message sent while Claude works waits in the queue.
+            iconButton('submit', 'Queue message', 'ClaudeIconButton ClaudeQueueButton'),
+            iconButton('stop', stopLabel, 'ClaudeIconButton ClaudeStopButton'),
+          ]
+        : [iconButton('submit', 'Send', 'ClaudeIconButton ClaudeSendButton ClaudeSubmitButton')]),
     ]),
   ])
 }

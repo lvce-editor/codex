@@ -54,6 +54,11 @@ export interface MockClaudeData {
   readonly events?: readonly unknown[]
   readonly exitCode?: number
   /**
+  Runs whose prompt contains this text fail with the stderr of the mock CLI.
+  The other runs succeed, so that a queued prompt can run after a failure.
+  */
+  readonly failingPrompt?: string
+  /**
   Workspace files offered by the Attach file and Mention file pickers.
   */
   readonly files?: readonly string[]
