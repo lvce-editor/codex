@@ -364,6 +364,47 @@
   padding: 4px 10px 12px;
 }
 
+/* A zero height row between the transcript and the composer, so that the
+Jump to latest button floats over the bottom of the transcript. */
+.ClaudeJumpToLatestContainer {
+  flex: 0 0 auto;
+  height: 0;
+  position: relative;
+}
+
+.ClaudeJumpToLatest {
+  align-items: center;
+  background: var(--ButtonSecondaryBackground, #313131);
+  border: 1px solid var(--InputBorder, #3c3c3c);
+  border-radius: 12px;
+  bottom: 8px;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 0.4);
+  color: var(--ButtonSecondaryForeground, #cccccc);
+  cursor: pointer;
+  display: flex;
+  font-size: 12px;
+  gap: 4px;
+  height: 24px;
+  left: 50%;
+  line-height: 1;
+  padding: 0 10px 0 8px;
+  position: absolute;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  /* Above the pinned prompts of the transcript. */
+  z-index: 3;
+}
+
+.ClaudeJumpToLatest:hover {
+  background: var(--ButtonSecondaryHoverBackground, #3c3c3c);
+}
+
+.ClaudeJumpToLatestIcon::before {
+  content: '↓';
+  font-size: 13px;
+  font-weight: 600;
+}
+
 .ClaudeEmpty {
   align-items: center;
   display: flex;

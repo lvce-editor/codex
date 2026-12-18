@@ -135,6 +135,14 @@ export const view: InstanceView<ActiveClaudeViewInstance, Readonly<ClaudeViewSta
   },
   create: createInstance,
   displayName: 'Claude Code',
+  eventListeners: [
+    {
+      // Whether the transcript shows its last line; see handleTranscriptScroll.
+      name: 'handleTranscriptScroll',
+      params: ['handleTranscriptScroll', 'event.target.scrollTop', 'event.target.scrollHeight', 'event.target.clientHeight'],
+      passive: true,
+    },
+  ],
   getComponentState: (instance) => instance.getComponentState(),
   icon: 'sparkle',
   id: viewId,

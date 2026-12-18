@@ -2,6 +2,8 @@ import type { TestApi } from '@lvce-editor/test-with-playwright'
 
 type Command = TestApi['Command']
 
+type Locator = TestApi['Locator']
+
 interface ComponentInfo {
   readonly moduleId: string
   readonly uid: number
@@ -231,3 +233,34 @@ export const submitPrompt = async (Command: Command, value: string): Promise<voi
 export const focusPrompt = async (Command: Command): Promise<void> => {
   await Command.execute('Viewlet.executeViewletCommand', await getViewUid(Command), 'handleFocus', 'prompt')
 }
+
+/**
+Reports a scroll of the transcript to the view, as its scroll event would,
+for example after the user scrolled up. The transcript itself does not move.
+*/
+export const reportTranscriptScroll = async (Command: Command, scrollTop: number, scrollHeight: number, clientHeight: number): Promise<void> => {
+  await Command.execute(
+    'Viewlet.executeViewletCommand',
+    await getViewUid(Command),
+    'handleViewCommand',
+    'handleTranscriptScroll',
+    scrollTop,
+    scrollHeight,
+    clientHeight,
+  )
+}
+
+/**
+Fires a scroll event on the transcript, so that the view reads where the
+transcript is actually scrolled to.
+*/
+export const measureTranscriptScroll = async (Locator: Locator): Promise<void> => {
+  // eslint-disable-next-line @typescript-eslint/no-deprecated -- there is no command that scrolls the transcript
+  await Locator('.ClaudeTranscript').dispatchEvent('scroll', {} as unknown as string)
+}
+
+/**
+Paragraphs of an answer that is taller than the view.
+*/
+export const longAnswerChunks = (count: number): readonly string[] =>
+  Array.from({ length: count }, (_, index) => `Paragraph ${index + 1} of the long answer.\n\n`)
