@@ -45,7 +45,7 @@ import { upgradeUrl, usageUrl } from '../Notices/Notices.ts'
 import { removeAttachment } from '../RemoveAttachment/RemoveAttachment.ts'
 import { removeChat } from '../RemoveChat/RemoveChat.ts'
 import { getCurrentChat, isBusy, isMessageActionBusy, render, type ClaudeViewState } from '../Render/Render.ts'
-import { closedSlashMenu, slashCommands, slashMenuContextKey, usagePrompt } from '../SlashCommands/SlashCommands.ts'
+import { clearPrompt, closedSlashMenu, slashCommands, slashMenuContextKey, usagePrompt } from '../SlashCommands/SlashCommands.ts'
 import { toSavedSession } from '../ToSavedSession/ToSavedSession.ts'
 import { truncate } from '../Truncate/Truncate.ts'
 import { closedUsagePanel, usagePanelContextKey, usagePanelFocusSelector, type UsagePeriodId } from '../UsagePanel/UsagePanel.ts'
@@ -1164,8 +1164,8 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       requestRerender()
     },
     // Replaces the / prompt with the command. Attach file and Mention file
-    // open the file picker, Modes opens the Modes menu and Usage shows the
-    // plan usage limits.
+    // open the file picker, Modes opens the Modes menu, Clear session starts
+    // a new session and Usage shows the plan usage limits.
     async selectSlashCommand(id: string): Promise<void> {
       const command = slashCommands.find((candidate) => candidate.id === id)
       if (!command) {
@@ -1179,16 +1179,17 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
           await instance.attachFile()
           return
         }
+        case 'clear':
+        case 'newChat': {
+          await instance.newChat()
+          return
+        }
         case 'mentionFile': {
           await instance.mentionFile()
           return
         }
         case 'modes': {
           instance.openPermissionMenu()
-          return
-        }
-        case 'newChat': {
-          await instance.newChat()
           return
         }
         case 'usage': {
@@ -1270,6 +1271,14 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         state.prompt = ''
         state.slashMenu = closedSlashMenu
         await instance.showUsage()
+        return
+      }
+      // /clear starts a new session instead of asking Claude, like the New
+      // chat button. The previous chat stays in the session history.
+      if (prompt === clearPrompt) {
+        state.prompt = ''
+        state.slashMenu = closedSlashMenu
+        await instance.newChat()
         return
       }
       if (isMessageActionBusy(state)) {

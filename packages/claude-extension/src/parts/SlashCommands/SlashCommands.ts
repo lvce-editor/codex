@@ -3,7 +3,7 @@
 // listed: the model and effort settings are not available to the Claude CLI
 // integration yet.
 
-export type SlashCommandId = 'attachFile' | 'mentionFile' | 'modes' | 'newChat' | 'usage'
+export type SlashCommandId = 'attachFile' | 'clear' | 'mentionFile' | 'modes' | 'newChat' | 'usage'
 
 export interface SlashCommand {
   readonly description: string
@@ -39,6 +39,12 @@ export const slashCommands: readonly SlashCommand[] = [
     section: 'Context',
   },
   {
+    description: 'Clear the conversation and start a new session',
+    id: 'clear',
+    label: 'Clear session',
+    section: 'Context',
+  },
+  {
     description: 'Choose how Claude edits and runs actions',
     id: 'modes',
     label: 'Modes',
@@ -57,6 +63,13 @@ A prompt that opens the Account & Usage panel instead of being sent, like the
 /usage command of the Claude CLI.
 */
 export const usagePrompt = '/usage'
+
+/**
+A prompt that clears the conversation and starts a new session instead of
+being sent, like the /clear command of the Claude CLI. The previous chat stays
+available in the session history.
+*/
+export const clearPrompt = '/clear'
 
 export const slashMenuTitle = 'Commands'
 
