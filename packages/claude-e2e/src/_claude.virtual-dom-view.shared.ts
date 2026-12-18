@@ -34,6 +34,15 @@ export interface MockClaudeData {
   */
   readonly account?: MockAccount
   readonly chunks?: readonly string[]
+  /**
+  The commands of the initialize control response of the mock CLI, see
+  cliCommand.
+  */
+  readonly commands?: readonly unknown[]
+  /**
+  Why the mock CLI cannot list its commands.
+  */
+  readonly commandsError?: string
   readonly delayMs?: number
   /**
   Stream-json events after the init event; strings are raw lines.
@@ -71,6 +80,16 @@ export interface MockClaudeData {
   */
   readonly usageText?: string
 }
+
+/**
+A command of the initialize control response of the Claude CLI, in the format
+of claude 2.1.352. Skills and custom commands end their description with
+where they come from, such as " (user)".
+*/
+export const cliCommand = (name: string, description: string, source = '', argumentHint = ''): unknown =>
+  source
+    ? { argumentHint, description: `${description} (${source})`, descriptionEnding: ` (${source})`, name, source }
+    : { argumentHint, builtin: true, description, name }
 
 // The events below follow `claude -p --output-format stream-json --verbose
 // --include-partial-messages`. The not logged in events were captured from

@@ -250,6 +250,43 @@ void test('reads the same usage as the mock CLI', async () => {
   assert.equal(failed.error, 'Not logged in')
 })
 
+const mockCommands: readonly unknown[] = [
+  {
+    argumentHint: '<optional custom summarization instructions>',
+    builtin: true,
+    description: 'Free up context by summarizing the conversation so far',
+    name: 'compact',
+  },
+  { argumentHint: '', description: 'Render the morning brief (user)', descriptionEnding: ' (user)', name: 'morning', source: 'user' },
+]
+
+void test('lists the same commands as the mock CLI', async () => {
+  const cases: readonly MockClaudeData[] = [{}, { commands: mockCommands }, { commandsError: 'Not logged in' }]
+  for (const data of cases) {
+    const expected = await createProcessRunner(data).listCommands({ cwd: '' })
+    const actual = await createMemoryRunner(data).listCommands()
+    assert.deepEqual(actual, expected)
+  }
+  assert.deepEqual(await createProcessRunner({ commands: mockCommands }).listCommands({ cwd: '' }), {
+    commands: [
+      {
+        argumentHint: '<optional custom summarization instructions>',
+        description: 'Free up context by summarizing the conversation so far',
+        name: 'compact',
+        source: '',
+      },
+      { argumentHint: '', description: 'Render the morning brief', name: 'morning', source: 'user' },
+    ],
+    error: '',
+  })
+  // Without commands in the response, only the commands of the extension are shown.
+  assert.deepEqual(await createProcessRunner({}).listCommands({ cwd: '' }), { commands: [], error: '' })
+  assert.deepEqual(await createProcessRunner({ commandsError: 'Not logged in' }).listCommands({ cwd: '' }), {
+    commands: [],
+    error: 'Not logged in',
+  })
+})
+
 void test('reports a missing Claude CLI for runs and the account', async () => {
   const runner = createMemoryRunner({ notInstalled: true })
   const snapshot = await runToEnd(runner)
@@ -261,6 +298,10 @@ void test('reports a missing Claude CLI for runs and the account', async () => {
   assert.equal(account.installed, false)
   assert.equal(account.loggedIn, false)
   assert.match(account.error, missingCliRegex)
+
+  const commands = await runner.listCommands()
+  assert.deepEqual(commands.commands, [])
+  assert.match(commands.error, missingCliRegex)
 })
 
 void test('stops a running prompt', async () => {

@@ -3,7 +3,7 @@
 import { VirtualDomElements } from '@lvce-editor/virtual-dom-worker'
 import type { ClaudeChat } from '../ChatHistory/ChatHistory.ts'
 import type { ClaudeSettings } from '../ClaudeSettings/ClaudeSettings.ts'
-import type { AccountStatus, ClaudeEntry, OutputBlock, RateLimitInfo, RunStatus, ToolBlock } from '../ClaudeTypes/ClaudeTypes.ts'
+import type { AccountStatus, ClaudeEntry, CliCommand, OutputBlock, RateLimitInfo, RunStatus, ToolBlock } from '../ClaudeTypes/ClaudeTypes.ts'
 import type { ForkSource, MessageMenuState } from '../MessageActions/MessageActions.ts'
 import type { Notice } from '../Notices/Notices.ts'
 import type { SlashMenuState } from '../SlashCommands/SlashCommands.ts'
@@ -78,6 +78,9 @@ export interface ClaudeViewState {
   chatId: string
   // When the latest prompt of the open chat was sent, or 0.
   chatUpdatedAt: number
+  // The commands, skills and custom commands of the Claude CLI for the / menu.
+  // They are read when the menu opens.
+  cliCommands: readonly CliCommand[]
   // Whether the prompt has the focus. The keys of the / menu only work then.
   composerFocused: boolean
   cwd: string

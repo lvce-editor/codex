@@ -392,3 +392,67 @@ void test('reports the not-installed notice when the resolver finds nothing', as
   assert.equal(snapshot.status, 'failed')
   assert.match(snapshot.error, missingCliRegex)
 })
+
+void test('lists the commands of the Claude CLI with an initialize control request', async () => {
+  const calls: { args: readonly string[]; env: NodeJS.ProcessEnv | undefined }[] = []
+  // Echoes the request id of the initialize request in a control response,
+  // like the CLI, after writing other output.
+  const answer = `
+let input = ''
+process.stdin.on('data', (chunk) => { input += chunk })
+process.stdin.on('end', () => {
+  const request = JSON.parse(input)
+  if (request.type !== 'control_request' || request.request.subtype !== 'initialize') process.exit(2)
+  process.stdout.write('not json\\n')
+  process.stdout.write(JSON.stringify({ type: 'control_response', response: { subtype: 'success', request_id: 'other', response: {} } }) + '\\n')
+  process.stdout.write(JSON.stringify({ type: 'control_response', response: { subtype: 'success', request_id: request.request_id, response: { commands: [
+    { name: 'init', description: 'Initialize a new CLAUDE.md file', argumentHint: '' },
+    { name: '__remote-workflow', description: 'Internal', argumentHint: '' },
+    { name: 'init', description: 'A duplicate', argumentHint: '' },
+  ] } } }) + '\\n')
+})
+`
+  const runner = new ClaudeRunner({
+    resolveExecutable: (executable): ExecutableResolution => ({
+      command: executable,
+      directory: undefined,
+    }),
+    spawn: (_command, arguments_, options): ChildProcessWithoutNullStreams => {
+      calls.push({ args: arguments_, env: options.env })
+      return spawnNode(answer)
+    },
+  })
+  runners.add(runner)
+
+  const list = await runner.listCommands({ cwd: '', environmentVariables: { CLAUDE_CONFIG_DIR: '/tmp/claude-config' } })
+
+  assert.deepEqual(list, {
+    commands: [{ argumentHint: '', description: 'Initialize a new CLAUDE.md file', name: 'init', source: '' }],
+    error: '',
+  })
+  assert.deepEqual(calls[0]?.args, ['-p', '--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose', '--no-session-persistence'])
+  assert.equal(calls[0]?.env?.CLAUDE_CONFIG_DIR, '/tmp/claude-config')
+})
+
+void test('reports a Claude CLI that does not list its commands', async () => {
+  let code = 'process.stdin.resume(); process.stdin.on("end", () => { process.stderr.write("unknown request\\n"); process.exit(1) })'
+  const runner = new ClaudeRunner({
+    resolveExecutable: (executable): ExecutableResolution => ({
+      command: executable,
+      directory: undefined,
+    }),
+    spawn: (): ChildProcessWithoutNullStreams => spawnNode(code),
+  })
+  runners.add(runner)
+
+  assert.deepEqual(await runner.listCommands({ cwd: '' }), { commands: [], error: 'unknown request' })
+
+  // A CLI that never answers is stopped.
+  code = 'setInterval(() => {}, 1000)'
+  assert.deepEqual(await runner.listCommands({ cwd: '' }, 100), { commands: [], error: 'The Claude CLI did not list its commands.' })
+
+  const missing = createRunner({ notInstalled: true })
+  const result = await missing.listCommands({ cwd: '' })
+  assert.deepEqual(result.commands, [])
+  assert.match(result.error, missingCliRegex)
+})

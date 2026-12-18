@@ -103,3 +103,18 @@ Arguments of `claude -p /usage`, which prints the plan usage as a JSON result
 without saving a session.
 */
 export const getUsageArgs = (): readonly string[] => ['-p', usageCommand, '--output-format', 'json', '--no-session-persistence']
+
+/**
+Arguments of the CLI to answer control requests on stdin, such as the
+initialize request that lists its commands. Without a prompt the CLI exits
+when stdin ends, without asking the model or saving a session.
+*/
+export const getCommandsArgs = (): readonly string[] => [
+  '-p',
+  '--input-format',
+  'stream-json',
+  '--output-format',
+  'stream-json',
+  '--verbose',
+  '--no-session-persistence',
+]

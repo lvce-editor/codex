@@ -123,6 +123,26 @@ export interface UsageReport {
   readonly text: string
 }
 
+// A command of the Claude CLI for the / menu, such as /compact, a skill or a
+// custom command; see the node package.
+export interface CliCommand {
+  readonly argumentHint: string
+  readonly description: string
+  readonly name: string
+  readonly source: string
+}
+
+export interface CommandList {
+  readonly commands: readonly CliCommand[]
+  readonly error: string
+}
+
+export interface CommandOptions {
+  readonly cwd: string
+  // Environment variables of the Claude CLI, such as CLAUDE_CONFIG_DIR.
+  readonly environmentVariables?: Readonly<Record<string, string>>
+}
+
 export interface UsageOptions {
   readonly cwd: string
   // Environment variables of the Claude CLI, such as CLAUDE_CONFIG_DIR.
@@ -194,6 +214,10 @@ export interface MockAccount {
 export interface MockClaudeData {
   readonly account?: MockAccount
   readonly chunks?: readonly string[]
+  // The commands of the initialize control response of the CLI.
+  readonly commands?: readonly unknown[]
+  // Why the CLI cannot list its commands.
+  readonly commandsError?: string
   readonly delayMs?: number
   readonly events?: readonly unknown[]
   readonly exitCode?: number

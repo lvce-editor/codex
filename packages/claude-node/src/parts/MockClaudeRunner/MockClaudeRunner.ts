@@ -2,6 +2,7 @@
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types */
 import type {
   AccountStatus,
+  CommandList,
   ErrorKind,
   MockClaudeData,
   RewindFilesOptions,
@@ -17,7 +18,10 @@ import type { StreamState } from '../StreamJsonParser/StreamJsonParser.ts'
 import { classifyRunError } from '../ClassifyRunError/ClassifyRunError.ts'
 import { getClaudeArgs, getRewindFilesArgs } from '../ClaudeArgs/ClaudeArgs.ts'
 import { createStreamState } from '../CreateStreamState/CreateStreamState.ts'
+import { getCommandsErrorList, getCommandsResponse } from '../GetCommandsResponse/GetCommandsResponse.ts'
+import { commandsRequestId, getInitializeRequest } from '../GetInitializeRequest/GetInitializeRequest.ts'
 import { getMockAuthStatus } from '../GetMockAuthStatus/GetMockAuthStatus.ts'
+import { getMockCommandsOutput } from '../GetMockCommandsOutput/GetMockCommandsOutput.ts'
 import { getMockRewindOutput, getMockRunOutput } from '../GetMockRunOutput/GetMockRunOutput.ts'
 import { getMockTranscript } from '../GetMockTranscript/GetMockTranscript.ts'
 import { getMockUsageOutput } from '../GetMockUsageOutput/GetMockUsageOutput.ts'
@@ -224,6 +228,23 @@ export class MockClaudeRunner {
       await delay(delayMs)
     }
     return parseUsageOutput(getMockUsageOutput(this.data).stdout)
+  }
+
+  // Like listCommands of ClaudeRunner, the commands are read from the control
+  // response of the mock CLI.
+  async listCommands(): Promise<CommandList> {
+    if (this.data.notInstalled) {
+      return getCommandsErrorList(getNotInstalledMessage(mockExecutable))
+    }
+    const output = getMockCommandsOutput(this.data, getInitializeRequest(commandsRequestId)) || ''
+    const events = new JsonLineDecoder().push(output)
+    for (const event of events) {
+      const list = getCommandsResponse(event, commandsRequestId)
+      if (list) {
+        return list
+      }
+    }
+    return getCommandsErrorList('The Claude CLI did not list its commands.')
   }
 
   async rewindFiles(options: Readonly<RewindFilesOptions>): Promise<void> {

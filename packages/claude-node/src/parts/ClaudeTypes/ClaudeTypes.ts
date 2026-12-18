@@ -159,6 +159,34 @@ export interface UsageReport {
   readonly text: string
 }
 
+/**
+A command of the Claude CLI for the / menu, such as /compact, a skill or a
+custom command, from the commands that the CLI reports when it starts.
+*/
+export interface CliCommand {
+  // How to pass arguments, such as "<model>", or an empty string.
+  readonly argumentHint: string
+  readonly description: string
+  // The name without the slash, such as "compact" or "plugin:command".
+  readonly name: string
+  // Where the command comes from as the CLI shows it, such as "user" or
+  // "claude.ai sync", or an empty string for commands of the CLI itself.
+  readonly source: string
+}
+
+export interface CommandList {
+  readonly commands: readonly CliCommand[]
+  // Why the commands could not be read, or an empty string.
+  readonly error: string
+}
+
+export interface CommandOptions {
+  // The workspace folder, whose project skills and commands are listed.
+  readonly cwd: string
+  // Environment variables of the Claude CLI, such as CLAUDE_CONFIG_DIR.
+  readonly environmentVariables?: Readonly<Record<string, string>>
+}
+
 export interface UsageOptions {
   readonly cwd: string
   // Environment variables of the Claude CLI, such as CLAUDE_CONFIG_DIR.
@@ -285,6 +313,16 @@ export interface MockClaudeData {
   */
   readonly account?: MockAccount
   readonly chunks?: readonly string[]
+  /**
+  The commands of the CLI, as its initialize control response lists them,
+  such as `{ name: 'compact', description: '…', argumentHint: '', source: 'user' }`.
+  Without them, the response has no commands.
+  */
+  readonly commands?: readonly unknown[]
+  /**
+  Why the CLI cannot list its commands, written as an error control response.
+  */
+  readonly commandsError?: string
   readonly delayMs?: number
   /**
   Stream-json events written after the init event, instead of the default
