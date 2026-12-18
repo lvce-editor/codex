@@ -69,6 +69,7 @@ import { moveSlashSelection } from '../MoveSlashSelection/MoveSlashSelection.ts'
 import { needsCommandArgument } from '../NeedsCommandArgument/NeedsCommandArgument.ts'
 import { upgradeUrl, usageUrl } from '../Notices/Notices.ts'
 import { createQuestionForm, getOtherInputSelector, isOtherOption, questionCardSelector } from '../QuestionForm/QuestionForm.ts'
+import { enqueuePrompt, getReturnedComposerState, shouldRunQueueAfter, withoutQueuedPromptAt } from '../QueuedPrompts/QueuedPrompts.ts'
 import { removeAttachment } from '../RemoveAttachment/RemoveAttachment.ts'
 import { removeChat } from '../RemoveChat/RemoveChat.ts'
 import { getCurrentChat, isBusy, isMessageActionBusy, render, type ClaudeViewState } from '../Render/Render.ts'
@@ -118,6 +119,7 @@ export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
   readonly openPermissionMenu: () => void
   readonly refreshAccount: () => Promise<void>
   readonly removeAttachment: (index: number) => void
+  readonly removeQueuedPrompt: (index: number) => void
   readonly renderFocus: (oldContext: Readonly<Record<string, boolean>>, newContext: Readonly<Record<string, boolean>>) => string
   readonly renderScrollPosition: () => readonly [] | readonly [string, number]
   readonly reset: () => Promise<void>
@@ -452,7 +454,11 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       return
     }
     state.activeRunId = ''
+    const stopRequested = state.stopping
     state.stopping = false
+    if (!stopRequested && shouldRunQueueAfter(snapshot.status)) {
+      runNextQueuedPrompt()
+    }
   }
 
   /**
@@ -558,7 +564,11 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       }))
       if (state.activeRunId === runId) {
         state.activeRunId = ''
+        const stopRequested = state.stopping
         state.stopping = false
+        if (!stopRequested) {
+          runNextQueuedPrompt()
+        }
       }
       requestRerender()
     } finally {
@@ -734,15 +744,20 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     history: ClaudeViewState['history'],
   ): void => {
     followedRunId = ''
+    // Prompts still queued belong to the chat they were typed in, so they go
+    // back to the composer instead of being sent to the new chat.
+    const returned = getReturnedComposerState(state.queuedPrompts)
     state = {
       ...createInitialState(),
       ...chat,
       account: state.account,
+      attachments: returned.attachments,
       cliCommands: state.cliCommands,
       cwd: state.cwd,
       dismissedUsageWarning: state.dismissedUsageWarning,
       history,
       loadingSessions: state.loadingSessions,
+      prompt: returned.prompt,
       rateLimit: state.rateLimit,
       savedSessions: state.savedSessions,
       selectedPermissionMode: state.selectedPermissionMode,
@@ -892,6 +907,10 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
   const handleClickWithArgument = async (name: string): Promise<void> => {
     if (name.startsWith('toggleTool:')) {
       instance.toggleTool(name.slice('toggleTool:'.length))
+      return
+    }
+    if (name.startsWith('removeQueued:')) {
+      instance.removeQueuedPrompt(Number(name.slice('removeQueued:'.length)))
       return
     }
     await handlePrefixedClick(name)
@@ -1140,6 +1159,8 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     state.error = ''
     state.info = ''
     requestRerender()
+    // Set when the run ended before it was followed, so the queue goes on.
+    let runEnded = false
     try {
       const client = await getClient()
       await loadSettings()
@@ -1183,20 +1204,56 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       // and follows its output, also when the transcript was scrolled up.
       state.transcriptScrolledUp = false
       scrollToBottomPending = true
-      // Keep files attached while the run was starting.
-      state.attachments = state.attachments.filter((path) => !attachments.includes(path))
+      if (fromComposer) {
+        // Keep files attached while the run was starting.
+        state.attachments = state.attachments.filter((path) => !attachments.includes(path))
+      }
       if (snapshot.status === 'running') {
         // Mock runs reuse the ids of control requests.
         answeredQuestions.clear()
         state.activeRunId = snapshot.id
         void followRun(snapshot.id)
+      } else {
+        runEnded = shouldRunQueueAfter(snapshot.status)
       }
     } catch (error) {
       state.error = getErrorMessage(error)
+      if (!fromComposer) {
+        // The prompt goes back to the front of the queue, so that its text is
+        // not lost. It is not sent again automatically, which would retry a
+        // failing start.
+        state.queuedPrompts = [...enqueuePrompt([], prompt, attachments), ...state.queuedPrompts]
+      }
     } finally {
       state.starting = false
       requestRerender()
+      if (runEnded) {
+        runNextQueuedPrompt()
+      }
     }
+  }
+
+  /**
+  Sends the oldest queued prompt once no run is starting or active. The prompt
+  leaves the queue before it is sent, so it runs only once.
+  */
+  function runNextQueuedPrompt(): void {
+    if (disposed || isBusy(state) || state.queuedPrompts.length === 0) {
+      return
+    }
+    const [next, ...rest] = state.queuedPrompts
+    state.queuedPrompts = rest
+    void startPrompt(next.prompt, next.attachments, false)
+  }
+
+  // A prompt sent while Claude works waits in the queue. The composer is
+  // cleared, so that the next prompt can be typed.
+  const queueComposerPrompt = (prompt: string): void => {
+    state.queuedPrompts = enqueuePrompt(state.queuedPrompts, prompt, state.attachments)
+    state.prompt = ''
+    state.attachments = []
+    state.error = ''
+    requestRerender()
   }
 
   const instance: ActiveClaudeViewInstance = {
@@ -1570,6 +1627,11 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       state.attachments = removeAttachment(state.attachments, index)
       requestRerender()
     },
+    // The removed prompt is never sent.
+    removeQueuedPrompt(index: number): void {
+      state.queuedPrompts = withoutQueuedPromptAt(state.queuedPrompts, index)
+      requestRerender()
+    },
     render(): readonly VirtualDomNode[] {
       return render(state)
     },
@@ -1592,9 +1654,12 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       await loadSettings()
       // Starting a new chat keeps the chosen mode, like the Modes picker of
       // the Claude Code VS Code extension.
+      const returned = getReturnedComposerState(state.queuedPrompts)
       state = {
         ...createInitialState(),
+        attachments: returned.attachments,
         cwd: state.cwd,
+        prompt: returned.prompt,
         selectedEffort: state.selectedEffort,
         selectedModel: state.selectedModel,
         selectedPermissionMode: state.selectedPermissionMode,
@@ -1712,6 +1777,8 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         pickingFile: false,
         // The run reports its questions again when it is followed.
         question: null,
+        // Queued prompts are not restored: their run is no longer followed.
+        queuedPrompts: [],
         rewinding: false,
         // Saved settings can be stale; they are read again below.
         settings: state.settings,
@@ -1774,7 +1841,13 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         await runSlashAction(promptCommand.id)
         return
       }
-      if (isMessageActionBusy(state)) {
+      if (state.rewinding) {
+        return
+      }
+      if (isBusy(state)) {
+        if (prompt) {
+          queueComposerPrompt(prompt)
+        }
         return
       }
       if (!prompt) {

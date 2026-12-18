@@ -1,0 +1,34 @@
+import type { Test } from '@lvce-editor/test-with-playwright'
+// eslint-disable-next-line e2e/no-imports
+import { focusPrompt, setPrompt, submitPrompt, useMockDataAndShowClaude } from './_claude.virtual-dom-view.shared.ts'
+
+export const name = 'claude.virtual-dom-view.queue-enter-key'
+
+export const test: Test = async ({ Command, expect, KeyBoard, Locator, Settings }) => {
+  await Settings.update({
+    'claude.useCtrlEnterToSend': false,
+  })
+  try {
+    await useMockDataAndShowClaude(Command, { delayMs: 300 })
+    await submitPrompt(Command, 'First')
+
+    const input = Locator('.ClaudeInput')
+    await focusPrompt(Command)
+    await expect(input).toHaveAttribute('placeholder', 'Queue another message…')
+
+    // With enterSends, Enter queues the prompt while Claude works.
+    await setPrompt(Command, 'Second')
+    await KeyBoard.press('Enter')
+    const queuedText = Locator('.ClaudeQueuedMessage .ClaudeQueuedText')
+    await expect(queuedText).toHaveText('Second')
+    await expect(input).toHaveValue('')
+    const prompts = Locator('.ClaudeUserMessageText')
+    const secondStatus = Locator('.ClaudeRunStatus').nth(1)
+    await expect(prompts).toHaveCount(1)
+    await expect(secondStatus).toHaveText('Done')
+  } finally {
+    await Settings.update({
+      'claude.useCtrlEnterToSend': false,
+    })
+  }
+}

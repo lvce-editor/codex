@@ -268,6 +268,8 @@ export interface MockClaudeData {
   readonly delayMs?: number
   readonly events?: readonly unknown[]
   readonly exitCode?: number
+  // Runs whose prompt contains this text fail, see the mock CLI.
+  readonly failingPrompt?: string
   readonly files?: readonly string[]
   readonly hang?: boolean
   readonly isError?: boolean

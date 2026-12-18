@@ -35,11 +35,12 @@ test('renders headings, lists and code blocks', () => {
     VirtualDomElements.Li,
     VirtualDomElements.Pre,
     VirtualDomElements.Code,
+    VirtualDomElements.Span,
     VirtualDomElements.P,
   ])
   expect(texts(markdown)).toContain('const a = 1')
 })
 
 test('renders an unclosed code block while streaming', () => {
-  expect(types('```\npartial')).toEqual([VirtualDomElements.Pre, VirtualDomElements.Code])
+  expect(types('```\npartial')).toEqual([VirtualDomElements.Pre, VirtualDomElements.Code, VirtualDomElements.Span])
 })

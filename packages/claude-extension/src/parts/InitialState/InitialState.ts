@@ -34,6 +34,7 @@ export const createInitialState = (): ClaudeViewState => ({
   promptCacheExpiresAt: 0,
   promptCacheTtlSeconds: 0,
   question: null,
+  queuedPrompts: [],
   rateLimit: null,
   rewinding: false,
   savedSessions: [],
