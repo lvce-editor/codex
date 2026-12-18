@@ -1149,9 +1149,16 @@ extension. */
 
 .ClaudeSlashItemDescription {
   color: var(--DescriptionForeground, #9d9d9d);
+  flex: 1;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.ClaudeSlashItemSource {
+  color: var(--DescriptionForeground, #9d9d9d);
+  flex-shrink: 0;
 }
 
 .ClaudePermissionMenu {

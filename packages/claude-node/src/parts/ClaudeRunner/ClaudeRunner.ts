@@ -10,6 +10,8 @@ import { fileURLToPath } from 'node:url'
 import type {
   AccountStatus,
   ClaudeRunnerOptions,
+  CommandList,
+  CommandOptions,
   ErrorKind,
   ConfigureOptions,
   ExecutableResolution,
@@ -24,10 +26,12 @@ import type {
 } from '../ClaudeTypes/ClaudeTypes.ts'
 import type { StreamState } from '../StreamJsonParser/StreamJsonParser.ts'
 import { classifyRunError } from '../ClassifyRunError/ClassifyRunError.ts'
-import { getClaudeArgs, getRewindFilesArgs, getUsageArgs } from '../ClaudeArgs/ClaudeArgs.ts'
+import { getClaudeArgs, getCommandsArgs, getRewindFilesArgs, getUsageArgs } from '../ClaudeArgs/ClaudeArgs.ts'
 import { createResolveEnvironment } from '../CreateResolveEnvironment/CreateResolveEnvironment.ts'
 import { createStreamState } from '../CreateStreamState/CreateStreamState.ts'
+import { getCommandsErrorList, getCommandsResponse } from '../GetCommandsResponse/GetCommandsResponse.ts'
 import { getExecutableEnvironment } from '../GetExecutableEnvironment/GetExecutableEnvironment.ts'
+import { commandsRequestId, getInitializeRequest } from '../GetInitializeRequest/GetInitializeRequest.ts'
 import { getPromptCacheInfo } from '../GetPromptCacheInfo/GetPromptCacheInfo.ts'
 import { getPromptInput } from '../GetPromptInput/GetPromptInput.ts'
 import { getRewindError } from '../GetRewindError/GetRewindError.ts'
@@ -74,6 +78,13 @@ export const rewindTimeout = 60_000
 // The CLI reads the usage from the server and the local sessions, which takes
 // a few seconds.
 export const usageTimeout = 60_000
+
+// The CLI starts its MCP servers and reads the skills on disk before it lists
+// its commands, which usually takes about a second.
+export const commandsTimeout = 30_000
+
+// The commands with their descriptions, which can be long for many skills.
+export const maximumCommandsOutput = 4_000_000
 
 /**
 Lets the CLI save the files before each prompt changes them, so code can be
@@ -364,6 +375,69 @@ export class ClaudeRunner {
     const result = await promise
     clearTimeout(timer)
     return result
+  }
+
+  /**
+  Lists the commands of the Claude CLI, its skills and custom commands, with
+  the initialize control request that the Claude Agent SDK sends when it
+  starts the CLI. The CLI answers it without asking the model.
+  */
+  async listCommands(options: Readonly<CommandOptions>, timeout = commandsTimeout): Promise<CommandList> {
+    const { executable } = this
+    const cwd = resolveCwd(options.cwd)
+    let child: ChildProcessWithoutNullStreams
+    try {
+      const resolution = this.resolveExecutable(executable)
+      child = this.spawnProcess(resolution.command, [...this.prefixArgs, ...getCommandsArgs()], {
+        ...(cwd && { cwd }),
+        env: getExecutableEnvironment(resolution, {
+          ...process.env,
+          ...options.environmentVariables,
+          ...this.environment,
+        }),
+        stdio: ['pipe', 'pipe', 'pipe'],
+      })
+    } catch (error) {
+      return getCommandsErrorList(getSpawnError(executable, error))
+    }
+    const { promise, resolve } = Promise.withResolvers<CommandList>()
+    const decoder = new JsonLineDecoder()
+    let outputLength = 0
+    let stderr = ''
+    const timer = setTimeout(() => {
+      child.kill()
+      resolve(getCommandsErrorList('The Claude CLI did not list its commands.'))
+    }, timeout)
+    child.stdout.setEncoding('utf8')
+    child.stderr.setEncoding('utf8')
+    child.stdout.on('data', (chunk: string) => {
+      outputLength += chunk.length
+      if (outputLength > maximumCommandsOutput) {
+        child.kill()
+        resolve(getCommandsErrorList('The Claude CLI listed too many commands.'))
+        return
+      }
+      for (const event of decoder.push(chunk)) {
+        const list = getCommandsResponse(event, commandsRequestId)
+        if (list) {
+          resolve(list)
+        }
+      }
+    })
+    child.stderr.on('data', (chunk: string) => {
+      stderr = `${stderr}${chunk}`.slice(-maximumErrorCharacters)
+    })
+    child.stdin.on('error', () => {})
+    child.stdin.end(getInitializeRequest(commandsRequestId))
+    child.on('error', (error) => {
+      resolve(getCommandsErrorList(getSpawnError(executable, error)))
+    })
+    child.on('close', () => {
+      clearTimeout(timer)
+      // Older versions of the CLI do not answer the request.
+      resolve(getCommandsErrorList(stderr.trim() || 'The Claude CLI did not list its commands.'))
+    })
+    return promise
   }
 
   /**

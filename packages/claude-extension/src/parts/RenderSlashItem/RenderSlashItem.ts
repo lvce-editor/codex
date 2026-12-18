@@ -1,14 +1,23 @@
 import { VirtualDomElements } from '@lvce-editor/virtual-dom-worker'
-import type { SlashCommand } from '../SlashCommands/SlashCommands.ts'
+import type { SlashMenuItem } from '../SlashCommands/SlashCommands.ts'
 import type { TreeNode } from '../VirtualDom/VirtualDom.ts'
 import { element } from '../Element/Element.ts'
 import { span } from '../Span/Span.ts'
 
-export const renderSlashItem = (command: Readonly<SlashCommand>, selected: boolean): TreeNode =>
+const getTitle = (command: Readonly<SlashMenuItem>): string => {
+  const source = command.source ? ` (${command.source})` : ''
+  return command.description ? `${command.label} — ${command.description}${source}` : `${command.label}${source}`
+}
+
+export const renderSlashItem = (command: Readonly<SlashMenuItem>, selected: boolean): TreeNode =>
   element(
     VirtualDomElements.Button,
     selected ? 'ClaudeSlashItem ClaudeSlashItemSelected' : 'ClaudeSlashItem',
-    [span('ClaudeSlashItemLabel', command.label), span('ClaudeSlashItemDescription', command.description)],
+    [
+      span('ClaudeSlashItemLabel', command.label),
+      span('ClaudeSlashItemDescription', command.description),
+      ...(command.source ? [span('ClaudeSlashItemSource', `(${command.source})`)] : []),
+    ],
     {
       ariaSelected: selected,
       id: `ClaudeSlashItem-${command.id}`,
@@ -16,6 +25,6 @@ export const renderSlashItem = (command: Readonly<SlashCommand>, selected: boole
       onClick: 'handleClick',
       role: 'option',
       tabIndex: -1,
-      title: `${command.label} — ${command.description}`,
+      title: getTitle(command),
     },
   )

@@ -14,6 +14,7 @@ export const createInitialState = (): ClaudeViewState => ({
   bookmarked: false,
   chatId: '',
   chatUpdatedAt: 0,
+  cliCommands: [],
   composerFocused: false,
   cwd: '',
   dismissedUsageWarning: '',

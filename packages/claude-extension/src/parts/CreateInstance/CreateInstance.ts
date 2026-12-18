@@ -28,6 +28,7 @@ import { getSelectedAddMenuItemId } from '../GetSelectedAddMenuItemId/GetSelecte
 import { getSelectedPermissionModeId } from '../GetSelectedPermissionModeId/GetSelectedPermissionModeId.ts'
 import { getSettingsKeyContext } from '../GetSettingsKeyContext/GetSettingsKeyContext.ts'
 import { getSlashMenuItems } from '../GetSlashMenuItems/GetSlashMenuItems.ts'
+import { getSlashQuery } from '../GetSlashQuery/GetSlashQuery.ts'
 import { getSlashSelectedIndex } from '../GetSlashSelectedIndex/GetSlashSelectedIndex.ts'
 import { getTranscriptScrollPosition } from '../GetTranscriptScrollPosition/GetTranscriptScrollPosition.ts'
 import { getUsageWarning } from '../GetUsageWarning/GetUsageWarning.ts'
@@ -43,11 +44,12 @@ import { getMessageMenuSelectedIndex, moveMessageMenuSelection } from '../MoveMe
 import { moveModelMenuSelection } from '../MoveModelMenuSelection/MoveModelMenuSelection.ts'
 import { movePermissionSelection } from '../MovePermissionSelection/MovePermissionSelection.ts'
 import { moveSlashSelection } from '../MoveSlashSelection/MoveSlashSelection.ts'
+import { needsCommandArgument } from '../NeedsCommandArgument/NeedsCommandArgument.ts'
 import { upgradeUrl, usageUrl } from '../Notices/Notices.ts'
 import { removeAttachment } from '../RemoveAttachment/RemoveAttachment.ts'
 import { removeChat } from '../RemoveChat/RemoveChat.ts'
 import { getCurrentChat, isBusy, isMessageActionBusy, render, type ClaudeViewState } from '../Render/Render.ts'
-import { clearPrompt, closedSlashMenu, slashCommands, slashMenuContextKey, usagePrompt } from '../SlashCommands/SlashCommands.ts'
+import { clearPrompt, cliCommandPrefix, closedSlashMenu, slashCommands, slashMenuContextKey, usagePrompt } from '../SlashCommands/SlashCommands.ts'
 import { toSavedSession } from '../ToSavedSession/ToSavedSession.ts'
 import { truncate } from '../Truncate/Truncate.ts'
 import { closedUsagePanel, usagePanelContextKey, usagePanelFocusSelector, type UsagePeriodId } from '../UsagePanel/UsagePanel.ts'
@@ -248,6 +250,10 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
   let accountRequest = 0
   let newChatFocusToggle = false
   let sessionsRequest = 0
+  let commandsRequest = 0
+  // Whether the commands of the Claude CLI were read, or are being read. They
+  // are read again for a new chat, for example after skills were added.
+  let commandsLoad: 'idle' | 'loaded' | 'loading' = 'idle'
   let usageRequest = 0
   // Where focus goes when the message actions menu closes: back to its button,
   // or to the prompt input after a fork.
@@ -466,6 +472,40 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
   }
 
   /**
+  Reads the commands, skills and custom commands of the Claude CLI for the /
+  menu. The menu shows the actions of the extension meanwhile, and keeps the
+  previous commands when they cannot be read.
+  */
+  const loadCommands = async (): Promise<void> => {
+    if (commandsLoad !== 'idle') {
+      return
+    }
+    commandsLoad = 'loading'
+    const request = ++commandsRequest
+    let commands: ClaudeViewState['cliCommands'] | undefined
+    try {
+      const client = await getClient()
+      await loadSettings()
+      const { commands: listed, error } = await client.listCommands({ cwd: state.cwd, ...getEnvironmentOption(state) })
+      if (!error) {
+        commands = listed
+      }
+    } catch {
+      // The node process cannot start, or is from a version without the
+      // commands of the CLI.
+    }
+    if (disposed || request !== commandsRequest) {
+      return
+    }
+    commandsLoad = 'loaded'
+    if (!commands || JSON.stringify(commands) === JSON.stringify(state.cliCommands)) {
+      return
+    }
+    state.cliCommands = commands
+    requestRerender()
+  }
+
+  /**
   Reads the saved sessions of the Claude CLI in the workspace folder, such as
   chats started with `claude` in a terminal. The node process reads them where
   the CLI runs, which is the remote host for remote workspaces.
@@ -557,6 +597,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       ...createInitialState(),
       ...chat,
       account: state.account,
+      cliCommands: state.cliCommands,
       cwd: state.cwd,
       dismissedUsageWarning: state.dismissedUsageWarning,
       history,
@@ -711,9 +752,35 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     const wasOpen = isSlashMenuOpen(state)
     state.prompt = value
     state.slashMenu = { ...state.slashMenu, selectedIndex: 0 }
+    if (getSlashQuery(value) !== undefined) {
+      void loadCommands()
+    }
     if (wasOpen || isSlashMenuOpen(state)) {
       requestRerender()
     }
+  }
+
+  /**
+  Sends a command of the Claude CLI as a prompt, like typing it. A command that
+  needs an argument, such as /model, is put in the prompt instead, so the user
+  can add the argument.
+  */
+  const selectCliCommand = async (name: string): Promise<void> => {
+    const command = state.cliCommands.find((candidate) => candidate.name === name)
+    if (!command) {
+      return
+    }
+    state.slashMenu = closedSlashMenu
+    if (needsCommandArgument(command.argumentHint)) {
+      state.prompt = `/${command.name} `
+      // The context change requests focus for the prompt, also after a click
+      // on the menu.
+      newChatFocusToggle = !newChatFocusToggle
+      requestRerender()
+      return
+    }
+    state.prompt = `/${command.name}`
+    await instance.submit()
   }
 
   // Sends a prompt with the given attachments to the Claude CLI and adds its
@@ -1042,6 +1109,10 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       // Every new chat flips the toggle, so the context change requests focus
       // for the prompt on each click, even when nothing else changed.
       newChatFocusToggle = !newChatFocusToggle
+      // Skills and commands can change between chats.
+      if (commandsLoad === 'loaded') {
+        commandsLoad = 'idle'
+      }
       // The previous chat stays available in the session history.
       showChat(
         {
@@ -1134,8 +1205,10 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     // Forgets all chats, for example when tests use new mock data.
     async reset(): Promise<void> {
       followedRunId = ''
-      // Sessions read for the previous mock data are not shown.
+      // Sessions and commands read for the previous mock data are not shown.
       sessionsRequest++
+      commandsRequest++
+      commandsLoad = 'idle'
       await loadSettings()
       // Starting a new chat keeps the chosen mode, like the Modes picker of
       // the Claude Code VS Code extension.
@@ -1203,6 +1276,10 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     // open the file picker, Modes opens the Modes menu, Clear session starts
     // a new session and Usage shows the plan usage limits.
     async selectSlashCommand(id: string): Promise<void> {
+      if (id.startsWith(cliCommandPrefix)) {
+        await selectCliCommand(id.slice(cliCommandPrefix.length))
+        return
+      }
       const command = slashCommands.find((candidate) => candidate.id === id)
       if (!command) {
         return
@@ -1246,6 +1323,8 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         ...newState,
         account: state.account,
         addMenu: closedAddMenu,
+        // The commands of the CLI can be stale, so the current ones are kept.
+        cliCommands: state.cliCommands,
         composerFocused: false,
         historyVisible: false,
         info: '',

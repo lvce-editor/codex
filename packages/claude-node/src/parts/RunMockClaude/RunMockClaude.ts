@@ -2,6 +2,7 @@ import type { MockClaudeData } from '../ClaudeTypes/ClaudeTypes.ts'
 import type { MockAuthStatusOutput } from '../MockClaudeOutput/MockClaudeOutput.ts'
 import { decodeMockData } from '../DecodeMockData/DecodeMockData.ts'
 import { getMockAuthStatus } from '../GetMockAuthStatus/GetMockAuthStatus.ts'
+import { getMockCommandsOutput } from '../GetMockCommandsOutput/GetMockCommandsOutput.ts'
 import { getMockRewindOutput, getMockRunOutput } from '../GetMockRunOutput/GetMockRunOutput.ts'
 import { getMockUsageOutput } from '../GetMockUsageOutput/GetMockUsageOutput.ts'
 import { isAuthStatus } from '../IsAuthStatus/IsAuthStatus.ts'
@@ -43,6 +44,12 @@ export const runMockClaude = async (args: readonly string[]): Promise<void> => {
     return
   }
   const input = await readStdin()
+  // An initialize control request without a prompt lists the commands.
+  const commandsOutput = getMockCommandsOutput(data, input)
+  if (commandsOutput !== undefined) {
+    process.stdout.write(commandsOutput)
+    return
+  }
   const output = getMockRunOutput(data, cliArgs, input)
   if (output.stderr) {
     process.stderr.write(output.stderr)

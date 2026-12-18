@@ -1,6 +1,8 @@
 import type {
   AccountStatus,
   ClaudeEntry,
+  CommandList,
+  CommandOptions,
   ListFilesOptions,
   RewindFilesOptions,
   RunSnapshot,
@@ -16,6 +18,8 @@ export interface ClaudeClient {
   readonly getAccount: () => Promise<AccountStatus>
   // The plan usage, from the /usage command of the Claude CLI.
   readonly getUsage: (options: Readonly<UsageOptions>) => Promise<UsageReport>
+  // The commands, skills and custom commands of the Claude CLI.
+  readonly listCommands: (options: Readonly<CommandOptions>) => Promise<CommandList>
   readonly listFiles: (cwd: string, options?: Readonly<ListFilesOptions>) => Promise<readonly string[]>
   // The saved sessions of the Claude CLI in the workspace folder.
   readonly listSessions: (cwd: string, options?: Readonly<SessionOptions>) => Promise<readonly SessionSummary[]>
