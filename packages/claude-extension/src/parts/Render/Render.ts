@@ -1,4 +1,4 @@
-// cspell:ignore menuitemradio
+// cspell:ignore menuitemradio multiedit
 
 import { VirtualDomElements } from '@lvce-editor/virtual-dom-worker'
 import type { ClaudeChat } from '../ChatHistory/ChatHistory.ts'
@@ -32,6 +32,7 @@ import { getItemAt } from '../GetItemAt/GetItemAt.ts'
 import { getModelButtonLabel } from '../GetModelButtonLabel/GetModelButtonLabel.ts'
 import { getModelItemId, getModelItemKey } from '../GetModelItemKey/GetModelItemKey.ts'
 import { getModelMenuItems } from '../GetModelMenuItems/GetModelMenuItems.ts'
+import { getMultiEditDiff, type DiffLine, type MultiEditDiff } from '../GetMultiEditDiff/GetMultiEditDiff.ts'
 import { getPermissionButtonTitle } from '../GetPermissionButtonTitle/GetPermissionButtonTitle.ts'
 import { getPermissionItemId } from '../GetPermissionItemId/GetPermissionItemId.ts'
 import { getPermissionLabel } from '../GetPermissionLabel/GetPermissionLabel.ts'
@@ -256,11 +257,35 @@ export const toolDotClasses: Readonly<Record<ToolBlock['status'], string>> = {
 export const getToolStatus = (block: Readonly<ToolBlock>, entryStatus: RunStatus): ToolBlock['status'] =>
   entryStatus !== 'running' && block.status === 'running' ? 'done' : block.status
 
+export const multiEditToolName = 'MultiEdit'
+
+const renderDiffLine = (line: Readonly<DiffLine>): TreeNode =>
+  div(`ClaudeEditLine ClaudeEdit${line.type === 'added' ? 'Added' : 'Removed'}`, [textNode(line.text)])
+
+/**
+A successful MultiEdit call as one card: the file, the total count of added and
+removed lines, and one hunk per edit. A failed call keeps its error text.
+*/
+const renderMultiEditCard = (block: Readonly<ToolBlock>, status: ToolBlock['status'], summary: string, diff: MultiEditDiff): TreeNode => {
+  const toolName = element(VirtualDomElements.Strong, 'ClaudeToolName', [textNode(block.name)])
+  return div(`ClaudeTimelineItem ClaudeToolCall ClaudeToolCall${status} ${toolDotClasses[status]} ClaudeDiffCall`, [
+    div('ClaudeToolHeader', [
+      toolName,
+      ...(summary ? [span('ClaudeToolSummary', summary)] : []),
+      ...(diff.hunks.length > 0 ? [span('ClaudeDiffCount', `+${diff.added} −${diff.removed}`)] : []),
+    ]),
+    ...diff.hunks.map((hunk) => div('ClaudeDiffHunk', hunk.lines.map(renderDiffLine))),
+  ])
+}
+
 export const getToggleToolName = (id: string): string => `toggleTool:${id}`
 
 export const renderToolCall = (block: Readonly<ToolBlock>, entryStatus: RunStatus, expandedTools: readonly string[] = []): TreeNode => {
   const status = getToolStatus(block, entryStatus)
   const summary = getToolSummary(block.input)
+  if (status !== 'error' && block.name === multiEditToolName) {
+    return renderMultiEditCard(block, status, summary, getMultiEditDiff(block.input))
+  }
   const toolName = element(VirtualDomElements.Strong, 'ClaudeToolName', [textNode(block.name)])
   const className = `ClaudeTimelineItem ClaudeToolCall ClaudeToolCall${status} ${toolDotClasses[status]}`
   // A failed Write shows its error instead of the content it could not write.
