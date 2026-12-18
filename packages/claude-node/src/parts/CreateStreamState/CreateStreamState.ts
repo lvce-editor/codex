@@ -2,6 +2,7 @@ import type { StreamState } from '../StreamJsonParser/StreamJsonParser.ts'
 
 export const createStreamState = (): StreamState => ({
   apiError: '',
+  backgroundAgentIds: [],
   blocks: [],
   error: '',
   hasResult: false,
@@ -15,4 +16,5 @@ export const createStreamState = (): StreamState => ({
   sessionId: '',
   streamBlocks: {},
   streamedMessageIds: [],
+  toolStartedAt: {},
 })

@@ -102,6 +102,8 @@ export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
   readonly toggleMessageMenu: (entryId: string) => void
   readonly toggleModelMenu: () => void
   readonly togglePermissionMenu: () => void
+  // Shows or hides the subagent activity of an Agent tool call.
+  readonly toggleTool: (toolId: string) => void
 }
 
 export const closedPermissionMenu = {
@@ -746,6 +748,16 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     }
   }
 
+  // Clicks on the header of an Agent tool call, such as `toggleTool:tool-1`,
+  // and on items of lists.
+  const handleClickWithArgument = async (name: string): Promise<void> => {
+    if (name.startsWith('toggleTool:')) {
+      instance.toggleTool(name.slice('toggleTool:'.length))
+      return
+    }
+    await handlePrefixedClick(name)
+  }
+
   // Typing changes the prompt in place. The menu is rendered from the prompt,
   // so the view is rerendered only when the menu opens, closes or changes.
   const updatePrompt = (value: string): void => {
@@ -1031,7 +1043,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
           instance.selectUsagePeriod('week')
           return
         default:
-          await handlePrefixedClick(name)
+          await handleClickWithArgument(name)
       }
     },
     // The view renders again after each scroll event, so the button appears
@@ -1466,6 +1478,15 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       } else {
         instance.openPermissionMenu()
       }
+    },
+    toggleTool(toolId: string): void {
+      if (!toolId) {
+        return
+      }
+      state.expandedTools = state.expandedTools.includes(toolId)
+        ? state.expandedTools.filter((id) => id !== toolId)
+        : [...state.expandedTools, toolId]
+      requestRerender()
     },
   }
 
