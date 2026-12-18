@@ -46,7 +46,9 @@ import { renderEntryError } from '../RenderEntryError/RenderEntryError.ts'
 import { renderHistorySection } from '../RenderHistorySection/RenderHistorySection.ts'
 import { renderMarkdown } from '../RenderMarkdown/RenderMarkdown.ts'
 import { renderNotice } from '../RenderNotice/RenderNotice.ts'
+import { renderPermissionIcon } from '../RenderPermissionIcon/RenderPermissionIcon.ts'
 import { renderPermissionItem } from '../RenderPermissionItem/RenderPermissionItem.ts'
+import { renderPermissionMenuHint } from '../RenderPermissionMenuHint/RenderPermissionMenuHint.ts'
 import { renderSlashMenu } from '../RenderSlashMenu/RenderSlashMenu.ts'
 import { renderUnavailable } from '../RenderUnavailable/RenderUnavailable.ts'
 import { renderUserMessage } from '../RenderUserMessage/RenderUserMessage.ts'
@@ -316,8 +318,9 @@ export const renderPromptCache = (state: Readonly<ClaudeViewState>, now: number)
 }
 
 /**
-The Modes menu of the Claude Code VS Code extension. Arrow keys move the
-highlight and Enter chooses it.
+The Mode menu of the Claude Code VS Code extension. Arrow keys move the
+highlight and Enter chooses it. The stylesheet places it above the Mode
+button, over the prompt, so that opening it does not grow the composer.
 */
 export const renderPermissionMenu = (state: Readonly<ClaudeViewState>): TreeNode[] => {
   if (!state.permissionMenu.visible) {
@@ -329,10 +332,7 @@ export const renderPermissionMenu = (state: Readonly<ClaudeViewState>): TreeNode
     div(
       'ClaudePermissionMenu',
       [
-        div('ClaudePermissionMenuHeader', [
-          span('ClaudePermissionMenuTitle', permissionMenuTitle),
-          span('ClaudePermissionMenuHint', '⇧+tab to switch'),
-        ]),
+        div('ClaudePermissionMenuHeader', [span('ClaudePermissionMenuTitle', permissionMenuTitle), renderPermissionMenuHint()]),
         ...items.map((item, index) => renderPermissionItem(item, index === selectedIndex)),
       ],
       {
@@ -347,12 +347,13 @@ export const renderPermissionMenu = (state: Readonly<ClaudeViewState>): TreeNode
 
 export const renderPermissionButton = (state: Readonly<ClaudeViewState>): TreeNode => {
   const label = getPermissionLabel(state.selectedPermissionMode)
+  const modeId = getCurrentPermissionModeId(state.selectedPermissionMode)
   const className = [
     'ClaudePermissionButton',
-    `ClaudePermissionButton-${getCurrentPermissionModeId(state.selectedPermissionMode)}`,
+    `ClaudePermissionButton-${modeId}`,
     ...(state.permissionMenu.visible ? ['ClaudePermissionButtonActive'] : []),
   ].join(' ')
-  return element(VirtualDomElements.Button, className, [textNode(label)], {
+  return element(VirtualDomElements.Button, className, [renderPermissionIcon(modeId), span('ClaudePermissionButtonLabel', label)], {
     ariaExpanded: state.permissionMenu.visible,
     ariaHasPopup: 'menu',
     ariaLabel: `Mode: ${label}`,
@@ -423,8 +424,10 @@ export const renderComposer = (state: Readonly<ClaudeViewState>, now: number): T
       renderAddButton(state),
       ...(folder ? [renderContextPill(folder, state.cwd)] : []),
       ...renderPromptCache(state, now),
-      renderPermissionButton(state),
       div('ClaudeComposerFooterSpacer', []),
+      // Like the Claude Code VS Code extension, the Mode button sits next to
+      // the send button.
+      renderPermissionButton(state),
       busy
         ? iconButton('stop', stopLabel, 'ClaudeIconButton ClaudeStopButton')
         : iconButton('submit', 'Send', 'ClaudeIconButton ClaudeSendButton ClaudeSubmitButton'),
