@@ -5,6 +5,11 @@ export interface StreamState {
   Error code of a synthetic API error message, such as `rate_limit`.
   */
   readonly apiError: string
+  /**
+  Ids of Agent tool calls whose subagent runs in the background and has not
+  finished yet. Their tool result only reports that the subagent started.
+  */
+  readonly backgroundAgentIds: readonly string[]
   readonly blocks: readonly OutputBlock[]
   readonly error: string
   readonly hasResult: boolean
@@ -26,9 +31,18 @@ export interface StreamState {
   readonly rateLimit: RateLimitInfo | null
   readonly resultApiError: string
   readonly sessionId: string
-  // Position in blocks of each content block of the streamed message.
-  readonly streamBlocks: Readonly<Record<number, number>>
+  /**
+  Position in blocks of each content block of the streamed message, by the
+  `parent_tool_use_id` of the message, or an empty string for the main agent.
+  Subagents that work in parallel stream their messages at the same time.
+  */
+  readonly streamBlocks: Readonly<Partial<Record<string, Readonly<Record<number, number>>>>>
   readonly streamedMessageIds: readonly string[]
+  /**
+  When each Agent tool call started, in milliseconds, to tell how long its
+  subagent worked.
+  */
+  readonly toolStartedAt: Readonly<Partial<Record<string, number>>>
 }
 
 export type JsonRecord = Readonly<Record<string, unknown>>
@@ -42,3 +56,9 @@ export const fiveMinutes = 300
 export const maximumToolResultCharacters = 4000
 
 export const rateLimitStatuses: readonly string[] = ['allowed', 'allowed_warning', 'rejected']
+
+/**
+Tools that run a subagent, whose messages have the id of the tool call as
+`parent_tool_use_id`. Older versions of the Claude CLI call it Task.
+*/
+export const agentToolNames: readonly string[] = ['Agent', 'Task']

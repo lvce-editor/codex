@@ -20,14 +20,29 @@ export interface RateLimitInfo {
 export type ToolStatus = 'done' | 'error' | 'running'
 
 export interface TextBlock {
+  /**
+  The id of the Agent tool call whose subagent wrote the text. Missing for text
+  of the main agent and from a node process older than subagent grouping.
+  */
+  readonly parentToolUseId?: string
   readonly text: string
   readonly type: 'text'
 }
 
 export interface ToolBlock {
+  /**
+  How long the subagent of an Agent tool call worked, in milliseconds. Missing
+  for other tools and while the subagent works.
+  */
+  readonly durationMs?: number
   readonly id: string
   readonly input: string
   readonly name: string
+  /**
+  The id of the Agent tool call whose subagent called the tool. Missing for
+  tool calls of the main agent.
+  */
+  readonly parentToolUseId?: string
   readonly result: string
   readonly status: ToolStatus
   readonly type: 'tool'

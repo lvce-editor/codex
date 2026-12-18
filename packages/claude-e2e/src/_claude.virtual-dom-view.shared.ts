@@ -1,3 +1,5 @@
+// cspell:ignore backgrounded
+
 import type { TestApi } from '@lvce-editor/test-with-playwright'
 
 type Command = TestApi['Command']
@@ -98,9 +100,12 @@ export const cliCommand = (name: string, description: string, source = '', argum
 // claude 2.1.339; rate limit and error codes follow SDKRateLimitEvent and
 // SDKAssistantMessageError in @anthropic-ai/claude-agent-sdk.
 
-export const textEvents = (text: string, messageId = 'mock-message-1'): readonly unknown[] => [
+// `parent` is the id of the Agent tool call whose subagent sends the events,
+// or null for the main agent.
+export const textEvents = (text: string, messageId = 'mock-message-1', parent: string | null = null): readonly unknown[] => [
   {
     event: { message: { id: messageId }, type: 'message_start' },
+    parent_tool_use_id: parent,
     type: 'stream_event',
   },
   {
@@ -109,6 +114,7 @@ export const textEvents = (text: string, messageId = 'mock-message-1'): readonly
       index: 0,
       type: 'content_block_start',
     },
+    parent_tool_use_id: parent,
     type: 'stream_event',
   },
   {
@@ -117,6 +123,7 @@ export const textEvents = (text: string, messageId = 'mock-message-1'): readonly
       index: 0,
       type: 'content_block_delta',
     },
+    parent_tool_use_id: parent,
     type: 'stream_event',
   },
 ]
@@ -143,13 +150,19 @@ export const textEventsWithUsage = (text: string, usage: Readonly<Record<string,
 ]
 
 // A tool call streamed as the second content block of a message.
-export const toolUseEvents = (id: string, name: string, input: Readonly<Record<string, unknown>>): readonly unknown[] => [
+export const toolUseEvents = (
+  id: string,
+  name: string,
+  input: Readonly<Record<string, unknown>>,
+  parent: string | null = null,
+): readonly unknown[] => [
   {
     event: {
       content_block: { id, input: {}, name, type: 'tool_use' },
       index: 1,
       type: 'content_block_start',
     },
+    parent_tool_use_id: parent,
     type: 'stream_event',
   },
   {
@@ -158,6 +171,7 @@ export const toolUseEvents = (id: string, name: string, input: Readonly<Record<s
       index: 1,
       type: 'content_block_delta',
     },
+    parent_tool_use_id: parent,
     type: 'stream_event',
   },
 ]
@@ -206,7 +220,7 @@ export const answeredQuestionsText = (answers: Readonly<Record<string, string>>)
   return `Your questions have been answered: ${parts.join(', ')}. You can now continue with these answers in mind.`
 }
 
-export const toolResultEvent = (id: string, content: string, isError = false): unknown => ({
+export const toolResultEvent = (id: string, content: string, isError = false, parent: string | null = null): unknown => ({
   message: {
     content: [
       {
@@ -218,7 +232,60 @@ export const toolResultEvent = (id: string, content: string, isError = false): u
     ],
     role: 'user',
   },
+  parent_tool_use_id: parent,
   type: 'user',
+})
+
+// A subagent of the Agent tool reports complete messages, like claude
+// 2.1.352, with the id of the Agent tool call as parent_tool_use_id.
+export const subagentMessageEvent = (parent: string, content: readonly unknown[]): unknown => ({
+  message: { content, id: `mock-subagent-message-${parent}-${JSON.stringify(content).length}`, role: 'assistant' },
+  parent_tool_use_id: parent,
+  type: 'assistant',
+})
+
+export const subagentToolUseEvent = (parent: string, id: string, name: string, input: Readonly<Record<string, unknown>>): unknown =>
+  subagentMessageEvent(parent, [{ id, input, name, type: 'tool_use' }])
+
+export const subagentTextEvent = (parent: string, text: string): unknown => subagentMessageEvent(parent, [{ text, type: 'text' }])
+
+/**
+The Agent tool call that starts a subagent, streamed like toolUseEvents.
+*/
+export const agentToolUseEvents = (id: string, description: string, messageId = `mock-agent-message-${id}`): readonly unknown[] => [
+  {
+    event: { message: { id: messageId }, type: 'message_start' },
+    type: 'stream_event',
+  },
+  ...toolUseEvents(id, 'Agent', { description, prompt: description, subagent_type: 'general-purpose' }),
+]
+
+/**
+Reported when the subagent of an Agent tool call starts working in the
+background, before the tool result that tells it was launched.
+*/
+export const taskStartedEvent = (toolUseId: string, description: string): unknown => ({
+  description,
+  is_backgrounded: true,
+  subagent_type: 'general-purpose',
+  subtype: 'task_started',
+  task_id: `task-${toolUseId}`,
+  task_type: 'local_agent',
+  tool_use_id: toolUseId,
+  type: 'system',
+})
+
+/**
+Reported when the subagent of an Agent tool call finishes, with its report.
+*/
+export const taskNotificationEvent = (toolUseId: string, status: string, summary: string, durationMs: number): unknown => ({
+  status,
+  subtype: 'task_notification',
+  summary,
+  task_id: `task-${toolUseId}`,
+  tool_use_id: toolUseId,
+  type: 'system',
+  usage: { duration_ms: durationMs, tool_uses: 1, total_tokens: 100 },
 })
 
 export const successResult = (text: string): unknown => ({

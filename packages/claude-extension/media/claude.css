@@ -887,6 +887,61 @@ Jump to latest button floats over the bottom of the transcript. */
   color: var(--ErrorForeground, #f48771);
 }
 
+/* An Agent tool call, like the Claude Code VS Code extension: one row that
+   expands to the activity of its subagent. */
+.ClaudeAgentHeader {
+  align-items: baseline;
+  background: none;
+  border: 0;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  margin: 0;
+  padding: 0;
+  text-align: left;
+  width: 100%;
+}
+
+.ClaudeAgentHeader:focus-visible {
+  outline: 1px solid var(--FocusBorder, #007fd4);
+  outline-offset: 2px;
+}
+
+.ClaudeAgentHeaderSpacer {
+  flex: 1 1 auto;
+}
+
+.ClaudeAgentDuration {
+  color: var(--DescriptionForeground, #9d9d9d);
+  flex: 0 0 auto;
+  font-size: 12px;
+}
+
+.ClaudeAgentChevron {
+  align-self: center;
+  border-bottom: 1.5px solid var(--DescriptionForeground, #9d9d9d);
+  border-right: 1.5px solid var(--DescriptionForeground, #9d9d9d);
+  flex: 0 0 auto;
+  height: 5px;
+  margin: 0 3px 3px 2px;
+  transform: rotate(-45deg);
+  width: 5px;
+}
+
+.ClaudeAgentChevronExpanded {
+  margin-bottom: 5px;
+  transform: rotate(45deg);
+}
+
+.ClaudeAgentChildren {
+  border-left: 1px solid var(--InputBorder, #3c3c3c);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 6px 0 6px -11px;
+  padding-left: 4px;
+}
+
 .ClaudeRunStatus {
   color: var(--DescriptionForeground, #9d9d9d);
   font-size: 11px;

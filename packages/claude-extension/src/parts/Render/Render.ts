@@ -4,6 +4,7 @@ import { VirtualDomElements } from '@lvce-editor/virtual-dom-worker'
 import type { ClaudeChat } from '../ChatHistory/ChatHistory.ts'
 import type { ClaudeSettings } from '../ClaudeSettings/ClaudeSettings.ts'
 import type { AccountStatus, ClaudeEntry, CliCommand, OutputBlock, RateLimitInfo, RunStatus, ToolBlock } from '../ClaudeTypes/ClaudeTypes.ts'
+import type { TimelineNode } from '../GroupBlocks/GroupBlocks.ts'
 import type { ForkSource, MessageMenuState } from '../MessageActions/MessageActions.ts'
 import type { Notice } from '../Notices/Notices.ts'
 import type { QuestionFormState } from '../QuestionForm/QuestionForm.ts'
@@ -16,6 +17,7 @@ import { modelMenuTitle, type ModelMenuState } from '../ClaudeModels/ClaudeModel
 import { div } from '../Div/Div.ts'
 import { element } from '../Element/Element.ts'
 import { flatten } from '../Flatten/Flatten.ts'
+import { formatDuration } from '../FormatDuration/FormatDuration.ts'
 import { getAccountNotice } from '../GetAccountNotice/GetAccountNotice.ts'
 import { getAddMenuItemId } from '../GetAddMenuItemId/GetAddMenuItemId.ts'
 import { getAddMenuSelectedIndex } from '../GetAddMenuSelectedIndex/GetAddMenuSelectedIndex.ts'
@@ -38,6 +40,7 @@ import { getToolResultPreview } from '../GetToolResultPreview/GetToolResultPrevi
 import { getToolSummary } from '../GetToolSummary/GetToolSummary.ts'
 import { getUnavailableNotice } from '../GetUnavailableNotice/GetUnavailableNotice.ts'
 import { getUsageWarning } from '../GetUsageWarning/GetUsageWarning.ts'
+import { groupBlocks } from '../GroupBlocks/GroupBlocks.ts'
 import { headerButton } from '../HeaderButton/HeaderButton.ts'
 import { iconButton } from '../IconButton/IconButton.ts'
 import { moveModelMenuSelection } from '../MoveModelMenuSelection/MoveModelMenuSelection.ts'
@@ -90,6 +93,9 @@ export interface ClaudeViewState {
   dismissedUsageWarning: string
   entries: readonly ClaudeEntry[]
   error: string
+  // Ids of the Agent tool calls whose subagent activity is shown. They are
+  // collapsed by default.
+  expandedTools: readonly string[]
   // Where the next prompt continues after a fork; see ForkSource. Unused once
   // the chat has a session of its own.
   forkSource: ForkSource | null
@@ -239,9 +245,12 @@ export const toolDotClasses: Readonly<Record<ToolBlock['status'], string>> = {
   running: 'ClaudeDotProgress',
 }
 
+// A tool that never reported a result ended with its run.
+export const getToolStatus = (block: Readonly<ToolBlock>, entryStatus: RunStatus): ToolBlock['status'] =>
+  entryStatus !== 'running' && block.status === 'running' ? 'done' : block.status
+
 export const renderToolCall = (block: Readonly<ToolBlock>, entryStatus: RunStatus): TreeNode => {
-  // A tool that never reported a result ended with its run.
-  const status = entryStatus !== 'running' && block.status === 'running' ? 'done' : block.status
+  const status = getToolStatus(block, entryStatus)
   const summary = getToolSummary(block.input)
   const result = block.result ? getToolResultPreview(block.result) : ''
   const toolName = element(VirtualDomElements.Strong, 'ClaudeToolName', [textNode(block.name)])
@@ -249,6 +258,77 @@ export const renderToolCall = (block: Readonly<ToolBlock>, entryStatus: RunStatu
     div('ClaudeToolHeader', [toolName, ...(summary ? [span('ClaudeToolSummary', summary)] : [])]),
     ...(result ? [element(VirtualDomElements.Pre, 'ClaudeToolResult', [textNode(result)])] : []),
   ])
+}
+
+/**
+Tools that run a subagent. Older versions of the Claude CLI call it Task.
+*/
+export const agentToolNames: readonly string[] = ['Agent', 'Task']
+
+export const isAgentCard = (node: Readonly<TimelineNode>): boolean =>
+  node.block.type === 'tool' && (agentToolNames.includes(node.block.name) || node.children.length > 0)
+
+export const getToggleToolName = (id: string): string => `toggleTool:${id}`
+
+/**
+An Agent tool call like the Claude Code VS Code extension shows it: one row
+with its description and how long the subagent worked. It is collapsed by
+default; expanded, it shows the text and tool calls of the subagent and its
+result.
+*/
+export const renderAgentCard = (
+  block: Readonly<ToolBlock>,
+  children: readonly TimelineNode[],
+  entryStatus: RunStatus,
+  expandedTools: readonly string[],
+): TreeNode => {
+  const status = getToolStatus(block, entryStatus)
+  const expanded = expandedTools.includes(block.id)
+  const summary = getToolSummary(block.input)
+  const duration = block.durationMs === undefined ? '' : formatDuration(block.durationMs)
+  const result = block.result ? getToolResultPreview(block.result) : ''
+  const subject = summary ? `${block.name} ${summary}` : block.name
+  const toggleLabel = `${expanded ? 'Hide' : 'Show'} the activity of ${subject}`
+  const header = element(
+    VirtualDomElements.Button,
+    'ClaudeToolHeader ClaudeAgentHeader',
+    [
+      element(VirtualDomElements.Strong, 'ClaudeToolName', [textNode(block.name)]),
+      ...(summary ? [span('ClaudeToolSummary', summary)] : []),
+      element(VirtualDomElements.Span, 'ClaudeAgentHeaderSpacer', []),
+      ...(duration ? [span('ClaudeAgentDuration', duration)] : []),
+      element(VirtualDomElements.Span, expanded ? 'ClaudeAgentChevron ClaudeAgentChevronExpanded' : 'ClaudeAgentChevron', []),
+    ],
+    {
+      ariaExpanded: expanded,
+      ariaLabel: toggleLabel,
+      name: getToggleToolName(block.id),
+      onClick: 'handleClick',
+      title: toggleLabel,
+    },
+  )
+  const details = expanded
+    ? [
+        ...(children.length > 0
+          ? [
+              div(
+                'ClaudeAgentChildren',
+                children.map((child, index) => renderTimelineNode(child, index === children.length - 1, entryStatus, expandedTools)),
+              ),
+            ]
+          : []),
+        ...(result ? [element(VirtualDomElements.Pre, 'ClaudeToolResult', [textNode(result)])] : []),
+      ]
+    : []
+  return div(
+    [
+      'ClaudeTimelineItem ClaudeToolCall ClaudeAgentCall',
+      `ClaudeToolCall${status}`,
+      toolDotClasses[status],
+      ...(expanded ? ['ClaudeAgentCallExpanded'] : []),
+    ].join(' '),
+    [header, ...details],
+  )
 }
 
 export const renderBlock = (block: Readonly<OutputBlock>, isLast: boolean, entryStatus: RunStatus): TreeNode => {
@@ -259,14 +339,27 @@ export const renderBlock = (block: Readonly<OutputBlock>, isLast: boolean, entry
   return div(`ClaudeTimelineItem ClaudeAssistantText${dot}`, renderMarkdown(block.text))
 }
 
-export const renderTimeline = (entry: Readonly<ClaudeEntry>): TreeNode[] => {
+export const renderTimelineNode = (
+  node: Readonly<TimelineNode>,
+  isLast: boolean,
+  entryStatus: RunStatus,
+  expandedTools: readonly string[],
+): TreeNode => {
+  if (node.block.type === 'tool' && isAgentCard(node)) {
+    return renderAgentCard(node.block, node.children, entryStatus, expandedTools)
+  }
+  return renderBlock(node.block, isLast, entryStatus)
+}
+
+export const renderTimeline = (entry: Readonly<ClaudeEntry>, expandedTools: readonly string[] = []): TreeNode[] => {
   if (entry.blocks.length === 0) {
     return []
   }
+  const nodes = groupBlocks(entry.blocks)
   return [
     div(
       'ClaudeTimeline',
-      entry.blocks.map((block, index) => renderBlock(block, index === entry.blocks.length - 1, entry.status)),
+      nodes.map((node, index) => renderTimelineNode(node, index === nodes.length - 1, entry.status, expandedTools)),
     ),
   ]
 }
@@ -279,7 +372,7 @@ export const renderEntry = (state: Readonly<ClaudeViewState>, index: number): Tr
   return div(getEntryClassName(entry), [
     renderUserMessage(state.entries, index, state.messageMenu, isMessageActionBusy(state)),
     ...renderEntryAttachments(entry.attachments || []),
-    ...renderTimeline(entry),
+    ...renderTimeline(entry, state.expandedTools),
     span(`ClaudeRunStatus ClaudeRunStatus${entry.status}`, statusLabels[entry.status]),
     ...renderEntryError(entry, state.account),
   ])
