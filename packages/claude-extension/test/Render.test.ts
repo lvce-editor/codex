@@ -963,8 +963,8 @@ test('renders a successful MultiEdit call as one diff card with a hunk per edit'
 
   expect(findByClass(state, 'ClaudeDiffCall')).toHaveLength(1)
   expect(findByClass(state, 'ClaudeDiffHunk')).toHaveLength(2)
-  expect(findByClass(state, 'ClaudeDiffAdded')).toHaveLength(3)
-  expect(findByClass(state, 'ClaudeDiffRemoved')).toHaveLength(2)
+  expect(findByClass(state, 'ClaudeEditAdded')).toHaveLength(3)
+  expect(findByClass(state, 'ClaudeEditRemoved')).toHaveLength(2)
   expect(getTexts(state)).toEqual(expect.arrayContaining(['+3 −2', '/src/a.ts', 'const b = 2']))
   expect(getTexts(state)).not.toContain('Applied 2 edits')
 })

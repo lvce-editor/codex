@@ -902,8 +902,8 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     }
   }
 
-  // Clicks on the header of an Agent tool call, such as `toggleTool:tool-1`,
-  // and on items of lists.
+  // Clicks on the header of an Agent tool call or on Show more of a Write
+  // preview, such as `toggleTool:tool-1`, and on items of lists.
   const handleClickWithArgument = async (name: string): Promise<void> => {
     if (name.startsWith('toggleTool:')) {
       instance.toggleTool(name.slice('toggleTool:'.length))

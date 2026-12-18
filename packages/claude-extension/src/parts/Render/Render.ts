@@ -23,6 +23,7 @@ import { getAccountNotice } from '../GetAccountNotice/GetAccountNotice.ts'
 import { getAddMenuItemId } from '../GetAddMenuItemId/GetAddMenuItemId.ts'
 import { getAddMenuSelectedIndex } from '../GetAddMenuSelectedIndex/GetAddMenuSelectedIndex.ts'
 import { getChatHistorySections } from '../GetChatHistorySections/GetChatHistorySections.ts'
+import { getContentLines } from '../GetContentLines/GetContentLines.ts'
 import { getCurrentPermissionModeId } from '../GetCurrentPermissionModeId/GetCurrentPermissionModeId.ts'
 import { getDateSeparatorLabels } from '../GetDateSeparatorLabels/GetDateSeparatorLabels.ts'
 import { getEntryClassName } from '../GetEntryClassName/GetEntryClassName.ts'
@@ -42,6 +43,7 @@ import { getToolResultPreview } from '../GetToolResultPreview/GetToolResultPrevi
 import { getToolSummary } from '../GetToolSummary/GetToolSummary.ts'
 import { getUnavailableNotice } from '../GetUnavailableNotice/GetUnavailableNotice.ts'
 import { getUsageWarning } from '../GetUsageWarning/GetUsageWarning.ts'
+import { getWriteContent } from '../GetWriteContent/GetWriteContent.ts'
 import { groupBlocks } from '../GroupBlocks/GroupBlocks.ts'
 import { headerButton } from '../HeaderButton/HeaderButton.ts'
 import { iconButton } from '../IconButton/IconButton.ts'
@@ -68,6 +70,7 @@ import { renderSlashMenu } from '../RenderSlashMenu/RenderSlashMenu.ts'
 import { renderUnavailable } from '../RenderUnavailable/RenderUnavailable.ts'
 import { renderUsagePanel } from '../RenderUsagePanel/RenderUsagePanel.ts'
 import { renderUserMessage } from '../RenderUserMessage/RenderUserMessage.ts'
+import { renderWritePreview } from '../RenderWritePreview/RenderWritePreview.ts'
 import { shouldShowJumpToLatest } from '../ShouldShowJumpToLatest/ShouldShowJumpToLatest.ts'
 import { span } from '../Span/Span.ts'
 import { textNode } from '../TextNode/TextNode.ts'
@@ -257,7 +260,7 @@ export const getToolStatus = (block: Readonly<ToolBlock>, entryStatus: RunStatus
 export const multiEditToolName = 'MultiEdit'
 
 const renderDiffLine = (line: Readonly<DiffLine>): TreeNode =>
-  div(`ClaudeDiffLine ClaudeDiff${line.type === 'added' ? 'Added' : 'Removed'}`, [textNode(line.text)])
+  div(`ClaudeEditLine ClaudeEdit${line.type === 'added' ? 'Added' : 'Removed'}`, [textNode(line.text)])
 
 /**
 A successful MultiEdit call as one card: the file, the total count of added and
@@ -275,15 +278,27 @@ const renderMultiEditCard = (block: Readonly<ToolBlock>, status: ToolBlock['stat
   ])
 }
 
-export const renderToolCall = (block: Readonly<ToolBlock>, entryStatus: RunStatus): TreeNode => {
+export const getToggleToolName = (id: string): string => `toggleTool:${id}`
+
+export const renderToolCall = (block: Readonly<ToolBlock>, entryStatus: RunStatus, expandedTools: readonly string[] = []): TreeNode => {
   const status = getToolStatus(block, entryStatus)
   const summary = getToolSummary(block.input)
   if (status !== 'error' && block.name === multiEditToolName) {
     return renderMultiEditCard(block, status, summary, getMultiEditDiff(block.input))
   }
-  const result = block.result ? getToolResultPreview(block.result) : ''
   const toolName = element(VirtualDomElements.Strong, 'ClaudeToolName', [textNode(block.name)])
-  return div(`ClaudeTimelineItem ClaudeToolCall ClaudeToolCall${status} ${toolDotClasses[status]}`, [
+  const className = `ClaudeTimelineItem ClaudeToolCall ClaudeToolCall${status} ${toolDotClasses[status]}`
+  // A failed Write shows its error instead of the content it could not write.
+  const writeContent = status === 'error' ? undefined : getWriteContent(block)
+  if (writeContent !== undefined) {
+    const lines = getContentLines(writeContent)
+    return div(`${className} ClaudeWriteCall`, [
+      div('ClaudeToolHeader', [toolName, ...(summary ? [span('ClaudeToolSummary', summary)] : []), span('ClaudeToolLinesAdded', `+${lines.length}`)]),
+      renderWritePreview(lines, getToggleToolName(block.id), expandedTools.includes(block.id)),
+    ])
+  }
+  const result = block.result ? getToolResultPreview(block.result) : ''
+  return div(className, [
     div('ClaudeToolHeader', [toolName, ...(summary ? [span('ClaudeToolSummary', summary)] : [])]),
     ...(result ? [element(VirtualDomElements.Pre, 'ClaudeToolResult', [textNode(result)])] : []),
   ])
@@ -296,8 +311,6 @@ export const agentToolNames: readonly string[] = ['Agent', 'Task']
 
 export const isAgentCard = (node: Readonly<TimelineNode>): boolean =>
   node.block.type === 'tool' && (agentToolNames.includes(node.block.name) || node.children.length > 0)
-
-export const getToggleToolName = (id: string): string => `toggleTool:${id}`
 
 /**
 An Agent tool call like the Claude Code VS Code extension shows it: one row
@@ -360,9 +373,14 @@ export const renderAgentCard = (
   )
 }
 
-export const renderBlock = (block: Readonly<OutputBlock>, isLast: boolean, entryStatus: RunStatus): TreeNode => {
+export const renderBlock = (
+  block: Readonly<OutputBlock>,
+  isLast: boolean,
+  entryStatus: RunStatus,
+  expandedTools: readonly string[] = [],
+): TreeNode => {
   if (block.type === 'tool') {
-    return renderToolCall(block, entryStatus)
+    return renderToolCall(block, entryStatus, expandedTools)
   }
   const dot = isLast && entryStatus === 'running' ? ' ClaudeDotProgress' : ''
   return div(`ClaudeTimelineItem ClaudeAssistantText${dot}`, renderMarkdown(block.text))
@@ -377,7 +395,7 @@ export const renderTimelineNode = (
   if (node.block.type === 'tool' && isAgentCard(node)) {
     return renderAgentCard(node.block, node.children, entryStatus, expandedTools)
   }
-  return renderBlock(node.block, isLast, entryStatus)
+  return renderBlock(node.block, isLast, entryStatus, expandedTools)
 }
 
 export const renderTimeline = (entry: Readonly<ClaudeEntry>, expandedTools: readonly string[] = []): TreeNode[] => {
