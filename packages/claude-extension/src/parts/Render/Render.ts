@@ -61,6 +61,7 @@ import { renderSlashMenu } from '../RenderSlashMenu/RenderSlashMenu.ts'
 import { renderUnavailable } from '../RenderUnavailable/RenderUnavailable.ts'
 import { renderUsagePanel } from '../RenderUsagePanel/RenderUsagePanel.ts'
 import { renderUserMessage } from '../RenderUserMessage/RenderUserMessage.ts'
+import { shouldShowJumpToLatest } from '../ShouldShowJumpToLatest/ShouldShowJumpToLatest.ts'
 import { span } from '../Span/Span.ts'
 import { textNode } from '../TextNode/TextNode.ts'
 
@@ -124,6 +125,9 @@ export interface ClaudeViewState {
   slashMenu: SlashMenuState
   starting: boolean
   stopping: boolean
+  // Whether the transcript is scrolled up from its last line. The transcript
+  // follows new output only while this is false.
+  transcriptScrolledUp: boolean
   // Why the Claude CLI cannot be used at all, such as a missing node process.
   unavailable: string
   // The Account & Usage panel of the /usage command.
@@ -319,8 +323,37 @@ export const renderTranscriptContent = (state: Readonly<ClaudeViewState>): TreeN
   return [renderEmpty(state.cwd)]
 }
 
+export const transcriptSelector = '.ClaudeTranscript'
+
 export const renderTranscript = (state: Readonly<ClaudeViewState>): TreeNode =>
-  div(state.settings.pinPrompt ? 'ClaudeTranscript' : 'ClaudeTranscript ClaudeTranscriptUnpinned', renderTranscriptContent(state))
+  div(state.settings.pinPrompt ? 'ClaudeTranscript' : 'ClaudeTranscript ClaudeTranscriptUnpinned', renderTranscriptContent(state), {
+    onScroll: 'handleTranscriptScroll',
+  })
+
+export const jumpToLatestLabel = 'Jump to latest'
+
+/**
+A floating button above the composer while the transcript is scrolled up. It
+scrolls to the latest output and follows new output again.
+*/
+export const renderJumpToLatest = (state: Readonly<ClaudeViewState>): TreeNode[] => {
+  if (!shouldShowJumpToLatest(state)) {
+    return []
+  }
+  return [
+    div('ClaudeJumpToLatestContainer', [
+      element(
+        VirtualDomElements.Button,
+        'ClaudeJumpToLatest',
+        [element(VirtualDomElements.Span, 'ClaudeJumpToLatestIcon', []), textNode(jumpToLatestLabel)],
+        {
+          name: 'jumpToLatest',
+          onClick: 'handleClick',
+        },
+      ),
+    ]),
+  ]
+}
 
 /**
 Like the clock in the Claude Code VS Code extension: how long a follow-up
@@ -509,6 +542,7 @@ export const render = (state: Readonly<ClaudeViewState>, now: number = Date.now(
       ...renderHistory(state, now),
       ...renderNotices(state),
       renderTranscript(state),
+      ...renderJumpToLatest(state),
       ...renderUsageWarning(state),
       renderComposer(state, now),
       renderUsagePanel(state.usagePanel, state.account),

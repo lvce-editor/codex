@@ -29,11 +29,13 @@ import { getSelectedPermissionModeId } from '../GetSelectedPermissionModeId/GetS
 import { getSettingsKeyContext } from '../GetSettingsKeyContext/GetSettingsKeyContext.ts'
 import { getSlashMenuItems } from '../GetSlashMenuItems/GetSlashMenuItems.ts'
 import { getSlashSelectedIndex } from '../GetSlashSelectedIndex/GetSlashSelectedIndex.ts'
+import { getTranscriptScrollPosition } from '../GetTranscriptScrollPosition/GetTranscriptScrollPosition.ts'
 import { getUsageWarning } from '../GetUsageWarning/GetUsageWarning.ts'
 import { createInitialState } from '../InitialState/InitialState.ts'
 import { insertMention } from '../InsertMention/InsertMention.ts'
 import { isAddMenuItemId } from '../IsAddMenuItemId/IsAddMenuItemId.ts'
 import { isMessageActionEnabled } from '../IsMessageActionEnabled/IsMessageActionEnabled.ts'
+import { isScrolledToBottom } from '../IsScrolledToBottom/IsScrolledToBottom.ts'
 import { isSlashMenuOpen } from '../IsSlashMenuOpen/IsSlashMenuOpen.ts'
 import { closedMessageMenu, isMessageActionId, messageActions, type ForkSource, type MessageActionId } from '../MessageActions/MessageActions.ts'
 import { moveAddMenuSelection } from '../MoveAddMenuSelection/MoveAddMenuSelection.ts'
@@ -65,6 +67,8 @@ export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
   readonly closeUsagePanel: () => void
   readonly cyclePermissionMode: () => void
   readonly getComponentState: () => ClaudeViewState
+  readonly handleTranscriptScroll: (scrollTop: unknown, scrollHeight: unknown, clientHeight: unknown) => void
+  readonly jumpToLatest: () => void
   readonly mentionFile: () => Promise<void>
   readonly moveAddMenuSelection: (delta: number) => void
   readonly moveMessageMenuSelection: (delta: number) => void
@@ -78,6 +82,7 @@ export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
   readonly refreshAccount: () => Promise<void>
   readonly removeAttachment: (index: number) => void
   readonly renderFocus: (oldContext: Readonly<Record<string, boolean>>, newContext: Readonly<Record<string, boolean>>) => string
+  readonly renderScrollPosition: () => readonly [] | readonly [string, number]
   readonly reset: () => Promise<void>
   readonly runMessageAction: (action: MessageActionId, entryId: string) => Promise<void>
   readonly selectAddMenuItem: (id: AddMenuItemId) => Promise<void>
@@ -250,6 +255,10 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
   let promptCacheTimer: ReturnType<typeof globalThis.setTimeout> | undefined
   // Whether saved state was restored, so that the view shows an earlier chat.
   let restored = false
+  // Whether the next render should scroll the transcript to its last line,
+  // because the chat changed. It only scrolls while the transcript follows
+  // new output, see transcriptScrolledUp.
+  let scrollToBottomPending = false
 
   // The workspace decides where the node process runs, so read it first.
   const loadWorkspace = async (): Promise<void> => {
@@ -384,6 +393,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         }
         ;({ version } = snapshot)
         applySnapshot(snapshot)
+        scrollToBottomPending = true
         requestRerender()
         if (snapshot.status !== 'running') {
           return
@@ -557,6 +567,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       settings: state.settings,
       unavailable: state.unavailable,
     }
+    scrollToBottomPending = true
     schedulePromptCacheRerender()
     requestRerender()
   }
@@ -752,6 +763,10 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       if (fromComposer) {
         state.prompt = ''
       }
+      // Like the Claude Code VS Code extension, a new prompt shows its turn
+      // and follows its output, also when the transcript was scrolled up.
+      state.transcriptScrolledUp = false
+      scrollToBottomPending = true
       // Keep files attached while the run was starting.
       state.attachments = state.attachments.filter((path) => !attachments.includes(path))
       if (snapshot.status === 'running') {
@@ -906,6 +921,9 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
           state.dismissedUsageWarning = getUsageWarning(state.rateLimit)?.key || ''
           requestRerender()
           return
+        case 'jumpToLatest':
+          instance.jumpToLatest()
+          return
         case 'newChat':
           await instance.newChat()
           return
@@ -948,6 +966,18 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         default:
           await handlePrefixedClick(name)
       }
+    },
+    // The view renders again after each scroll event, so the button appears
+    // or disappears without an extra render.
+    handleTranscriptScroll(scrollTop: unknown, scrollHeight: unknown, clientHeight: unknown): void {
+      if (typeof scrollTop !== 'number' || typeof scrollHeight !== 'number' || typeof clientHeight !== 'number') {
+        return
+      }
+      state.transcriptScrolledUp = !isScrolledToBottom(scrollTop, scrollHeight, clientHeight)
+    },
+    jumpToLatest(): void {
+      state.transcriptScrolledUp = false
+      scrollToBottomPending = true
     },
     async mentionFile(): Promise<void> {
       await pickFile('Mention a file', (path) => {
@@ -1096,6 +1126,11 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     renderFocus(oldContext: Readonly<Record<string, boolean>>, newContext: Readonly<Record<string, boolean>>): string {
       return getFocusSelector(oldContext, newContext, messageMenuReturnFocus)
     },
+    renderScrollPosition(): readonly [] | readonly [string, number] {
+      const pending = scrollToBottomPending
+      scrollToBottomPending = false
+      return getTranscriptScrollPosition(pending, state.transcriptScrolledUp)
+    },
     // Forgets all chats, for example when tests use new mock data.
     async reset(): Promise<void> {
       followedRunId = ''
@@ -1112,6 +1147,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         selectedPermissionMode: state.selectedPermissionMode,
         settings: state.settings,
       }
+      scrollToBottomPending = true
       useInitialPermissionMode()
       schedulePromptCacheRerender()
       requestRerender()
@@ -1222,10 +1258,13 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         // Saved settings can be stale; they are read again below.
         settings: state.settings,
         slashMenu: closedSlashMenu,
+        // A restored chat opens at its latest output.
+        transcriptScrolledUp: false,
         unavailable: state.unavailable,
         // The usage can be outdated, so the panel reads it again when it opens.
         usagePanel: closedUsagePanel,
       }
+      scrollToBottomPending = true
       restored = true
       if (state.activeRunId && state.activeRunId !== followedRunId) {
         void followRun(state.activeRunId)
