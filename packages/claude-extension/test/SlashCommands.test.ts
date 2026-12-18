@@ -49,10 +49,26 @@ test('reads the query of a prompt that starts with a slash', () => {
 })
 
 test('lists every command for a bare slash and filters by the query', () => {
-  expect(getSlashMenuItems(withPrompt('/')).map((item) => item.id)).toEqual(['attachFile', 'mentionFile', 'newChat', 'clear', 'modes', 'usage'])
-  expect(getSlashMenuItems(withPrompt('/mod')).map((item) => item.id)).toEqual(['modes'])
+  expect(getSlashMenuItems(withPrompt('/')).map((item) => item.id)).toEqual([
+    'attachFile',
+    'mentionFile',
+    'rewind',
+    'exportSession',
+    'bookmarks',
+    'clear',
+    'switchModel',
+    'effort',
+    'accountUsage',
+    'modes',
+    'instructions',
+    'browseCommands',
+    'generalConfig',
+    'helpDocs',
+    'reportProblem',
+  ])
+  expect(getSlashMenuItems(withPrompt('/mod')).map((item) => item.id)).toEqual(['switchModel', 'modes'])
   expect(getSlashMenuItems(withPrompt('/file')).map((item) => item.id)).toEqual(['attachFile', 'mentionFile'])
-  expect(getSlashMenuItems(withPrompt('/usage')).map((item) => item.id)).toEqual(['usage'])
+  expect(getSlashMenuItems(withPrompt('/usage')).map((item) => item.id)).toEqual(['accountUsage'])
   expect(getSlashMenuItems(withPrompt('/clear')).map((item) => item.id)).toEqual(['clear'])
   expect(getSlashMenuItems(withPrompt('/zzz'))).toEqual([])
   expect(getSlashMenuItems(withPrompt('hello'))).toEqual([])
@@ -98,10 +114,19 @@ test('lists the commands of the Claude CLI after the actions of the extension', 
   expect(items.map((item) => item.label)).toEqual([
     'Attach file…',
     'Mention file from this project…',
-    'New chat',
+    'Rewind',
+    'Export session',
+    'Bookmarks',
     'Clear session',
+    'Switch model',
+    'Effort',
+    'Account & usage',
     'Modes',
-    'Usage',
+    'Instructions',
+    'Slash commands',
+    'General config',
+    'View help docs',
+    'Report a problem',
     '/compact',
     '/remote-control',
     '/model',
@@ -122,6 +147,7 @@ test('filters the commands of the CLI by name, then by description', () => {
   // Names that start with the query come first, then names and descriptions
   // that contain it.
   expect(getSlashMenuItems(withPrompt('/mo', cliCommands)).map((item) => item.id)).toEqual([
+    'switchModel',
     'modes',
     'cli:model',
     'cli:morning',
@@ -136,11 +162,27 @@ test('shows a command once when the extension or the CLI lists it twice', () => 
   const items = getCliMenuItems([command('init', 'First'), command('init', 'Second'), command('clear'), command('usage')], '')
   expect(items.map((item) => [item.id, item.description])).toEqual([['cli:init', 'First']])
   expect(getSlashMenuItems(withPrompt('/clear', cliCommands)).map((item) => item.id)).toEqual(['clear'])
-  expect(getSlashMenuItems(withPrompt('/usage', cliCommands)).map((item) => item.id)).toEqual(['usage'])
+  expect(getSlashMenuItems(withPrompt('/usage', cliCommands)).map((item) => item.id)).toEqual(['accountUsage'])
 })
 
 test('shows only the actions of the extension without commands of the CLI', () => {
-  expect(getSlashMenuItems(withPrompt('/', [])).map((item) => item.id)).toEqual(['attachFile', 'mentionFile', 'newChat', 'clear', 'modes', 'usage'])
+  expect(getSlashMenuItems(withPrompt('/', [])).map((item) => item.id)).toEqual([
+    'attachFile',
+    'mentionFile',
+    'rewind',
+    'exportSession',
+    'bookmarks',
+    'clear',
+    'switchModel',
+    'effort',
+    'accountUsage',
+    'modes',
+    'instructions',
+    'browseCommands',
+    'generalConfig',
+    'helpDocs',
+    'reportProblem',
+  ])
 })
 
 test('puts commands with a required argument in the prompt instead of sending them', () => {

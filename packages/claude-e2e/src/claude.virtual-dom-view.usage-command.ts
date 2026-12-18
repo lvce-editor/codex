@@ -59,12 +59,12 @@ export const test: Test = async ({ Command, expect, KeyBoard, Locator, QuickPick
   await QuickPick.selectItem('src/main.ts')
   await expect(attachment).toHaveText('main.ts')
 
-  // Typing /usage offers the Usage command.
+  // Typing /usage offers the Account & usage command.
   await focusPrompt(Command)
   await setPrompt(Command, '/usage')
   await expect(menu).toBeVisible()
   await expect(items).toHaveCount(1)
-  await expect(selected).toHaveText('Usage')
+  await expect(selected).toHaveText('Account & usage')
 
   // Enter opens the Account & Usage panel instead of asking Claude.
   await KeyBoard.press('Enter')
