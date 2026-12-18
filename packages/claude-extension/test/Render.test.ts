@@ -924,3 +924,63 @@ test('hides the login notice when claude.disableLoginPrompt is on', () => {
   }
   expect(getTexts(hidden)).not.toContain('Not logged in')
 })
+
+const renderMultiEdit = (status: 'done' | 'error', input: string): ClaudeViewState => ({
+  ...createInitialState(),
+  entries: [
+    {
+      blocks: [
+        {
+          id: 'tool-1',
+          input,
+          name: 'MultiEdit',
+          result: status === 'error' ? 'String to replace not found' : 'Applied 2 edits',
+          status,
+          type: 'tool',
+        },
+      ],
+      error: '',
+      errorDetail: '',
+      errorKind: '',
+      id: 'run-1',
+      output: '',
+      prompt: 'Edit',
+      rateLimit: null,
+      status: 'completed',
+    },
+  ],
+})
+
+test('renders a successful MultiEdit call as one diff card with a hunk per edit', () => {
+  const input = JSON.stringify({
+    edits: [
+      { new_string: 'const b = 2', old_string: 'const b = 1' },
+      { new_string: 'x\ny', old_string: 'a' },
+    ],
+    file_path: '/src/a.ts',
+  })
+  const state = renderMultiEdit('done', input)
+
+  expect(findByClass(state, 'ClaudeDiffCall')).toHaveLength(1)
+  expect(findByClass(state, 'ClaudeDiffHunk')).toHaveLength(2)
+  expect(findByClass(state, 'ClaudeDiffAdded')).toHaveLength(3)
+  expect(findByClass(state, 'ClaudeDiffRemoved')).toHaveLength(2)
+  expect(getTexts(state)).toEqual(expect.arrayContaining(['+3 −2', '/src/a.ts', 'const b = 2']))
+  expect(getTexts(state)).not.toContain('Applied 2 edits')
+})
+
+test('renders a failed MultiEdit call with its error and no diff', () => {
+  const state = renderMultiEdit('error', JSON.stringify({ edits: [{ new_string: 'b', old_string: 'a' }] }))
+
+  expect(findByClass(state, 'ClaudeDiffCall')).toHaveLength(0)
+  expect(findByClass(state, 'ClaudeDiffHunk')).toHaveLength(0)
+  expect(getTexts(state)).toContain('String to replace not found')
+})
+
+test('renders a MultiEdit call with empty edits without a diff body', () => {
+  const state = renderMultiEdit('done', JSON.stringify({ edits: [], file_path: '/src/a.ts' }))
+
+  expect(findByClass(state, 'ClaudeDiffCall')).toHaveLength(1)
+  expect(findByClass(state, 'ClaudeDiffHunk')).toHaveLength(0)
+  expect(findByClass(state, 'ClaudeDiffCount')).toHaveLength(0)
+})
