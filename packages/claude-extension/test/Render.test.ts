@@ -1,3 +1,5 @@
+// cspell:ignore xhigh
+
 import { expect, test } from '@jest/globals'
 import { VirtualDomElements } from '@lvce-editor/virtual-dom-worker'
 import type { ClaudeEntry } from '../src/parts/ClaudeTypes/ClaudeTypes.ts'
@@ -338,7 +340,7 @@ test('renders an icon for each mode, like the Claude Code extension', () => {
   expect(findByClass(state, 'ClaudePermissionIcon')[0]).toEqual(expect.objectContaining({ ariaHidden: true, childCount: 0 }))
 })
 
-test('places the Mode button next to the send button', () => {
+test('places the Model and Mode buttons next to the send button', () => {
   const nodes = render(createInitialState())
   const footerIndex = nodes.findIndex((node) => node.className === 'ClaudeComposerFooter')
   const names: string[] = []
@@ -353,10 +355,69 @@ test('places the Mode button next to the send button', () => {
     }
   }
 
-  expect(names.slice(-3)).toEqual([
+  expect(names.slice(-4)).toEqual([
     'ClaudeComposerFooterSpacer',
+    'ClaudeModelButton',
     'ClaudePermissionButton ClaudePermissionButton-manual',
     'ClaudeIconButton ClaudeSendButton ClaudeSubmitButton',
+  ])
+})
+
+test('renders the Model button with the chosen model and effort', () => {
+  const state: ClaudeViewState = {
+    ...createInitialState(),
+    selectedEffort: 'medium',
+    selectedModel: 'opus',
+  }
+
+  expect(findByClass(state, 'ClaudeModelButton')).toEqual([
+    expect.objectContaining({ ariaHasPopup: 'menu', ariaLabel: 'Model: Opus Medium', name: 'toggleModelMenu' }),
+  ])
+  expect(getTexts(state)).toContain('Opus Medium')
+  expect(findByClass(state, 'ClaudeModelMenu')).toHaveLength(0)
+})
+
+test('renders the Model menu with the models, then the effort levels', () => {
+  const state: ClaudeViewState = {
+    ...createInitialState(),
+    modelMenu: { selectedIndex: 2, visible: true },
+    selectedModel: 'sonnet',
+  }
+
+  expect(findByClass(state, 'ClaudeModelMenu')).toEqual([expect.objectContaining({ ariaLabel: 'Model', role: 'menu' })])
+  expect(findByClass(state, 'ClaudeModelItem').map((node: Readonly<Record<string, unknown>>) => node.name)).toEqual([
+    'modelChoice:model:default',
+    'modelChoice:model:fable',
+    'modelChoice:model:opus',
+    'modelChoice:model:sonnet',
+    'modelChoice:effort:default',
+    'modelChoice:effort:low',
+    'modelChoice:effort:medium',
+    'modelChoice:effort:high',
+    'modelChoice:effort:xhigh',
+    'modelChoice:effort:max',
+  ])
+  expect(findByClass(state, 'ClaudeModelItemChecked').map((node: Readonly<Record<string, unknown>>) => node.name)).toEqual([
+    'modelChoice:model:sonnet',
+    'modelChoice:effort:default',
+  ])
+  expect(findByClass(state, 'ClaudeModelItemSelected').map((node: Readonly<Record<string, unknown>>) => node.name)).toEqual([
+    'modelChoice:model:opus',
+  ])
+  expect(getTexts(state)).toEqual(expect.arrayContaining(['Model', 'Effort', 'Extra high']))
+})
+
+test('describes the Mode button with the mode and how to change it', () => {
+  const state: ClaudeViewState = {
+    ...createInitialState(),
+    selectedPermissionMode: 'auto',
+  }
+
+  expect(findByClass(state, 'ClaudePermissionButton')).toEqual([
+    expect.objectContaining({
+      ariaLabel: 'Mode: Auto. Runs what it judges lower-risk, blocks the rest, rarely asks. Click to change, or press Shift+Tab to switch.',
+      title: 'Runs what it judges lower-risk, blocks the rest, rarely asks. Click to change, or press Shift+Tab to switch.',
+    }),
   ])
 })
 

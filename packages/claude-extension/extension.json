@@ -204,6 +204,26 @@
     },
     {
       "key": "DownArrow",
+      "command": "claude.modelMenu.selectNext",
+      "when": "claude.modelMenuFocus"
+    },
+    {
+      "key": "UpArrow",
+      "command": "claude.modelMenu.selectPrevious",
+      "when": "claude.modelMenuFocus"
+    },
+    {
+      "key": "Enter",
+      "command": "claude.modelMenu.accept",
+      "when": "claude.modelMenuFocus"
+    },
+    {
+      "key": "Escape",
+      "command": "claude.modelMenu.close",
+      "when": "claude.modelMenuFocus"
+    },
+    {
+      "key": "DownArrow",
       "command": "claude.permissionMenu.selectNext",
       "when": "claude.permissionMenuFocus"
     },

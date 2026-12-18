@@ -10,6 +10,7 @@ import type { SlashMenuState } from '../SlashCommands/SlashCommands.ts'
 import type { TreeNode } from '../VirtualDom/VirtualDom.ts'
 import { addMenuItems, addMenuTitle, type AddMenuState } from '../Attachments/Attachments.ts'
 import { button } from '../Button/Button.ts'
+import { modelMenuTitle, type ModelMenuState } from '../ClaudeModels/ClaudeModels.ts'
 import { div } from '../Div/Div.ts'
 import { element } from '../Element/Element.ts'
 import { flatten } from '../Flatten/Flatten.ts'
@@ -22,6 +23,10 @@ import { getDateSeparatorLabels } from '../GetDateSeparatorLabels/GetDateSeparat
 import { getEntryClassName } from '../GetEntryClassName/GetEntryClassName.ts'
 import { getFolderName } from '../GetFolderName/GetFolderName.ts'
 import { getItemAt } from '../GetItemAt/GetItemAt.ts'
+import { getModelButtonLabel } from '../GetModelButtonLabel/GetModelButtonLabel.ts'
+import { getModelItemId, getModelItemKey } from '../GetModelItemKey/GetModelItemKey.ts'
+import { getModelMenuItems } from '../GetModelMenuItems/GetModelMenuItems.ts'
+import { getPermissionButtonTitle } from '../GetPermissionButtonTitle/GetPermissionButtonTitle.ts'
 import { getPermissionItemId } from '../GetPermissionItemId/GetPermissionItemId.ts'
 import { getPermissionLabel } from '../GetPermissionLabel/GetPermissionLabel.ts'
 import { getPermissionMenuItems } from '../GetPermissionMenuItems/GetPermissionMenuItems.ts'
@@ -33,6 +38,7 @@ import { getUnavailableNotice } from '../GetUnavailableNotice/GetUnavailableNoti
 import { getUsageWarning } from '../GetUsageWarning/GetUsageWarning.ts'
 import { headerButton } from '../HeaderButton/HeaderButton.ts'
 import { iconButton } from '../IconButton/IconButton.ts'
+import { moveModelMenuSelection } from '../MoveModelMenuSelection/MoveModelMenuSelection.ts'
 import { paragraph } from '../Paragraph/Paragraph.ts'
 import { permissionMenuTitle, type PermissionMenuState } from '../PermissionModes/PermissionModes.ts'
 import { renderAccount } from '../RenderAccount/RenderAccount.ts'
@@ -45,6 +51,7 @@ import { renderEntryAttachments } from '../RenderEntryAttachments/RenderEntryAtt
 import { renderEntryError } from '../RenderEntryError/RenderEntryError.ts'
 import { renderHistorySection } from '../RenderHistorySection/RenderHistorySection.ts'
 import { renderMarkdown } from '../RenderMarkdown/RenderMarkdown.ts'
+import { renderModelItem } from '../RenderModelItem/RenderModelItem.ts'
 import { renderNotice } from '../RenderNotice/RenderNotice.ts'
 import { renderPermissionIcon } from '../RenderPermissionIcon/RenderPermissionIcon.ts'
 import { renderPermissionItem } from '../RenderPermissionItem/RenderPermissionItem.ts'
@@ -86,6 +93,8 @@ export interface ClaudeViewState {
   // Whether the saved sessions of the Claude CLI are being read.
   loadingSessions: boolean
   messageMenu: MessageMenuState
+  // The Model menu, which lists the models and then the effort levels.
+  modelMenu: ModelMenuState
   permissionMenu: PermissionMenuState
   // Whether the file picker of the + button is open.
   pickingFile: boolean
@@ -101,6 +110,10 @@ export interface ClaudeViewState {
   // They are read where the CLI runs, which is the remote host for remote
   // workspaces.
   savedSessions: readonly ClaudeChat[]
+  // The effort level of new prompts, or an empty string for the CLI default.
+  selectedEffort: string
+  // The model of new prompts, or an empty string for the CLI default.
+  selectedModel: string
   // The mode chosen in the Modes picker, or an empty string for the CLI default.
   selectedPermissionMode: string
   sessionId: string
@@ -353,14 +366,62 @@ export const renderPermissionButton = (state: Readonly<ClaudeViewState>): TreeNo
     `ClaudePermissionButton-${modeId}`,
     ...(state.permissionMenu.visible ? ['ClaudePermissionButtonActive'] : []),
   ].join(' ')
+  const title = getPermissionButtonTitle(state.selectedPermissionMode)
   return element(VirtualDomElements.Button, className, [renderPermissionIcon(modeId), span('ClaudePermissionButtonLabel', label)], {
     ariaExpanded: state.permissionMenu.visible,
     ariaHasPopup: 'menu',
-    ariaLabel: `Mode: ${label}`,
+    ariaLabel: `Mode: ${label}. ${title}`,
     name: 'togglePermissionMenu',
     onClick: 'handleClick',
-    title: 'Choose how Claude edits and runs actions',
+    title,
   })
+}
+
+/**
+The Model button of the composer, like the model and effort pill of the Claude
+Code VS Code extension. It opens the Model menu.
+*/
+export const renderModelButton = (state: Readonly<ClaudeViewState>): TreeNode => {
+  const label = getModelButtonLabel(state.selectedModel, state.selectedEffort)
+  return element(
+    VirtualDomElements.Button,
+    state.modelMenu.visible ? 'ClaudeModelButton ClaudeModelButtonActive' : 'ClaudeModelButton',
+    [span('ClaudeModelButtonLabel', label)],
+    {
+      ariaExpanded: state.modelMenu.visible,
+      ariaHasPopup: 'menu',
+      ariaLabel: `Model: ${label}`,
+      name: 'toggleModelMenu',
+      onClick: 'handleClick',
+      title: 'Choose the model and effort of Claude',
+    },
+  )
+}
+
+/**
+The Model menu: the models, then the effort levels. Arrow keys move the
+highlight and Enter chooses it. The stylesheet places it above the Model
+button, over the prompt, so that opening it does not grow the composer.
+*/
+export const renderModelMenu = (state: Readonly<ClaudeViewState>): TreeNode[] => {
+  if (!state.modelMenu.visible) {
+    return []
+  }
+  const items = getModelMenuItems(state.selectedModel, state.selectedEffort)
+  const selectedIndex = moveModelMenuSelection(state.modelMenu.selectedIndex, 0, items.length)
+  const firstEffort = items.findIndex((item) => item.group === 'effort')
+  const rows = items.flatMap((item, index) => {
+    const row = renderModelItem(item, index === selectedIndex)
+    return index === firstEffort ? [span('ClaudeModelMenuSection', 'Effort'), row] : [row]
+  })
+  return [
+    div('ClaudeModelMenu', [span('ClaudeModelMenuSection', modelMenuTitle), ...rows], {
+      ariaActivedescendant: getModelItemId(getModelItemKey(items[selectedIndex])),
+      ariaLabel: modelMenuTitle,
+      role: 'menu',
+      tabIndex: 0,
+    }),
+  ]
 }
 
 /**
@@ -420,6 +481,7 @@ export const renderComposer = (state: Readonly<ClaudeViewState>, now: number): T
     ...renderSlashMenu(state),
     ...renderAddMenu(state),
     ...renderPermissionMenu(state),
+    ...renderModelMenu(state),
     div('ClaudeComposerFooter', [
       renderAddButton(state),
       ...(folder ? [renderContextPill(folder, state.cwd)] : []),
@@ -427,6 +489,7 @@ export const renderComposer = (state: Readonly<ClaudeViewState>, now: number): T
       div('ClaudeComposerFooterSpacer', []),
       // Like the Claude Code VS Code extension, the Mode button sits next to
       // the send button.
+      renderModelButton(state),
       renderPermissionButton(state),
       busy
         ? iconButton('stop', stopLabel, 'ClaudeIconButton ClaudeStopButton')
