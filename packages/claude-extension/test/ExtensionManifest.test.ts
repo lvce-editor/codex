@@ -38,6 +38,11 @@ test('declares an isolated Claude view and node cli rpc', async () => {
       when: 'claude.composerFocus',
     },
     { command: 'claude.stop', key: 'Escape', when: 'claude.escapeStops' },
+    { command: 'claude.question.selectNext', key: 'DownArrow', when: 'claude.questionFocus' },
+    { command: 'claude.question.selectPrevious', key: 'UpArrow', when: 'claude.questionFocus' },
+    { command: 'claude.question.toggle', key: 'Space', when: 'claude.questionFocus' },
+    { command: 'claude.question.submit', key: 'Enter', when: 'claude.questionSubmit' },
+    { command: 'claude.question.cancel', key: 'Escape', when: 'claude.questionCancel' },
   ]) {
     expect(manifest.keybindings).toContainEqual(keybinding)
   }

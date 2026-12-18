@@ -26,6 +26,7 @@ export const getSettingsKeyContext = (state: Readonly<ClaudeViewState>): Readonl
   return {
     [composerFocusContextKey]: composerFocus,
     [enterSendsContextKey]: composerFocus && !state.settings.useCtrlEnterToSend,
-    [escapeStopsContextKey]: state.settings.escapeStopsClaude && isBusy(state) && !isMenuOpen(state) && !state.historyVisible,
+    // While Claude asks questions, Escape cancels them instead.
+    [escapeStopsContextKey]: state.settings.escapeStopsClaude && isBusy(state) && !isMenuOpen(state) && !state.historyVisible && !state.question,
   }
 }

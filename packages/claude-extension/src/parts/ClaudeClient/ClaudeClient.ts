@@ -4,6 +4,7 @@ import type {
   CommandList,
   CommandOptions,
   ListFilesOptions,
+  QuestionAnswers,
   RewindFilesOptions,
   RunSnapshot,
   SessionOptions,
@@ -14,6 +15,9 @@ import type {
 } from '../ClaudeTypes/ClaudeTypes.ts'
 
 export interface ClaudeClient {
+  // Sends the answers to questions of the AskUserQuestion tool, or cancels
+  // them without answers.
+  readonly answerQuestion: (runId: string, requestId: string, answers: QuestionAnswers | null) => Promise<RunSnapshot>
   readonly dispose: () => Promise<void>
   readonly getAccount: () => Promise<AccountStatus>
   // The plan usage, from the /usage command of the Claude CLI.

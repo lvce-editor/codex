@@ -79,6 +79,43 @@ export interface PromptCacheInfo {
   readonly ttlSeconds: number
 }
 
+/**
+An option of a question of the AskUserQuestion tool.
+*/
+export interface QuestionOption {
+  readonly description: string
+  readonly label: string
+}
+
+/**
+A question of the AskUserQuestion tool. The user picks one option, or several
+when multiSelect is set, or types another answer.
+*/
+export interface Question {
+  // A short label of the question, such as "Color".
+  readonly header: string
+  readonly multiSelect: boolean
+  readonly options: readonly QuestionOption[]
+  readonly question: string
+}
+
+/**
+Questions of the AskUserQuestion tool that wait for the answers of the user.
+The Claude CLI asks for them with a can_use_tool control request.
+*/
+export interface PendingQuestion {
+  readonly questions: readonly Question[]
+  // The id of the control request, which the answer refers to.
+  readonly requestId: string
+  readonly toolUseId: string
+}
+
+/**
+The answer of each question, by its text. Several chosen options are joined
+with ", ", like the Claude Code VS Code extension does.
+*/
+export type QuestionAnswers = Readonly<Record<string, string>>
+
 export interface RunSnapshot {
   readonly blocks: readonly OutputBlock[]
   readonly error: string
@@ -97,6 +134,10 @@ export interface RunSnapshot {
   restores the files to their state before the prompt.
   */
   readonly promptId: string
+  /**
+  Questions of the AskUserQuestion tool that Claude waits for, or null.
+  */
+  readonly question: PendingQuestion | null
   readonly rateLimit: RateLimitInfo | null
   readonly sessionId: string
   readonly status: RunStatus
@@ -341,7 +382,9 @@ export interface MockClaudeData {
   readonly delayMs?: number
   /**
   Stream-json events written after the init event, instead of the default
-  text stream and result. Strings are written as raw lines.
+  text stream and result. Strings are written as raw lines. After a
+  control_request event, such as can_use_tool, the mock CLI waits for its
+  control response and writes the tool result that the CLI would write.
   */
   readonly events?: readonly unknown[]
   readonly exitCode?: number

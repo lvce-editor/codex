@@ -65,6 +65,33 @@ export interface PromptCacheInfo {
   readonly ttlSeconds: number
 }
 
+// A question of the AskUserQuestion tool; see the node package.
+export interface QuestionOption {
+  readonly description: string
+  readonly label: string
+}
+
+export interface Question {
+  readonly header: string
+  readonly multiSelect: boolean
+  readonly options: readonly QuestionOption[]
+  readonly question: string
+}
+
+/**
+Questions of the AskUserQuestion tool that Claude waits for.
+*/
+export interface PendingQuestion {
+  readonly questions: readonly Question[]
+  readonly requestId: string
+  readonly toolUseId: string
+}
+
+/**
+The answer of each question, by its text.
+*/
+export type QuestionAnswers = Readonly<Record<string, string>>
+
 export interface RunSnapshot {
   readonly blocks: readonly OutputBlock[]
   readonly error: string
@@ -86,6 +113,11 @@ export interface RunSnapshot {
   than the message actions.
   */
   readonly promptId?: string
+  /**
+  Questions that Claude waits for. Missing from a node process older than the
+  AskUserQuestion tool.
+  */
+  readonly question?: PendingQuestion | null
   readonly rateLimit: RateLimitInfo | null
   readonly sessionId: string
   readonly status: RunStatus

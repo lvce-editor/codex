@@ -1,0 +1,57 @@
+import type { PendingQuestion } from '../ClaudeTypes/ClaudeTypes.ts'
+import type { JsonRecord } from '../StreamJsonParser/StreamJsonParser.ts'
+import { getControlErrorResponse, getControlResponse } from '../GetControlResponse/GetControlResponse.ts'
+import { parseControlRequest } from '../ParseControlRequest/ParseControlRequest.ts'
+import { parseQuestions } from '../ParseQuestions/ParseQuestions.ts'
+
+export const askUserQuestionTool = 'AskUserQuestion'
+
+/**
+Questions that wait for the user, with the tool input that the answers are
+added to.
+*/
+export interface QuestionRequest {
+  readonly input: JsonRecord
+  readonly question: PendingQuestion
+}
+
+export type ControlRequestAction =
+  | { readonly kind: 'question'; readonly request: QuestionRequest }
+  | { readonly kind: 'respond'; readonly response: string }
+
+/**
+Without --permission-prompt-tool, the Claude CLI denies tools that need a
+permission with this message. The extension does not ask for permissions yet,
+so it denies them in the same way.
+*/
+export const getPermissionDeniedMessage = (toolName: string): string =>
+  `Claude requested permissions to use ${toolName}, but you haven't granted it yet.`
+
+export const invalidQuestionsMessage = 'The questions could not be shown.'
+
+/**
+What to do about a control request of the Claude CLI: ask the user the
+questions of the AskUserQuestion tool, or answer the request right away.
+Returns undefined for other events.
+*/
+export const handleControlRequest = (event: unknown): ControlRequestAction | undefined => {
+  const request = parseControlRequest(event)
+  if (!request) {
+    return undefined
+  }
+  const { input, requestId, subtype, toolName, toolUseId } = request
+  if (subtype !== 'can_use_tool') {
+    return { kind: 'respond', response: getControlErrorResponse(requestId, `Unsupported control request: ${subtype || 'unknown'}`) }
+  }
+  if (toolName !== askUserQuestionTool) {
+    return {
+      kind: 'respond',
+      response: getControlResponse(requestId, { behavior: 'deny', message: getPermissionDeniedMessage(toolName || 'this tool') }),
+    }
+  }
+  const questions = parseQuestions(input)
+  if (questions.length === 0) {
+    return { kind: 'respond', response: getControlResponse(requestId, { behavior: 'deny', message: invalidQuestionsMessage }) }
+  }
+  return { kind: 'question', request: { input, question: { questions, requestId, toolUseId } } }
+}

@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/prefer-readonly-parameter-types */
 import assert from 'node:assert/strict'
 import { afterEach, test } from 'node:test'
 import type { MockClaudeData, RunSnapshot } from '../src/parts/ClaudeTypes/ClaudeTypes.ts'
@@ -373,4 +374,107 @@ void test('rewinds code like the mock CLI', async () => {
   await assert.rejects(createMemoryRunner(data).rewindFiles(options), {
     message,
   })
+})
+
+void test('asks and answers questions like the mock CLI', async () => {
+  const questions = [
+    { header: 'Color', multiSelect: false, options: [{ label: 'Red' }, { label: 'Green' }], question: 'Which color?' },
+    { header: 'Fruits', multiSelect: true, options: [{ label: 'Apple' }, { label: 'Banana' }], question: 'Which fruits?' },
+  ]
+  const data: MockClaudeData = {
+    events: [
+      {
+        message: { content: [{ id: 'tool-1', input: { questions }, name: 'AskUserQuestion', type: 'tool_use' }], id: 'message-1', role: 'assistant' },
+        type: 'assistant',
+      },
+      {
+        request: { input: { questions }, subtype: 'can_use_tool', tool_name: 'AskUserQuestion', tool_use_id: 'tool-1' },
+        request_id: 'request-1',
+        type: 'control_request',
+      },
+      {
+        request: { input: {}, subtype: 'can_use_tool', tool_name: 'Write', tool_use_id: 'tool-2' },
+        request_id: 'request-2',
+        type: 'control_request',
+      },
+      { is_error: false, result: 'Done', subtype: 'success', type: 'result' },
+    ],
+  }
+  const answers = { 'Which color?': 'Green', 'Which fruits?': 'Apple, Banana' }
+  const run = async (runner: ClaudeRunner | MockClaudeRunner): Promise<RunSnapshot> => {
+    const started = runner.start({ prompt: 'Ask me' })
+    let snapshot = await runner.read(started.id)
+    while (!snapshot.question) {
+      snapshot = await runner.read(started.id, snapshot.version)
+    }
+    assert.deepEqual(snapshot.question.questions, [
+      {
+        header: 'Color',
+        multiSelect: false,
+        options: [
+          { description: '', label: 'Red' },
+          { description: '', label: 'Green' },
+        ],
+        question: 'Which color?',
+      },
+      {
+        header: 'Fruits',
+        multiSelect: true,
+        options: [
+          { description: '', label: 'Apple' },
+          { description: '', label: 'Banana' },
+        ],
+        question: 'Which fruits?',
+      },
+    ])
+    runner.answerQuestion(started.id, 'request-1', answers)
+    while (snapshot.status === 'running') {
+      snapshot = await runner.read(started.id, snapshot.version)
+    }
+    return snapshot
+  }
+  const processRunner = new ClaudeRunner()
+  processRunner.useMockData(data)
+  runners.add(processRunner)
+  const memoryRunner = createMemoryRunner(data)
+  const expected = await run(processRunner)
+  const actual = await run(memoryRunner)
+
+  assert.deepEqual(withoutVersion(actual), withoutVersion(expected))
+  assert.equal(actual.status, 'completed')
+  const results = actual.blocks.flatMap((block) => (block.type === 'tool' ? [[block.status, block.result]] : []))
+  assert.deepEqual(results, [
+    [
+      'done',
+      'Your questions have been answered: "Which color?"="Green", "Which fruits?"="Apple, Banana". You can now continue with these answers in mind.',
+    ],
+  ])
+})
+
+void test('stops a run that waits for answers', async () => {
+  const runner = createMemoryRunner({
+    events: [
+      {
+        request: {
+          input: { questions: [{ options: [{ label: 'A' }], question: 'Q?' }] },
+          subtype: 'can_use_tool',
+          tool_name: 'AskUserQuestion',
+          tool_use_id: 'tool-1',
+        },
+        request_id: 'request-1',
+        type: 'control_request',
+      },
+    ],
+  })
+  const started = runner.start({ prompt: 'Ask me' })
+  let snapshot = await runner.read(started.id)
+  while (!snapshot.question) {
+    snapshot = await runner.read(started.id, snapshot.version)
+  }
+
+  const stopped = runner.stop(started.id)
+
+  assert.equal(stopped.status, 'stopped')
+  assert.equal(stopped.question, null)
+  assert.throws(() => runner.answerQuestion(started.id, 'request-1', null), { message: 'The question was already answered.' })
 })
