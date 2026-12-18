@@ -1,13 +1,17 @@
 import type { ClaudeViewState } from '../Render/Render.ts'
-import type { SlashMenuItem } from '../SlashCommands/SlashCommands.ts'
+import type { SlashCommand, SlashMenuItem } from '../SlashCommands/SlashCommands.ts'
 import { getCliMenuItems } from '../GetCliMenuItems/GetCliMenuItems.ts'
 import { getSlashQuery } from '../GetSlashQuery/GetSlashQuery.ts'
 import { slashCommands } from '../SlashCommands/SlashCommands.ts'
 
+const matchesQuery = (command: Readonly<SlashCommand>, query: string): boolean =>
+  command.label.toLowerCase().includes(query) || command.id.toLowerCase().includes(query)
+
 /**
 The commands that match the query of the prompt, or none when the prompt is not
 a slash command or the menu was dismissed for it. The actions of the extension
-come first, followed by the commands of the Claude CLI.
+come first, followed by the commands of the Claude CLI. Like in the Claude
+Code VS Code extension, some actions are only listed for a typed query.
 */
 export const getSlashMenuItems = (state: Readonly<ClaudeViewState>): readonly SlashMenuItem[] => {
   const query = getSlashQuery(state.prompt)
@@ -15,7 +19,7 @@ export const getSlashMenuItems = (state: Readonly<ClaudeViewState>): readonly Sl
     return []
   }
   const actions = slashCommands
-    .filter((command) => command.label.toLowerCase().includes(query) || command.id.toLowerCase().includes(query))
+    .filter((command) => (query ? matchesQuery(command, query) : !command.filterOnly))
     .map(
       (command): SlashMenuItem => ({
         description: command.description,

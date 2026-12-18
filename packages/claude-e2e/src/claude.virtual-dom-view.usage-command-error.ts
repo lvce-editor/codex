@@ -15,7 +15,7 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   const manageLink = Locator('.ClaudeUsageLink')
 
   // The panel still shows the account and explains why there is no usage.
-  await clickButton(Command, 'slash:usage')
+  await clickButton(Command, 'slash:accountUsage')
   await expect(panel).toBeVisible()
   await expect(error).toHaveText('Usage is only available for subscription plans.')
   await expect(limits).toHaveCount(0)

@@ -1,5 +1,18 @@
 import type { VirtualDomNode } from '@lvce-editor/virtual-dom-worker'
-import { getWorkspaceFolder, openUri, showQuickPick, type ViewContext, type ViewEvent, type VirtualDomViewInstance } from '@lvce-editor/api'
+import {
+  executeCommand,
+  exists,
+  getWorkspaceFolder,
+  getWorkspaceUri,
+  openSettings,
+  openUri,
+  setSettingsSearchValue,
+  showQuickPick,
+  writeFile,
+  type ViewContext,
+  type ViewEvent,
+  type VirtualDomViewInstance,
+} from '@lvce-editor/api'
 import type { ClaudeClient } from '../ClaudeClient/ClaudeClient.ts'
 import type { ClaudeEntry, ErrorKind, RunSnapshot } from '../ClaudeTypes/ClaudeTypes.ts'
 import { addAttachment } from '../AddAttachment/AddAttachment.ts'
@@ -11,8 +24,10 @@ import { createChatId } from '../CreateChatId/CreateChatId.ts'
 import { createClaudeClient } from '../CreateClaudeClient/CreateClaudeClient.ts'
 import { delay } from '../Delay/Delay.ts'
 import { findPermissionMode } from '../FindPermissionMode/FindPermissionMode.ts'
+import { findPromptCommand } from '../FindPromptCommand/FindPromptCommand.ts'
 import { getClaudeSettings } from '../GetClaudeSettings/GetClaudeSettings.ts'
 import { getErrorMessage } from '../GetErrorMessage/GetErrorMessage.ts'
+import { getExportFileName } from '../GetExportFileName/GetExportFileName.ts'
 import { getForkSource } from '../GetForkSource/GetForkSource.ts'
 import { getInitialPermissionIndex } from '../GetInitialPermissionIndex/GetInitialPermissionIndex.ts'
 import { getItemAt } from '../GetItemAt/GetItemAt.ts'
@@ -24,8 +39,10 @@ import { getPermissionCliValue } from '../GetPermissionCliValue/GetPermissionCli
 import { getPromptCacheExpiresAt } from '../GetPromptCacheExpiresAt/GetPromptCacheExpiresAt.ts'
 import { getPromptCacheRefreshDelay } from '../GetPromptCacheRefreshDelay/GetPromptCacheRefreshDelay.ts'
 import { getPromptWithAttachments } from '../GetPromptWithAttachments/GetPromptWithAttachments.ts'
+import { getRewindItems } from '../GetRewindItems/GetRewindItems.ts'
 import { getSelectedAddMenuItemId } from '../GetSelectedAddMenuItemId/GetSelectedAddMenuItemId.ts'
 import { getSelectedPermissionModeId } from '../GetSelectedPermissionModeId/GetSelectedPermissionModeId.ts'
+import { getSessionText } from '../GetSessionText/GetSessionText.ts'
 import { getSettingsKeyContext } from '../GetSettingsKeyContext/GetSettingsKeyContext.ts'
 import { getSlashMenuItems } from '../GetSlashMenuItems/GetSlashMenuItems.ts'
 import { getSlashQuery } from '../GetSlashQuery/GetSlashQuery.ts'
@@ -49,7 +66,15 @@ import { upgradeUrl, usageUrl } from '../Notices/Notices.ts'
 import { removeAttachment } from '../RemoveAttachment/RemoveAttachment.ts'
 import { removeChat } from '../RemoveChat/RemoveChat.ts'
 import { getCurrentChat, isBusy, isMessageActionBusy, render, type ClaudeViewState } from '../Render/Render.ts'
-import { clearPrompt, cliCommandPrefix, closedSlashMenu, slashCommands, slashMenuContextKey, usagePrompt } from '../SlashCommands/SlashCommands.ts'
+import {
+  cliCommandPrefix,
+  closedSlashMenu,
+  helpDocsUrl,
+  reportProblemUrl,
+  slashCommands,
+  slashMenuContextKey,
+  type SlashCommandId,
+} from '../SlashCommands/SlashCommands.ts'
 import { toSavedSession } from '../ToSavedSession/ToSavedSession.ts'
 import { truncate } from '../Truncate/Truncate.ts'
 import { closedUsagePanel, usagePanelContextKey, usagePanelFocusSelector, type UsagePeriodId } from '../UsagePanel/UsagePanel.ts'
@@ -79,7 +104,7 @@ export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
   readonly moveSlashSelection: (delta: number) => void
   readonly newChat: () => Promise<void>
   readonly openChat: (id: string) => Promise<void>
-  readonly openModelMenu: () => void
+  readonly openModelMenu: (group?: ModelMenuGroup) => void
   readonly openPermissionMenu: () => void
   readonly refreshAccount: () => Promise<void>
   readonly removeAttachment: (index: number) => void
@@ -772,6 +797,204 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     }
   }
 
+  const showInfo = (info: string): void => {
+    state.error = ''
+    state.info = info
+    requestRerender()
+  }
+
+  const showError = (error: unknown): void => {
+    state.error = getErrorMessage(error)
+    requestRerender()
+  }
+
+  // Opens a web page outside of the editor, such as the help documentation.
+  const openExternalUrl = async (url: string): Promise<void> => {
+    try {
+      await executeCommand('Open.openUrl', url)
+    } catch (error) {
+      showError(error)
+    }
+  }
+
+  // The workspace folder as a uri without a trailing slash, or an empty
+  // string when no folder is open.
+  const getWorkspaceFolderUri = async (): Promise<string> => {
+    const uri = await getWorkspaceUri()
+    if (!uri) {
+      return ''
+    }
+    return uri.endsWith('/') ? uri.slice(0, -1) : uri
+  }
+
+  // Export session saves the chat as plain text to a new file in the
+  // workspace and opens it, like the /export command of the Claude CLI.
+  const exportSession = async (): Promise<void> => {
+    const text = getSessionText(state.entries)
+    if (!text) {
+      showInfo('There is no conversation to export yet.')
+      return
+    }
+    try {
+      const folderUri = await getWorkspaceFolderUri()
+      if (!folderUri) {
+        showInfo('Open a folder to export the session to.')
+        return
+      }
+      const date = new Date()
+      let attempt = 1
+      while (await exists(`${folderUri}/${getExportFileName(date, attempt)}`)) {
+        attempt++
+      }
+      const fileName = getExportFileName(date, attempt)
+      const uri = `${folderUri}/${fileName}`
+      await writeFile(uri, text)
+      await openUri(uri)
+      showInfo(`Exported the session to ${fileName}.`)
+    } catch (error) {
+      showError(error)
+    }
+  }
+
+  // Rewind restores the code and the conversation to before a prompt that
+  // the user picks, like the Rewind action of the Claude Code VS Code
+  // extension. The chat continues as a fork, with the prompt in the composer.
+  const rewind = async (): Promise<void> => {
+    const items = getRewindItems(state.entries, isMessageActionBusy(state))
+    if (items.length === 0) {
+      showInfo(isMessageActionBusy(state) ? 'Wait until Claude is done to rewind.' : 'There is no earlier point to rewind to.')
+      return
+    }
+    const picked = await showQuickPick({
+      items: items.map(({ description, label, value }) => ({ description, label, value })),
+      placeholder: 'Rewind to before this prompt',
+    })
+    const item = items.find((candidate) => candidate.value === picked)
+    if (item) {
+      await instance.runMessageAction(item.action, item.value)
+    }
+  }
+
+  // Lists the commands, skills and custom commands of the Claude CLI and
+  // runs the chosen one, like Slash commands of the Claude Code VS Code
+  // extension.
+  const browseCommands = async (): Promise<void> => {
+    await loadCommands()
+    if (state.cliCommands.length === 0) {
+      showInfo('The Claude CLI did not list any slash commands.')
+      return
+    }
+    const picked = await showQuickPick({
+      items: state.cliCommands.map((command) => ({
+        description: command.source ? `${command.description} (${command.source})` : command.description,
+        label: `/${command.name}`,
+        value: command.name,
+      })),
+      placeholder: 'Run a slash command',
+    })
+    if (typeof picked === 'string' && picked) {
+      await selectCliCommand(picked)
+    }
+  }
+
+  // Instructions opens the CLAUDE.md file of the workspace, which Claude reads
+  // at the start of every session. It is created when it is missing.
+  const editInstructions = async (): Promise<void> => {
+    try {
+      const folderUri = await getWorkspaceFolderUri()
+      if (!folderUri) {
+        showInfo('Open a folder to edit its CLAUDE.md file.')
+        return
+      }
+      const uri = `${folderUri}/CLAUDE.md`
+      if (!(await exists(uri))) {
+        await writeFile(uri, '')
+      }
+      await openUri(uri)
+    } catch (error) {
+      showError(error)
+    }
+  }
+
+  const openGeneralConfig = async (): Promise<void> => {
+    try {
+      await openSettings()
+      await setSettingsSearchValue('claude.')
+    } catch (error) {
+      showError(error)
+    }
+  }
+
+  const runSlashAction = async (id: SlashCommandId): Promise<void> => {
+    switch (id) {
+      case 'accountUsage': {
+        await instance.showUsage()
+        return
+      }
+      case 'attachFile': {
+        await instance.attachFile()
+        return
+      }
+      case 'bookmarks':
+      case 'resumeSession': {
+        if (!state.historyVisible) {
+          instance.toggleHistory()
+        }
+        return
+      }
+      case 'browseCommands':
+      case 'help': {
+        await browseCommands()
+        return
+      }
+      case 'clear':
+      case 'newChat': {
+        await instance.newChat()
+        return
+      }
+      case 'effort': {
+        instance.openModelMenu('effort')
+        return
+      }
+      case 'exportSession': {
+        await exportSession()
+        return
+      }
+      case 'generalConfig': {
+        await openGeneralConfig()
+        return
+      }
+      case 'helpDocs': {
+        await openExternalUrl(helpDocsUrl)
+        return
+      }
+      case 'instructions': {
+        await editInstructions()
+        return
+      }
+      case 'mentionFile': {
+        await instance.mentionFile()
+        return
+      }
+      case 'modes': {
+        instance.openPermissionMenu()
+        return
+      }
+      case 'reportProblem': {
+        await openExternalUrl(reportProblemUrl)
+        return
+      }
+      case 'rewind': {
+        await rewind()
+        return
+      }
+      case 'switchModel': {
+        instance.openModelMenu()
+        return
+      }
+    }
+  }
+
   /**
   Sends a command of the Claude CLI as a prompt, like typing it. A command that
   needs an argument, such as /model, is put in the prompt instead, so the user
@@ -1169,17 +1392,18 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         removeChat(archiveCurrentChat(), chat.id),
       )
     },
-    openModelMenu(): void {
+    openModelMenu(group: ModelMenuGroup = 'model'): void {
       state.addMenu = closedAddMenu
       state.historyVisible = false
       state.messageMenu = closedMessageMenu
       state.permissionMenu = closedPermissionMenu
-      // The checked row is highlighted first, so Enter keeps the choice.
+      // The checked row of the group is highlighted first, so Enter keeps the
+      // choice.
       const items = getModelMenuItems(state.selectedModel, state.selectedEffort)
       state.modelMenu = {
         selectedIndex: Math.max(
           0,
-          items.findIndex((item) => item.checked),
+          items.findIndex((item) => item.checked && item.group === group),
         ),
         visible: true,
       }
@@ -1284,9 +1508,9 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       state.modelMenu = closedModelMenu
       requestRerender()
     },
-    // Replaces the / prompt with the command. Attach file and Mention file
-    // open the file picker, Modes opens the Modes menu, Clear session starts
-    // a new session and Usage shows the plan usage limits.
+    // Replaces the / prompt with the command and runs it, such as Attach
+    // file, which opens the file picker. Commands of the Claude CLI are sent
+    // as a prompt.
     async selectSlashCommand(id: string): Promise<void> {
       if (id.startsWith(cliCommandPrefix)) {
         await selectCliCommand(id.slice(cliCommandPrefix.length))
@@ -1299,29 +1523,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       state.prompt = ''
       state.slashMenu = closedSlashMenu
       requestRerender()
-      switch (command.id) {
-        case 'attachFile': {
-          await instance.attachFile()
-          return
-        }
-        case 'clear':
-        case 'newChat': {
-          await instance.newChat()
-          return
-        }
-        case 'mentionFile': {
-          await instance.mentionFile()
-          return
-        }
-        case 'modes': {
-          instance.openPermissionMenu()
-          return
-        }
-        case 'usage': {
-          await instance.showUsage()
-          return
-        }
-      }
+      await runSlashAction(command.id)
     },
     selectUsagePeriod(period: UsagePeriodId): void {
       state.usagePanel = { ...state.usagePanel, period }
@@ -1395,20 +1597,16 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     },
     async submit(): Promise<void> {
       const prompt = state.prompt.trim()
-      // Like the Claude Code VS Code extension, /usage opens the Account &
-      // Usage panel instead of asking Claude, also while Claude works.
-      if (prompt === usagePrompt) {
+      // Like the Claude Code VS Code extension, commands such as /usage and
+      // /clear run their action instead of asking Claude, also while Claude
+      // works. /clear starts a new session; the previous chat stays in the
+      // session history.
+      const promptCommand = findPromptCommand(prompt)
+      if (promptCommand) {
         state.prompt = ''
         state.slashMenu = closedSlashMenu
-        await instance.showUsage()
-        return
-      }
-      // /clear starts a new session instead of asking Claude, like the New
-      // chat button. The previous chat stays in the session history.
-      if (prompt === clearPrompt) {
-        state.prompt = ''
-        state.slashMenu = closedSlashMenu
-        await instance.newChat()
+        requestRerender()
+        await runSlashAction(promptCommand.id)
         return
       }
       if (isMessageActionBusy(state)) {

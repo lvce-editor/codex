@@ -2,13 +2,34 @@
 // Claude Code VS Code extension: the actions of the extension, followed by the
 // commands, skills and custom commands that the Claude CLI lists.
 
-export type SlashCommandId = 'attachFile' | 'clear' | 'mentionFile' | 'modes' | 'newChat' | 'usage'
+export type SlashCommandId =
+  | 'accountUsage'
+  | 'attachFile'
+  | 'bookmarks'
+  | 'browseCommands'
+  | 'clear'
+  | 'effort'
+  | 'exportSession'
+  | 'generalConfig'
+  | 'help'
+  | 'helpDocs'
+  | 'instructions'
+  | 'mentionFile'
+  | 'modes'
+  | 'newChat'
+  | 'reportProblem'
+  | 'resumeSession'
+  | 'rewind'
+  | 'switchModel'
 
 export interface SlashCommand {
   // The command of the Claude CLI that this action replaces, such as "clear",
-  // so the menu does not list it twice.
+  // so the menu does not list it twice. Sending it as a prompt runs the action.
   readonly cliName?: string
   readonly description: string
+  // Like in the Claude Code VS Code extension, some actions are only listed
+  // when they match a typed query, not for a bare slash.
+  readonly filterOnly?: boolean
   readonly id: SlashCommandId
   readonly label: string
   readonly section: string
@@ -34,6 +55,13 @@ export interface SlashMenuState {
   readonly selectedIndex: number
 }
 
+// The section of the commands of the Claude CLI, like in the Claude Code VS
+// Code extension.
+export const cliCommandSection = 'Slash commands'
+
+// The actions follow the sections and labels of the / menu of the Claude Code
+// VS Code extension. Actions that need a dialog of that extension, such as MCP
+// servers or Hooks, are left out.
 export const slashCommands: readonly SlashCommand[] = [
   {
     description: 'Attach a workspace file to the next prompt',
@@ -48,9 +76,22 @@ export const slashCommands: readonly SlashCommand[] = [
     section: 'Context',
   },
   {
-    description: 'Start a new conversation',
-    id: 'newChat',
-    label: 'New chat',
+    description: 'Restore code and conversation to an earlier point',
+    id: 'rewind',
+    label: 'Rewind',
+    section: 'Context',
+  },
+  {
+    cliName: 'export',
+    description: 'Save the session as plain text to a file in the workspace',
+    id: 'exportSession',
+    label: 'Export session',
+    section: 'Context',
+  },
+  {
+    description: 'Show your bookmarked sessions in the session history',
+    id: 'bookmarks',
+    label: 'Bookmarks',
     section: 'Context',
   },
   {
@@ -61,32 +102,89 @@ export const slashCommands: readonly SlashCommand[] = [
     section: 'Context',
   },
   {
+    description: 'Start a new conversation',
+    filterOnly: true,
+    id: 'newChat',
+    label: 'New session',
+    section: 'Context',
+  },
+  {
+    cliName: 'resume',
+    description: 'Continue a previous session',
+    filterOnly: true,
+    id: 'resumeSession',
+    label: 'Resume session',
+    section: 'Context',
+  },
+  {
+    description: 'Choose the model of the next prompts',
+    id: 'switchModel',
+    label: 'Switch model',
+    section: 'Model',
+  },
+  {
+    description: 'Set how hard the model tries',
+    id: 'effort',
+    label: 'Effort',
+    section: 'Model',
+  },
+  {
+    cliName: 'usage',
+    description: 'View account info and usage',
+    id: 'accountUsage',
+    label: 'Account & usage',
+    section: 'Model',
+  },
+  {
     description: 'Choose how Claude edits and runs actions',
     id: 'modes',
     label: 'Modes',
     section: 'Mode',
   },
   {
-    cliName: 'usage',
-    description: 'Show your account and plan usage limits',
-    id: 'usage',
-    label: 'Usage',
-    section: 'Account',
+    cliName: 'memory',
+    description: 'Edit the CLAUDE.md file of this project',
+    id: 'instructions',
+    label: 'Instructions',
+    section: 'Customize',
+  },
+  {
+    description: 'Browse slash commands',
+    id: 'browseCommands',
+    label: 'Slash commands',
+    section: 'Customize',
+  },
+  {
+    description: 'Open the Claude Code extension settings',
+    id: 'generalConfig',
+    label: 'General config',
+    section: 'Settings',
+  },
+  {
+    description: 'Open help documentation',
+    id: 'helpDocs',
+    label: 'View help docs',
+    section: 'Support',
+  },
+  {
+    description: 'Report a bug of the Claude Code extension',
+    id: 'reportProblem',
+    label: 'Report a problem',
+    section: 'Support',
+  },
+  {
+    cliName: 'help',
+    description: 'Browse slash commands',
+    filterOnly: true,
+    id: 'help',
+    label: '/help',
+    section: cliCommandSection,
   },
 ]
 
-/**
-A prompt that opens the Account & Usage panel instead of being sent, like the
-/usage command of the Claude CLI.
-*/
-export const usagePrompt = '/usage'
+export const helpDocsUrl = 'https://code.claude.com/docs/en/overview'
 
-/**
-A prompt that clears the conversation and starts a new session instead of
-being sent, like the /clear command of the Claude CLI. The previous chat stays
-available in the session history.
-*/
-export const clearPrompt = '/clear'
+export const reportProblemUrl = 'https://github.com/lvce-editor/codex/issues/new'
 
 export const slashMenuTitle = 'Commands'
 
@@ -95,10 +193,6 @@ The prefix of the ids of the commands of the Claude CLI in the / menu, such
 as `cli:compact`.
 */
 export const cliCommandPrefix = 'cli:'
-
-// The section of the commands of the Claude CLI, like in the Claude Code VS
-// Code extension.
-export const cliCommandSection = 'Slash commands'
 
 export const slashMenuContextKey = 'claude.slashMenuFocus'
 
