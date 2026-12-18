@@ -134,6 +134,11 @@ export const getMessageMenuTriggerSelector = (entryId: string): string => `[name
 
 export const getRewoundMessage = (prompt: string): string => `Rewound code to before "${truncate(prompt)}".`
 
+// The new chat context key flips on every new chat, so the host sees a context
+// change even when the state is already empty and focus should always move to
+// the prompt.
+export const newChatFocusContextKey = 'claude.newChatFocus'
+
 export interface FocusTarget {
   readonly contextKey: string
   readonly menuSelector: string
@@ -157,6 +162,36 @@ export const focusTargets: readonly FocusTarget[] = [
     triggerSelector: modelMenuTriggerSelector,
   },
 ]
+
+// Returns the selector to focus after a context change. A new chat always
+// focuses the prompt, even when the state it produces is unchanged. The first
+// context report has no old value, so it does not steal focus.
+export const getFocusSelector = (
+  oldContext: Readonly<Record<string, boolean>>,
+  newContext: Readonly<Record<string, boolean>>,
+  messageMenuReturnSelector: string,
+): string => {
+  if (newChatFocusContextKey in oldContext && oldContext[newChatFocusContextKey] !== newContext[newChatFocusContextKey]) {
+    return inputSelector
+  }
+  for (const target of focusTargets) {
+    if (!oldContext[target.contextKey] && newContext[target.contextKey]) {
+      return target.menuSelector
+    }
+  }
+  if (!oldContext[messageMenuContextKey] && newContext[messageMenuContextKey]) {
+    return messageMenuFocusSelector
+  }
+  for (const target of focusTargets) {
+    if (oldContext[target.contextKey] && !newContext[target.contextKey]) {
+      return target.triggerSelector
+    }
+  }
+  if (oldContext[messageMenuContextKey] && !newContext[messageMenuContextKey]) {
+    return messageMenuReturnSelector
+  }
+  return ''
+}
 
 // All Claude views share one node process connection, so recreating a view
 // (for example after switching the side bar) does not restart that process.
@@ -195,6 +230,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
   let disposed = false
   let followedRunId = ''
   let accountRequest = 0
+  let newChatFocusToggle = false
   let sessionsRequest = 0
   // Where focus goes when the message actions menu closes: back to its button,
   // or to the prompt input after a fork.
@@ -726,6 +762,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         'claude.running': isBusy(state),
         [messageMenuContextKey]: Boolean(state.messageMenu.entryId),
         [modelMenuContextKey]: state.modelMenu.visible,
+        [newChatFocusContextKey]: newChatFocusToggle,
         [permissionMenuContextKey]: state.permissionMenu.visible,
         // The keys of the / menu work while the prompt has the focus.
         [slashMenuContextKey]: isSlashMenuOpen(state) && state.composerFocused,
@@ -855,6 +892,9 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     async newChat(): Promise<void> {
       await instance.stop()
       await loadSettings()
+      // Every new chat flips the toggle, so the context change requests focus
+      // for the prompt on each click, even when nothing else changed.
+      newChatFocusToggle = !newChatFocusToggle
       // The previous chat stays available in the session history.
       showChat(
         {
@@ -937,23 +977,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       return render(state)
     },
     renderFocus(oldContext: Readonly<Record<string, boolean>>, newContext: Readonly<Record<string, boolean>>): string {
-      for (const target of focusTargets) {
-        if (!oldContext[target.contextKey] && newContext[target.contextKey]) {
-          return target.menuSelector
-        }
-      }
-      if (!oldContext[messageMenuContextKey] && newContext[messageMenuContextKey]) {
-        return messageMenuFocusSelector
-      }
-      for (const target of focusTargets) {
-        if (oldContext[target.contextKey] && !newContext[target.contextKey]) {
-          return target.triggerSelector
-        }
-      }
-      if (oldContext[messageMenuContextKey] && !newContext[messageMenuContextKey]) {
-        return messageMenuReturnFocus
-      }
-      return ''
+      return getFocusSelector(oldContext, newContext, messageMenuReturnFocus)
     },
     // Forgets all chats, for example when tests use new mock data.
     async reset(): Promise<void> {
