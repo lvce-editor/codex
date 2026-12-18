@@ -5,6 +5,7 @@ import type {
   CommandList,
   ErrorKind,
   MockClaudeData,
+  QuestionAnswers,
   RewindFilesOptions,
   RunSnapshot,
   RunStatus,
@@ -13,6 +14,7 @@ import type {
   StartRunOptions,
   UsageReport,
 } from '../ClaudeTypes/ClaudeTypes.ts'
+import type { QuestionRequest } from '../HandleControlRequest/HandleControlRequest.ts'
 import type { MockRunOutput } from '../MockClaudeOutput/MockClaudeOutput.ts'
 import type { StreamState } from '../StreamJsonParser/StreamJsonParser.ts'
 import { classifyRunError } from '../ClassifyRunError/ClassifyRunError.ts'
@@ -22,16 +24,19 @@ import { getCommandsErrorList, getCommandsResponse } from '../GetCommandsRespons
 import { commandsRequestId, getInitializeRequest } from '../GetInitializeRequest/GetInitializeRequest.ts'
 import { getMockAuthStatus } from '../GetMockAuthStatus/GetMockAuthStatus.ts'
 import { getMockCommandsOutput } from '../GetMockCommandsOutput/GetMockCommandsOutput.ts'
+import { getMockControlResult } from '../GetMockControlResult/GetMockControlResult.ts'
 import { getMockRewindOutput, getMockRunOutput } from '../GetMockRunOutput/GetMockRunOutput.ts'
 import { getMockTranscript } from '../GetMockTranscript/GetMockTranscript.ts'
 import { getMockUsageOutput } from '../GetMockUsageOutput/GetMockUsageOutput.ts'
 import { getNotInstalledMessage } from '../GetNotInstalledMessage/GetNotInstalledMessage.ts'
 import { getPromptCacheInfo } from '../GetPromptCacheInfo/GetPromptCacheInfo.ts'
 import { getPromptInput } from '../GetPromptInput/GetPromptInput.ts'
+import { getQuestionResponse } from '../GetQuestionResponse/GetQuestionResponse.ts'
 import { getRewindError } from '../GetRewindError/GetRewindError.ts'
 import { getSessionEntries } from '../GetSessionEntries/GetSessionEntries.ts'
 import { getSessionTitle } from '../GetSessionTitle/GetSessionTitle.ts'
 import { handleClaudeEvent } from '../HandleClaudeEvent/HandleClaudeEvent.ts'
+import { handleControlRequest } from '../HandleControlRequest/HandleControlRequest.ts'
 import { JsonLineDecoder } from '../JsonLineDecoder/JsonLineDecoder.ts'
 import { parseAccountStatus } from '../ParseAccountStatus/ParseAccountStatus.ts'
 import { getUsageErrorReport, parseUsageOutput } from '../ParseUsageOutput/ParseUsageOutput.ts'
@@ -41,12 +46,20 @@ import { getUsageErrorReport, parseUsageOutput } from '../ParseUsageOutput/Parse
 // available, for example in the extension worker on the web. It reports runs
 // in the same way as ClaudeRunner with the mock CLI.
 
+interface MockQuestion {
+  readonly request: QuestionRequest
+  // Receives the control response line with the answers.
+  readonly respond: (response: string) => void
+}
+
 interface MockRun {
   error: string
   errorDetail: string
   errorKind: ErrorKind
   readonly id: string
   readonly promptId: string
+  // Questions of the AskUserQuestion tool that wait for the user.
+  questions: readonly MockQuestion[]
   status: RunStatus
   stream: StreamState
   version: number
@@ -88,6 +101,7 @@ export class MockClaudeRunner {
       output: run.stream.output,
       promptCache: getPromptCacheInfo(run.stream, Date.now()),
       promptId: run.promptId,
+      question: run.questions.at(0)?.request.question || null,
       rateLimit: run.stream.rateLimit,
       sessionId: run.stream.sessionId,
       status: run.status,
@@ -112,6 +126,11 @@ export class MockClaudeRunner {
     run.error = error
     run.errorKind = error ? errorKind || 'unknown' : ''
     run.errorDetail = errorDetail
+    // The play loop ends once the run stopped.
+    for (const pending of run.questions) {
+      pending.respond('')
+    }
+    run.questions = []
     this.notify(run)
     this.pruneRuns()
   }
@@ -152,6 +171,7 @@ export class MockClaudeRunner {
       }
       for (const event of decoder.push(`${line}\n`)) {
         run.stream = handleClaudeEvent(run.stream, event)
+        await this.handleControlEvent(run, event)
       }
       this.notify(run)
     }
@@ -169,6 +189,45 @@ export class MockClaudeRunner {
       return
     }
     this.finish(run, 'completed')
+  }
+
+  /**
+  Like the mock CLI, waits for the response to a control request and then
+  reports the tool result that the Claude CLI would write.
+  */
+  private async handleControlEvent(run: MockRun, event: unknown): Promise<void> {
+    const action = handleControlRequest(event)
+    if (!action) {
+      return
+    }
+    let response: string
+    if (action.kind === 'question') {
+      const { promise, resolve } = Promise.withResolvers<string>()
+      run.questions = [...run.questions, { request: action.request, respond: resolve }]
+      this.notify(run)
+      response = await promise
+    } else {
+      ;({ response } = action)
+    }
+    if (run.status !== 'running') {
+      return
+    }
+    const result = getMockControlResult(event, JSON.parse(response), run.stream.sessionId)
+    if (result) {
+      run.stream = handleClaudeEvent(run.stream, result)
+    }
+  }
+
+  answerQuestion(runId: string, requestId: string, answers: QuestionAnswers | null): RunSnapshot {
+    const run = this.getRun(runId)
+    const pending = run.questions.find((item) => item.request.question.requestId === requestId)
+    if (!pending) {
+      throw new Error('The question was already answered.')
+    }
+    run.questions = run.questions.filter((item) => item !== pending)
+    pending.respond(getQuestionResponse(requestId, pending.request.input, answers))
+    this.notify(run)
+    return this.snapshot(run)
   }
 
   private async failNotInstalled(run: MockRun): Promise<void> {
@@ -189,6 +248,7 @@ export class MockClaudeRunner {
       id: `run-${runNumber}`,
       // The uuid that the CLI would keep for the prompt in the session.
       promptId: `mock-prompt-${runNumber}`,
+      questions: [],
       status: 'running',
       stream: createStreamState(),
       version: 0,

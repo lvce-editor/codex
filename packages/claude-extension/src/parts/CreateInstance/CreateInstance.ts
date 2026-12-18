@@ -18,6 +18,7 @@ import type { ClaudeEntry, ErrorKind, RunSnapshot } from '../ClaudeTypes/ClaudeT
 import { addAttachment } from '../AddAttachment/AddAttachment.ts'
 import { addChat } from '../AddChat/AddChat.ts'
 import { closedAddMenu, openedAddMenu, type AddMenuItemId } from '../Attachments/Attachments.ts'
+import { canSubmitQuestion } from '../CanSubmitQuestion/CanSubmitQuestion.ts'
 import { currentChatId, savedSessionIdPrefix } from '../ChatHistory/ChatHistory.ts'
 import { closedModelMenu, findClaudeEffort, findClaudeModel, type ModelMenuGroup } from '../ClaudeModels/ClaudeModels.ts'
 import { createChatId } from '../CreateChatId/CreateChatId.ts'
@@ -39,6 +40,9 @@ import { getPermissionCliValue } from '../GetPermissionCliValue/GetPermissionCli
 import { getPromptCacheExpiresAt } from '../GetPromptCacheExpiresAt/GetPromptCacheExpiresAt.ts'
 import { getPromptCacheRefreshDelay } from '../GetPromptCacheRefreshDelay/GetPromptCacheRefreshDelay.ts'
 import { getPromptWithAttachments } from '../GetPromptWithAttachments/GetPromptWithAttachments.ts'
+import { getQuestionAnswers } from '../GetQuestionAnswers/GetQuestionAnswers.ts'
+import { getQuestionFocusItems } from '../GetQuestionFocusItems/GetQuestionFocusItems.ts'
+import { getQuestionKeyContext, questionOpenContextKey } from '../GetQuestionKeyContext/GetQuestionKeyContext.ts'
 import { getRewindItems } from '../GetRewindItems/GetRewindItems.ts'
 import { getSelectedAddMenuItemId } from '../GetSelectedAddMenuItemId/GetSelectedAddMenuItemId.ts'
 import { getSelectedPermissionModeId } from '../GetSelectedPermissionModeId/GetSelectedPermissionModeId.ts'
@@ -60,12 +64,15 @@ import { moveAddMenuSelection } from '../MoveAddMenuSelection/MoveAddMenuSelecti
 import { getMessageMenuSelectedIndex, moveMessageMenuSelection } from '../MoveMessageMenuSelection/MoveMessageMenuSelection.ts'
 import { moveModelMenuSelection } from '../MoveModelMenuSelection/MoveModelMenuSelection.ts'
 import { movePermissionSelection } from '../MovePermissionSelection/MovePermissionSelection.ts'
+import { moveQuestionFocus } from '../MoveQuestionFocus/MoveQuestionFocus.ts'
 import { moveSlashSelection } from '../MoveSlashSelection/MoveSlashSelection.ts'
 import { needsCommandArgument } from '../NeedsCommandArgument/NeedsCommandArgument.ts'
 import { upgradeUrl, usageUrl } from '../Notices/Notices.ts'
+import { createQuestionForm, getOtherInputSelector, isOtherOption, questionCardSelector } from '../QuestionForm/QuestionForm.ts'
 import { removeAttachment } from '../RemoveAttachment/RemoveAttachment.ts'
 import { removeChat } from '../RemoveChat/RemoveChat.ts'
 import { getCurrentChat, isBusy, isMessageActionBusy, render, type ClaudeViewState } from '../Render/Render.ts'
+import { setQuestionOtherText } from '../SetQuestionOtherText/SetQuestionOtherText.ts'
 import {
   cliCommandPrefix,
   closedSlashMenu,
@@ -75,6 +82,7 @@ import {
   slashMenuContextKey,
   type SlashCommandId,
 } from '../SlashCommands/SlashCommands.ts'
+import { toggleQuestionOption } from '../ToggleQuestionOption/ToggleQuestionOption.ts'
 import { toSavedSession } from '../ToSavedSession/ToSavedSession.ts'
 import { truncate } from '../Truncate/Truncate.ts'
 import { closedUsagePanel, usagePanelContextKey, usagePanelFocusSelector, type UsagePeriodId } from '../UsagePanel/UsagePanel.ts'
@@ -86,6 +94,7 @@ export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
   readonly acceptPermissionMode: () => void
   readonly acceptSlashMenu: () => Promise<void>
   readonly attachFile: () => Promise<void>
+  readonly cancelQuestion: () => Promise<void>
   readonly closeAddMenu: () => void
   readonly closeMessageMenu: () => void
   readonly closeModelMenu: () => void
@@ -101,6 +110,7 @@ export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
   readonly moveMessageMenuSelection: (delta: number) => void
   readonly moveModelMenuSelection: (delta: number) => void
   readonly movePermissionSelection: (delta: number) => void
+  readonly moveQuestionFocus: (delta: number) => void
   readonly moveSlashSelection: (delta: number) => void
   readonly newChat: () => Promise<void>
   readonly openChat: (id: string) => Promise<void>
@@ -115,14 +125,17 @@ export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
   readonly selectAddMenuItem: (id: AddMenuItemId) => Promise<void>
   readonly selectModelOption: (group: ModelMenuGroup, value: string) => void
   readonly selectPermissionMode: (id: string) => void
+  readonly selectQuestionOption: (questionIndex: number, optionIndex: number) => void
   readonly selectSlashCommand: (id: string) => Promise<void>
   readonly selectUsagePeriod: (period: UsagePeriodId) => void
   readonly setComponentState: (state: Readonly<ClaudeViewState>) => void
   readonly showUsage: () => Promise<void>
   readonly stop: () => Promise<void>
   readonly submit: () => Promise<void>
+  readonly submitQuestion: () => Promise<void>
   readonly toggleAddMenu: () => void
   readonly toggleBookmark: () => void
+  readonly toggleFocusedQuestionOption: () => void
   readonly toggleHistory: () => void
   readonly toggleMessageMenu: (entryId: string) => void
   readonly toggleModelMenu: () => void
@@ -168,6 +181,8 @@ export const getEnvironmentOption = (state: Readonly<ClaudeViewState>): { enviro
   return Object.keys(environmentVariables).length > 0 ? { environmentVariables } : {}
 }
 
+const getEventValue = (event: Readonly<ViewEvent>): string => (typeof event.value === 'string' ? event.value : '')
+
 export const getMessageMenuTriggerSelector = (entryId: string): string => `[name="messageActions:${entryId}"]`
 
 export const getRewoundMessage = (prompt: string): string => `Rewound code to before "${truncate(prompt)}".`
@@ -176,6 +191,9 @@ export const getRewoundMessage = (prompt: string): string => `Rewound code to be
 // change even when the state is already empty and focus should always move to
 // the prompt.
 export const newChatFocusContextKey = 'claude.newChatFocus'
+
+// Flips when the text field of a chosen Other option should get the focus.
+export const questionInputFocusContextKey = 'claude.questionInputFocus'
 
 export interface FocusTarget {
   readonly contextKey: string
@@ -206,18 +224,34 @@ export const focusTargets: readonly FocusTarget[] = [
     menuSelector: usagePanelFocusSelector,
     triggerSelector: inputSelector,
   },
+  // Like the Claude Code VS Code extension, the question card takes the focus
+  // and the prompt gets it back once the questions are answered.
+  {
+    contextKey: questionOpenContextKey,
+    menuSelector: questionCardSelector,
+    triggerSelector: inputSelector,
+  },
 ]
 
 // Returns the selector to focus after a context change. A new chat always
 // focuses the prompt, even when the state it produces is unchanged. The first
 // context report has no old value, so it does not steal focus.
+// Whether a toggle context key flipped. The first context report has no old
+// value, so it does not count.
+const hasFlipped = (oldContext: Readonly<Record<string, boolean>>, newContext: Readonly<Record<string, boolean>>, key: string): boolean =>
+  key in oldContext && oldContext[key] !== newContext[key]
+
 export const getFocusSelector = (
   oldContext: Readonly<Record<string, boolean>>,
   newContext: Readonly<Record<string, boolean>>,
   messageMenuReturnSelector: string,
+  questionInputSelector = '',
 ): string => {
-  if (newChatFocusContextKey in oldContext && oldContext[newChatFocusContextKey] !== newContext[newChatFocusContextKey]) {
+  if (hasFlipped(oldContext, newContext, newChatFocusContextKey)) {
     return inputSelector
+  }
+  if (questionInputSelector && hasFlipped(oldContext, newContext, questionInputFocusContextKey)) {
+    return questionInputSelector
   }
   for (const target of focusTargets) {
     if (!oldContext[target.contextKey] && newContext[target.contextKey]) {
@@ -276,6 +310,12 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
   let followedRunId = ''
   let accountRequest = 0
   let newChatFocusToggle = false
+  // The text field of an Other option that gets the focus when it is chosen.
+  let questionInputFocusToggle = false
+  let questionInputSelector = ''
+  // Questions answered or cancelled in the view. A snapshot read before the
+  // answer arrived must not show them again.
+  const answeredQuestions = new Set<string>()
   let sessionsRequest = 0
   let commandsRequest = 0
   // Whether the commands of the Claude CLI were read, or are being read. They
@@ -407,11 +447,85 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       // The login or installation changed since the account was last read.
       void loadAccount()
     }
+    syncQuestion(snapshot)
     if (snapshot.status === 'running' || state.activeRunId !== snapshot.id) {
       return
     }
     state.activeRunId = ''
     state.stopping = false
+  }
+
+  /**
+  Shows the questions of the AskUserQuestion tool that the run waits for, and
+  hides them once the run no longer waits for them.
+  */
+  function syncQuestion(snapshot: Readonly<RunSnapshot>): void {
+    const pending = snapshot.status === 'running' ? snapshot.question : null
+    if (pending && !answeredQuestions.has(pending.requestId)) {
+      if (state.question?.runId !== snapshot.id || state.question.pending.requestId !== pending.requestId) {
+        state.question = createQuestionForm(snapshot.id, pending)
+      }
+      return
+    }
+    if (state.question?.runId === snapshot.id && !state.question.submitting) {
+      state.question = null
+    }
+  }
+
+  const isQuestionShown = (requestId: string): boolean => state.question?.pending.requestId === requestId
+
+  // Typing in the text field of an Other option.
+  const updateQuestionOtherText = (questionIndex: number, value: string): void => {
+    if (!state.question) {
+      return
+    }
+    const before = canSubmitQuestion(state.question)
+    state.question = setQuestionOtherText(state.question, questionIndex, value)
+    // The field keeps its own value; only the Submit button changes.
+    if (before !== canSubmitQuestion(state.question)) {
+      requestRerender()
+    }
+  }
+
+  // Input, focus and blur of the text field of an Other option.
+  const handleQuestionOtherEvent = (event: Readonly<ViewEvent>, questionIndex: number): void => {
+    if (event.type === 'input') {
+      updateQuestionOtherText(questionIndex, getEventValue(event))
+    } else if (state.question && (event.type === 'focus' || event.type === 'blur')) {
+      state.question = { ...state.question, otherFocused: event.type === 'focus' }
+    }
+  }
+
+  // Clicks on `questionOption:<question>:<option>`.
+  const selectQuestionOptionByName = (rest: string): void => {
+    const [questionIndex = '', optionIndex = ''] = rest.split(':', 2)
+    instance.selectQuestionOption(Number(questionIndex), Number(optionIndex))
+  }
+
+  /**
+  Sends the answers to the questions, or cancels them without answers.
+  */
+  const answerQuestion = async (cancel: boolean): Promise<void> => {
+    const form = state.question
+    if (!form || form.submitting || (!cancel && !canSubmitQuestion(form))) {
+      return
+    }
+    const answers = cancel ? null : getQuestionAnswers(form)
+    answeredQuestions.add(form.pending.requestId)
+    state.question = { ...form, submitting: true }
+    requestRerender()
+    try {
+      const client = await getClient()
+      await client.answerQuestion(form.runId, form.pending.requestId, answers)
+    } catch (error) {
+      // The run may have ended meanwhile, for example when it was stopped.
+      state.error = getErrorMessage(error)
+    }
+    // Another question can be shown meanwhile.
+    if (isQuestionShown(form.pending.requestId)) {
+      state.question = null
+    }
+    requestRerender()
   }
 
   const followRun = async (runId: string): Promise<void> => {
@@ -1072,6 +1186,8 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       // Keep files attached while the run was starting.
       state.attachments = state.attachments.filter((path) => !attachments.includes(path))
       if (snapshot.status === 'running') {
+        // Mock runs reuse the ids of control requests.
+        answeredQuestions.clear()
         state.activeRunId = snapshot.id
         void followRun(snapshot.id)
       }
@@ -1123,6 +1239,9 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       await pickFile('Attach a file', (path) => {
         state.attachments = addAttachment(state.attachments, path)
       })
+    },
+    async cancelQuestion(): Promise<void> {
+      await answerQuestion(true)
     },
     closeAddMenu(): void {
       state.addMenu = closedAddMenu
@@ -1188,19 +1307,29 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         [modelMenuContextKey]: state.modelMenu.visible,
         [newChatFocusContextKey]: newChatFocusToggle,
         [permissionMenuContextKey]: state.permissionMenu.visible,
+        [questionInputFocusContextKey]: questionInputFocusToggle,
         // The keys of the / menu work while the prompt has the focus.
         [slashMenuContextKey]: isSlashMenuOpen(state) && state.composerFocused,
         [usagePanelContextKey]: state.usagePanel.visible,
         ...getSettingsKeyContext(state),
+        ...getQuestionKeyContext(state),
       }
     },
     async handleEvent(event: Readonly<ViewEvent>): Promise<void> {
       activeInstances.delete(instance)
       activeInstances.add(instance)
       const name = event.name || ''
+      if (name.startsWith('questionOther:')) {
+        handleQuestionOtherEvent(event, Number(name.slice('questionOther:'.length)))
+        return
+      }
+      if (name.startsWith('questionOption:') && event.type === 'click') {
+        selectQuestionOptionByName(name.slice('questionOption:'.length))
+        return
+      }
       if (event.type === 'input') {
         if (name === 'prompt') {
-          updatePrompt(typeof event.value === 'string' ? event.value : '')
+          updatePrompt(getEventValue(event))
         }
         return
       }
@@ -1216,6 +1345,9 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         return
       }
       switch (name) {
+        case 'cancelQuestion':
+          await instance.cancelQuestion()
+          return
         case 'closeUsagePanel':
           instance.closeUsagePanel()
           return
@@ -1243,6 +1375,9 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
           return
         case 'submit':
           await instance.submit()
+          return
+        case 'submitQuestion':
+          await instance.submitQuestion()
           return
         case 'toggleAddMenu':
           instance.toggleAddMenu()
@@ -1326,6 +1461,14 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         ...state.permissionMenu,
         selectedIndex: movePermissionSelection(state.permissionMenu.selectedIndex, delta),
       }
+      requestRerender()
+    },
+    moveQuestionFocus(delta: number): void {
+      if (!state.question) {
+        return
+      }
+      const count = getQuestionFocusItems(state.question.pending.questions).length
+      state.question = { ...state.question, focusIndex: moveQuestionFocus(state.question.focusIndex, delta, count) }
       requestRerender()
     },
     moveSlashSelection(delta: number): void {
@@ -1431,7 +1574,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       return render(state)
     },
     renderFocus(oldContext: Readonly<Record<string, boolean>>, newContext: Readonly<Record<string, boolean>>): string {
-      return getFocusSelector(oldContext, newContext, messageMenuReturnFocus)
+      return getFocusSelector(oldContext, newContext, messageMenuReturnFocus, questionInputSelector)
     },
     renderScrollPosition(): readonly [] | readonly [string, number] {
       const pending = scrollToBottomPending
@@ -1441,6 +1584,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     // Forgets all chats, for example when tests use new mock data.
     async reset(): Promise<void> {
       followedRunId = ''
+      answeredQuestions.clear()
       // Sessions and commands read for the previous mock data are not shown.
       sessionsRequest++
       commandsRequest++
@@ -1508,6 +1652,25 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       state.modelMenu = closedModelMenu
       requestRerender()
     },
+    selectQuestionOption(questionIndex: number, optionIndex: number): void {
+      const form = state.question
+      if (!form || form.submitting) {
+        return
+      }
+      const next = toggleQuestionOption(form, questionIndex, optionIndex)
+      const focusIndex = getQuestionFocusItems(form.pending.questions).findIndex(
+        (item) => item.questionIndex === questionIndex && item.optionIndex === optionIndex,
+      )
+      state.question = { ...next, focusIndex: focusIndex === -1 ? form.focusIndex : focusIndex }
+      // A chosen Other option shows a text field for the answer, which gets
+      // the focus.
+      const otherChosen = isOtherOption(form, questionIndex, optionIndex) && getItemAt(next.selected, questionIndex)?.includes(optionIndex)
+      if (otherChosen && !getItemAt(form.selected, questionIndex)?.includes(optionIndex)) {
+        questionInputSelector = getOtherInputSelector(questionIndex)
+        questionInputFocusToggle = !questionInputFocusToggle
+      }
+      requestRerender()
+    },
     // Replaces the / prompt with the command and runs it, such as Attach
     // file, which opens the file picker. Commands of the Claude CLI are sent
     // as a prompt.
@@ -1547,6 +1710,8 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         modelMenu: closedModelMenu,
         permissionMenu: closedPermissionMenu,
         pickingFile: false,
+        // The run reports its questions again when it is followed.
+        question: null,
         rewinding: false,
         // Saved settings can be stale; they are read again below.
         settings: state.settings,
@@ -1619,6 +1784,9 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       }
       await startPrompt(prompt, state.attachments, true)
     },
+    async submitQuestion(): Promise<void> {
+      await answerQuestion(false)
+    },
     toggleAddMenu(): void {
       if (state.addMenu.visible) {
         instance.closeAddMenu()
@@ -1634,6 +1802,15 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     toggleBookmark(): void {
       state.bookmarked = !state.bookmarked
       requestRerender()
+    },
+    toggleFocusedQuestionOption(): void {
+      if (!state.question) {
+        return
+      }
+      const item = getItemAt(getQuestionFocusItems(state.question.pending.questions), state.question.focusIndex)
+      if (item) {
+        instance.selectQuestionOption(item.questionIndex, item.optionIndex)
+      }
     },
     toggleHistory(): void {
       state.historyVisible = !state.historyVisible

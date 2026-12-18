@@ -37,10 +37,6 @@ export const assertId = (value: string, name: string): void => {
   }
 }
 
-/**
-The prompt is written as a stream-json user message, so the extension knows
-its uuid in the session. Rewinding code to the prompt needs that uuid.
-*/
 const assertClaudeArgs = ({ effort, forkSession, model, permissionMode, resumeSessionAt, sessionId }: Readonly<ClaudeArgsOptions>): void => {
   if (permissionMode && !permissionModes.includes(permissionMode)) {
     throw new Error(`Unknown permission mode: ${permissionMode}`)
@@ -62,6 +58,14 @@ const assertClaudeArgs = ({ effort, forkSession, model, permissionMode, resumeSe
   }
 }
 
+/**
+The prompt is written as a stream-json user message, so the extension knows
+its uuid in the session. Rewinding code to the prompt needs that uuid.
+
+With `--permission-prompt-tool stdio`, the CLI asks for permissions with
+can_use_tool control requests on stdout, like the Claude Agent SDK. Only then
+does it offer the AskUserQuestion tool, whose answers come from the user.
+*/
 export const getClaudeArgs = (options: Readonly<ClaudeArgsOptions> = {}): readonly string[] => {
   assertClaudeArgs(options)
   const { effort, forkSession, model, permissionMode, resumeSessionAt, sessionId } = options
@@ -73,6 +77,8 @@ export const getClaudeArgs = (options: Readonly<ClaudeArgsOptions> = {}): readon
     'stream-json',
     '--verbose',
     '--include-partial-messages',
+    '--permission-prompt-tool',
+    'stdio',
     ...(permissionMode ? ['--permission-mode', permissionMode] : []),
     ...(model ? ['--model', model] : []),
     ...(effort ? ['--effort', effort] : []),

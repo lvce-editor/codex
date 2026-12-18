@@ -16,6 +16,7 @@ import type {
   ConfigureOptions,
   ExecutableResolution,
   MockClaudeData,
+  QuestionAnswers,
   RewindFilesOptions,
   RunSnapshot,
   RunStatus,
@@ -24,6 +25,7 @@ import type {
   UsageOptions,
   UsageReport,
 } from '../ClaudeTypes/ClaudeTypes.ts'
+import type { QuestionRequest } from '../HandleControlRequest/HandleControlRequest.ts'
 import type { StreamState } from '../StreamJsonParser/StreamJsonParser.ts'
 import { classifyRunError } from '../ClassifyRunError/ClassifyRunError.ts'
 import { getClaudeArgs, getCommandsArgs, getRewindFilesArgs, getUsageArgs } from '../ClaudeArgs/ClaudeArgs.ts'
@@ -34,16 +36,19 @@ import { getExecutableEnvironment } from '../GetExecutableEnvironment/GetExecuta
 import { commandsRequestId, getInitializeRequest } from '../GetInitializeRequest/GetInitializeRequest.ts'
 import { getPromptCacheInfo } from '../GetPromptCacheInfo/GetPromptCacheInfo.ts'
 import { getPromptInput } from '../GetPromptInput/GetPromptInput.ts'
+import { getQuestionResponse } from '../GetQuestionResponse/GetQuestionResponse.ts'
 import { getRewindError } from '../GetRewindError/GetRewindError.ts'
 import { getSpawnError } from '../GetSpawnError/GetSpawnError.ts'
 import { getSpawnErrorKind } from '../GetSpawnErrorKind/GetSpawnErrorKind.ts'
 import { handleClaudeEvent } from '../HandleClaudeEvent/HandleClaudeEvent.ts'
+import { handleControlRequest } from '../HandleControlRequest/HandleControlRequest.ts'
 import { isNotFound } from '../IsNotFound/IsNotFound.ts'
 import { JsonLineDecoder } from '../JsonLineDecoder/JsonLineDecoder.ts'
 import { parseAccountStatus } from '../ParseAccountStatus/ParseAccountStatus.ts'
 import { getUsageErrorReport, parseUsageOutput } from '../ParseUsageOutput/ParseUsageOutput.ts'
 import { resolveClaudeExecutable } from '../ResolveClaudeExecutable/ResolveClaudeExecutable.ts'
 import { resolveCwd } from '../ResolveCwd/ResolveCwd.ts'
+import { isRecord } from '../StreamJsonParser/StreamJsonParser.ts'
 
 export interface Run {
   child: ChildProcessWithoutNullStreams | undefined
@@ -52,6 +57,8 @@ export interface Run {
   errorKind: ErrorKind
   readonly id: string
   readonly promptId: string
+  // Questions of the AskUserQuestion tool that wait for the user, oldest first.
+  questions: readonly QuestionRequest[]
   status: RunStatus
   stderr: string
   stream: StreamState
@@ -148,6 +155,7 @@ export class ClaudeRunner {
       output: run.stream.output,
       promptCache: getPromptCacheInfo(run.stream, Date.now()),
       promptId: run.promptId,
+      question: run.questions.at(0)?.question || null,
       rateLimit: run.stream.rateLimit,
       sessionId: run.stream.sessionId,
       status: run.status,
@@ -173,6 +181,7 @@ export class ClaudeRunner {
     run.errorKind = error ? errorKind || 'unknown' : ''
     run.errorDetail = errorDetail
     run.child = undefined
+    run.questions = []
     this.notify(run)
     this.pruneRuns()
   }
@@ -208,6 +217,7 @@ export class ClaudeRunner {
       errorKind: '',
       id: `run-${this.nextRunId++}`,
       promptId: randomUUID(),
+      questions: [],
       status: 'running',
       stderr: '',
       stream: createStreamState(),
@@ -246,6 +256,7 @@ export class ClaudeRunner {
       }
       for (const event of decoder.push(chunk)) {
         run.stream = handleClaudeEvent(run.stream, event)
+        this.handleControlEvent(run, child, event)
       }
       this.notify(run)
     })
@@ -271,7 +282,48 @@ export class ClaudeRunner {
       }
       this.finish(run, 'completed')
     })
-    child.stdin.end(getPromptInput(prompt, run.promptId))
+    // Stdin stays open during the turn for the answers to control requests,
+    // such as the questions of the AskUserQuestion tool. The CLI exits when
+    // stdin ends after the result.
+    child.stdin.write(getPromptInput(prompt, run.promptId))
+    return this.snapshot(run)
+  }
+
+  private handleControlEvent(run: Run, child: ChildProcessWithoutNullStreams, event: unknown): void {
+    if (isRecord(event) && event.type === 'result') {
+      child.stdin.end()
+      return
+    }
+    const action = handleControlRequest(event)
+    if (!action) {
+      return
+    }
+    if (action.kind === 'question') {
+      run.questions = [...run.questions, action.request]
+      return
+    }
+    if (child.stdin.writable) {
+      child.stdin.write(action.response)
+    }
+  }
+
+  /**
+  Sends the answers to questions of the AskUserQuestion tool to the Claude CLI,
+  which reports them to Claude as the result of the tool. Without answers, the
+  questions are cancelled and Claude continues without them.
+  */
+  answerQuestion(runId: string, requestId: string, answers: QuestionAnswers | null): RunSnapshot {
+    const run = this.getRun(runId)
+    const request = run.questions.find((item) => item.question.requestId === requestId)
+    if (!request) {
+      throw new Error('The question was already answered.')
+    }
+    run.questions = run.questions.filter((item) => item !== request)
+    const { child } = run
+    if (child?.stdin.writable) {
+      child.stdin.write(getQuestionResponse(requestId, request.input, answers))
+    }
+    this.notify(run)
     return this.snapshot(run)
   }
 

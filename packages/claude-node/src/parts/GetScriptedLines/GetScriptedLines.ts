@@ -8,7 +8,8 @@ export const getScriptedLines = (events: readonly unknown[], sessionId: string, 
     } else if (event && typeof event === 'object') {
       lines.push({
         delayMs,
-        line: JSON.stringify({ session_id: sessionId, ...event }),
+        // Like the CLI, control requests have no session.
+        line: JSON.stringify('type' in event && event.type === 'control_request' ? event : { session_id: sessionId, ...event }),
       })
     } else {
       // The original CLI waits before skipping an unknown event.

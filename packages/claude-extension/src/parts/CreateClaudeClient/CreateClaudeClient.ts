@@ -19,6 +19,7 @@ export const createClaudeClient = async (options: Readonly<CreateClaudeClientOpt
     executable: await getExecutable(options.executable),
   })
   return {
+    answerQuestion: async (runId, requestId, answers) => (await rpc.invoke('Claude.answerQuestion', runId, requestId, answers)) as RunSnapshot,
     dispose: () => rpc.dispose(),
     getAccount: async () => (await rpc.invoke('Claude.getAccount')) as AccountStatus,
     getUsage: async (usageOptions) => (await rpc.invoke('Claude.getUsage', usageOptions)) as UsageReport,

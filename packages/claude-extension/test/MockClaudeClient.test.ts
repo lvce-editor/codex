@@ -168,3 +168,43 @@ test('lists the commands of the mock CLI', async () => {
   })
   await client.dispose()
 })
+
+test('asks the questions of the AskUserQuestion tool with mock data', async () => {
+  const input = { questions: [{ header: '', multiSelect: false, options: [{ label: 'Red' }, { label: 'Green' }], question: 'Which color?' }] }
+  const client = createMockClaudeClient({
+    events: [
+      {
+        message: { content: [{ id: 'tool-1', input, name: 'AskUserQuestion', type: 'tool_use' }], id: 'message-1', role: 'assistant' },
+        type: 'assistant',
+      },
+      {
+        request: { input, subtype: 'can_use_tool', tool_name: 'AskUserQuestion', tool_use_id: 'tool-1' },
+        request_id: 'request-1',
+        type: 'control_request',
+      },
+      { is_error: false, result: 'Green', subtype: 'success', type: 'result' },
+    ],
+  })
+  const started = await client.startRun({ cwd: '', prompt: 'Ask me', sessionId: '' })
+  let snapshot = await client.readRun(started.id, -1)
+  while (!snapshot.question) {
+    snapshot = await client.readRun(started.id, snapshot.version)
+  }
+  expect(snapshot.question.requestId).toBe('request-1')
+
+  await client.answerQuestion(started.id, 'request-1', { 'Which color?': 'Green' })
+  while (snapshot.status === 'running') {
+    snapshot = await client.readRun(started.id, snapshot.version)
+  }
+
+  expect(snapshot.status).toBe('completed')
+  expect(snapshot.question).toBeNull()
+  expect(snapshot.blocks).toEqual([
+    expect.objectContaining({
+      name: 'AskUserQuestion',
+      result: 'Your questions have been answered: "Which color?"="Green". You can now continue with these answers in mind.',
+      status: 'done',
+    }),
+  ])
+  await client.dispose()
+})
