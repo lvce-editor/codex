@@ -5,7 +5,11 @@ import { getString } from '../GetString/GetString.ts'
 import { handleUsage } from '../HandleUsage/HandleUsage.ts'
 import { isRecord } from '../StreamJsonParser/StreamJsonParser.ts'
 
-export const handleAssistantMessage = (state: StreamState, message: JsonRecord, apiError: string, now: number): StreamState => {
+/**
+Handles a complete assistant message of the main agent, or of the subagent of
+the Agent tool call `parentToolUseId`.
+*/
+export const handleAssistantMessage = (state: StreamState, message: JsonRecord, apiError: string, now: number, parentToolUseId = ''): StreamState => {
   // The CLI reports API failures (not logged in, usage limit, ...) as a
   // synthetic assistant message with a top-level error code. Keep that text
   // out of the transcript; the view shows it as an error instead.
@@ -24,7 +28,7 @@ export const handleAssistantMessage = (state: StreamState, message: JsonRecord, 
   let next = handleUsage(state, message.usage, now)
   for (const block of content) {
     if (isRecord(block)) {
-      next = appendBlockStart(next, block)
+      next = appendBlockStart(next, block, parentToolUseId, now)
     }
   }
   return next
