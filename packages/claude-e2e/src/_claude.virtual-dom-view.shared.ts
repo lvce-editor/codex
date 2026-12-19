@@ -205,6 +205,86 @@ export const textEventsWithUsage = (text: string, usage: Readonly<Record<string,
   ...textEvents(text).slice(1),
 ]
 
+// The start of a message, which the CLI streams before its content blocks.
+export const messageStartEvent = (messageId = 'mock-message-1'): unknown => ({
+  event: { message: { id: messageId }, type: 'message_start' },
+  parent_tool_use_id: null,
+  type: 'stream_event',
+})
+
+// The start and the thinking of a thinking block, without its end, so that the
+// block still streams. The block is the content block at `index`.
+export const thinkingStartEvents = (thinking: string, index = 0): readonly unknown[] => [
+  {
+    event: {
+      content_block: { signature: '', thinking: '', type: 'thinking' },
+      index,
+      type: 'content_block_start',
+    },
+    parent_tool_use_id: null,
+    type: 'stream_event',
+  },
+  {
+    event: {
+      delta: { thinking, type: 'thinking_delta' },
+      index,
+      type: 'content_block_delta',
+    },
+    parent_tool_use_id: null,
+    type: 'stream_event',
+  },
+]
+
+// The end of the content block at `index`, which ends a thinking block.
+export const contentBlockStopEvent = (index: number): unknown => ({
+  event: { index, type: 'content_block_stop' },
+  parent_tool_use_id: null,
+  type: 'stream_event',
+})
+
+// A complete thinking block at `index`.
+export const thinkingEvents = (thinking: string, index = 0): readonly unknown[] => [
+  ...thinkingStartEvents(thinking, index),
+  contentBlockStopEvent(index),
+]
+
+// A redacted thinking block at `index`, which has no text.
+export const redactedThinkingEvents = (index = 0): readonly unknown[] => [
+  {
+    event: {
+      content_block: { data: 'opaque', type: 'redacted_thinking' },
+      index,
+      type: 'content_block_start',
+    },
+    parent_tool_use_id: null,
+    type: 'stream_event',
+  },
+  contentBlockStopEvent(index),
+]
+
+// The answer text of the main agent in the content block at `index`, without
+// the start of a message, for a message that has other content blocks first.
+export const textBlockEvents = (text: string, index = 0): readonly unknown[] => [
+  {
+    event: {
+      content_block: { text: '', type: 'text' },
+      index,
+      type: 'content_block_start',
+    },
+    parent_tool_use_id: null,
+    type: 'stream_event',
+  },
+  {
+    event: {
+      delta: { text, type: 'text_delta' },
+      index,
+      type: 'content_block_delta',
+    },
+    parent_tool_use_id: null,
+    type: 'stream_event',
+  },
+]
+
 // A tool call streamed as the second content block of a message.
 export const toolUseEvents = (
   id: string,

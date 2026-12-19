@@ -48,7 +48,24 @@ export interface ToolBlock {
   readonly type: 'tool'
 }
 
-export type OutputBlock = TextBlock | ToolBlock
+/**
+Extended thinking of the model, shown as a collapsed row above the answer; see
+the node package. Redacted thinking has no text.
+*/
+export interface ThinkingBlock {
+  /**
+  How long the thinking took, in milliseconds. Missing while it streams.
+  */
+  readonly durationMs?: number
+  readonly parentToolUseId?: string
+  readonly redacted: boolean
+  readonly startedAt: number
+  readonly streaming: boolean
+  readonly text: string
+  readonly type: 'thinking'
+}
+
+export type OutputBlock = TextBlock | ToolBlock | ThinkingBlock
 
 /**
 How long the prompt cache of the conversation stays warm, see the node

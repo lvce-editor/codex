@@ -63,6 +63,7 @@ import { getPromptCacheStatus } from '../GetPromptCacheStatus/GetPromptCacheStat
 import { getReadResultSummary } from '../GetReadResultSummary/GetReadResultSummary.ts'
 import { getRecentSessions } from '../GetRecentSessions/GetRecentSessions.ts'
 import { getRunElapsedLabel } from '../GetRunElapsedLabel/GetRunElapsedLabel.ts'
+import { getThinkingKey } from '../GetThinkingKey/GetThinkingKey.ts'
 import { getTodoList, todoWriteToolName } from '../GetTodoList/GetTodoList.ts'
 import { getToolFileTarget } from '../GetToolFileTarget/GetToolFileTarget.ts'
 import { getToolSummary } from '../GetToolSummary/GetToolSummary.ts'
@@ -105,6 +106,7 @@ import { renderPlan } from '../RenderPlan/RenderPlan.ts'
 import { renderQuestion } from '../RenderQuestion/RenderQuestion.ts'
 import { renderResponseFooter } from '../RenderResponseFooter/RenderResponseFooter.ts'
 import { renderSlashMenu } from '../RenderSlashMenu/RenderSlashMenu.ts'
+import { renderThinkingBlock } from '../RenderThinkingBlock/RenderThinkingBlock.ts'
 import { renderTodoCard } from '../RenderTodoCard/RenderTodoCard.ts'
 import { renderToolResult, getToggleToolResultName, getToolResultKey } from '../RenderToolResult/RenderToolResult.ts'
 import { renderUnavailable } from '../RenderUnavailable/RenderUnavailable.ts'
@@ -519,6 +521,7 @@ export const renderAgentCard = (
   expandedTools: readonly string[],
   highlighter: CodeHighlighter = noHighlighter,
   copyNames: BlockCopyNames = noCopyNames,
+  thinkingKeys: ThinkingKeys = noThinkingKeys,
 ): TreeNode => {
   const status = getToolStatus(block, entryStatus)
   const expanded = expandedTools.includes(block.id)
@@ -551,7 +554,7 @@ export const renderAgentCard = (
               div(
                 'ClaudeAgentChildren',
                 children.map((child, index) =>
-                  renderTimelineNode(child, index === children.length - 1, entryStatus, expandedTools, highlighter, copyNames),
+                  renderTimelineNode(child, index === children.length - 1, entryStatus, expandedTools, highlighter, copyNames, thinkingKeys),
                 ),
               ),
             ]
@@ -575,6 +578,11 @@ type BlockCopyNames = (block: Readonly<OutputBlock>) => CodeBlockCopyName | unde
 
 const noCopyNames: BlockCopyNames = () => undefined
 
+// The key that the expanded state of a thinking row is saved under.
+type ThinkingKeys = (block: Readonly<OutputBlock>) => string
+
+const noThinkingKeys: ThinkingKeys = () => ''
+
 export const renderBlock = (
   block: Readonly<OutputBlock>,
   isLast: boolean,
@@ -582,9 +590,14 @@ export const renderBlock = (
   expandedTools: readonly string[] = [],
   highlighter: CodeHighlighter = noHighlighter,
   copyNames: BlockCopyNames = noCopyNames,
+  thinkingKeys: ThinkingKeys = noThinkingKeys,
 ): TreeNode => {
   if (block.type === 'tool') {
     return renderToolCall(block, entryStatus, expandedTools)
+  }
+  if (block.type === 'thinking') {
+    const key = thinkingKeys(block)
+    return renderThinkingBlock(block, getToggleToolName(key), expandedTools.includes(key), entryStatus)
   }
   const dot = isLast && entryStatus === 'running' ? ' ClaudeDotProgress' : ''
   return div(`ClaudeTimelineItem ClaudeAssistantText${dot}`, renderMarkdown(block.text, highlighter, copyNames(block)))
@@ -597,11 +610,12 @@ export const renderTimelineNode = (
   expandedTools: readonly string[],
   highlighter: CodeHighlighter = noHighlighter,
   copyNames: BlockCopyNames = noCopyNames,
+  thinkingKeys: ThinkingKeys = noThinkingKeys,
 ): TreeNode => {
   if (node.block.type === 'tool' && isAgentCard(node)) {
-    return renderAgentCard(node.block, node.children, entryStatus, expandedTools, highlighter, copyNames)
+    return renderAgentCard(node.block, node.children, entryStatus, expandedTools, highlighter, copyNames, thinkingKeys)
   }
-  return renderBlock(node.block, isLast, entryStatus, expandedTools, highlighter, copyNames)
+  return renderBlock(node.block, isLast, entryStatus, expandedTools, highlighter, copyNames, thinkingKeys)
 }
 
 export const renderTimeline = (
@@ -620,11 +634,15 @@ export const renderTimeline = (
     const blockIndex = entry.blocks.indexOf(block)
     return (codeIndex) => getCodeBlockCopyName(entry.id, blockIndex, codeIndex)
   }
+  // A thinking row is keyed like the copy buttons, by its turn and position.
+  const thinkingKeys: ThinkingKeys = (block) => getThinkingKey(entry.id, entry.blocks.indexOf(block))
   const nodes = groupBlocks(blocks)
   return [
     div(
       'ClaudeTimeline',
-      nodes.map((node, index) => renderTimelineNode(node, index === nodes.length - 1, entry.status, expandedTools, highlighter, copyNames)),
+      nodes.map((node, index) =>
+        renderTimelineNode(node, index === nodes.length - 1, entry.status, expandedTools, highlighter, copyNames, thinkingKeys),
+      ),
     ),
   ]
 }

@@ -178,7 +178,7 @@ void test('groups interleaved partial messages of parallel subagents under the r
   ])
 
   assert.deepEqual(
-    state.blocks.map((block) => [block.parentToolUseId, block.type === 'text' ? block.text : `${block.name} ${block.input}`]),
+    state.blocks.map((block) => [block.parentToolUseId, block.type === 'tool' ? `${block.name} ${block.input}` : block.text]),
     [
       [undefined, 'Agent {"description":"First","prompt":"Count lines","subagent_type":"general-purpose"}'],
       [undefined, 'Agent {"description":"Second","prompt":"Count lines","subagent_type":"general-purpose"}'],
