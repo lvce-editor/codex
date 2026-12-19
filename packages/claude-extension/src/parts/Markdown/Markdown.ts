@@ -1,4 +1,5 @@
 import { VirtualDomElements } from '@lvce-editor/virtual-dom-worker'
+import type { CodeHighlighter } from '../HighlightedCode/HighlightedCode.ts'
 import type { TreeNode } from '../VirtualDom/VirtualDom.ts'
 import { codeNode } from '../CodeNode/CodeNode.ts'
 import { element } from '../Element/Element.ts'
@@ -6,7 +7,6 @@ import { getEmphasisSpan } from '../GetEmphasisSpan/GetEmphasisSpan.ts'
 import { getFenceLanguage } from '../GetFenceLanguage/GetFenceLanguage.ts'
 import { getQuoteText } from '../GetQuoteText/GetQuoteText.ts'
 import { getTaskMarker } from '../GetTaskMarker/GetTaskMarker.ts'
-import { type CodeHighlighter, noHighlighter } from '../HighlightedCode/HighlightedCode.ts'
 import { isDigit } from '../IsDigit/IsDigit.ts'
 import { isFence } from '../IsFence/IsFence.ts'
 import { isSafeLinkUrl } from '../IsSafeLinkUrl/IsSafeLinkUrl.ts'
@@ -568,9 +568,31 @@ export const renderTable = (table: Readonly<Table>, footnotes: readonly Footnote
   return element(VirtualDomElements.Div, 'ClaudeMarkdownTableWrapper', [element(VirtualDomElements.Table, 'ClaudeMarkdownTable', [head, body])])
 }
 
+export interface MarkdownCodeBlock {
+  readonly language: string
+  readonly lines: readonly string[]
+}
+
+/**
+The copy button name of the code block with the given index in its Markdown
+text. Undefined when the code blocks of the text have no copy buttons.
+*/
+export type CodeBlockCopyName = (codeIndex: number) => string
+
+/**
+The code blocks of a Markdown text, in the order the renderer creates them. It
+is shared with the renderers of quotes, so their blocks are numbered too. `add`
+records a block and returns its index.
+*/
+export interface MarkdownCodeBlockList {
+  readonly add: (block: Readonly<MarkdownCodeBlock>) => number
+  readonly copyName: CodeBlockCopyName | undefined
+}
+
 export class MarkdownRenderer {
   private code: string[] | undefined
   private codeLanguage = ''
+  private readonly codeBlocks: MarkdownCodeBlockList
   private readonly footnoteDefinitions: readonly FootnoteDefinition[]
   private readonly highlighter: CodeHighlighter
   private listItems: ListItem[] = []
@@ -579,9 +601,18 @@ export class MarkdownRenderer {
   private table: Table | undefined
   readonly nodes: TreeNode[] = []
 
-  constructor(footnoteDefinitions: readonly FootnoteDefinition[] = [], highlighter: CodeHighlighter = noHighlighter) {
+  constructor(footnoteDefinitions: readonly FootnoteDefinition[], highlighter: CodeHighlighter, codeBlocks: MarkdownCodeBlockList) {
     this.footnoteDefinitions = footnoteDefinitions
     this.highlighter = highlighter
+    this.codeBlocks = codeBlocks
+  }
+
+  // Every code block is recorded before it is rendered, so that a copy button
+  // and getMarkdownCodeBlocks number the blocks in the same way.
+  private renderCode(lines: readonly string[], language: string): TreeNode {
+    const index = this.codeBlocks.add({ language, lines })
+    const copyName = this.codeBlocks.copyName?.(index)
+    return renderCodeBlock(lines, language, this.highlighter, copyName)
   }
 
   private addCodeLine(line: string): void {
@@ -589,7 +620,7 @@ export class MarkdownRenderer {
       return
     }
     if (isFence(line)) {
-      this.nodes.push(renderCodeBlock(this.code, this.codeLanguage, this.highlighter))
+      this.nodes.push(this.renderCode(this.code, this.codeLanguage))
       this.code = undefined
       return
     }
@@ -606,7 +637,7 @@ export class MarkdownRenderer {
     if (this.quoteLines.length === 0) {
       return
     }
-    const renderer = new MarkdownRenderer(this.footnoteDefinitions, this.highlighter)
+    const renderer = new MarkdownRenderer(this.footnoteDefinitions, this.highlighter, this.codeBlocks)
     for (const line of this.quoteLines) {
       renderer.addLine(line)
     }
@@ -732,7 +763,7 @@ export class MarkdownRenderer {
   renderBlocks(): readonly TreeNode[] {
     if (this.code) {
       // An unclosed fence while the reply is still streaming.
-      this.nodes.push(renderCodeBlock(this.code, this.codeLanguage, this.highlighter))
+      this.nodes.push(this.renderCode(this.code, this.codeLanguage))
       this.code = undefined
     }
     this.flushQuote()

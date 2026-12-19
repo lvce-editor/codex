@@ -33,6 +33,8 @@ import { findPromptCommand } from '../FindPromptCommand/FindPromptCommand.ts'
 import { getActiveContextFile } from '../GetActiveContextFile/GetActiveContextFile.ts'
 import { getActiveEditorUri } from '../GetActiveEditorUri/GetActiveEditorUri.ts'
 import { getClaudeSettings } from '../GetClaudeSettings/GetClaudeSettings.ts'
+import { codeBlockCopyPrefix } from '../GetCodeBlockCopyName/GetCodeBlockCopyName.ts'
+import { getCodeBlockCopyText } from '../GetCodeBlockCopyText/GetCodeBlockCopyText.ts'
 import { getErrorMessage } from '../GetErrorMessage/GetErrorMessage.ts'
 import { getExportFileName } from '../GetExportFileName/GetExportFileName.ts'
 import { getForkSource } from '../GetForkSource/GetForkSource.ts'
@@ -46,6 +48,7 @@ import {
 import { getInitialPermissionIndex } from '../GetInitialPermissionIndex/GetInitialPermissionIndex.ts'
 import { getItemAt } from '../GetItemAt/GetItemAt.ts'
 import { getLineCount } from '../GetLineCount/GetLineCount.ts'
+import { getMarkdownCodeBlocks } from '../GetMarkdownCodeBlocks/GetMarkdownCodeBlocks.ts'
 import { getMentionMenuItems } from '../GetMentionMenuItems/GetMentionMenuItems.ts'
 import { getMentionQuery } from '../GetMentionQuery/GetMentionQuery.ts'
 import { getMentionSelectedIndex } from '../GetMentionSelectedIndex/GetMentionSelectedIndex.ts'
@@ -96,6 +99,7 @@ import { moveSlashSelection } from '../MoveSlashSelection/MoveSlashSelection.ts'
 import { needsCommandArgument } from '../NeedsCommandArgument/NeedsCommandArgument.ts'
 import { upgradeUrl, usageUrl } from '../Notices/Notices.ts'
 import { openToolFile } from '../OpenToolFile/OpenToolFile.ts'
+import { parseCodeBlockCopyName } from '../ParseCodeBlockCopyName/ParseCodeBlockCopyName.ts'
 import {
   createPermissionCard,
   findPermissionOption,
@@ -166,6 +170,8 @@ export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
   readonly closePermissionMenu: () => void
   readonly closeSlashMenu: () => void
   readonly closeUsagePanel: () => void
+  // Copies the code of one code block of an answer, named by its copy button.
+  readonly copyCodeBlock: (name: string) => Promise<void>
   // Copies the Markdown source of the answer of a finished entry.
   readonly copyResponse: (entryId: string) => Promise<void>
   readonly cyclePermissionMode: () => void
@@ -1376,6 +1382,10 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       await instance.copyResponse(name.slice('copyResponse:'.length))
       return
     }
+    if (name.startsWith(codeBlockCopyPrefix)) {
+      await instance.copyCodeBlock(name)
+      return
+    }
     if (name.startsWith('link:')) {
       // A link in a reply, such as `link:https://example.com`. The scheme is
       // checked again here, so a crafted name cannot open another scheme.
@@ -1950,6 +1960,28 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       usageRequest++
       state.usagePanel = { ...state.usagePanel, loading: false, visible: false }
       requestRerender()
+    },
+    async copyCodeBlock(name: string): Promise<void> {
+      const target = parseCodeBlockCopyName(name)
+      if (!target) {
+        return
+      }
+      const entry = state.entries.find((item) => item.id === target.entryId)
+      const block = entry?.blocks.at(target.blockIndex)
+      if (block?.type !== 'text') {
+        return
+      }
+      // The code is read from the same text as the rendered block, so the
+      // number of the copy button is the number of the code block.
+      const code = getMarkdownCodeBlocks(block.text).at(target.codeIndex)
+      if (!code) {
+        return
+      }
+      try {
+        await writeClipboardText(getCodeBlockCopyText(code.lines))
+      } catch (error) {
+        showError(error)
+      }
     },
     async copyResponse(entryId: string): Promise<void> {
       const entry = state.entries.find((item) => item.id === entryId)

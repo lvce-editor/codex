@@ -1,8 +1,11 @@
 import { VirtualDomElements } from '@lvce-editor/virtual-dom-worker'
 import type { TreeNode } from '../VirtualDom/VirtualDom.ts'
+import { div } from '../Div/Div.ts'
 import { element } from '../Element/Element.ts'
+import { getCodeBlockLabel } from '../GetCodeBlockLabel/GetCodeBlockLabel.ts'
 import { type DiffLineType, getDiffLineType } from '../GetDiffLineType/GetDiffLineType.ts'
 import { type CodeHighlighter, type HighlightedLine, noHighlighter } from '../HighlightedCode/HighlightedCode.ts'
+import { span } from '../Span/Span.ts'
 import { textNode } from '../TextNode/TextNode.ts'
 
 // Each source line is its own block, so that a wrapped row can be indented
@@ -44,7 +47,38 @@ const renderLines = (lines: readonly string[], language: string, highlighter: Co
   return lines.map((line, index) => renderHighlightedLine(line, highlighted[index]))
 }
 
-export const renderCodeBlock = (lines: readonly string[], language = '', highlighter: CodeHighlighter = noHighlighter): TreeNode => {
+export const codeBlockCopyLabel = 'Copy code'
+
+// The header row of a code block in a response: the language, if the fence
+// has one, and a button that copies the code.
+const renderCodeBlockHeader = (language: string, copyName: string): TreeNode => {
+  const label = getCodeBlockLabel(language)
+  return div('ClaudeCodeBlockHeader', [
+    ...(label ? [span('ClaudeCodeBlockLanguage', label)] : []),
+    element(VirtualDomElements.Button, 'ClaudeResponseAction ClaudeCodeBlockCopyButton', [span('ClaudeVisuallyHidden', codeBlockCopyLabel)], {
+      ariaLabel: codeBlockCopyLabel,
+      name: copyName,
+      onClick: 'handleClick',
+      title: codeBlockCopyLabel,
+    }),
+  ])
+}
+
+/**
+A code block. A block in a response is passed its copy button name and gets a
+header row with its language and a copy button. Other blocks, such as a plan,
+render only the code.
+*/
+export const renderCodeBlock = (
+  lines: readonly string[],
+  language = '',
+  highlighter: CodeHighlighter = noHighlighter,
+  copyName: string | undefined = undefined,
+): TreeNode => {
   const code = element(VirtualDomElements.Code, '', renderLines(lines, language, highlighter))
-  return element(VirtualDomElements.Pre, 'ClaudeCodeBlock', [code])
+  const pre = element(VirtualDomElements.Pre, 'ClaudeCodeBlock', [code])
+  if (copyName === undefined) {
+    return pre
+  }
+  return div('ClaudeCodeBlockFrame', [renderCodeBlockHeader(language, copyName), pre])
 }

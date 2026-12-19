@@ -5,6 +5,7 @@ import type { ClaudeChat } from '../ChatHistory/ChatHistory.ts'
 import type { ClaudeSettings } from '../ClaudeSettings/ClaudeSettings.ts'
 import type { AccountStatus, ClaudeEntry, CliCommand, OutputBlock, RateLimitInfo, RunStatus, ToolBlock } from '../ClaudeTypes/ClaudeTypes.ts'
 import type { TimelineNode } from '../GroupBlocks/GroupBlocks.ts'
+import type { CodeBlockCopyName } from '../Markdown/Markdown.ts'
 import type { MentionMenuState } from '../MentionMenu/MentionMenu.ts'
 import type { ForkSource, MessageMenuState } from '../MessageActions/MessageActions.ts'
 import type { Notice } from '../Notices/Notices.ts'
@@ -27,6 +28,7 @@ import { getActiveContextFile } from '../GetActiveContextFile/GetActiveContextFi
 import { getAddMenuItemId } from '../GetAddMenuItemId/GetAddMenuItemId.ts'
 import { getAddMenuSelectedIndex } from '../GetAddMenuSelectedIndex/GetAddMenuSelectedIndex.ts'
 import { getFullChatTitle } from '../GetChatTitle/GetChatTitle.ts'
+import { getCodeBlockCopyName } from '../GetCodeBlockCopyName/GetCodeBlockCopyName.ts'
 import { getContentLines } from '../GetContentLines/GetContentLines.ts'
 import { getCurrentPermissionModeId } from '../GetCurrentPermissionModeId/GetCurrentPermissionModeId.ts'
 import { getDateSeparatorLabels } from '../GetDateSeparatorLabels/GetDateSeparatorLabels.ts'
@@ -464,6 +466,7 @@ export const renderAgentCard = (
   entryStatus: RunStatus,
   expandedTools: readonly string[],
   highlighter: CodeHighlighter = noHighlighter,
+  copyNames: BlockCopyNames = noCopyNames,
 ): TreeNode => {
   const status = getToolStatus(block, entryStatus)
   const expanded = expandedTools.includes(block.id)
@@ -495,7 +498,9 @@ export const renderAgentCard = (
           ? [
               div(
                 'ClaudeAgentChildren',
-                children.map((child, index) => renderTimelineNode(child, index === children.length - 1, entryStatus, expandedTools, highlighter)),
+                children.map((child, index) =>
+                  renderTimelineNode(child, index === children.length - 1, entryStatus, expandedTools, highlighter, copyNames),
+                ),
               ),
             ]
           : []),
@@ -513,18 +518,24 @@ export const renderAgentCard = (
   )
 }
 
+// The copy button names of the code blocks of a text block of the response.
+type BlockCopyNames = (block: Readonly<OutputBlock>) => CodeBlockCopyName | undefined
+
+const noCopyNames: BlockCopyNames = () => undefined
+
 export const renderBlock = (
   block: Readonly<OutputBlock>,
   isLast: boolean,
   entryStatus: RunStatus,
   expandedTools: readonly string[] = [],
   highlighter: CodeHighlighter = noHighlighter,
+  copyNames: BlockCopyNames = noCopyNames,
 ): TreeNode => {
   if (block.type === 'tool') {
     return renderToolCall(block, entryStatus, expandedTools)
   }
   const dot = isLast && entryStatus === 'running' ? ' ClaudeDotProgress' : ''
-  return div(`ClaudeTimelineItem ClaudeAssistantText${dot}`, renderMarkdown(block.text, highlighter))
+  return div(`ClaudeTimelineItem ClaudeAssistantText${dot}`, renderMarkdown(block.text, highlighter, copyNames(block)))
 }
 
 export const renderTimelineNode = (
@@ -533,11 +544,12 @@ export const renderTimelineNode = (
   entryStatus: RunStatus,
   expandedTools: readonly string[],
   highlighter: CodeHighlighter = noHighlighter,
+  copyNames: BlockCopyNames = noCopyNames,
 ): TreeNode => {
   if (node.block.type === 'tool' && isAgentCard(node)) {
-    return renderAgentCard(node.block, node.children, entryStatus, expandedTools, highlighter)
+    return renderAgentCard(node.block, node.children, entryStatus, expandedTools, highlighter, copyNames)
   }
-  return renderBlock(node.block, isLast, entryStatus, expandedTools, highlighter)
+  return renderBlock(node.block, isLast, entryStatus, expandedTools, highlighter, copyNames)
 }
 
 export const renderTimeline = (
@@ -550,11 +562,17 @@ export const renderTimeline = (
   if (blocks.length === 0) {
     return []
   }
+  // A code block is copied by its entry, its block and its index in the block,
+  // so that the copy button finds the same code again.
+  const copyNames: BlockCopyNames = (block) => {
+    const blockIndex = entry.blocks.indexOf(block)
+    return (codeIndex) => getCodeBlockCopyName(entry.id, blockIndex, codeIndex)
+  }
   const nodes = groupBlocks(blocks)
   return [
     div(
       'ClaudeTimeline',
-      nodes.map((node, index) => renderTimelineNode(node, index === nodes.length - 1, entry.status, expandedTools, highlighter)),
+      nodes.map((node, index) => renderTimelineNode(node, index === nodes.length - 1, entry.status, expandedTools, highlighter, copyNames)),
     ),
   ]
 }
