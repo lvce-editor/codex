@@ -549,7 +549,7 @@ void test('forgets the questions of a stopped run', async () => {
   assert.equal(stopped.question, null)
 })
 
-void test('answers control requests and ends stdin after the result', async () => {
+void test('answers control requests of the Claude CLI during a turn', async () => {
   // Like the Claude CLI, the fake CLI writes a permission request, echoes the
   // control responses it receives and exits only when stdin ends.
   const code = `

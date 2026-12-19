@@ -32,5 +32,5 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   const secondPrompt = Locator('.ClaudeUserMessageText').nth(1)
   const secondAnswer = Locator('.ClaudeAssistantText').nth(1)
   await expect(secondPrompt).toHaveText('Second')
-  await expect(secondAnswer).toHaveText('[resumed mock-session-1] Mock Claude received: Second')
+  await expect(secondAnswer).toHaveText('[session mock-session-1, prompt 2] Mock Claude received: Second')
 }

@@ -33,27 +33,56 @@ import { getClaudeArgs, getCommandsArgs, getRewindFilesArgs, getUsageArgs } from
 import { createResolveEnvironment } from '../CreateResolveEnvironment/CreateResolveEnvironment.ts'
 import { createStreamState } from '../CreateStreamState/CreateStreamState.ts'
 import { getCommandsErrorList, getCommandsResponse } from '../GetCommandsResponse/GetCommandsResponse.ts'
+import { getControlErrorResponse, getControlResponse } from '../GetControlResponse/GetControlResponse.ts'
 import { getExecutableEnvironment } from '../GetExecutableEnvironment/GetExecutableEnvironment.ts'
 import { commandsRequestId, getInitializeRequest } from '../GetInitializeRequest/GetInitializeRequest.ts'
+import { getInterruptRequest } from '../GetInterruptRequest/GetInterruptRequest.ts'
 import { assertPlanDecision, getPlanResponse } from '../GetPlanResponse/GetPlanResponse.ts'
 import { getPromptCacheInfo } from '../GetPromptCacheInfo/GetPromptCacheInfo.ts'
 import { getPromptInput } from '../GetPromptInput/GetPromptInput.ts'
 import { getQuestionResponse } from '../GetQuestionResponse/GetQuestionResponse.ts'
 import { getRewindError } from '../GetRewindError/GetRewindError.ts'
+import { canReuseSession, getSessionConfig, maximumIdleSessions } from '../GetSessionConfig/GetSessionConfig.ts'
 import { getSpawnError } from '../GetSpawnError/GetSpawnError.ts'
 import { getSpawnErrorKind } from '../GetSpawnErrorKind/GetSpawnErrorKind.ts'
+import { getString } from '../GetString/GetString.ts'
 import { handleClaudeEvent } from '../HandleClaudeEvent/HandleClaudeEvent.ts'
 import { handleControlRequest } from '../HandleControlRequest/HandleControlRequest.ts'
 import { isNotFound } from '../IsNotFound/IsNotFound.ts'
 import { JsonLineDecoder } from '../JsonLineDecoder/JsonLineDecoder.ts'
 import { parseAccountStatus } from '../ParseAccountStatus/ParseAccountStatus.ts'
+import { parseControlRequest } from '../ParseControlRequest/ParseControlRequest.ts'
 import { getUsageErrorReport, parseUsageOutput } from '../ParseUsageOutput/ParseUsageOutput.ts'
 import { resolveClaudeExecutable } from '../ResolveClaudeExecutable/ResolveClaudeExecutable.ts'
 import { resolveCwd } from '../ResolveCwd/ResolveCwd.ts'
 import { isRecord } from '../StreamJsonParser/StreamJsonParser.ts'
 
+/**
+A Claude CLI process with `--input-format stream-json`. Like the Claude Code
+VS Code extension, the process of a chat keeps running between prompts: each
+prompt is written to its stdin, and Stop interrupts the turn instead of ending
+the process.
+*/
+export interface Session {
+  readonly child: ChildProcessWithoutNullStreams
+  // The process exited or is ending; it gets no more prompts.
+  closed: boolean
+  // See getSessionConfig.
+  readonly config: string
+  readonly decoder: JsonLineDecoder
+  // When the last turn ended, so that the processes idle longest end first.
+  idleSince: number
+  // Ends a process whose interrupted turn does not end.
+  interruptTimer: ReturnType<typeof setTimeout> | undefined
+  sessionId: string
+  // The stderr since the last result.
+  stderr: string
+  // Turns whose result has not arrived yet, oldest first. The CLI writes the
+  // output of the oldest one.
+  turns: Run[]
+}
+
 export interface Run {
-  child: ChildProcessWithoutNullStreams | undefined
   error: string
   errorDetail: string
   errorKind: ErrorKind
@@ -63,8 +92,8 @@ export interface Run {
   readonly promptId: string
   // Questions of the AskUserQuestion tool that wait for the user, oldest first.
   questions: readonly QuestionRequest[]
+  session: Session | undefined
   status: RunStatus
-  stderr: string
   stream: StreamState
   version: number
   readonly waiters: Set<() => void>
@@ -76,9 +105,19 @@ export { getClaudeArgs } from '../ClaudeArgs/ClaudeArgs.ts'
 
 export const maximumErrorCharacters = 16_000
 
+// Answers the control requests of a turn after it was stopped.
+export const stoppedMessage = 'The user stopped Claude.'
+
 export const maximumFinishedRuns = 20
 
 export const defaultWaitTimeout = 10_000
+
+// The CLI ends an interrupted turn right away. A process whose turn does not
+// end is stopped, and the next prompt resumes its session in a new process.
+export const interruptTimeout = 10_000
+
+// A process whose stdin ended exits after saving its session.
+export const endSessionTimeout = 5000
 
 export const accountTimeout = 15_000
 
@@ -115,14 +154,18 @@ export const missingExecutable = join(tmpdir(), 'lvce-claude-not-installed', 'cl
 export class ClaudeRunner {
   private environment: Readonly<Record<string, string>> = {}
   private executable: string
+  private readonly interruptTimeout: number
+  private nextRequestId = 1
   private nextRunId = 1
   private prefixArgs: readonly string[] = []
   private readonly resolveExecutable: (executable: string) => ExecutableResolution
   private readonly runs = new Map<string, Run>()
+  private readonly sessions = new Set<Session>()
   private readonly spawnProcess: SpawnProcess
 
   constructor(options: Readonly<ClaudeRunnerOptions> = {}) {
     this.executable = options.executable || 'claude'
+    this.interruptTimeout = options.interruptTimeout ?? interruptTimeout
     this.resolveExecutable =
       options.resolveExecutable || ((executable): ExecutableResolution => resolveClaudeExecutable(executable, createResolveEnvironment()))
     this.spawnProcess = options.spawn || spawn
@@ -185,7 +228,6 @@ export class ClaudeRunner {
     run.error = error
     run.errorKind = error ? errorKind || 'unknown' : ''
     run.errorDetail = errorDetail
-    run.child = undefined
     run.plans = []
     run.questions = []
     this.notify(run)
@@ -216,8 +258,11 @@ export class ClaudeRunner {
     if (!prompt) {
       throw new Error('Enter a prompt for Claude.')
     }
+    const cwd = resolveCwd(options.cwd)
+    const config = getSessionConfig(options, cwd || '')
+    // Checks the options before a process of the session is reused.
+    const args = getClaudeArgs(options)
     const run: Run = {
-      child: undefined,
       error: '',
       errorDetail: '',
       errorKind: '',
@@ -225,82 +270,178 @@ export class ClaudeRunner {
       plans: [],
       promptId: randomUUID(),
       questions: [],
+      session: undefined,
       status: 'running',
-      stderr: '',
       stream: createStreamState(),
       version: 0,
       waiters: new Set(),
     }
     this.runs.set(run.id, run)
-    const decoder = new JsonLineDecoder()
-    const { executable } = this
-    const cwd = resolveCwd(options.cwd)
-    let child: ChildProcessWithoutNullStreams
-    try {
-      const resolution = this.resolveExecutable(executable)
-      child = this.spawnProcess(resolution.command, [...this.prefixArgs, ...getClaudeArgs(options)], {
-        ...(cwd && { cwd }),
-        env: getExecutableEnvironment(resolution, {
-          ...process.env,
-          // The claude.environmentVariables setting can override the environment
-          // of the editor, but not the variables that the runner depends on.
-          ...options.environmentVariables,
-          ...checkpointEnvironment,
-          ...this.environment,
-        }),
-        stdio: ['pipe', 'pipe', 'pipe'],
-      })
-    } catch (error) {
-      this.finish(run, 'failed', getSpawnError(executable, error), getSpawnErrorKind(error))
-      return this.snapshot(run)
+    let session = canReuseSession(options) ? this.findSession(options.sessionId || '', config) : undefined
+    if (session) {
+      run.stream = { ...run.stream, sessionId: session.sessionId }
+    } else {
+      try {
+        session = this.spawnSession(options, args, cwd, config)
+      } catch (error) {
+        this.finish(run, 'failed', getSpawnError(this.executable, error), getSpawnErrorKind(error))
+        return this.snapshot(run)
+      }
     }
-    run.child = child
+    run.session = session
+    session.turns.push(run)
+    this.write(session, getPromptInput(prompt, run.promptId))
+    return this.snapshot(run)
+  }
+
+  /**
+  The running CLI process of a session, which a follow-up prompt with the same
+  options continues. A process with other options ends, and the session
+  continues in a new process.
+  */
+  private findSession(sessionId: string, config: string): Session | undefined {
+    for (const session of this.sessions) {
+      if (session.closed || session.sessionId !== sessionId) {
+        continue
+      }
+      if (session.config === config) {
+        return session
+      }
+      this.killSession(session)
+    }
+    return undefined
+  }
+
+  private spawnSession(options: Readonly<StartRunOptions>, args: readonly string[], cwd: string | undefined, config: string): Session {
+    const { executable } = this
+    const resolution = this.resolveExecutable(executable)
+    const child = this.spawnProcess(resolution.command, [...this.prefixArgs, ...args], {
+      ...(cwd && { cwd }),
+      env: getExecutableEnvironment(resolution, {
+        ...process.env,
+        // The claude.environmentVariables setting can override the environment
+        // of the editor, but not the variables that the runner depends on.
+        ...options.environmentVariables,
+        ...checkpointEnvironment,
+        ...this.environment,
+      }),
+      stdio: ['pipe', 'pipe', 'pipe'],
+    })
+    const session: Session = {
+      child,
+      closed: false,
+      config,
+      decoder: new JsonLineDecoder(),
+      idleSince: Date.now(),
+      interruptTimer: undefined,
+      // A fork continues in a new session, which the CLI reports.
+      sessionId: options.forkSession ? '' : options.sessionId || '',
+      stderr: '',
+      turns: [],
+    }
+    this.sessions.add(session)
     child.stdout.setEncoding('utf8')
     child.stderr.setEncoding('utf8')
     child.stdout.on('data', (chunk: string) => {
-      if (run.status !== 'running') {
-        return
-      }
-      for (const event of decoder.push(chunk)) {
-        run.stream = handleClaudeEvent(run.stream, event)
-        this.handleControlEvent(run, child, event)
-      }
-      this.notify(run)
+      this.handleOutput(session, chunk)
     })
     child.stderr.on('data', (chunk: string) => {
-      run.stderr = `${run.stderr}${chunk}`.slice(-maximumErrorCharacters)
+      session.stderr = `${session.stderr}${chunk}`.slice(-maximumErrorCharacters)
     })
     child.stdin.on('error', () => {
       // The exit or error handler reports why the process stopped reading.
     })
     child.on('error', (error) => {
-      this.finish(run, 'failed', getSpawnError(executable, error), getSpawnErrorKind(error))
+      this.closeSession(session)
+      for (const turn of session.turns.splice(0)) {
+        this.finish(turn, 'failed', getSpawnError(executable, error), getSpawnErrorKind(error))
+      }
     })
     child.on('close', (code, signal) => {
-      const error = classifyRunError(run.stream, {
-        code,
-        invalidLineCount: decoder.invalidLineCount,
-        signal,
-        stderr: run.stderr,
-      })
-      if (error) {
-        this.finish(run, 'failed', error.message, error.kind, error.detail)
-        return
+      this.closeSession(session)
+      // The turns that did not end fail with the output they have so far. The
+      // next prompt of the chat resumes the session in a new process.
+      for (const turn of session.turns.splice(0)) {
+        const error = classifyRunError(turn.stream, {
+          code,
+          invalidLineCount: session.decoder.invalidLineCount,
+          signal,
+          stderr: session.stderr,
+        })
+        if (error) {
+          this.finish(turn, 'failed', error.message, error.kind, error.detail)
+        } else {
+          this.finish(turn, 'completed')
+        }
       }
-      this.finish(run, 'completed')
     })
-    // Stdin stays open during the turn for the answers to control requests,
-    // such as the questions of the AskUserQuestion tool. The CLI exits when
-    // stdin ends after the result.
-    child.stdin.write(getPromptInput(prompt, run.promptId))
-    return this.snapshot(run)
+    return session
   }
 
-  private handleControlEvent(run: Run, child: ChildProcessWithoutNullStreams, event: unknown): void {
-    if (isRecord(event) && event.type === 'result') {
-      child.stdin.end()
+  private write(session: Readonly<Session>, line: string): void {
+    if (!session.closed && session.child.stdin.writable) {
+      session.child.stdin.write(line)
+    }
+  }
+
+  private handleOutput(session: Session, chunk: string): void {
+    const changed = new Set<Run>()
+    for (const event of session.decoder.push(chunk)) {
+      const sessionId = isRecord(event) ? getString(event, 'session_id') : ''
+      if (sessionId) {
+        session.sessionId = sessionId
+      }
+      const turn = session.turns.at(0)
+      if (turn?.status === 'running') {
+        turn.stream = handleClaudeEvent(turn.stream, event)
+        this.handleControlEvent(turn, session, event)
+        changed.add(turn)
+      } else {
+        // The output of a stopped turn until its result is not shown.
+        this.rejectControlRequest(session, event)
+      }
+      if (isRecord(event) && event.type === 'result') {
+        this.endTurn(session)
+      }
+    }
+    for (const run of changed) {
+      this.notify(run)
+    }
+  }
+
+  // The result ends the oldest turn; the process waits for the next prompt.
+  private endTurn(session: Session): void {
+    const turn = session.turns.shift()
+    session.stderr = ''
+    globalThis.clearTimeout(session.interruptTimer)
+    session.interruptTimer = undefined
+    if (turn?.status === 'running') {
+      const error = classifyRunError(turn.stream, {
+        code: 0,
+        invalidLineCount: session.decoder.invalidLineCount,
+        signal: null,
+        stderr: '',
+      })
+      if (error) {
+        this.finish(turn, 'failed', error.message, error.kind, error.detail)
+      } else {
+        this.finish(turn, 'completed')
+      }
+    }
+    const next = session.turns.at(0)
+    if (next && next.status !== 'running') {
+      // A prompt that was stopped before its turn started.
+      this.interrupt(session)
+    }
+    if (session.turns.length > 0) {
       return
     }
+
+    session.idleSince = Date.now()
+    this.pruneSessions()
+  }
+
+  private handleControlEvent(run: Run, session: Readonly<Session>, event: unknown): void {
     const action = handleControlRequest(event)
     if (!action) {
       return
@@ -313,8 +454,96 @@ export class ClaudeRunner {
       run.plans = [...run.plans, action.request]
       return
     }
-    if (child.stdin.writable) {
-      child.stdin.write(action.response)
+    this.write(session, action.response)
+  }
+
+  // Control requests of a stopped turn are not shown; the CLI gets an answer,
+  // so that the turn can end.
+  private rejectControlRequest(session: Readonly<Session>, event: unknown): void {
+    const request = parseControlRequest(event)
+    if (!request) {
+      return
+    }
+    this.write(
+      session,
+      request.subtype === 'can_use_tool'
+        ? getControlResponse(request.requestId, { behavior: 'deny', message: stoppedMessage })
+        : getControlErrorResponse(request.requestId, stoppedMessage),
+    )
+  }
+
+  private interrupt(session: Session): void {
+    this.write(session, getInterruptRequest(`interrupt-${this.nextRequestId++}`))
+    globalThis.clearTimeout(session.interruptTimer)
+    session.interruptTimer = globalThis.setTimeout(() => {
+      this.killSession(session)
+    }, this.interruptTimeout)
+    session.interruptTimer.unref()
+  }
+
+  // The process gets no more prompts.
+  private closeSession(session: Session): void {
+    session.closed = true
+    this.sessions.delete(session)
+    globalThis.clearTimeout(session.interruptTimer)
+    session.interruptTimer = undefined
+  }
+
+  private killSession(session: Session): void {
+    for (const turn of session.turns) {
+      this.finish(turn, 'stopped')
+    }
+    this.closeSession(session)
+    const { child } = session
+    if (child.exitCode === null && child.signalCode === null && !child.killed) {
+      child.kill()
+    }
+  }
+
+  // Like at the end of a chat, stdin ends and the CLI exits after saving the
+  // session.
+  private endSessionProcess(session: Session): void {
+    for (const turn of session.turns) {
+      this.finish(turn, 'stopped')
+    }
+    this.closeSession(session)
+    const { child } = session
+    child.stdin.end()
+    const timer = globalThis.setTimeout(() => {
+      if (child.exitCode === null && child.signalCode === null && !child.killed) {
+        child.kill()
+      }
+    }, endSessionTimeout)
+    timer.unref()
+    child.once('close', () => {
+      globalThis.clearTimeout(timer)
+    })
+  }
+
+  private pruneSessions(): void {
+    const idle = this.sessions
+      .values()
+      .filter((session) => session.turns.length === 0)
+      .toArray()
+      .toSorted((a, b) => a.idleSince - b.idleSince)
+    const excess = idle.slice(0, Math.max(0, idle.length - maximumIdleSessions))
+    for (const session of excess) {
+      this.endSessionProcess(session)
+    }
+  }
+
+  /**
+  Ends the CLI process of a session, for example when a new chat starts. A
+  later prompt of the session resumes it in a new process.
+  */
+  endSession(sessionId: string): void {
+    if (!sessionId) {
+      return
+    }
+    for (const session of this.sessions) {
+      if (session.sessionId === sessionId) {
+        this.endSessionProcess(session)
+      }
     }
   }
 
@@ -330,9 +559,8 @@ export class ClaudeRunner {
       throw new Error('The question was already answered.')
     }
     run.questions = run.questions.filter((item) => item !== request)
-    const { child } = run
-    if (child?.stdin.writable) {
-      child.stdin.write(getQuestionResponse(requestId, request.input, answers))
+    if (run.session) {
+      this.write(run.session, getQuestionResponse(requestId, request.input, answers))
     }
     this.notify(run)
     return this.snapshot(run)
@@ -351,9 +579,8 @@ export class ClaudeRunner {
       throw new Error('The plan was already answered.')
     }
     run.plans = run.plans.filter((item) => item !== request)
-    const { child } = run
-    if (child?.stdin.writable) {
-      child.stdin.write(getPlanResponse(requestId, request.input, checked))
+    if (run.session) {
+      this.write(run.session, getPlanResponse(requestId, request.input, checked))
     }
     this.notify(run)
     return this.snapshot(run)
@@ -591,12 +818,19 @@ export class ClaudeRunner {
     return this.snapshot(run)
   }
 
+  /**
+  Stops a turn with an interrupt control request, like the Claude Code VS Code
+  extension. The CLI process keeps running for the next prompt of the chat.
+  */
   stop(runId: string): RunSnapshot {
     const run = this.getRun(runId)
-    const { child } = run
+    const wasRunning = run.status === 'running'
     this.finish(run, 'stopped')
-    if (child && child.exitCode === null && !child.killed) {
-      child.kill()
+    const { session } = run
+    // A prompt that waits for an earlier turn is interrupted when its turn
+    // starts.
+    if (wasRunning && session && !session.closed && session.turns[0] === run) {
+      this.interrupt(session)
     }
     return this.snapshot(run)
   }
@@ -604,8 +838,11 @@ export class ClaudeRunner {
   stopAll(): void {
     for (const run of this.runs.values()) {
       if (run.status === 'running') {
-        this.stop(run.id)
+        this.finish(run, 'stopped')
       }
+    }
+    for (const session of this.sessions) {
+      this.killSession(session)
     }
   }
 }
