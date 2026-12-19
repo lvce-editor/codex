@@ -1206,6 +1206,16 @@ Jump to latest button floats over the bottom of the transcript. */
   text-decoration: underline;
 }
 
+/* Inline code that opens a file, such as `src/a.ts:12:5`, keeps its code look and shows the link color. */
+.ClaudeInlineCode.ClaudeMarkdownFileLink {
+  color: var(--TextLinkForeground, #3794ff);
+  cursor: pointer;
+}
+
+.ClaudeInlineCode.ClaudeMarkdownFileLink:hover {
+  text-decoration: underline;
+}
+
 .ClaudeFootnotes {
   border-top: 1px solid var(--BorderColor, rgba(255, 255, 255, 0.2));
   font-size: 12px;

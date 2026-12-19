@@ -166,8 +166,53 @@ test('keeps a closing parenthesis that belongs to the URL', () => {
 test('renders links with other schemes as plain text, never as clickable links', () => {
   expect(texts('[x](javascript:alert(1))')).toEqual(['x'])
   expect(classNames('[x](javascript:alert(1))')).not.toContain('ClaudeMarkdownLink')
-  expect(texts('[file](file:///etc/passwd)')).toEqual(['file'])
-  expect(classNames('[file](file:///etc/passwd)')).not.toContain('ClaudeMarkdownLink')
+  expect(texts('[mail](mailto:a@b.c)')).toEqual(['mail'])
+  expect(classNames('[mail](mailto:a@b.c)')).toEqual(['ClaudeMarkdownParagraph'])
+})
+
+const findFileLink = (markdown: string): Readonly<Record<string, unknown>> | undefined =>
+  nodes(markdown).find((node: Readonly<Record<string, unknown>>) => String(node.className).includes('ClaudeMarkdownFileLink'))
+
+test('renders a link to a relative file as a file link that opens in the editor', () => {
+  expect(texts('The function lives in [math.js](math.js#L1).')).toEqual(['The function lives in ', 'math.js', '.'])
+  expect(findFileLink('The function lives in [math.js](math.js#L1).')).toMatchObject({
+    className: 'ClaudeMarkdownLink ClaudeMarkdownFileLink',
+    name: 'fileLink:math.js#L1',
+    onClick: 'handleClick',
+    title: 'math.js#L1',
+    type: VirtualDomElements.Span,
+  })
+})
+
+test('renders links to absolute files and file uris as file links', () => {
+  expect(findFileLink('[a](/home/a/src/a.ts:3)')).toMatchObject({ name: 'fileLink:/home/a/src/a.ts:3' })
+  // A file outside of the workspace folder shows a notice when it is clicked.
+  expect(findFileLink('[file](file:///etc/passwd)')).toMatchObject({ name: 'fileLink:file:///etc/passwd' })
+})
+
+test('keeps a link to an anchor within the page as text', () => {
+  expect(texts('[usage](#usage)')).toEqual(['usage'])
+  expect(findFileLink('[usage](#usage)')).toBeUndefined()
+})
+
+test('renders a file reference in inline code as clickable code', () => {
+  const markdown = 'See `src/a.ts:12:5` for the fix.'
+  expect(texts(markdown)).toEqual(['See ', 'src/a.ts:12:5', ' for the fix.'])
+  expect(findFileLink(markdown)).toMatchObject({
+    className: 'ClaudeInlineCode ClaudeMarkdownFileLink',
+    name: 'fileLink:src/a.ts:12:5',
+    onClick: 'handleClick',
+    type: VirtualDomElements.Code,
+  })
+})
+
+test('keeps inline code that is not a file reference as plain code', () => {
+  expect(findFileLink('Call `console.log` or `add(1, 2)`.')).toBeUndefined()
+  expect(classNames('Call `console.log`.')).toContain('ClaudeInlineCode')
+})
+
+test('keeps a file reference inside a fenced code block as code', () => {
+  expect(findFileLink('```\nsrc/a.ts:12\n```')).toBeUndefined()
 })
 
 test('keeps links inside inline code raw', () => {
