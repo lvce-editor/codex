@@ -59,5 +59,5 @@ export const permissionModes: readonly PermissionMode[] = [
 
 export const permissionMenuTitle = 'Mode'
 
-// Without a choice the CLI runs in its default, manual, approval mode.
-export const defaultPermissionModeId: PermissionModeId = 'manual'
+// Without a choice a chat runs in auto mode, like the Claude Code VS Code extension.
+export const defaultPermissionModeId: PermissionModeId = 'auto'

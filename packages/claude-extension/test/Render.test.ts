@@ -469,7 +469,7 @@ test('places the Model and Mode buttons next to the send button', () => {
   expect(names.slice(-4)).toEqual([
     'ClaudeComposerFooterSpacer',
     'ClaudeModelButton',
-    'ClaudePermissionButton ClaudePermissionButton-manual',
+    'ClaudePermissionButton ClaudePermissionButton-auto',
     'ClaudeIconButton ClaudeSendButton ClaudeSubmitButton',
   ])
 })
