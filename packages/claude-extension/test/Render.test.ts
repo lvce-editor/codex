@@ -1363,3 +1363,55 @@ test('renders the time of a prompt but not of an answer that is still running', 
   expect(findByClass(state, 'ClaudeMessageTimePrompt')).toHaveLength(1)
   expect(findByClass(state, 'ClaudeMessageTimeAnswer')).toHaveLength(0)
 })
+
+test('renders a copy button under a finished answer, also when it failed or was stopped', () => {
+  const state: ClaudeViewState = {
+    ...createInitialState(),
+    entries: [
+      createTurn('turn-1', 'First'),
+      { ...createTurn('turn-2', 'Second'), status: 'failed' },
+      { ...createTurn('turn-3', 'Third'), status: 'stopped' },
+    ],
+  }
+  const buttons = findByClass(state, 'ClaudeCopyResponseButton')
+  expect(buttons.map((node: Readonly<Record<string, unknown>>) => node.name)).toEqual([
+    'copyResponse:turn-1',
+    'copyResponse:turn-2',
+    'copyResponse:turn-3',
+  ])
+  expect(buttons[0]).toEqual(
+    expect.objectContaining({ ariaLabel: 'Copy response', onClick: 'handleClick', title: 'Copy response', type: VirtualDomElements.Button }),
+  )
+  expect(findByClass(state, 'ClaudeResponseActions')[0]).toEqual(expect.objectContaining({ role: 'toolbar' }))
+})
+
+test('renders no copy button while the answer is running', () => {
+  const state: ClaudeViewState = {
+    ...createInitialState(),
+    entries: [createTurn('turn-1', 'First'), { ...createTurn('turn-2', 'Second'), status: 'running' }],
+  }
+  expect(findByClass(state, 'ClaudeCopyResponseButton').map((node: Readonly<Record<string, unknown>>) => node.name)).toEqual(['copyResponse:turn-1'])
+})
+
+test('renders no copy button for an answer without text', () => {
+  const state: ClaudeViewState = {
+    ...createInitialState(),
+    entries: [{ ...createTurn('turn-1', 'First'), blocks: [], createdAt: NaN, status: 'failed' }],
+  }
+  expect(findByClass(state, 'ClaudeCopyResponseButton')).toHaveLength(0)
+  expect(findByClass(state, 'ClaudeResponseFooter')).toHaveLength(0)
+})
+
+test('renders the copy button and the time of the answer in one row', () => {
+  const state: ClaudeViewState = {
+    ...createInitialState(),
+    entries: [{ ...createTurn('turn-1', 'First'), createdAt: decTenFifteenThirtyEight }],
+  }
+  const nodes = render(state)
+  const footerIndex = nodes.findIndex((node) => node.className === 'ClaudeResponseFooter')
+  expect(nodes[footerIndex]).toEqual(expect.objectContaining({ childCount: 2 }))
+  expect(nodes[footerIndex + 1]).toEqual(expect.objectContaining({ className: 'ClaudeResponseActions' }))
+  expect(
+    nodes.slice(footerIndex).find((node) => typeof node.className === 'string' && node.className.includes('ClaudeMessageTimeAnswer')),
+  ).toBeDefined()
+})
