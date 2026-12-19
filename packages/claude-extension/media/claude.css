@@ -1,5 +1,7 @@
 .ClaudeRoot {
   box-sizing: border-box;
+  /* Lets the prompt grow up to a part of the view height, see .ClaudeInput. */
+  container-type: size;
   position: relative;
   color: var(--WorkbenchForeground, #cccccc);
   display: flex;
@@ -1671,18 +1673,30 @@ like the Claude Code VS Code extension. */
   position: relative;
 }
 
+/* Like the Claude Code VS Code extension, the prompt grows with its lines,
+up to almost half of the view height, and then scrolls. */
 .ClaudeInput {
   background: transparent;
   border: none;
   box-sizing: border-box;
   color: inherit;
+  field-sizing: content;
   font-size: 13px;
   line-height: 1.5;
+  max-height: 45cqh;
   min-height: 44px;
   outline: none;
   padding: 10px 12px 4px;
   resize: none;
   width: 100%;
+}
+
+/* The placeholder stays on one line, so that the empty prompt keeps its height
+in a narrow side bar. */
+.ClaudeInput::placeholder {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .ClaudeComposer:focus-within {
