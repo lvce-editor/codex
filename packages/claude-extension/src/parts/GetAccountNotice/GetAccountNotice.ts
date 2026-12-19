@@ -1,13 +1,54 @@
-import type { AccountStatus } from '../ClaudeTypes/ClaudeTypes.ts'
+import type { AccountStatus, SignInState } from '../ClaudeTypes/ClaudeTypes.ts'
 import type { Notice } from '../Notices/Notices.ts'
-import { retry, notLoggedInMessage } from '../Notices/Notices.ts'
+import {
+  idleSignIn,
+  notLoggedInMessage,
+  providerDocs,
+  retry,
+  signIn,
+  signInConsole,
+  signInFailedMessage,
+  signingInMessage,
+} from '../Notices/Notices.ts'
 
-export const getAccountNotice = (
-  account: Readonly<AccountStatus> | null,
+const getNotLoggedInNotice = (account: Readonly<AccountStatus>, signInState: Readonly<SignInState>): Notice => {
+  // Like the sign-in screen of the Claude Code VS Code extension: a Claude
+  // subscription, an Anthropic Console account, or a cloud provider. Retry
+  // reads the account again, for a login from a terminal outside the editor.
+  const actions = {
+    action: signIn,
+    link: providerDocs,
+    secondaryActions: [signInConsole, retry],
+  }
+  if (signInState.status === 'failed') {
+    return {
+      ...actions,
+      detail: signInState.error,
+      id: 'notLoggedIn',
+      kind: 'error',
+      message: signInFailedMessage,
+      title: 'Sign-in failed',
+    }
+  }
+  return {
+    ...actions,
+    id: 'notLoggedIn',
+    kind: 'warning',
+    message: signInState.status === 'waiting' ? signingInMessage : account.error || notLoggedInMessage,
+    title: 'Not logged in',
+  }
+}
+
+export interface AccountNoticeOptions {
   // The claude.disableLoginPrompt setting, for a login that the CLI does not
   // report, such as a cloud provider.
-  disableLoginPrompt = false,
-): Notice | undefined => {
+  readonly disableLoginPrompt?: boolean
+  // The sign-in that the Sign in button started.
+  readonly signIn?: Readonly<SignInState>
+}
+
+export const getAccountNotice = (account: Readonly<AccountStatus> | null, options: Readonly<AccountNoticeOptions> = {}): Notice | undefined => {
+  const { disableLoginPrompt = false, signIn: signInState = idleSignIn } = options
   if (!account) {
     return undefined
   }
@@ -24,13 +65,7 @@ export const getAccountNotice = (
     if (disableLoginPrompt) {
       return undefined
     }
-    return {
-      action: retry,
-      id: 'notLoggedIn',
-      kind: 'warning',
-      message: account.error || notLoggedInMessage,
-      title: 'Not logged in',
-    }
+    return getNotLoggedInNotice(account, signInState)
   }
   if (account.subscriptionType === 'free') {
     return {

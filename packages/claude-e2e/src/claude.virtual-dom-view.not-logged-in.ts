@@ -5,11 +5,7 @@ import { notLoggedInEvents, submitPrompt, useMockDataAndShowClaude } from './_cl
 export const name = 'claude.virtual-dom-view.not-logged-in'
 
 export const test: Test = async ({ Command, expect, Locator }) => {
-  await useMockDataAndShowClaude(Command, {
-    account: { loggedIn: false },
-    events: notLoggedInEvents,
-    exitCode: 1,
-  })
+  await useMockDataAndShowClaude(Command, { account: { loggedIn: false } })
 
   const notice = Locator('.ClaudeNotice-notLoggedIn')
   const noticeTitle = notice.locator('.ClaudeNoticeTitle')
@@ -18,6 +14,9 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   await expect(notice).toContainText('claude auth login')
   await expect(account).toHaveCount(0)
 
+  // A login that ended after the account was read, such as an expired one:
+  // the CLI reports it for the prompt.
+  await useMockDataAndShowClaude(Command, { events: notLoggedInEvents, exitCode: 1 })
   await submitPrompt(Command, 'Hello')
 
   const entry = Locator('.ClaudeEntryError-notLoggedIn')

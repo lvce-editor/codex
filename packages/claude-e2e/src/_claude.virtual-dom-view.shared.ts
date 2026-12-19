@@ -48,6 +48,16 @@ export interface MockTurn {
   readonly stderr?: string
 }
 
+/**
+How the mock `claude auth login` of the Sign in button ends. Without an
+exitCode it succeeds and the mock account is logged in from then on.
+*/
+export interface MockLogin {
+  readonly delayMs?: number
+  readonly exitCode?: number
+  readonly stderr?: string
+}
+
 export interface MockClaudeData {
   /**
   Reported by the mock `claude auth status --json`. Defaults to Pro.
@@ -93,6 +103,7 @@ export interface MockClaudeData {
   readonly files?: readonly string[]
   readonly hang?: boolean
   readonly isError?: boolean
+  readonly login?: MockLogin
   readonly notInstalled?: boolean
   readonly resultText?: string
   /**

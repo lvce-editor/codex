@@ -4,6 +4,7 @@ import { closedModelMenu } from '../ClaudeModels/ClaudeModels.ts'
 import { defaultSettings } from '../ClaudeSettings/ClaudeSettings.ts'
 import { closedMentionMenu } from '../MentionMenu/MentionMenu.ts'
 import { closedMessageMenu } from '../MessageActions/MessageActions.ts'
+import { idleSignIn } from '../Notices/Notices.ts'
 import { closedSlashMenu } from '../SlashCommands/SlashCommands.ts'
 import { closedUsagePanel } from '../UsagePanel/UsagePanel.ts'
 
@@ -57,6 +58,7 @@ export const createInitialState = (): ClaudeViewState => ({
   selectedPermissionMode: '',
   sessionId: '',
   settings: defaultSettings,
+  signIn: idleSignIn,
   slashMenu: closedSlashMenu,
   starting: false,
   stopping: false,

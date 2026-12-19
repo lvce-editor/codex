@@ -1,4 +1,5 @@
 import { expect, jest, test } from '@jest/globals'
+import type { TerminalExecution } from '../src/parts/RunInTerminal/RunInTerminal.ts'
 import { createClaudeClient } from '../src/parts/CreateClaudeClient/CreateClaudeClient.ts'
 
 test('uses the declared node rpc for prompt runs', async () => {
@@ -53,6 +54,25 @@ test('uses the declared node rpc for prompt runs', async () => {
   expect(invoke).toHaveBeenCalledWith('Claude.readSession', '/workspace', 'session-1', { environmentVariables: { CLAUDE_CONFIG_DIR: '/config' } })
   expect(invoke).toHaveBeenCalledWith('Claude.getSessionTitle', '/workspace', 'session-1', {})
   expect(dispose).toHaveBeenCalledTimes(1)
+})
+
+test('runs claude auth login in an integrated terminal', async () => {
+  const invoke = jest.fn(async (_method: string, ..._params: readonly unknown[]) => ({}))
+  const runInTerminal = jest.fn(async (_execution: Readonly<TerminalExecution>) => {})
+  const client = await createClaudeClient({
+    createRpc: async () => ({ dispose: async (): Promise<void> => {}, invoke }),
+    executable: '/usr/local/bin/claude',
+    runInTerminal,
+  })
+
+  expect(await client.login({ cwd: '/workspace', method: 'console' })).toEqual({ error: '', finished: false })
+  expect(runInTerminal).toHaveBeenCalledWith({ args: ['auth', 'login', '--console'], command: '/usr/local/bin/claude', cwd: '/workspace' })
+
+  // The terminal needs a folder to start in.
+  const withoutFolder = await client.login({ cwd: '', method: 'subscription' })
+  expect(withoutFolder.finished).toBe(true)
+  expect(withoutFolder.error).toContain('claude auth login')
+  expect(runInTerminal).toHaveBeenCalledTimes(1)
 })
 
 test('does not start the node process for a virtual workspace', async () => {

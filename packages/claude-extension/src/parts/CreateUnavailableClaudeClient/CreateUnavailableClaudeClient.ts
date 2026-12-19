@@ -20,6 +20,7 @@ export const createUnavailableClaudeClient = (reason: string): ClaudeClient => {
     listCommands: fail,
     listFiles: fail,
     listSessions: fail,
+    login: fail,
     readRun: fail,
     readSession: fail,
     rewindFiles: fail,

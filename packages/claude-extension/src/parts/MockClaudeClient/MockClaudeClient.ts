@@ -29,6 +29,7 @@ export const createMockClaudeClient = (data: Readonly<MockClaudeData>): ClaudeCl
     listCommands: () => runner.listCommands(),
     listFiles: () => runner.listFiles(),
     listSessions: () => runner.listSessions(),
+    login: (options) => runner.login(options),
     readRun: (runId, afterVersion) => runner.read(runId, afterVersion),
     readSession: (_cwd, sessionId) => runner.readSession(sessionId),
     rewindFiles: (options) => runner.rewindFiles(options),

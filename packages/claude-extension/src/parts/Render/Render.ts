@@ -3,7 +3,16 @@
 import { VirtualDomElements } from '@lvce-editor/virtual-dom-worker'
 import type { ClaudeChat } from '../ChatHistory/ChatHistory.ts'
 import type { ClaudeSettings } from '../ClaudeSettings/ClaudeSettings.ts'
-import type { AccountStatus, ClaudeEntry, CliCommand, OutputBlock, RateLimitInfo, RunStatus, ToolBlock } from '../ClaudeTypes/ClaudeTypes.ts'
+import type {
+  AccountStatus,
+  ClaudeEntry,
+  CliCommand,
+  OutputBlock,
+  RateLimitInfo,
+  RunStatus,
+  SignInState,
+  ToolBlock,
+} from '../ClaudeTypes/ClaudeTypes.ts'
 import type { TimelineNode } from '../GroupBlocks/GroupBlocks.ts'
 import type { CodeBlockCopyName } from '../Markdown/Markdown.ts'
 import type { MentionMenuState } from '../MentionMenu/MentionMenu.ts'
@@ -216,6 +225,8 @@ export interface ClaudeViewState {
   sessionId: string
   // The claude.* settings, read again before they are used.
   settings: ClaudeSettings
+  // The sign-in of the not logged in notice.
+  signIn: SignInState
   slashMenu: SlashMenuState
   starting: boolean
   stopping: boolean
@@ -349,7 +360,7 @@ export const showsUnavailablePanel = (state: Readonly<ClaudeViewState>): boolean
 export const renderNotices = (state: Readonly<ClaudeViewState>): TreeNode[] =>
   [
     showsUnavailablePanel(state) ? undefined : getUnavailableNotice(state.unavailable, state.cwd),
-    getAccountNotice(state.account, state.settings.disableLoginPrompt),
+    getAccountNotice(state.account, { disableLoginPrompt: state.settings.disableLoginPrompt, signIn: state.signIn }),
   ]
     .filter((notice): notice is Notice => Boolean(notice))
     .map(renderNotice)

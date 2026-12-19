@@ -285,9 +285,29 @@
   margin: 0;
 }
 
+.ClaudeNoticeActions {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
 .ClaudeNoticeAction {
-  align-self: flex-start;
   border-color: var(--InputBorder, #3c3c3c);
+}
+
+.ClaudeNoticeLink {
+  background: transparent;
+  border: none;
+  color: var(--TextLinkForeground, #3794ff);
+  cursor: pointer;
+  font: inherit;
+  padding: 0;
+  text-align: left;
+}
+
+.ClaudeNoticeLink:hover {
+  text-decoration: underline;
 }
 
 .ClaudeNoticeSteps {
