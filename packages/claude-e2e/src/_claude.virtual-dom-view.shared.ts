@@ -671,3 +671,31 @@ export const checkTranscriptAtBottom = async (Command: Command, Locator: Locator
   await reportTranscriptScroll(Command, 0, 5000, 300)
   await measureTranscriptScroll(Locator)
 }
+
+/**
+A saved session of the Claude CLI with one prompt, one reply and the title
+that the CLI generated, in the transcript format of claude 2.1.
+*/
+export const savedSession = (sessionId: string, title: string, ageMs: number, prompt = title, reply = `Done: ${title}`): MockSession => ({
+  ageMs,
+  lines: [
+    {
+      isSidechain: false,
+      message: { content: prompt, role: 'user' },
+      parentUuid: null,
+      timestamp: '2026-12-01T10:00:00.000Z',
+      type: 'user',
+      uuid: 'p1',
+    },
+    {
+      isSidechain: false,
+      message: { content: [{ text: reply, type: 'text' }], id: `message-${sessionId}`, role: 'assistant' },
+      parentUuid: 'p1',
+      timestamp: '2026-12-01T10:00:01.000Z',
+      type: 'assistant',
+      uuid: 'a1',
+    },
+    { aiTitle: title, sessionId, type: 'ai-title' },
+  ],
+  sessionId,
+})

@@ -31,6 +31,35 @@ test('renders the empty state with a prompt input and send button', () => {
   expect(findByClass(state, 'ClaudeStopButton')).toHaveLength(0)
 })
 
+test('lists the recent sessions on the empty state, newest first', () => {
+  const now = Date.now()
+  const state: ClaudeViewState = {
+    ...createInitialState(),
+    savedSessions: [
+      { bookmarked: false, entries: [], id: 'session:older', sessionId: 'older', title: 'README outline', updatedAt: now - 86_400_000 },
+      { bookmarked: false, entries: [], id: 'session:newer', sessionId: 'newer', title: 'Fix flaky login', updatedAt: now - 30 * 60_000 },
+    ],
+  }
+
+  expect(findByClass(state, 'ClaudeRecentSessions')).toHaveLength(1)
+  expect(findByClass(state, 'ClaudeRecentSession').map((node: Readonly<Record<string, unknown>>) => node.name)).toEqual([
+    'recentSession:session:newer',
+    'recentSession:session:older',
+  ])
+  expect(getTexts(state)).toEqual(expect.arrayContaining(['Recent sessions', 'Fix flaky login', '30m', 'README outline', '1d']))
+})
+
+test('hides the recent sessions without sessions and while the session history is open', () => {
+  expect(findByClass(createInitialState(), 'ClaudeRecentSessions')).toHaveLength(0)
+  const state: ClaudeViewState = {
+    ...createInitialState(),
+    historyVisible: true,
+    savedSessions: [{ bookmarked: false, entries: [], id: 'session:a', sessionId: 'a', title: 'A', updatedAt: Date.now() }],
+  }
+  expect(findByClass(state, 'ClaudeRecentSessions')).toHaveLength(0)
+  expect(findByClass(state, 'ClaudeHistoryItem')).toHaveLength(1)
+})
+
 const getHeaderTitleNode = (state: Readonly<ClaudeViewState>): Record<string, unknown> | undefined => {
   const nodes = render(state)
   const index = nodes.findIndex((node) => node.className === 'ClaudeTitle')
