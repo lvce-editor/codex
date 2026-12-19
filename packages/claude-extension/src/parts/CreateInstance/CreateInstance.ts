@@ -18,6 +18,7 @@ import type { ClaudeEntry, ErrorKind, PlanDecision, RunSnapshot } from '../Claud
 import { addAttachment } from '../AddAttachment/AddAttachment.ts'
 import { addChat } from '../AddChat/AddChat.ts'
 import { closedAddMenu, openedAddMenu, type AddMenuItemId } from '../Attachments/Attachments.ts'
+import { canRetryEntry } from '../CanRetryEntry/CanRetryEntry.ts'
 import { canSubmitQuestion } from '../CanSubmitQuestion/CanSubmitQuestion.ts'
 import { currentChatId, savedSessionIdPrefix } from '../ChatHistory/ChatHistory.ts'
 import { closedModelMenu, findClaudeEffort, findClaudeModel, type ModelMenuGroup } from '../ClaudeModels/ClaudeModels.ts'
@@ -152,6 +153,7 @@ export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
   readonly renderFocus: (oldContext: Readonly<Record<string, boolean>>, newContext: Readonly<Record<string, boolean>>) => string
   readonly renderScrollPosition: () => readonly [] | readonly [string, number]
   readonly reset: () => Promise<void>
+  readonly retryEntry: (entryId: string) => Promise<void>
   readonly runMessageAction: (action: MessageActionId, entryId: string) => Promise<void>
   readonly selectAddMenuItem: (id: AddMenuItemId) => Promise<void>
   readonly selectModelOption: (group: ModelMenuGroup, value: string) => void
@@ -1151,6 +1153,10 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       instance.removeQueuedPrompt(Number(name.slice('removeQueued:'.length)))
       return
     }
+    if (name.startsWith('retryEntry:')) {
+      await instance.retryEntry(name.slice('retryEntry:'.length))
+      return
+    }
     if (name.startsWith('link:')) {
       // A link in a reply, such as `link:https://example.com`. The scheme is
       // checked again here, so a crafted name cannot open another scheme.
@@ -1981,6 +1987,18 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       schedulePromptCacheRerender()
       requestRerender()
       await loadAccount()
+    },
+    /**
+    Sends the prompt of a failed turn again, with its attachments, in the
+    session of the chat. The retry is a new turn, so a failure shows its own
+    error and Try again.
+    */
+    async retryEntry(entryId: string): Promise<void> {
+      const entry = state.entries.find((candidate) => candidate.id === entryId)
+      if (!entry || !canRetryEntry(entry) || isMessageActionBusy(state)) {
+        return
+      }
+      await startPrompt(entry.prompt, entry.attachments || [], false)
     },
     async runMessageAction(action: MessageActionId, entryId: string): Promise<void> {
       state.messageMenu = closedMessageMenu

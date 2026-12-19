@@ -73,6 +73,9 @@ export const getMockRunOutput = (
   const { prompt, promptId } = cliArgs.includes('--input-format') ? getPromptFromInput(input) : { prompt: input.trim(), promptId: '' }
   const data = getMockTurnData(mockData, prompt)
   const { sessionId } = turn
+  // The events of the nth prompt of a process come from promptEvents, so that
+  // a retry of a failed prompt can succeed.
+  const events = data.promptEvents?.[turn.promptNumber - 1] ?? data.events
   const promptLabel = getPromptLabel(cliArgs, turn)
   const chunks = data.chunks || [...(promptLabel ? [promptLabel] : []), 'Mock Claude received: ', prompt]
   const delayMs = data.delayMs ?? 0
@@ -88,11 +91,11 @@ export const getMockRunOutput = (
         type: 'system',
       }),
     },
-    ...(data.events ? getScriptedLines(data.events, sessionId, delayMs) : getTextStreamLines(chunks, sessionId, delayMs)),
+    ...(events ? getScriptedLines(events, sessionId, delayMs) : getTextStreamLines(chunks, sessionId, delayMs)),
   ]
   const hang = Boolean(data.hang)
   const exitCode = failed ? 1 : data.exitCode || 0
-  if (!hang && !exitCode && !data.events) {
+  if (!hang && !exitCode && !events) {
     // The complete message follows its streamed parts, with the uuid that it
     // has in the session.
     lines.push(
@@ -123,7 +126,7 @@ export const getMockRunOutput = (
       },
     )
   }
-  const hasResult = data.events ? data.events.some(isResultEvent) : !hang && !exitCode
+  const hasResult = events ? events.some(isResultEvent) : !hang && !exitCode
   return {
     exitCode: hang ? 0 : exitCode,
     hang,
