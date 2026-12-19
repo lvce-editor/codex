@@ -5,6 +5,7 @@ import type { TreeNode } from '../VirtualDom/VirtualDom.ts'
 import { div } from '../Div/Div.ts'
 import { element } from '../Element/Element.ts'
 import { getItemAt } from '../GetItemAt/GetItemAt.ts'
+import { type CodeHighlighter, noHighlighter } from '../HighlightedCode/HighlightedCode.ts'
 import { iconButton } from '../IconButton/IconButton.ts'
 import { paragraph } from '../Paragraph/Paragraph.ts'
 import { getPlanOptionElementId, planCardTitle, planFeedbackName, planFeedbackPlaceholder, planOptions } from '../PlanCard/PlanCard.ts'
@@ -37,8 +38,8 @@ const renderPlanOption = (option: Readonly<PlanOption>, focused: boolean): TreeN
   )
 
 // The plan as Markdown, which scrolls inside the card.
-const renderPlanBody = ({ plan, planFilePath }: Readonly<PendingPlan>): TreeNode => {
-  const children = plan.trim() ? renderMarkdown(plan) : [paragraph('ClaudePlanMissing', getMissingPlanText(planFilePath))]
+const renderPlanBody = ({ plan, planFilePath }: Readonly<PendingPlan>, highlighter: CodeHighlighter): TreeNode => {
+  const children = plan.trim() ? renderMarkdown(plan, highlighter) : [paragraph('ClaudePlanMissing', getMissingPlanText(planFilePath))]
   return div('ClaudePlanBody', children, { ariaLabel: planLabel, role: 'document' })
 }
 
@@ -47,7 +48,7 @@ The "Accept this plan?" card of the ExitPlanMode tool above the composer, like
 the Claude Code VS Code extension: the plan as Markdown, approving it in auto
 or manual mode, keep planning and a field to tell Claude what to do instead.
 */
-export const renderPlan = (card: Readonly<PlanCardState> | null): TreeNode[] => {
+export const renderPlan = (card: Readonly<PlanCardState> | null, highlighter: CodeHighlighter = noHighlighter): TreeNode[] => {
   if (!card) {
     return []
   }
@@ -59,7 +60,7 @@ export const renderPlan = (card: Readonly<PlanCardState> | null): TreeNode[] => 
       'ClaudePlan',
       [
         div('ClaudePlanHeader', [planTitle]),
-        renderPlanBody(card.pending),
+        renderPlanBody(card.pending, highlighter),
         div(
           'ClaudePlanOptions',
           planOptions.map((option) => renderPlanOption(option, !card.submitting && option === focused)),

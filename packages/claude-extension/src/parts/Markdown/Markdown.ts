@@ -3,6 +3,7 @@ import type { TreeNode } from '../VirtualDom/VirtualDom.ts'
 import { codeNode } from '../CodeNode/CodeNode.ts'
 import { element } from '../Element/Element.ts'
 import { getFenceLanguage } from '../GetFenceLanguage/GetFenceLanguage.ts'
+import { type CodeHighlighter, noHighlighter } from '../HighlightedCode/HighlightedCode.ts'
 import { isDigit } from '../IsDigit/IsDigit.ts'
 import { isFence } from '../IsFence/IsFence.ts'
 import { renderCodeBlock } from '../RenderCodeBlock/RenderCodeBlock.ts'
@@ -255,13 +256,15 @@ export class MarkdownRenderer {
   private code: string[] | undefined
   private codeLanguage = ''
   private readonly footnoteDefinitions: readonly FootnoteDefinition[]
+  private readonly highlighter: CodeHighlighter
   private listItems: string[] = []
   private listOrdered = false
   private paragraphLines: string[] = []
   readonly nodes: TreeNode[] = []
 
-  constructor(footnoteDefinitions: readonly FootnoteDefinition[] = []) {
+  constructor(footnoteDefinitions: readonly FootnoteDefinition[] = [], highlighter: CodeHighlighter = noHighlighter) {
     this.footnoteDefinitions = footnoteDefinitions
+    this.highlighter = highlighter
   }
 
   private addCodeLine(line: string): void {
@@ -269,7 +272,7 @@ export class MarkdownRenderer {
       return
     }
     if (isFence(line)) {
-      this.nodes.push(renderCodeBlock(this.code, this.codeLanguage))
+      this.nodes.push(renderCodeBlock(this.code, this.codeLanguage, this.highlighter))
       this.code = undefined
       return
     }
@@ -354,7 +357,7 @@ export class MarkdownRenderer {
   finish(): readonly TreeNode[] {
     if (this.code) {
       // An unclosed fence while the reply is still streaming.
-      this.nodes.push(renderCodeBlock(this.code, this.codeLanguage))
+      this.nodes.push(renderCodeBlock(this.code, this.codeLanguage, this.highlighter))
       this.code = undefined
     }
     this.flush()

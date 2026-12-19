@@ -133,3 +133,19 @@ test('numbers footnotes by definition order', () => {
   const markdown = ['First[^b] then[^a].', '[^a]: alpha', '[^b]: beta'].join('\n')
   expect(texts(markdown)).toEqual(['First', '2', ' then', '1', '.', 'Footnotes', 'alpha', 'beta'])
 })
+
+test('fenced code blocks, also an unclosed one while streaming, are highlighted by their fence language', () => {
+  const requests: [string, readonly string[]][] = []
+  const highlighter = (language: string, lines: readonly string[]): readonly (readonly { className: string; text: string }[])[] => {
+    requests.push([language, lines])
+    return lines.map((line) => [{ className: 'Token Keyword', text: line }])
+  }
+  const rendered = renderMarkdown(['```JS', 'const a = 1', '```', '```py', 'print(1)'].join('\n'), highlighter).flatMap((node: Readonly<TreeNode>) =>
+    flatten(node),
+  )
+  expect(requests).toEqual([
+    ['js', ['const a = 1']],
+    ['py', ['print(1)']],
+  ])
+  expect(rendered.filter((node: Readonly<Record<string, unknown>>) => node.className === 'Token Keyword')).toHaveLength(2)
+})
