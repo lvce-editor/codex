@@ -68,6 +68,12 @@ export interface MockClaudeData {
   Why the mock CLI cannot list its commands.
   */
   readonly commandsError?: string
+  /**
+  The model that the init event of the mock CLI reports when no model is
+  chosen, such as `claude-opus-5-5`. A chosen alias such as `haiku` reports
+  its mock model, such as `claude-haiku-5-5`.
+  */
+  readonly defaultModel?: string
   readonly delayMs?: number
   /**
   Stream-json events after the init event; strings are raw lines. After a

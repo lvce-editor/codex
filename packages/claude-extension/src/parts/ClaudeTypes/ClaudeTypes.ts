@@ -123,6 +123,12 @@ export interface RunSnapshot {
   process older than the message actions.
   */
   readonly messageId?: string
+  /**
+  The model that the CLI answers with, as its init event reports it, such as
+  claude-opus-5-5. Missing from a node process older than the resolved model
+  of the Model button, and empty while it is unknown.
+  */
+  readonly model?: string
   readonly output: string
   /**
   The plan that Claude waits for the approval of. Missing from a node process
@@ -305,6 +311,9 @@ export interface MockClaudeData {
   readonly commands?: readonly unknown[]
   // Why the CLI cannot list its commands.
   readonly commandsError?: string
+  // The model that the init event of the mock CLI reports when no model is
+  // chosen, such as claude-opus-5-5.
+  readonly defaultModel?: string
   readonly delayMs?: number
   readonly events?: readonly unknown[]
   readonly exitCode?: number

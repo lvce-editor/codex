@@ -383,6 +383,9 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
   const answeredQuestions = new Set<string>()
   // Plans approved or denied in the view, see answeredQuestions.
   const answeredPlans = new Set<string>()
+  // The latest run started in the view, with the model choice it was started
+  // with, so that the model its init event reports is shown for that choice.
+  let modelChoiceRun = { choice: '', runId: '' }
   let sessionsRequest = 0
   let titleRequest = 0
   let commandsRequest = 0
@@ -545,7 +548,21 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
 
   const accountErrorKinds: readonly ErrorKind[] = ['notInstalled', 'notLoggedIn']
 
+  // Remembers the model that the CLI resolved the model choice of the run to,
+  // such as claude-opus-5-5 for the default model.
+  const syncResolvedModel = (snapshot: Readonly<RunSnapshot>): void => {
+    const { model } = snapshot
+    if (!model || modelChoiceRun.runId !== snapshot.id) {
+      return
+    }
+    const { choice } = modelChoiceRun
+    if (state.resolvedModels[choice] !== model) {
+      state.resolvedModels = { ...state.resolvedModels, [choice]: model }
+    }
+  }
+
   const applySnapshot = (snapshot: Readonly<RunSnapshot>): void => {
+    syncResolvedModel(snapshot)
     updateEntry(snapshot.id, (entry) => ({
       ...entry,
       blocks: snapshot.blocks,
@@ -1445,6 +1462,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       // The first prompt of a forked chat continues the session it was
       // forked from, in a new session.
       const fork = state.sessionId ? null : state.forkSource
+      const modelChoice = state.selectedModel
       const snapshot = await client.startRun({
         cwd: state.cwd,
         prompt: getPromptWithAttachments(prompt, attachments),
@@ -1452,8 +1470,10 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         ...getEnvironmentOption(state),
         ...(fork && { forkSession: true, resumeSessionAt: fork.messageId }),
         ...(permissionMode && { permissionMode }),
-        ...getModelRunOptions(state.selectedModel, state.selectedEffort),
+        ...getModelRunOptions(modelChoice, state.selectedEffort),
       })
+      modelChoiceRun = { choice: modelChoice, runId: snapshot.id }
+      syncResolvedModel(snapshot)
       state.chatUpdatedAt = Date.now()
       state.entries = [
         ...state.entries,
@@ -2037,6 +2057,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     // Forgets all chats, for example when tests use new mock data.
     async reset(): Promise<void> {
       followedRunId = ''
+      modelChoiceRun = { choice: '', runId: '' }
       answeredQuestions.clear()
       answeredPlans.clear()
       // Sessions and commands read for the previous mock data are not shown.

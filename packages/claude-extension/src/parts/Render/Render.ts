@@ -15,7 +15,7 @@ import type { UsagePanelState } from '../UsagePanel/UsagePanel.ts'
 import type { TreeNode } from '../VirtualDom/VirtualDom.ts'
 import { addMenuItems, addMenuTitle, type AddMenuState } from '../Attachments/Attachments.ts'
 import { button } from '../Button/Button.ts'
-import { modelMenuTitle, type ModelMenuState } from '../ClaudeModels/ClaudeModels.ts'
+import { modelMenuTitle, type ModelMenuState, type ResolvedModels } from '../ClaudeModels/ClaudeModels.ts'
 import { div } from '../Div/Div.ts'
 import { element } from '../Element/Element.ts'
 import { flatten } from '../Flatten/Flatten.ts'
@@ -68,6 +68,7 @@ import { renderAddMenuItem } from '../RenderAddMenuItem/RenderAddMenuItem.ts'
 import { renderComposerAttachments } from '../RenderComposerAttachments/RenderComposerAttachments.ts'
 import { renderContextPill } from '../RenderContextPill/RenderContextPill.ts'
 import { renderDateSeparator } from '../RenderDateSeparator/RenderDateSeparator.ts'
+import { renderEffortControl } from '../RenderEffortControl/RenderEffortControl.ts'
 import { renderEmpty } from '../RenderEmpty/RenderEmpty.ts'
 import { renderEntryAttachments } from '../RenderEntryAttachments/RenderEntryAttachments.ts'
 import { renderEntryError } from '../RenderEntryError/RenderEntryError.ts'
@@ -165,6 +166,9 @@ export interface ClaudeViewState {
   // are sent when the active run ends, see QueuedPrompts.
   queuedPrompts: readonly QueuedPrompt[]
   rateLimit: RateLimitInfo | null
+  // The models that the CLI reported for the model choices, see
+  // ResolvedModels. The Model button shows the model of the chosen one.
+  resolvedModels: ResolvedModels
   // Whether code is being rewound to a prompt.
   rewinding: boolean
   // Saved sessions of the Claude CLI in the workspace folder, without entries.
@@ -725,7 +729,7 @@ The Model button of the composer, like the model and effort pill of the Claude
 Code VS Code extension. It opens the Model menu.
 */
 export const renderModelButton = (state: Readonly<ClaudeViewState>): TreeNode => {
-  const label = getModelButtonLabel(state.selectedModel, state.selectedEffort)
+  const label = getModelButtonLabel(state.selectedModel, state.selectedEffort, state.resolvedModels)
   return element(
     VirtualDomElements.Button,
     state.modelMenu.visible ? 'ClaudeModelButton ClaudeModelButtonActive' : 'ClaudeModelButton',
@@ -742,23 +746,22 @@ export const renderModelButton = (state: Readonly<ClaudeViewState>): TreeNode =>
 }
 
 /**
-The Model menu: the models, then the effort levels. Arrow keys move the
-highlight and Enter chooses it. The stylesheet places it above the Model
-button, over the prompt, so that opening it does not grow the composer.
+The Model menu: the models with their descriptions, then the effort levels as
+one compact row. Arrow keys move the highlight through both and Enter chooses
+it. The stylesheet places it above the Model button, over the prompt, so that
+opening it does not grow the composer.
 */
 export const renderModelMenu = (state: Readonly<ClaudeViewState>): TreeNode[] => {
   if (!state.modelMenu.visible) {
     return []
   }
-  const items = getModelMenuItems(state.selectedModel, state.selectedEffort)
+  const items = getModelMenuItems(state.selectedModel, state.selectedEffort, state.resolvedModels)
   const selectedIndex = moveModelMenuSelection(state.modelMenu.selectedIndex, 0, items.length)
   const firstEffort = items.findIndex((item) => item.group === 'effort')
-  const rows = items.flatMap((item, index) => {
-    const row = renderModelItem(item, index === selectedIndex)
-    return index === firstEffort ? [span('ClaudeModelMenuSection', 'Effort'), row] : [row]
-  })
+  const modelRows = items.slice(0, firstEffort).map((item, index) => renderModelItem(item, index === selectedIndex))
+  const effortControl = renderEffortControl(items.slice(firstEffort), selectedIndex - firstEffort)
   return [
-    div('ClaudeModelMenu', [span('ClaudeModelMenuSection', modelMenuTitle), ...rows], {
+    div('ClaudeModelMenu', [span('ClaudeModelMenuSection', modelMenuTitle), ...modelRows, effortControl], {
       ariaActivedescendant: getModelItemId(getModelItemKey(items[selectedIndex])),
       ariaLabel: modelMenuTitle,
       role: 'menu',

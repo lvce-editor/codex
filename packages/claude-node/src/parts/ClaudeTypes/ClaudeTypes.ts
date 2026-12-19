@@ -150,6 +150,11 @@ export interface RunSnapshot {
   A fork resumes the session up to this message.
   */
   readonly messageId: string
+  /**
+  The model that the CLI answers with, as its init event reports it, such as
+  `claude-opus-5-5`, or an empty string while it is unknown.
+  */
+  readonly model: string
   readonly output: string
   /**
   Questions of the AskUserQuestion tool that Claude waits for, or null.
@@ -432,6 +437,12 @@ export interface MockClaudeData {
   Why the CLI cannot list its commands, written as an error control response.
   */
   readonly commandsError?: string
+  /**
+  The model that the init event reports when no model is chosen, such as
+  `claude-opus-5-5`. A chosen model alias reports its mock model, see
+  getMockModelId. Without either, the init event reports no model.
+  */
+  readonly defaultModel?: string
   readonly delayMs?: number
   /**
   Stream-json events written after the init event, instead of the default

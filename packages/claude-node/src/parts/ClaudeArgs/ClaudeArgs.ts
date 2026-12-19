@@ -11,7 +11,7 @@ export const permissionModes: readonly string[] = ['acceptEdits', 'auto', 'defau
 Model aliases of the Claude CLI, which always use its latest model of that
 family. Without a choice the CLI picks its default model.
 */
-export const models: readonly string[] = ['fable', 'opus', 'sonnet']
+export const models: readonly string[] = ['fable', 'opus', 'sonnet', 'haiku']
 
 /**
 Effort levels of the Claude CLI. Without a choice the CLI uses its default.

@@ -18,6 +18,11 @@ export interface StreamState {
   The uuid of the latest assistant message in the session transcript.
   */
   readonly lastMessageId: string
+  /**
+  The model that the CLI answers with, as its init event reports it, such as
+  `claude-opus-5-5`, or an empty string while it is unknown.
+  */
+  readonly model: string
   readonly output: string
   /**
   The prompt cache lifetime in seconds, or 0 when unknown.

@@ -497,3 +497,16 @@ void test('stops a run that waits for answers', async () => {
   assert.equal(stopped.question, null)
   assert.throws(() => runner.answerQuestion(started.id, 'request-1', null), { message: 'The question was already answered.' })
 })
+
+void test('reports the model of the init event like the mock CLI', async () => {
+  const withoutModel = await assertSameRun({})
+  assert.equal(withoutModel.model, '')
+  const withModel = await assertSameRun({ defaultModel: 'claude-opus-5-5' })
+  assert.equal(withModel.model, 'claude-opus-5-5')
+  const runner = createMemoryRunner({ defaultModel: 'claude-opus-5-5' })
+  let snapshot = runner.start({ model: 'haiku', prompt: 'Hello' })
+  while (snapshot.status === 'running') {
+    snapshot = await runner.read(snapshot.id, snapshot.version)
+  }
+  assert.equal(snapshot.model, 'claude-haiku-5-5')
+})
