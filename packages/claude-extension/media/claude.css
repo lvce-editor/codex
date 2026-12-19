@@ -2056,6 +2056,14 @@ like the Claude Code VS Code extension. */
   white-space: nowrap;
 }
 
+/* Catches the clicks outside of the open menus, which close them. It paints
+under the composer and the message actions menu, see RenderMenuBackdrop. */
+.ClaudeMenuBackdrop {
+  inset: 0;
+  position: absolute;
+  z-index: 1;
+}
+
 .ClaudeComposer {
   background: var(--InputBackground, #313131);
   border: 1px solid var(--InputBorder, #3c3c3c);
@@ -2067,6 +2075,7 @@ like the Claude Code VS Code extension. */
   /* Positions the Mode menu, which is not clipped by the composer. The
   relative position also keeps the composer above an attached usage warning. */
   position: relative;
+  z-index: 2;
 }
 
 /* Like the Claude Code VS Code extension, the prompt grows with its lines,
