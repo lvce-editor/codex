@@ -32,7 +32,8 @@ export const test: Test = async ({ Command, expect, FileSystem, Locator, Main, W
 
   // The file name of the Read card is a link.
   const link = Locator('.ClaudeToolFileLink')
-  await expect(link).toHaveText(`${dir}/math.js`)
+  // Inside the workspace folder, the link shows the path relative to it.
+  await expect(link).toHaveText('math.js')
 
   // The click opens the file, which becomes the active editor. The chip of the
   // active file shows its name.

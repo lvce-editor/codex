@@ -31,7 +31,8 @@ export const test: Test = async ({ Command, expect, FileSystem, Locator, Workspa
   await submitPrompt(Command, 'Read deleted.js')
 
   const link = Locator('.ClaudeToolFileLink')
-  await expect(link).toHaveText(`${dir}/deleted.js`)
+  // Inside the workspace folder, the link shows the path relative to it.
+  await expect(link).toHaveText('deleted.js')
 
   // The click shows an error and does not crash the view: the card and its
   // link are still there.
@@ -40,5 +41,5 @@ export const test: Test = async ({ Command, expect, FileSystem, Locator, Workspa
   await expect(error).toHaveText(`${dir}/deleted.js does not exist.`)
   const tool = Locator('.ClaudeToolCall')
   await expect(tool).toHaveCount(1)
-  await expect(link).toHaveText(`${dir}/deleted.js`)
+  await expect(link).toHaveText('deleted.js')
 }
