@@ -2,7 +2,7 @@ import type { ClaudeEntry } from '../ClaudeTypes/ClaudeTypes.ts'
 import { getPromptWithAttachments } from '../GetPromptWithAttachments/GetPromptWithAttachments.ts'
 import { getToolSummary } from '../GetToolSummary/GetToolSummary.ts'
 
-const getTurnText = (entry: Readonly<ClaudeEntry>): string => {
+const getTurnText = (entry: Readonly<ClaudeEntry>, cwd: string): string => {
   const prompt = getPromptWithAttachments(entry.prompt, entry.attachments || [])
   const lines = [
     prompt
@@ -25,7 +25,7 @@ const getTurnText = (entry: Readonly<ClaudeEntry>): string => {
     if (block.type === 'thinking') {
       continue
     }
-    const summary = getToolSummary(block.input)
+    const summary = getToolSummary(block.name, block.input, cwd)
     lines.push(summary ? `⏺ ${block.name}(${summary})` : `⏺ ${block.name}`)
   }
   if (entry.blocks.length === 0 && entry.output.trim()) {
@@ -42,4 +42,5 @@ The chat as plain text for Export session, like the /export command of the
 Claude CLI: each prompt after a ">", followed by the answer of Claude and a
 line for each tool call.
 */
-export const getSessionText = (entries: readonly ClaudeEntry[]): string => (entries.length === 0 ? '' : `${entries.map(getTurnText).join('\n\n')}\n`)
+export const getSessionText = (entries: readonly ClaudeEntry[], cwd = ''): string =>
+  entries.length === 0 ? '' : `${entries.map((entry) => getTurnText(entry, cwd)).join('\n\n')}\n`

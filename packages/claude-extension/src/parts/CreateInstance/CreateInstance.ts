@@ -1587,7 +1587,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
   // Export session saves the chat as plain text to a new file in the
   // workspace and opens it, like the /export command of the Claude CLI.
   const exportSession = async (): Promise<void> => {
-    const text = getSessionText(state.entries)
+    const text = getSessionText(state.entries, state.cwd)
     if (!text) {
       showInfo('There is no conversation to export yet.')
       return

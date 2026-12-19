@@ -1334,6 +1334,17 @@ Jump to latest button floats over the bottom of the transcript. */
   white-space: nowrap;
 }
 
+/* The command of a Bash call, below its header when it has a description. */
+.ClaudeToolDetail {
+  color: var(--DescriptionForeground, #9d9d9d);
+  font-family: var(--EditorFontFamily, monospace);
+  font-size: 12px;
+  margin-top: 2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* The file name of a file tool card, which opens the file. */
 .ClaudeToolFileLink {
   background: none;
