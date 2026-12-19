@@ -468,6 +468,11 @@ export interface MockClaudeData {
   readonly sessions?: readonly MockSession[]
   readonly stderr?: string
   /**
+  Writes this many characters of stderr instead of stderr, so a long stderr
+  does not have to fit into the arguments of the mock CLI.
+  */
+  readonly stderrCharacters?: number
+  /**
   Prompts that the mock CLI answers differently, the first matching turn wins.
   Like the Claude CLI, the mock CLI keeps running between prompts: it exits
   only when stdin ends, a turn has an exitCode or a turn ends without a result.

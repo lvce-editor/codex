@@ -24,7 +24,9 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   await submitPrompt(Command, 'Crash')
   await expect(failedStatus).toHaveText('Failed')
   await expect(failedOutput).toHaveText('Partial answer')
-  await expect(failedError).toHaveText('The Claude CLI crashed.')
+  await expect(failedError).toHaveText('Claude Code process exited with code 1.')
+  const failedStderr = failed.locator('.ClaudeErrorStderr')
+  await expect(failedStderr).toHaveText('The Claude CLI crashed.')
 
   // The next prompt resumes the session in a new process.
   await submitPrompt(Command, 'Next')

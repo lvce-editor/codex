@@ -1332,6 +1332,57 @@ Jump to latest button floats over the bottom of the transcript. */
   word-break: break-word;
 }
 
+/* The banner of a CLI process that exited with an error, like the Claude Code
+   VS Code extension: the exit code, the end of the stderr and two actions. */
+.ClaudeErrorBanner {
+  background: var(--InputValidationErrorBackground, rgba(90, 29, 29, 0.4));
+  border: 1px solid var(--InputValidationErrorBorder, #be1100);
+  border-radius: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 6px 0;
+  padding: 8px 10px;
+}
+
+.ClaudeErrorStderr {
+  background: var(--TextCodeBlockBackground, rgba(255, 255, 255, 0.05));
+  border-radius: 4px;
+  color: var(--DescriptionForeground, #9d9d9d);
+  font-family: var(--EditorFontFamily, monospace);
+  font-size: 12px;
+  line-height: 18px;
+  margin: 0;
+  max-height: 220px;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  padding: 6px 8px;
+  white-space: pre-wrap;
+}
+
+.ClaudeErrorBannerActions {
+  display: flex;
+  gap: 6px;
+  justify-content: flex-end;
+}
+
+.ClaudeErrorBannerAction,
+.ClaudeErrorBannerDismiss {
+  background: none;
+  border: 1px solid var(--InputBorder, #3c3c3c);
+  border-radius: 4px;
+  color: var(--ForegroundColor, #cccccc);
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  padding: 2px 8px;
+}
+
+.ClaudeErrorBannerAction:hover,
+.ClaudeErrorBannerDismiss:hover {
+  background: var(--ListHoverBackground, rgba(255, 255, 255, 0.08));
+}
+
 /* The question card of the AskUserQuestion tool above the composer, like the
 Claude Code VS Code extension. */
 .ClaudeQuestion {
