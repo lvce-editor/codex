@@ -2,6 +2,7 @@ import { VirtualDomElements } from '@lvce-editor/virtual-dom-worker'
 import type { TreeNode } from '../VirtualDom/VirtualDom.ts'
 import { codeNode } from '../CodeNode/CodeNode.ts'
 import { element } from '../Element/Element.ts'
+import { getFenceLanguage } from '../GetFenceLanguage/GetFenceLanguage.ts'
 import { isDigit } from '../IsDigit/IsDigit.ts'
 import { isFence } from '../IsFence/IsFence.ts'
 import { renderCodeBlock } from '../RenderCodeBlock/RenderCodeBlock.ts'
@@ -120,6 +121,7 @@ export const renderList = (ordered: boolean, items: readonly string[]): TreeNode
 
 export class MarkdownRenderer {
   private code: string[] | undefined
+  private codeLanguage = ''
   private listItems: string[] = []
   private listOrdered = false
   private paragraphLines: string[] = []
@@ -130,7 +132,7 @@ export class MarkdownRenderer {
       return
     }
     if (isFence(line)) {
-      this.nodes.push(renderCodeBlock(this.code))
+      this.nodes.push(renderCodeBlock(this.code, this.codeLanguage))
       this.code = undefined
       return
     }
@@ -175,6 +177,7 @@ export class MarkdownRenderer {
     if (isFence(line)) {
       this.flush()
       this.code = []
+      this.codeLanguage = getFenceLanguage(line)
       return
     }
     const heading = getHeading(line)
@@ -199,7 +202,7 @@ export class MarkdownRenderer {
   finish(): readonly TreeNode[] {
     if (this.code) {
       // An unclosed fence while the reply is still streaming.
-      this.nodes.push(renderCodeBlock(this.code))
+      this.nodes.push(renderCodeBlock(this.code, this.codeLanguage))
       this.code = undefined
     }
     this.flush()

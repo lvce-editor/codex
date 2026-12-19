@@ -49,6 +49,7 @@ import { groupBlocks } from '../GroupBlocks/GroupBlocks.ts'
 import { headerButton } from '../HeaderButton/HeaderButton.ts'
 import { getVisibleBlocks } from '../HiddenTools/HiddenTools.ts'
 import { iconButton } from '../IconButton/IconButton.ts'
+import { isPromptBlank } from '../IsPromptBlank/IsPromptBlank.ts'
 import { moveModelMenuSelection } from '../MoveModelMenuSelection/MoveModelMenuSelection.ts'
 import { paragraph } from '../Paragraph/Paragraph.ts'
 import { permissionMenuTitle, type PermissionMenuState } from '../PermissionModes/PermissionModes.ts'
@@ -681,6 +682,7 @@ export const renderComposer = (state: Readonly<ClaudeViewState>, now: number): T
   const busy = isBusy(state)
   const stopLabel = state.stopping ? 'Stopping…' : 'Stop'
   const folder = getFolderName(state.cwd)
+  const sendDisabled = isPromptBlank(state.prompt)
   return div(busy ? 'ClaudeComposer ClaudeComposerBusy' : 'ClaudeComposer', [
     ...renderComposerAttachments(state.attachments),
     element(VirtualDomElements.TextArea, 'ClaudeInput', [], {
@@ -713,7 +715,7 @@ export const renderComposer = (state: Readonly<ClaudeViewState>, now: number): T
             iconButton('submit', 'Queue message', 'ClaudeIconButton ClaudeQueueButton'),
             iconButton('stop', stopLabel, 'ClaudeIconButton ClaudeStopButton'),
           ]
-        : [iconButton('submit', 'Send', 'ClaudeIconButton ClaudeSendButton ClaudeSubmitButton')]),
+        : [iconButton('submit', 'Send', 'ClaudeIconButton ClaudeSendButton ClaudeSubmitButton', sendDisabled)]),
     ]),
   ])
 }

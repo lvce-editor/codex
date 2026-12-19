@@ -44,3 +44,20 @@ test('renders headings, lists and code blocks', () => {
 test('renders an unclosed code block while streaming', () => {
   expect(types('```\npartial')).toEqual([VirtualDomElements.Pre, VirtualDomElements.Code, VirtualDomElements.Span])
 })
+
+test('passes the fence language to diff blocks only', () => {
+  const diff = ['```diff', '+added', '-removed', '```'].join('\n')
+  expect(nodes(diff).filter((node: Readonly<Record<string, unknown>>) => node.className === 'ClaudeCodeLine ClaudeCodeLineAdded')).toHaveLength(1)
+  expect(nodes(diff).filter((node: Readonly<Record<string, unknown>>) => node.className === 'ClaudeCodeLine ClaudeCodeLineRemoved')).toHaveLength(1)
+
+  const js = ['```js', '-const a = 1', '+const a = 2', '```'].join('\n')
+  expect(nodes(js).filter((node: Readonly<Record<string, unknown>>) => String(node.className).includes('ClaudeCodeLineAdded'))).toHaveLength(0)
+  expect(nodes(js).filter((node: Readonly<Record<string, unknown>>) => String(node.className).includes('ClaudeCodeLineRemoved'))).toHaveLength(0)
+  expect(texts(js)).toContain('-const a = 1')
+})
+
+test('a tilde fence opens a diff block', () => {
+  const markdown = ['~~~diff', '-old line', '+new line', '~~~'].join('\n')
+  expect(nodes(markdown).map((node: Readonly<Record<string, unknown>>) => node.className)).toContain('ClaudeCodeLine ClaudeCodeLineRemoved')
+  expect(nodes(markdown).map((node: Readonly<Record<string, unknown>>) => node.className)).toContain('ClaudeCodeLine ClaudeCodeLineAdded')
+})

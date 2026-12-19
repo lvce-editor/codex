@@ -984,3 +984,16 @@ test('renders a MultiEdit call with empty edits without a diff body', () => {
   expect(findByClass(state, 'ClaudeDiffHunk')).toHaveLength(0)
   expect(findByClass(state, 'ClaudeDiffCount')).toHaveLength(0)
 })
+
+test('disables the send button while the prompt is empty or only whitespace', () => {
+  for (const prompt of ['', ' '.repeat(3), '\n\t']) {
+    const state: ClaudeViewState = { ...createInitialState(), prompt }
+    expect(findByClass(state, 'ClaudeSendButton')[0]).toEqual(expect.objectContaining({ ariaDisabled: true, disabled: true, name: 'submit' }))
+  }
+})
+
+test('enables the send button once the prompt has text', () => {
+  const state: ClaudeViewState = { ...createInitialState(), prompt: ' a ' }
+
+  expect(findByClass(state, 'ClaudeSendButton')[0].disabled).toBeUndefined()
+})
