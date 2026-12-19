@@ -4,6 +4,9 @@ import type {
   CommandList,
   CommandOptions,
   ListFilesOptions,
+  LoginOptions,
+  LoginResult,
+  PermissionDecision,
   PlanDecision,
   QuestionAnswers,
   RewindFilesOptions,
@@ -14,8 +17,12 @@ import type {
   UsageOptions,
   UsageReport,
 } from '../ClaudeTypes/ClaudeTypes.ts'
+import type { TerminalExecution } from '../RunInTerminal/RunInTerminal.ts'
 
 export interface ClaudeClient {
+  // Sends the decision about a tool call that needs a permission, such as an
+  // Edit in manual mode.
+  readonly answerPermission: (runId: string, requestId: string, decision: PermissionDecision, feedback?: string) => Promise<RunSnapshot>
   // Sends the decision about a plan of the ExitPlanMode tool.
   readonly answerPlan: (runId: string, requestId: string, decision: Readonly<PlanDecision>) => Promise<RunSnapshot>
   // Sends the answers to questions of the AskUserQuestion tool, or cancels
@@ -36,6 +43,8 @@ export interface ClaudeClient {
   readonly listFiles: (cwd: string, options?: Readonly<ListFilesOptions>) => Promise<readonly string[]>
   // The saved sessions of the Claude CLI in the workspace folder.
   readonly listSessions: (cwd: string, options?: Readonly<SessionOptions>) => Promise<readonly SessionSummary[]>
+  // Signs in with `claude auth login`, which runs in an integrated terminal.
+  readonly login: (options: Readonly<LoginOptions>) => Promise<LoginResult>
   readonly readRun: (runId: string, afterVersion: number) => Promise<RunSnapshot>
   // The prompts and replies of a saved session.
   readonly readSession: (cwd: string, sessionId: string, options?: Readonly<SessionOptions>) => Promise<readonly ClaudeEntry[]>
@@ -53,6 +62,7 @@ export interface NodeRpc {
 export interface CreateClaudeClientOptions {
   readonly createRpc?: () => Promise<NodeRpc>
   readonly executable?: string
+  readonly runInTerminal?: (execution: Readonly<TerminalExecution>) => Promise<void>
   /**
   The workspace folder uri. The node process runs where its files are.
   */

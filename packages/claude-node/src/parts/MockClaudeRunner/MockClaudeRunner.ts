@@ -4,7 +4,11 @@ import type {
   AccountStatus,
   CommandList,
   ErrorKind,
+  LoginOptions,
+  LoginResult,
   MockClaudeData,
+  PermissionDecision,
+  PermissionRule,
   PlanDecision,
   QuestionAnswers,
   RewindFilesOptions,
@@ -15,13 +19,15 @@ import type {
   StartRunOptions,
   UsageReport,
 } from '../ClaudeTypes/ClaudeTypes.ts'
-import type { PlanRequest, QuestionRequest } from '../HandleControlRequest/HandleControlRequest.ts'
+import type { PermissionRequest, PlanRequest, QuestionRequest } from '../HandleControlRequest/HandleControlRequest.ts'
 import type { MockRunOutput } from '../MockClaudeOutput/MockClaudeOutput.ts'
 import type { StreamState } from '../StreamJsonParser/StreamJsonParser.ts'
 import { classifyRunError } from '../ClassifyRunError/ClassifyRunError.ts'
 import { getClaudeArgs, getRewindFilesArgs } from '../ClaudeArgs/ClaudeArgs.ts'
 import { createStreamState } from '../CreateStreamState/CreateStreamState.ts'
+import { getAllowedRules, isAllowResponse } from '../GetAllowedRules/GetAllowedRules.ts'
 import { getCommandsErrorList, getCommandsResponse } from '../GetCommandsResponse/GetCommandsResponse.ts'
+import { getControlResponse } from '../GetControlResponse/GetControlResponse.ts'
 import { commandsRequestId, getInitializeRequest } from '../GetInitializeRequest/GetInitializeRequest.ts'
 import { getMockAuthStatus } from '../GetMockAuthStatus/GetMockAuthStatus.ts'
 import { getMockCommandsOutput } from '../GetMockCommandsOutput/GetMockCommandsOutput.ts'
@@ -30,6 +36,7 @@ import { getMockRewindOutput, getMockRunOutput, getMockSessionId } from '../GetM
 import { getMockTranscript } from '../GetMockTranscript/GetMockTranscript.ts'
 import { getMockUsageOutput } from '../GetMockUsageOutput/GetMockUsageOutput.ts'
 import { getNotInstalledMessage } from '../GetNotInstalledMessage/GetNotInstalledMessage.ts'
+import { assertPermissionAnswer, assertPermissionDecision, getPermissionResponse } from '../GetPermissionResponse/GetPermissionResponse.ts'
 import { assertPlanDecision, getPlanResponse } from '../GetPlanResponse/GetPlanResponse.ts'
 import { getPromptCacheInfo } from '../GetPromptCacheInfo/GetPromptCacheInfo.ts'
 import { getPromptInput } from '../GetPromptInput/GetPromptInput.ts'
@@ -40,10 +47,13 @@ import { getRewindError } from '../GetRewindError/GetRewindError.ts'
 import { canReuseSession, getSessionConfig, maximumIdleSessions } from '../GetSessionConfig/GetSessionConfig.ts'
 import { getSessionEntries } from '../GetSessionEntries/GetSessionEntries.ts'
 import { getGeneratedSessionTitle, getSessionTitle } from '../GetSessionTitle/GetSessionTitle.ts'
+import { getToolResultIds, hasOnlyToolResultsOf } from '../GetToolResultIds/GetToolResultIds.ts'
 import { handleClaudeEvent } from '../HandleClaudeEvent/HandleClaudeEvent.ts'
 import { handleControlRequest } from '../HandleControlRequest/HandleControlRequest.ts'
 import { JsonLineDecoder } from '../JsonLineDecoder/JsonLineDecoder.ts'
+import { matchesPermissionRule } from '../MatchesPermissionRule/MatchesPermissionRule.ts'
 import { parseAccountStatus } from '../ParseAccountStatus/ParseAccountStatus.ts'
+import { parseControlRequest } from '../ParseControlRequest/ParseControlRequest.ts'
 import { getUsageErrorReport, parseUsageOutput } from '../ParseUsageOutput/ParseUsageOutput.ts'
 
 // Runs the mock Claude CLI output in memory instead of in a child process.
@@ -63,11 +73,19 @@ interface MockPlan {
   readonly respond: (response: string) => void
 }
 
+interface MockPermission {
+  readonly request: PermissionRequest
+  // Receives the control response line with the decision.
+  readonly respond: (response: string) => void
+}
+
 /**
 Like a CLI process of ClaudeRunner, a mock session answers the prompts of a
 chat one after another until it ends.
 */
 interface MockSession {
+  // Allow rules that "don't ask again" saved during the session.
+  readonly allowedRules: PermissionRule[]
   readonly args: readonly string[]
   closed: boolean
   readonly config: string
@@ -81,6 +99,17 @@ interface MockSession {
   turns: MockRun[]
 }
 
+/**
+What a mock session keeps while it plays a turn: the allow rules saved during
+the session, the tool calls that the turn has a scripted tool result for, and
+the scripted results that a denied call replaces.
+*/
+interface MockTurn {
+  readonly allowedRules: PermissionRule[]
+  readonly scriptedResultIds: ReadonlySet<string>
+  readonly skippedResultIds: Set<string>
+}
+
 interface MockRun {
   // Resolved when the run is no longer running.
   readonly ended: PromiseWithResolvers<void>
@@ -88,6 +117,8 @@ interface MockRun {
   errorDetail: string
   errorKind: ErrorKind
   readonly id: string
+  // Tool calls that wait for the permission of the user.
+  permissions: readonly MockPermission[]
   // Plans of the ExitPlanMode tool that wait for the approval.
   plans: readonly MockPlan[]
   readonly prompt: string
@@ -142,7 +173,9 @@ export class MockClaudeRunner {
       errorKind: run.errorKind,
       id: run.id,
       messageId: run.stream.lastMessageId,
+      model: run.stream.model,
       output: run.stream.output,
+      permission: run.permissions.at(0)?.request.permission || null,
       plan: run.plans.at(0)?.request.plan || null,
       promptCache: getPromptCacheInfo(run.stream, Date.now()),
       promptId: run.promptId,
@@ -172,9 +205,10 @@ export class MockClaudeRunner {
     run.errorKind = error ? errorKind || 'unknown' : ''
     run.errorDetail = errorDetail
     // The play loop ends once the run stopped.
-    for (const pending of [...run.questions, ...run.plans]) {
+    for (const pending of [...run.questions, ...run.plans, ...run.permissions]) {
       pending.respond('')
     }
+    run.permissions = []
     run.plans = []
     run.questions = []
     run.ended.resolve()
@@ -227,6 +261,7 @@ export class MockClaudeRunner {
       }
     }
     const session: MockSession = {
+      allowedRules: [],
       args,
       closed: false,
       config,
@@ -284,7 +319,7 @@ export class MockClaudeRunner {
           promptNumber: session.promptCount,
           sessionId: session.sessionId,
         })
-        const exited = await this.playTurn(run, session.decoder, output)
+        const exited = await this.playTurn(run, session, output)
         if (exited) {
           this.exitSession(session, output)
           break
@@ -301,11 +336,29 @@ export class MockClaudeRunner {
     this.pruneSessions()
   }
 
+  // Reports the events of a line of the output, like the mock CLI.
+  private async playLine(run: MockRun, decoder: JsonLineDecoder, line: string, turn: MockTurn): Promise<void> {
+    for (const event of decoder.push(`${line}\n`)) {
+      // The scripted result of a denied tool call is replaced by the denial.
+      if (hasOnlyToolResultsOf(event, [...turn.skippedResultIds])) {
+        continue
+      }
+      run.stream = handleClaudeEvent(run.stream, event)
+      await this.handleControlEvent(run, event, turn)
+    }
+  }
+
   /**
   Plays the output of a prompt. Returns whether the mock CLI exits after it,
   because it failed or wrote no result.
   */
-  private async playTurn(run: MockRun, decoder: JsonLineDecoder, output: Readonly<MockRunOutput>): Promise<boolean> {
+  private async playTurn(run: MockRun, session: MockSession, output: Readonly<MockRunOutput>): Promise<boolean> {
+    const { decoder } = session
+    const turn: MockTurn = {
+      allowedRules: session.allowedRules,
+      scriptedResultIds: getToolResultIds(output.lines.map((item) => item.line)),
+      skippedResultIds: new Set(),
+    }
     for (const { delayMs, line } of output.lines) {
       if (delayMs) {
         await delay(delayMs)
@@ -317,10 +370,7 @@ export class MockClaudeRunner {
       if (!line) {
         continue
       }
-      for (const event of decoder.push(`${line}\n`)) {
-        run.stream = handleClaudeEvent(run.stream, event)
-        await this.handleControlEvent(run, event)
-      }
+      await this.playLine(run, decoder, line, turn)
       this.notify(run)
     }
     if (output.hang) {
@@ -373,32 +423,74 @@ export class MockClaudeRunner {
   Like the mock CLI, waits for the response to a control request and then
   reports the tool result that the Claude CLI would write.
   */
-  private async handleControlEvent(run: MockRun, event: unknown): Promise<void> {
+  private async handleControlEvent(run: MockRun, event: unknown, turn: MockTurn): Promise<void> {
     const action = handleControlRequest(event)
     if (!action) {
       return
     }
     let response: string
-    if (action.kind === 'question') {
-      const { promise, resolve } = Promise.withResolvers<string>()
-      run.questions = [...run.questions, { request: action.request, respond: resolve }]
-      this.notify(run)
-      response = await promise
-    } else if (action.kind === 'plan') {
-      const { promise, resolve } = Promise.withResolvers<string>()
-      run.plans = [...run.plans, { request: action.request, respond: resolve }]
-      this.notify(run)
-      response = await promise
-    } else {
-      ;({ response } = action)
+    switch (action.kind) {
+      case 'permission': {
+        response = await this.waitForPermission(run, action.request, turn)
+        break
+      }
+      case 'plan': {
+        const { promise, resolve } = Promise.withResolvers<string>()
+        run.plans = [...run.plans, { request: action.request, respond: resolve }]
+        this.notify(run)
+        response = await promise
+        break
+      }
+      case 'question': {
+        const { promise, resolve } = Promise.withResolvers<string>()
+        run.questions = [...run.questions, { request: action.request, respond: resolve }]
+        this.notify(run)
+        response = await promise
+        break
+      }
+      default:
+        ;({ response } = action)
     }
     if (run.status !== 'running') {
       return
     }
-    const result = getMockControlResult(event, JSON.parse(response), run.stream.sessionId)
-    if (result) {
-      run.stream = handleClaudeEvent(run.stream, result)
+    this.applyControlResult(run, event, JSON.parse(response), turn)
+  }
+
+  /**
+  Waits for the decision about a tool call. Like the Claude CLI, a call that a
+  rule saved with "don't ask again" allows runs without asking.
+  */
+  private async waitForPermission(run: MockRun, request: PermissionRequest, turn: MockTurn): Promise<string> {
+    const { input, permission } = request
+    if (turn.allowedRules.some((rule) => matchesPermissionRule(rule, permission.toolName, input))) {
+      return getControlResponse(permission.requestId, { behavior: 'allow', updatedInput: input })
     }
+    const { promise, resolve } = Promise.withResolvers<string>()
+    run.permissions = [...run.permissions, { request, respond: resolve }]
+    this.notify(run)
+    return promise
+  }
+
+  /**
+  Saves the rules of the response and reports the tool result that follows
+  from it. An allowed call keeps its scripted result, such as the output of a
+  Bash command; a denied one gets the denial instead.
+  */
+  private applyControlResult(run: MockRun, event: unknown, responseEvent: unknown, turn: MockTurn): void {
+    turn.allowedRules.push(...getAllowedRules(responseEvent))
+    const result = getMockControlResult(event, responseEvent, run.stream.sessionId)
+    if (!result) {
+      return
+    }
+    const toolUseId = parseControlRequest(event)?.toolUseId || ''
+    if (turn.scriptedResultIds.has(toolUseId)) {
+      if (isAllowResponse(responseEvent)) {
+        return
+      }
+      turn.skippedResultIds.add(toolUseId)
+    }
+    run.stream = handleClaudeEvent(run.stream, result)
   }
 
   answerQuestion(runId: string, requestId: string, answers: QuestionAnswers | null): RunSnapshot {
@@ -409,6 +501,20 @@ export class MockClaudeRunner {
     }
     run.questions = run.questions.filter((item) => item !== pending)
     pending.respond(getQuestionResponse(requestId, pending.request.input, answers))
+    this.notify(run)
+    return this.snapshot(run)
+  }
+
+  answerPermission(runId: string, requestId: string, decision: PermissionDecision, feedback = ''): RunSnapshot {
+    assertPermissionDecision(decision)
+    const run = this.getRun(runId)
+    const pending = run.permissions.find((item) => item.request.permission.requestId === requestId)
+    if (!pending) {
+      throw new Error('The permission was already answered.')
+    }
+    const answer = assertPermissionAnswer(pending.request, decision, feedback)
+    run.permissions = run.permissions.filter((item) => item !== pending)
+    pending.respond(getPermissionResponse(requestId, pending.request, answer))
     this.notify(run)
     return this.snapshot(run)
   }
@@ -445,6 +551,7 @@ export class MockClaudeRunner {
       errorDetail: '',
       errorKind: '',
       id: `run-${runNumber}`,
+      permissions: [],
       plans: [],
       prompt,
       promptId,
@@ -495,6 +602,30 @@ export class MockClaudeRunner {
       }
     }
     return parseAccountStatus(getMockAuthStatus(this.data).stdout)
+  }
+
+  /**
+  Signs in like `claude auth login`. After a successful login, the mock account
+  is logged in, with the plan and email of the mock data.
+  */
+  // Like the CLI, both login methods log in to the same mock account.
+  async login(_options: Readonly<LoginOptions>): Promise<LoginResult> {
+    if (this.data.notInstalled) {
+      return { error: getNotInstalledMessage(mockExecutable), finished: true }
+    }
+    const login = this.data.login || {}
+    if (login.delayMs) {
+      await delay(login.delayMs)
+    }
+    if (login.exitCode) {
+      return { error: login.stderr || `"claude auth login" exited with code ${login.exitCode}.`, finished: true }
+    }
+    const { authMethod, ...account } = this.data.account || {}
+    this.data = {
+      ...this.data,
+      account: { ...account, ...(authMethod && authMethod !== 'none' && { authMethod }), loggedIn: true },
+    }
+    return { error: '', finished: true }
   }
 
   async getUsage(): Promise<UsageReport> {

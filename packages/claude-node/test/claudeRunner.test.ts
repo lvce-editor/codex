@@ -77,6 +77,7 @@ void test('passes the chosen model and effort to the Claude CLI', () => {
     '--resume',
     'session-1',
   ])
+  assert.deepEqual(getClaudeArgs({ model: 'haiku' }).slice(-2), ['--model', 'haiku'])
   assert.equal(getClaudeArgs({}).includes('--model'), false)
   assert.equal(getClaudeArgs({}).includes('--effort'), false)
   assert.throws(() => getClaudeArgs({ model: 'claude-opus-5-5' }), {
@@ -295,7 +296,8 @@ void test('reports stderr when the CLI exits with an error', async () => {
   const snapshot = await waitForEnd(runner, started.id)
 
   assert.equal(snapshot.status, 'failed')
-  assert.equal(snapshot.error, 'Invalid API key')
+  assert.equal(snapshot.error, 'Claude Code process exited with code 2.')
+  assert.equal(snapshot.errorDetail, 'Invalid API key')
 })
 
 void test('reports error results from the CLI', async () => {
@@ -565,7 +567,7 @@ process.stdin.on('data', (chunk) => {
     buffer = buffer.slice(index + 1)
     if (event.type === 'user') {
       write({ type: 'system', subtype: 'init', session_id: 'session-1' })
-      write({ type: 'control_request', request_id: 'request-1', request: { subtype: 'can_use_tool', tool_name: 'Bash', input: {}, tool_use_id: 'tool-1' } })
+      write({ type: 'control_request', request_id: 'request-1', request: { subtype: 'can_use_tool', input: {}, tool_use_id: 'tool-1' } })
       write({ type: 'control_request', request_id: 'request-2', request: { subtype: 'mcp_message' } })
     } else if (event.type === 'control_response') {
       lines.push(event.response)
@@ -594,7 +596,7 @@ process.stdin.on('end', () => process.exit(0))
   assert.deepEqual(JSON.parse(snapshot.output), [
     {
       request_id: 'request-1',
-      response: { behavior: 'deny', message: "Claude requested permissions to use Bash, but you haven't granted it yet." },
+      response: { behavior: 'deny', message: "Claude requested permissions to use this tool, but you haven't granted it yet." },
       subtype: 'success',
     },
     { error: 'Unsupported control request: mcp_message', request_id: 'request-2', subtype: 'error' },

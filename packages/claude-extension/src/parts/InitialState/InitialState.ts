@@ -2,7 +2,9 @@ import type { ClaudeViewState } from '../Render/Render.ts'
 import { closedAddMenu } from '../Attachments/Attachments.ts'
 import { closedModelMenu } from '../ClaudeModels/ClaudeModels.ts'
 import { defaultSettings } from '../ClaudeSettings/ClaudeSettings.ts'
+import { closedMentionMenu } from '../MentionMenu/MentionMenu.ts'
 import { closedMessageMenu } from '../MessageActions/MessageActions.ts'
+import { idleSignIn } from '../Notices/Notices.ts'
 import { closedSlashMenu } from '../SlashCommands/SlashCommands.ts'
 import { closedUsagePanel } from '../UsagePanel/UsagePanel.ts'
 
@@ -19,19 +21,27 @@ export const createInitialState = (): ClaudeViewState => ({
   cliCommands: [],
   composerFocused: false,
   cwd: '',
+  dismissedErrors: [],
   dismissedUsageWarning: '',
   entries: [],
   error: '',
   expandedTools: [],
+  expandedUserMessages: [],
   forkSource: null,
   history: [],
+  historyFilter: '',
+  historySelectedIndex: 0,
   historyVisible: false,
   info: '',
   loadingSessions: false,
+  mentionFiles: undefined,
+  mentionMenu: closedMentionMenu,
   messageMenu: closedMessageMenu,
   modelMenu: closedModelMenu,
+  permission: null,
   permissionMenu: { selectedIndex: 0, visible: false },
   pickingFile: false,
+  pinnedTodosCollapsed: false,
   plan: null,
   prompt: '',
   promptCacheExpiresAt: 0,
@@ -40,6 +50,7 @@ export const createInitialState = (): ClaudeViewState => ({
   question: null,
   queuedPrompts: [],
   rateLimit: null,
+  resolvedModels: {},
   rewinding: false,
   savedSessions: [],
   selectedEffort: '',
@@ -47,6 +58,7 @@ export const createInitialState = (): ClaudeViewState => ({
   selectedPermissionMode: '',
   sessionId: '',
   settings: defaultSettings,
+  signIn: idleSignIn,
   slashMenu: closedSlashMenu,
   starting: false,
   stopping: false,

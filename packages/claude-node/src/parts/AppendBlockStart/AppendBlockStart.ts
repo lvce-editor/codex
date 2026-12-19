@@ -1,4 +1,4 @@
-import type { TextBlock, ToolBlock } from '../ClaudeTypes/ClaudeTypes.ts'
+import type { TextBlock, ThinkingBlock, ToolBlock } from '../ClaudeTypes/ClaudeTypes.ts'
 import type { StreamState, JsonRecord } from '../StreamJsonParser/StreamJsonParser.ts'
 import { getString } from '../GetString/GetString.ts'
 import { separate } from '../Separate/Separate.ts'
@@ -10,43 +10,69 @@ const withOutput = (state: StreamState, parentToolUseId: string, text: string): 
   parentToolUseId ? state.output : separate(state.output) + text
 
 /**
-Adds a text or tool use block. `parentToolUseId` is the Agent tool call whose
-subagent wrote it, or an empty string for the main agent.
+Adds a text, tool use or thinking block. Other block types leave the state
+unchanged. `parentToolUseId` is the Agent tool call whose subagent wrote the
+block, or an empty string for the main agent.
 */
-export const appendBlockStart = (state: StreamState, block: JsonRecord, parentToolUseId: string, now: number, streamIndex?: number): StreamState => {
+const addBlock = (state: StreamState, block: JsonRecord, parentToolUseId: string, now: number, streaming: boolean): StreamState => {
   const type = getString(block, 'type')
   const parent = parentToolUseId ? { parentToolUseId } : {}
-  let next: StreamState
-  if (type === 'text') {
-    const text = getString(block, 'text')
-    const textBlock: TextBlock = { ...parent, text, type: 'text' }
-    next = {
-      ...state,
-      blocks: [...state.blocks, textBlock],
-      output: withOutput(state, parentToolUseId, text),
+  switch (type) {
+    case 'redacted_thinking':
+    case 'thinking': {
+      // Thinking is not part of the answer, so the output stays unchanged. A
+      // complete message carries its whole text and no streaming state.
+      const thinkingBlock: ThinkingBlock = {
+        ...parent,
+        redacted: type === 'redacted_thinking',
+        startedAt: now,
+        streaming,
+        text: type === 'thinking' ? getString(block, 'thinking') : '',
+        type: 'thinking',
+      }
+      return { ...state, blocks: [...state.blocks, thinkingBlock] }
     }
-  } else if (type === 'tool_use') {
-    const name = getString(block, 'name') || 'tool'
-    const id = getString(block, 'id')
-    const tool: ToolBlock = {
-      id,
-      input: stringifyInput(block.input),
-      name,
-      ...parent,
-      result: '',
-      status: 'running',
-      type: 'tool',
+    case 'text': {
+      const text = getString(block, 'text')
+      const textBlock: TextBlock = { ...parent, text, type: 'text' }
+      return {
+        ...state,
+        blocks: [...state.blocks, textBlock],
+        output: withOutput(state, parentToolUseId, text),
+      }
     }
-    next = {
-      ...state,
-      blocks: [...state.blocks, tool],
-      output: withOutput(state, parentToolUseId, `[Tool: ${name}]`),
-      toolStartedAt: id && agentToolNames.includes(name) ? { ...state.toolStartedAt, [id]: now } : state.toolStartedAt,
+    case 'tool_use': {
+      const name = getString(block, 'name') || 'tool'
+      const id = getString(block, 'id')
+      const tool: ToolBlock = {
+        id,
+        input: stringifyInput(block.input),
+        name,
+        ...parent,
+        result: '',
+        status: 'running',
+        type: 'tool',
+      }
+      return {
+        ...state,
+        blocks: [...state.blocks, tool],
+        output: withOutput(state, parentToolUseId, `[Tool: ${name}]`),
+        toolStartedAt: id && agentToolNames.includes(name) ? { ...state.toolStartedAt, [id]: now } : state.toolStartedAt,
+      }
     }
-  } else {
-    return state
+    default:
+      return state
   }
-  if (streamIndex === undefined) {
+}
+
+/**
+Adds a text, tool use or thinking block. `parentToolUseId` is the Agent tool call
+whose subagent wrote it, or an empty string for the main agent. A streamed block
+has a `streamIndex`, so that its deltas find it.
+*/
+export const appendBlockStart = (state: StreamState, block: JsonRecord, parentToolUseId: string, now: number, streamIndex?: number): StreamState => {
+  const next = addBlock(state, block, parentToolUseId, now, streamIndex !== undefined)
+  if (next === state || streamIndex === undefined) {
     return next
   }
   return {

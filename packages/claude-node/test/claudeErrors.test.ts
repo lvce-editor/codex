@@ -169,6 +169,21 @@ void test('reports output that is not stream-json', async () => {
   assert.match(snapshot.errorDetail, lineCountRegex)
 })
 
+void test('reports a CLI that exits without stderr with a header only', async () => {
+  const snapshot = await runToEnd({ chunks: [], exitCode: 1 })
+
+  assert.equal(snapshot.errorKind, 'exitCode')
+  assert.equal(snapshot.error, 'Claude Code process exited with code 1.')
+  assert.equal(snapshot.errorDetail, '')
+})
+
+void test('bounds the stderr detail of a CLI that exits with 100 KB of stderr', async () => {
+  const snapshot = await runToEnd({ chunks: [], exitCode: 1, stderrCharacters: 100_000 })
+
+  assert.equal(snapshot.error, 'Claude Code process exited with code 1.')
+  assert.ok(snapshot.errorDetail.length <= 4001)
+})
+
 void test('keeps partial output when the CLI crashes', async () => {
   const snapshot = await runToEnd({
     chunks: ['Partial answer'],
@@ -178,7 +193,8 @@ void test('keeps partial output when the CLI crashes', async () => {
 
   assert.equal(snapshot.status, 'failed')
   assert.equal(snapshot.errorKind, 'exitCode')
-  assert.equal(snapshot.error, 'Segmentation fault')
+  assert.equal(snapshot.error, 'Claude Code process exited with code 3.')
+  assert.equal(snapshot.errorDetail, 'Segmentation fault')
   assert.equal(snapshot.output, 'Partial answer')
 })
 

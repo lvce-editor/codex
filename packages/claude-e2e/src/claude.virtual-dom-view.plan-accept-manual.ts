@@ -1,6 +1,7 @@
 import type { Test } from '@lvce-editor/test-with-playwright'
 // eslint-disable-next-line e2e/no-imports
 import {
+  clickButton,
   exitPlanModeEvents,
   permissionRequestEvents,
   planApprovedText,
@@ -39,6 +40,8 @@ export const test: Test = async ({ Command, expect, KeyBoard, Locator }) => {
     const planResult = tools.nth(0).locator('.ClaudeToolResult')
     const editTool = tools.nth(1)
     const editResult = editTool.locator('.ClaudeToolResult')
+    const permission = Locator('.ClaudePermission')
+    const permissionTitle = Locator('.ClaudePermissionTitle')
     const status = Locator('.ClaudeRunStatus')
 
     await expect(card).toBeFocused()
@@ -52,7 +55,11 @@ export const test: Test = async ({ Command, expect, KeyBoard, Locator }) => {
     await expect(card).toHaveCount(0)
     await expect(modeButton).toHaveText('Manual')
     await expect(planResult).toHaveText(planApprovedText)
-    await expect(editResult).toHaveText("Claude requested permissions to use Edit, but you haven't granted it yet.")
+    await expect(permission).toBeVisible()
+    await expect(permissionTitle).toHaveText('Make this edit to math.js?')
+    await clickButton(Command, 'permissionOption:deny')
+    await expect(permission).toHaveCount(0)
+    await expect(editResult).toHaveText('The user declined to allow this edit.')
     await expect(status).toHaveText('')
     await expect(modeButton).toHaveText('Manual')
   } finally {

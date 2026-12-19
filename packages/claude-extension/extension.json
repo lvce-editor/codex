@@ -7,6 +7,7 @@
   "repository": "https://github.com/lvce-editor/codex",
   "browser": "dist/claudeMain.js",
   "isolated": true,
+  "permissions": ["clipboard.write", "terminal.execute"],
   "contentSecurityPolicy": ["default-src 'none'", "script-src 'self'"],
   "categories": ["AI", "Chat"],
   "configuration": {
@@ -34,7 +35,7 @@
     "claude.showMessageTimestamps": {
       "type": "boolean",
       "default": true,
-      "description": "Show a date line where the day changes between prompts."
+      "description": "Show the time of each prompt and answer, and a date line where the day changes between prompts."
     },
     "claude.escapeStopsClaude": {
       "type": "boolean",
@@ -76,6 +77,12 @@
       "description": "Never ask to log in. Use this when you log in another way, such as through a cloud provider."
     }
   },
+  "outputChannels": [
+    {
+      "id": "claude-code",
+      "label": "Claude Code"
+    }
+  ],
   "rpc": [
     {
       "id": "builtin.claude.cli",
@@ -87,12 +94,18 @@
   ],
   "activation": [
     "onView:claude.views.chat",
+    "onExplorerContextMenu",
+    "onCommand:claude.addToChat",
     "onCommand:claude.attachFile",
     "onCommand:claude.focusInput",
     "onCommand:claude.insertMention",
     "onCommand:claude.newChat",
     "onCommand:claude.refreshAccount",
     "onCommand:claude.show",
+    "onCommand:claude.mentionMenu.accept",
+    "onCommand:claude.mentionMenu.close",
+    "onCommand:claude.mentionMenu.selectNext",
+    "onCommand:claude.mentionMenu.selectPrevious",
     "onCommand:claude.slashMenu.accept",
     "onCommand:claude.slashMenu.close",
     "onCommand:claude.slashMenu.selectNext",
@@ -114,6 +127,10 @@
     {
       "id": "claude.attachFile",
       "label": "Claude Code: Attach File"
+    },
+    {
+      "id": "claude.addToChat",
+      "label": "Claude Code: Add to Claude"
     },
     {
       "id": "claude.focusInput",
@@ -144,12 +161,56 @@
       "label": "Claude Code: Toggle Session History"
     },
     {
+      "id": "claude.historyMenu.selectNext",
+      "label": "Claude Code: Highlight Next Session"
+    },
+    {
+      "id": "claude.historyMenu.selectPrevious",
+      "label": "Claude Code: Highlight Previous Session"
+    },
+    {
+      "id": "claude.historyMenu.accept",
+      "label": "Claude Code: Resume Highlighted Session"
+    },
+    {
+      "id": "claude.historyMenu.close",
+      "label": "Claude Code: Clear Session Search or Close History"
+    },
+    {
       "id": "claude.showUsage",
       "label": "Claude Code: Show Account & Usage"
     },
     {
       "id": "claude.usagePanel.close",
       "label": "Claude Code: Close Account & Usage"
+    },
+    {
+      "id": "claude.permission.selectNext",
+      "label": "Claude Code: Highlight Next Permission Choice"
+    },
+    {
+      "id": "claude.permission.selectPrevious",
+      "label": "Claude Code: Highlight Previous Permission Choice"
+    },
+    {
+      "id": "claude.permission.submit",
+      "label": "Claude Code: Choose Highlighted Permission Choice"
+    },
+    {
+      "id": "claude.permission.cancel",
+      "label": "Claude Code: Deny Edit"
+    },
+    {
+      "id": "claude.permission.choose1",
+      "label": "Claude Code: Allow Edit"
+    },
+    {
+      "id": "claude.permission.choose2",
+      "label": "Claude Code: Allow All Edits This Session"
+    },
+    {
+      "id": "claude.permission.choose3",
+      "label": "Claude Code: Deny Edit (No)"
     },
     {
       "id": "claude.plan.selectNext",
@@ -186,6 +247,22 @@
     {
       "id": "claude.question.cancel",
       "label": "Claude Code: Cancel Questions"
+    },
+    {
+      "id": "claude.mentionMenu.accept",
+      "label": "Claude Code: Accept Mention File"
+    },
+    {
+      "id": "claude.mentionMenu.close",
+      "label": "Claude Code: Close Mention Files"
+    },
+    {
+      "id": "claude.mentionMenu.selectNext",
+      "label": "Claude Code: Select Next Mention File"
+    },
+    {
+      "id": "claude.mentionMenu.selectPrevious",
+      "label": "Claude Code: Select Previous Mention File"
     },
     {
       "id": "claude.slashMenu.accept",
@@ -314,6 +391,31 @@
     },
     {
       "key": "DownArrow",
+      "command": "claude.mentionMenu.selectNext",
+      "when": "claude.mentionMenuFocus"
+    },
+    {
+      "key": "UpArrow",
+      "command": "claude.mentionMenu.selectPrevious",
+      "when": "claude.mentionMenuFocus"
+    },
+    {
+      "key": "Enter",
+      "command": "claude.mentionMenu.accept",
+      "when": "claude.mentionMenuFocus"
+    },
+    {
+      "key": "Tab",
+      "command": "claude.mentionMenu.accept",
+      "when": "claude.mentionMenuFocus"
+    },
+    {
+      "key": "Escape",
+      "command": "claude.mentionMenu.close",
+      "when": "claude.mentionMenuFocus"
+    },
+    {
+      "key": "DownArrow",
       "command": "claude.slashMenu.selectNext",
       "when": "claude.slashMenuFocus"
     },
@@ -398,9 +500,64 @@
       "when": "claude.messageMenuFocus"
     },
     {
+      "key": "DownArrow",
+      "command": "claude.historyMenu.selectNext",
+      "when": "claude.historyMenuFocus"
+    },
+    {
+      "key": "UpArrow",
+      "command": "claude.historyMenu.selectPrevious",
+      "when": "claude.historyMenuFocus"
+    },
+    {
+      "key": "Enter",
+      "command": "claude.historyMenu.accept",
+      "when": "claude.historyMenuFocus"
+    },
+    {
+      "key": "Escape",
+      "command": "claude.historyMenu.close",
+      "when": "claude.historyMenuFocus"
+    },
+    {
       "key": "Escape",
       "command": "claude.usagePanel.close",
       "when": "claude.usagePanelFocus"
+    },
+    {
+      "key": "DownArrow",
+      "command": "claude.permission.selectNext",
+      "when": "claude.permissionFocus"
+    },
+    {
+      "key": "UpArrow",
+      "command": "claude.permission.selectPrevious",
+      "when": "claude.permissionFocus"
+    },
+    {
+      "key": "Enter",
+      "command": "claude.permission.submit",
+      "when": "claude.permissionSubmit"
+    },
+    {
+      "key": "Escape",
+      "command": "claude.permission.cancel",
+      "when": "claude.permissionCancel"
+    },
+    {
+      "key": "1",
+      "command": "claude.permission.choose1",
+      "when": "claude.permissionFocus"
+    },
+    {
+      "key": "2",
+      "command": "claude.permission.choose2",
+      "when": "claude.permissionFocus"
+    },
+    {
+      "key": "3",
+      "command": "claude.permission.choose3",
+      "when": "claude.permissionFocus"
     },
     {
       "key": "DownArrow",

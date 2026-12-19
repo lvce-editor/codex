@@ -16,6 +16,7 @@ import type {
   ConfigureOptions,
   ExecutableResolution,
   MockClaudeData,
+  PermissionDecision,
   PlanDecision,
   QuestionAnswers,
   RewindFilesOptions,
@@ -26,7 +27,7 @@ import type {
   UsageOptions,
   UsageReport,
 } from '../ClaudeTypes/ClaudeTypes.ts'
-import type { PlanRequest, QuestionRequest } from '../HandleControlRequest/HandleControlRequest.ts'
+import type { PermissionRequest, PlanRequest, QuestionRequest } from '../HandleControlRequest/HandleControlRequest.ts'
 import type { StreamState } from '../StreamJsonParser/StreamJsonParser.ts'
 import { classifyRunError } from '../ClassifyRunError/ClassifyRunError.ts'
 import { getClaudeArgs, getCommandsArgs, getRewindFilesArgs, getUsageArgs } from '../ClaudeArgs/ClaudeArgs.ts'
@@ -37,6 +38,7 @@ import { getControlErrorResponse, getControlResponse } from '../GetControlRespon
 import { getExecutableEnvironment } from '../GetExecutableEnvironment/GetExecutableEnvironment.ts'
 import { commandsRequestId, getInitializeRequest } from '../GetInitializeRequest/GetInitializeRequest.ts'
 import { getInterruptRequest } from '../GetInterruptRequest/GetInterruptRequest.ts'
+import { assertPermissionAnswer, assertPermissionDecision, getPermissionResponse } from '../GetPermissionResponse/GetPermissionResponse.ts'
 import { assertPlanDecision, getPlanResponse } from '../GetPlanResponse/GetPlanResponse.ts'
 import { getPromptCacheInfo } from '../GetPromptCacheInfo/GetPromptCacheInfo.ts'
 import { getPromptInput } from '../GetPromptInput/GetPromptInput.ts'
@@ -87,6 +89,8 @@ export interface Run {
   errorDetail: string
   errorKind: ErrorKind
   readonly id: string
+  // Tool calls that wait for the permission of the user, oldest first.
+  permissions: readonly PermissionRequest[]
   // Plans of the ExitPlanMode tool that wait for the approval, oldest first.
   plans: readonly PlanRequest[]
   readonly promptId: string
@@ -199,7 +203,9 @@ export class ClaudeRunner {
       errorKind: run.errorKind,
       id: run.id,
       messageId: run.stream.lastMessageId,
+      model: run.stream.model,
       output: run.stream.output,
+      permission: run.permissions.at(0)?.permission || null,
       plan: run.plans.at(0)?.plan || null,
       promptCache: getPromptCacheInfo(run.stream, Date.now()),
       promptId: run.promptId,
@@ -228,6 +234,7 @@ export class ClaudeRunner {
     run.error = error
     run.errorKind = error ? errorKind || 'unknown' : ''
     run.errorDetail = errorDetail
+    run.permissions = []
     run.plans = []
     run.questions = []
     this.notify(run)
@@ -267,6 +274,7 @@ export class ClaudeRunner {
       errorDetail: '',
       errorKind: '',
       id: `run-${this.nextRunId++}`,
+      permissions: [],
       plans: [],
       promptId: randomUUID(),
       questions: [],
@@ -454,6 +462,10 @@ export class ClaudeRunner {
       run.plans = [...run.plans, action.request]
       return
     }
+    if (action.kind === 'permission') {
+      run.permissions = [...run.permissions, action.request]
+      return
+    }
     this.write(session, action.response)
   }
 
@@ -561,6 +573,29 @@ export class ClaudeRunner {
     run.questions = run.questions.filter((item) => item !== request)
     if (run.session) {
       this.write(run.session, getQuestionResponse(requestId, request.input, answers))
+    }
+    this.notify(run)
+    return this.snapshot(run)
+  }
+
+  /**
+  Sends the decision about a tool call that needs a permission, such as an
+  Edit or a Bash command, to the Claude CLI. Allowing all edits also switches
+  the session to the accept edits mode, so that later edits need no permission,
+  and "don't ask again" saves the rules that the CLI suggested. A denied call
+  can say what Claude should do instead.
+  */
+  answerPermission(runId: string, requestId: string, decision: PermissionDecision, feedback = ''): RunSnapshot {
+    assertPermissionDecision(decision)
+    const run = this.getRun(runId)
+    const request = run.permissions.find((item) => item.permission.requestId === requestId)
+    if (!request) {
+      throw new Error('The permission was already answered.')
+    }
+    const answer = assertPermissionAnswer(request, decision, feedback)
+    run.permissions = run.permissions.filter((item) => item !== request)
+    if (run.session) {
+      this.write(run.session, getPermissionResponse(requestId, request, answer))
     }
     this.notify(run)
     return this.snapshot(run)

@@ -1,5 +1,6 @@
 import type { MockClaudeData } from '../ClaudeTypes/ClaudeTypes.ts'
 import type { MockRunOutput, MockOutputLine } from '../MockClaudeOutput/MockClaudeOutput.ts'
+import { getMockModelId } from '../GetMockModelId/GetMockModelId.ts'
 import { getMockTurnData } from '../GetMockTurnData/GetMockTurnData.ts'
 import { getPromptFromInput } from '../GetPromptFromInput/GetPromptFromInput.ts'
 import { getResumedSessionId } from '../GetResumedSessionId/GetResumedSessionId.ts'
@@ -11,6 +12,12 @@ const getArgument = (args: readonly string[], name: string): string => {
   const index = args.indexOf(name)
   return index === -1 ? '' : args[index + 1] || ''
 }
+
+/**
+The stderr that the mock CLI writes. Without stderrCharacters, it writes
+stderr as given.
+*/
+const getMockStderr = (data: Readonly<MockClaudeData>): string => data.stderr || (data.stderrCharacters ? 'x'.repeat(data.stderrCharacters) : '')
 
 const getResumeLabel = (resumed: string, resumeSessionAt: string, forked: boolean): string => {
   if (!resumed) {
@@ -82,10 +89,13 @@ export const getMockRunOutput = (
   // A run whose prompt contains failingPrompt exits with an error, like a CLI
   // that fails, while the other runs still succeed.
   const failed = Boolean(data.failingPrompt && prompt.includes(data.failingPrompt))
+  const alias = getArgument(cliArgs, '--model')
+  const model = alias ? getMockModelId(alias) : mockData.defaultModel || ''
   const lines: MockOutputLine[] = [
     {
       delayMs: 0,
       line: JSON.stringify({
+        ...(model && { model }),
         session_id: sessionId,
         subtype: 'init',
         type: 'system',
@@ -132,7 +142,7 @@ export const getMockRunOutput = (
     hang,
     hasResult,
     lines,
-    stderr: failed ? data.stderr || 'The mock CLI failed.' : data.stderr || '',
+    stderr: failed ? getMockStderr(data) || 'The mock CLI failed.' : getMockStderr(data),
   }
 }
 
