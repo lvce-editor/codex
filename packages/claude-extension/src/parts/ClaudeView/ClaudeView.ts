@@ -160,6 +160,14 @@ export const view: InstanceView<ActiveClaudeViewInstance, Readonly<ClaudeViewSta
       await instance.submitPlan()
       return instance
     },
+    'claude.promptHistory.down': (instance) => {
+      instance.showNewerPrompt()
+      return instance
+    },
+    'claude.promptHistory.up': (instance) => {
+      instance.showOlderPrompt()
+      return instance
+    },
     'claude.question.cancel': async (instance) => {
       await instance.cancelQuestion()
       return instance
