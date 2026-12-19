@@ -2595,6 +2595,57 @@ extension. */
   outline: 1px solid var(--FocusBorder, #007fd4);
 }
 
+/* The Ultracode switch below the effort levels, like the Claude Code VS Code extension. */
+.ClaudeModelUltracode {
+  align-items: center;
+  background: transparent;
+  border: none;
+  border-radius: 4px;
+  color: inherit;
+  cursor: pointer;
+  display: flex;
+  font-size: 12px;
+  justify-content: space-between;
+  padding: 5px 8px;
+  text-align: left;
+  width: 100%;
+}
+
+.ClaudeModelUltracode:hover,
+.ClaudeModelUltracodeSelected {
+  background: var(--ListInactiveSelectionBackground, #37373d);
+}
+
+.ClaudeModelSwitch {
+  background: rgb(128 128 128 / 0.4);
+  border-radius: 999px;
+  flex: 0 0 auto;
+  height: 12px;
+  position: relative;
+  width: 22px;
+}
+
+.ClaudeModelSwitch::after {
+  background: var(--DescriptionForeground, #9d9d9d);
+  border-radius: 50%;
+  content: '';
+  height: 10px;
+  left: 1px;
+  position: absolute;
+  top: 1px;
+  transition: left 0.15s;
+  width: 10px;
+}
+
+.ClaudeModelSwitchOn {
+  background: var(--ButtonBackground, #0e639c);
+}
+
+.ClaudeModelSwitchOn::after {
+  background: var(--ButtonForeground, #fff);
+  left: 11px;
+}
+
 .ClaudeSlashMenu {
   background: var(--MenuBackground, #252526);
   border: 1px solid var(--InputBorder, #3c3c3c);

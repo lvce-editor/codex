@@ -1,3 +1,5 @@
+// cspell:ignore ultracode
+
 import type { VirtualDomNode } from '@lvce-editor/virtual-dom-worker'
 import {
   executeCommand,
@@ -1867,7 +1869,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         ...getEnvironmentOption(state),
         ...(fork && { forkSession: true, resumeSessionAt: fork.messageId }),
         ...(permissionMode && { permissionMode }),
-        ...getModelRunOptions(modelChoice, state.selectedEffort),
+        ...getModelRunOptions(modelChoice, state.selectedEffort, state.selectedUltracode),
       })
       modelChoiceRun = { choice: modelChoice, runId: snapshot.id }
       syncResolvedModel(snapshot)
@@ -2019,7 +2021,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         return
       }
 
-      const items = getModelMenuItems(state.selectedModel, state.selectedEffort)
+      const items = getModelMenuItems(state.selectedModel, state.selectedEffort, state.resolvedModels, state.selectedUltracode)
       const item = items[moveModelMenuSelection(state.modelMenu.selectedIndex, 0, items.length)]
       instance.selectModelOption(item.group, item.value)
     },
@@ -2440,7 +2442,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       if (!state.modelMenu.visible) {
         return
       }
-      const count = getModelMenuItems(state.selectedModel, state.selectedEffort).length
+      const count = getModelMenuItems(state.selectedModel, state.selectedEffort, state.resolvedModels, state.selectedUltracode).length
       state.modelMenu = {
         ...state.modelMenu,
         selectedIndex: moveModelMenuSelection(state.modelMenu.selectedIndex, delta, count),
@@ -2582,7 +2584,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       state.permissionMenu = closedPermissionMenu
       // The checked row of the group is highlighted first, so Enter keeps the
       // choice.
-      const items = getModelMenuItems(state.selectedModel, state.selectedEffort)
+      const items = getModelMenuItems(state.selectedModel, state.selectedEffort, state.resolvedModels, state.selectedUltracode)
       state.modelMenu = {
         selectedIndex: Math.max(
           0,
@@ -2667,6 +2669,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         selectedEffort: state.selectedEffort,
         selectedModel: state.selectedModel,
         selectedPermissionMode: state.selectedPermissionMode,
+        selectedUltracode: state.selectedUltracode,
         settings: state.settings,
       }
       transcriptScroller.scrollToBottom()
@@ -2717,13 +2720,15 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       instance.focusInput()
       requestRerender()
     },
-    // Chooses a model or effort level of the Model menu. The menu closes, like
-    // the Mode menu.
+    // Chooses a model or effort level of the Model menu, or toggles Ultracode.
+    // The menu closes, like the Mode menu.
     selectModelOption(group: ModelMenuGroup, value: string): void {
       if (group === 'model' && (value === '' || findClaudeModel(value))) {
         state.selectedModel = value
       } else if (group === 'effort' && (value === '' || findClaudeEffort(value))) {
         state.selectedEffort = value
+      } else if (group === 'ultracode' && value === 'on') {
+        state.selectedUltracode = !state.selectedUltracode
       }
       state.modelMenu = closedModelMenu
       requestRerender()

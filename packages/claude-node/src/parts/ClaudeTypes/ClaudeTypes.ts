@@ -1,3 +1,5 @@
+// cspell:ignore ultracode
+
 import type { ChildProcessWithoutNullStreams, SpawnOptionsWithoutStdio } from 'node:child_process'
 import type { JsonRecord } from '../StreamJsonParser/StreamJsonParser.ts'
 
@@ -401,6 +403,10 @@ export interface StartRunOptions {
   */
   readonly resumeSessionAt?: string
   readonly sessionId?: string
+  /**
+  Turns on Ultracode, the `ultracode` setting of the Claude CLI, for the run.
+  */
+  readonly ultracode?: boolean
 }
 
 export interface RewindFilesOptions {
