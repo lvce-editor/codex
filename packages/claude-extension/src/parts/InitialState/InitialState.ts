@@ -1,3 +1,5 @@
+// cspell:ignore ultracode
+
 import type { ClaudeViewState } from '../Render/Render.ts'
 import { closedAddMenu } from '../Attachments/Attachments.ts'
 import { closedModelMenu } from '../ClaudeModels/ClaudeModels.ts'
@@ -58,6 +60,7 @@ export const createInitialState = (): ClaudeViewState => ({
   selectedEffort: '',
   selectedModel: '',
   selectedPermissionMode: '',
+  selectedUltracode: false,
   sessionId: '',
   settings: defaultSettings,
   signIn: idleSignIn,

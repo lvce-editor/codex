@@ -1,4 +1,8 @@
+// cspell:ignore ultracode
+
 import type { ModelMenuGroup } from '../ClaudeModels/ClaudeModels.ts'
+
+const modelMenuGroups: readonly ModelMenuGroup[] = ['effort', 'model', 'ultracode']
 
 export interface ModelChoice {
   readonly group: ModelMenuGroup
@@ -8,13 +12,14 @@ export interface ModelChoice {
 
 /**
 Reads the row of the Model menu that was clicked, from its name without the
-"modelChoice:" prefix, such as "model:opus" or "effort:default".
+"modelChoice:" prefix, such as "model:opus", "effort:default" or
+"ultracode:on".
 */
 export const getModelChoice = (rest: string): ModelChoice | undefined => {
   const separator = rest.indexOf(':')
-  const group = rest.slice(0, separator)
+  const group = modelMenuGroups.find((name) => name === rest.slice(0, separator))
   const value = rest.slice(separator + 1)
-  if (separator === -1 || (group !== 'model' && group !== 'effort')) {
+  if (separator === -1 || group === undefined) {
     return undefined
   }
   return { group, value: value === 'default' ? '' : value }
