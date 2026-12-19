@@ -221,6 +221,35 @@ export const toolUseEvents = (
   },
 ]
 
+/**
+The parts of the input of a tool call streamed one after the other, as the
+second content block of a message. Each part after the first follows a pause
+of the mock CLI, so that a test can see the input while it is still streaming.
+*/
+export const streamingToolUseEvents = (id: string, name: string, parts: readonly string[], pauseMs: number): readonly unknown[] => [
+  {
+    event: {
+      content_block: { id, input: {}, name, type: 'tool_use' },
+      index: 1,
+      type: 'content_block_start',
+    },
+    parent_tool_use_id: null,
+    type: 'stream_event',
+  },
+  ...parts.flatMap((part, index) => [
+    ...(index > 0 ? [{ delay_ms: pauseMs, type: 'mock_pause' }] : []),
+    {
+      event: {
+        delta: { partial_json: part, type: 'input_json_delta' },
+        index: 1,
+        type: 'content_block_delta',
+      },
+      parent_tool_use_id: null,
+      type: 'stream_event',
+    },
+  ]),
+]
+
 export interface MockQuestion {
   readonly header?: string
   readonly multiSelect?: boolean

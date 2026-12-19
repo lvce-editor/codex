@@ -32,7 +32,7 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   const addedLine = Locator('.ClaudePermissionLineAdded')
   const firstOption = Locator('.ClaudePermissionOption').nth(0)
   const tool = Locator('.ClaudeToolCall').nth(0)
-  const result = tool.locator('.ClaudeToolResult')
+  const addedDiffLine = tool.locator('.ClaudeEditAdded')
   const transcript = Locator('.ClaudeTranscript')
   const status = Locator('.ClaudeRunStatus')
 
@@ -43,10 +43,11 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   await expect(addedLine).toContainText('export const multiply')
   await expect(firstOption).toHaveText('1Yes')
 
-  // Yes runs the tool, and Claude answers with its result.
+  // Yes runs the tool, which shows its diff, and Claude answers.
   await clickButton(Command, 'permissionOption:allow')
   await expect(card).toHaveCount(0)
-  await expect(result).toHaveText('Done.')
+  await expect(tool).toHaveClass('ClaudeDotSuccess')
+  await expect(addedDiffLine).toHaveText('export const multiply = (a, b) => a * b')
   await expect(transcript).toContainText('Added multiply to math.js.')
   await expect(status).toHaveText('')
 }
