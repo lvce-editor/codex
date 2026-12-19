@@ -58,6 +58,7 @@ import { createInitialState } from '../InitialState/InitialState.ts'
 import { insertMention } from '../InsertMention/InsertMention.ts'
 import { isAddMenuItemId } from '../IsAddMenuItemId/IsAddMenuItemId.ts'
 import { isMessageActionEnabled } from '../IsMessageActionEnabled/IsMessageActionEnabled.ts'
+import { isPromptBlank } from '../IsPromptBlank/IsPromptBlank.ts'
 import { isScrolledToBottom } from '../IsScrolledToBottom/IsScrolledToBottom.ts'
 import { isSlashMenuOpen } from '../IsSlashMenuOpen/IsSlashMenuOpen.ts'
 import { closedMessageMenu, isMessageActionId, messageActions, type ForkSource, type MessageActionId } from '../MessageActions/MessageActions.ts'
@@ -1023,12 +1024,15 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
   // so the view is rerendered only when the menu opens, closes or changes.
   const updatePrompt = (value: string): void => {
     const wasOpen = isSlashMenuOpen(state)
+    // The Send button is enabled only while the prompt has text, so it is
+    // rendered again when the prompt changes between blank and not blank.
+    const sendStateChanged = isPromptBlank(state.prompt) !== isPromptBlank(value)
     state.prompt = value
     state.slashMenu = { ...state.slashMenu, selectedIndex: 0 }
     if (getSlashQuery(value) !== undefined) {
       void loadCommands()
     }
-    if (wasOpen || isSlashMenuOpen(state)) {
+    if (sendStateChanged || wasOpen || isSlashMenuOpen(state)) {
       requestRerender()
     }
   }
@@ -1983,9 +1987,9 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         }
         return
       }
-      if (!prompt) {
-        state.error = 'Enter a prompt for Claude.'
-        requestRerender()
+      // A blank prompt, such as Enter in the empty composer, does nothing. The
+      // Send button is disabled for it too.
+      if (isPromptBlank(prompt)) {
         return
       }
       await startPrompt(prompt, state.attachments, true)

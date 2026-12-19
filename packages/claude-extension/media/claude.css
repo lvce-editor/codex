@@ -1951,6 +1951,14 @@ the check mark. */
   filter: brightness(1.1);
 }
 
+/* Send without text, like the Claude Code VS Code extension. */
+.ClaudeSendButton:disabled {
+  background: var(--ButtonSecondaryBackground, #3a3a3a);
+  color: var(--DescriptionForeground, #9d9d9d);
+  cursor: default;
+  filter: none;
+}
+
 .ClaudeVisuallyHidden {
   clip: rect(0 0 0 0);
   clip-path: inset(50%);
