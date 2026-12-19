@@ -1,4 +1,5 @@
 import type { ChildProcessWithoutNullStreams, SpawnOptionsWithoutStdio } from 'node:child_process'
+import type { JsonRecord } from '../StreamJsonParser/StreamJsonParser.ts'
 
 export type RunStatus = 'completed' | 'failed' | 'running' | 'stopped'
 
@@ -139,6 +140,28 @@ export type PlanDecision =
   | { readonly kind: 'accept'; readonly permissionMode: string }
   | { readonly kind: 'keepPlanning' }
 
+/**
+A tool call that needs the permission of the user before it runs, such as Edit
+or Write in manual mode. The Claude CLI asks for it with a can_use_tool control
+request.
+*/
+export interface PendingPermission {
+  // The file that the tool changes, or an empty string.
+  readonly filePath: string
+  // The tool input, such as file_path, old_string and new_string of Edit.
+  readonly input: JsonRecord
+  // The id of the control request, which the decision refers to.
+  readonly requestId: string
+  readonly toolName: string
+  readonly toolUseId: string
+}
+
+/**
+What the user decided about a tool call that needs a permission: allow it,
+allow it and all later edits of the session, or deny it.
+*/
+export type PermissionDecision = 'allow' | 'allowAll' | 'deny'
+
 export interface RunSnapshot {
   readonly blocks: readonly OutputBlock[]
   readonly error: string
@@ -159,6 +182,10 @@ export interface RunSnapshot {
   /**
   Questions of the AskUserQuestion tool that Claude waits for, or null.
   */
+  /**
+  The tool call that Claude waits for the permission of, or null.
+  */
+  readonly permission: PendingPermission | null
   /**
   The plan of the ExitPlanMode tool that Claude waits for the approval of, or
   null.

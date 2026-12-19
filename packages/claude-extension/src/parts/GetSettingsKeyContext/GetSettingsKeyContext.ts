@@ -29,6 +29,12 @@ export const getSettingsKeyContext = (state: Readonly<ClaudeViewState>): Readonl
     // While Claude asks questions or for the approval of a plan, Escape
     // cancels them or keeps planning instead.
     [escapeStopsContextKey]:
-      state.settings.escapeStopsClaude && isBusy(state) && !isMenuOpen(state) && !state.historyVisible && !state.question && !state.plan,
+      state.settings.escapeStopsClaude &&
+      isBusy(state) &&
+      !isMenuOpen(state) &&
+      !state.historyVisible &&
+      !state.question &&
+      !state.plan &&
+      !state.permission,
   }
 }

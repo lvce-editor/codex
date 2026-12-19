@@ -14,7 +14,7 @@ import {
   type VirtualDomViewInstance,
 } from '@lvce-editor/api'
 import type { ClaudeClient } from '../ClaudeClient/ClaudeClient.ts'
-import type { ClaudeEntry, ErrorKind, PlanDecision, RunSnapshot, ToolBlock } from '../ClaudeTypes/ClaudeTypes.ts'
+import type { ClaudeEntry, ErrorKind, PermissionDecision, PlanDecision, RunSnapshot, ToolBlock } from '../ClaudeTypes/ClaudeTypes.ts'
 import { addAttachment } from '../AddAttachment/AddAttachment.ts'
 import { addChat } from '../AddChat/AddChat.ts'
 import { closedAddMenu, openedAddMenu, type AddMenuItemId } from '../Attachments/Attachments.ts'
@@ -49,6 +49,7 @@ import { getModelChoice } from '../GetModelChoice/GetModelChoice.ts'
 import { getModelMenuItems } from '../GetModelMenuItems/GetModelMenuItems.ts'
 import { getModelRunOptions } from '../GetModelRunOptions/GetModelRunOptions.ts'
 import { getPermissionCliValue } from '../GetPermissionCliValue/GetPermissionCliValue.ts'
+import { getPermissionKeyContext, permissionOpenContextKey } from '../GetPermissionKeyContext/GetPermissionKeyContext.ts'
 import { getPlanKeyContext, planOpenContextKey } from '../GetPlanKeyContext/GetPlanKeyContext.ts'
 import { getPromptCacheExpiresAt } from '../GetPromptCacheExpiresAt/GetPromptCacheExpiresAt.ts'
 import { getPromptCacheRefreshDelay } from '../GetPromptCacheRefreshDelay/GetPromptCacheRefreshDelay.ts'
@@ -88,6 +89,13 @@ import { needsCommandArgument } from '../NeedsCommandArgument/NeedsCommandArgume
 import { upgradeUrl, usageUrl } from '../Notices/Notices.ts'
 import { openToolFile } from '../OpenToolFile/OpenToolFile.ts'
 import {
+  createPermissionCard,
+  findPermissionOption,
+  permissionCardSelector,
+  permissionOptions,
+  type PermissionOption,
+} from '../PermissionCard/PermissionCard.ts'
+import {
   createPlanCard,
   findPlanOption,
   getPlanOptionDecision,
@@ -126,7 +134,13 @@ export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
   readonly acceptPermissionMode: () => void
   readonly acceptSlashMenu: () => Promise<void>
   readonly attachFile: () => Promise<void>
+  // Denies the edit, like the Escape key.
+  readonly cancelPermission: () => Promise<void>
   readonly cancelQuestion: () => Promise<void>
+  // Chooses an option of the permission card by its number, from 1 to 3.
+  readonly choosePermissionNumber: (number: number) => Promise<void>
+  // Chooses an option of the permission card by its id, such as allowAll.
+  readonly choosePermissionOption: (id: string) => Promise<void>
   // Chooses a choice of the "Accept this plan?" card.
   readonly choosePlanOption: (id: string) => Promise<void>
   readonly closeAddMenu: () => void
@@ -156,6 +170,7 @@ export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
   readonly moveHistorySelection: (delta: number) => void
   readonly moveMessageMenuSelection: (delta: number) => void
   readonly moveModelMenuSelection: (delta: number) => void
+  readonly movePermissionFocus: (delta: number) => void
   readonly movePermissionSelection: (delta: number) => void
   readonly movePlanFocus: (delta: number) => void
   readonly moveQuestionFocus: (delta: number) => void
@@ -184,6 +199,8 @@ export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
   readonly showUsage: () => Promise<void>
   readonly stop: () => Promise<void>
   readonly submit: () => Promise<void>
+  // Chooses the highlighted option of the permission card.
+  readonly submitPermission: () => Promise<void>
   // Chooses the highlighted plan choice, or sends the feedback from its field.
   readonly submitPlan: () => Promise<void>
   readonly submitQuestion: () => Promise<void>
@@ -258,6 +275,9 @@ export interface FocusTarget {
   readonly triggerSelector: string
 }
 
+// The names of the options of the plan and permission cards, see handleEvent.
+const cardOptionPrefixes: readonly string[] = ['planOption:', 'permissionOption:']
+
 export const focusTargets: readonly FocusTarget[] = [
   {
     contextKey: addMenuContextKey,
@@ -292,6 +312,12 @@ export const focusTargets: readonly FocusTarget[] = [
   {
     contextKey: planOpenContextKey,
     menuSelector: planCardSelector,
+    triggerSelector: inputSelector,
+  },
+  // The "Make this edit?" card takes the focus too, so its keys work.
+  {
+    contextKey: permissionOpenContextKey,
+    menuSelector: permissionCardSelector,
     triggerSelector: inputSelector,
   },
   // The session history starts with its search field focused, and the prompt
@@ -394,6 +420,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
   const answeredQuestions = new Set<string>()
   // Plans approved or denied in the view, see answeredQuestions.
   const answeredPlans = new Set<string>()
+  const answeredPermissions = new Set<string>()
   // The latest run started in the view, with the model choice it was started
   // with, so that the model its init event reports is shown for that choice.
   let modelChoiceRun = { choice: '', runId: '' }
@@ -607,6 +634,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     }
     syncQuestion(snapshot)
     syncPlan(snapshot)
+    syncPermission(snapshot)
     if (snapshot.status === 'running' || state.activeRunId !== snapshot.id) {
       return
     }
@@ -656,6 +684,57 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
   }
 
   const isPlanShown = (requestId: string): boolean => state.plan?.pending.requestId === requestId
+
+  /**
+  Shows the tool call that the run waits for the permission of, such as an
+  Edit in manual mode, and hides it once the run no longer waits.
+  */
+  function syncPermission(snapshot: Readonly<RunSnapshot>): void {
+    const pending = snapshot.status === 'running' ? snapshot.permission || null : null
+    if (pending && !answeredPermissions.has(pending.requestId)) {
+      if (state.permission?.runId !== snapshot.id || state.permission.pending.requestId !== pending.requestId) {
+        state.permission = createPermissionCard(snapshot.id, pending)
+      }
+      return
+    }
+    if (state.permission?.runId === snapshot.id && !state.permission.submitting) {
+      state.permission = null
+    }
+  }
+
+  const isPermissionShown = (requestId: string): boolean => state.permission?.pending.requestId === requestId
+
+  /**
+  Sends the decision about the tool call. Allowing all edits also switches the
+  view to the accept edits mode, like the CLI does for the session.
+  */
+  const answerPermission = async (decision: PermissionDecision, permissionModeId = ''): Promise<void> => {
+    const card = state.permission
+    if (!card || card.submitting) {
+      return
+    }
+    answeredPermissions.add(card.pending.requestId)
+    state.permission = { ...card, submitting: true }
+    requestRerender()
+    try {
+      const client = await getClient()
+      await client.answerPermission(card.runId, card.pending.requestId, decision)
+      if (permissionModeId) {
+        state.selectedPermissionMode = permissionModeId
+      }
+    } catch (error) {
+      // The run may have ended meanwhile, for example when it was stopped.
+      state.error = getErrorMessage(error)
+    }
+    if (isPermissionShown(card.pending.requestId)) {
+      state.permission = null
+    }
+    requestRerender()
+  }
+
+  const choosePermission = async (option: Readonly<PermissionOption>): Promise<void> => {
+    await answerPermission(option.decision, option.id === 'allowAll' ? 'acceptEdits' : '')
+  }
 
   /**
   Sends the decision about the plan. Approving it switches the mode of the
@@ -733,6 +812,15 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       updateQuestionOtherText(questionIndex, getEventValue(event))
     } else if (state.question && (event.type === 'focus' || event.type === 'blur')) {
       state.question = { ...state.question, otherFocused: event.type === 'focus' }
+    }
+  }
+
+  // Clicks on the options of the plan and permission cards, by name.
+  const chooseCardOption = async (name: string): Promise<void> => {
+    if (name.startsWith('planOption:')) {
+      await instance.choosePlanOption(name.slice('planOption:'.length))
+    } else {
+      await instance.choosePermissionOption(name.slice('permissionOption:'.length))
     }
   }
 
@@ -1535,6 +1623,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         // Mock runs reuse the ids of control requests.
         answeredQuestions.clear()
         answeredPlans.clear()
+        answeredPermissions.clear()
         state.activeRunId = snapshot.id
         scheduleRunElapsedRerender()
         void followRun(snapshot.id)
@@ -1657,8 +1746,26 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         state.attachments = addAttachment(state.attachments, path)
       })
     },
+    async cancelPermission(): Promise<void> {
+      const option = findPermissionOption('deny')
+      if (option && state.permission) {
+        await choosePermission(option)
+      }
+    },
     async cancelQuestion(): Promise<void> {
       await answerQuestion(true)
+    },
+    async choosePermissionNumber(number: number): Promise<void> {
+      const option = getItemAt(permissionOptions, number - 1)
+      if (option) {
+        await choosePermission(option)
+      }
+    },
+    async choosePermissionOption(id: string): Promise<void> {
+      const option = findPermissionOption(id)
+      if (option) {
+        await choosePermission(option)
+      }
     },
     async choosePlanOption(id: string): Promise<void> {
       const option = findPlanOption(id)
@@ -1772,6 +1879,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         ...getSettingsKeyContext(state),
         ...getQuestionKeyContext(state),
         ...getPlanKeyContext(state),
+        ...getPermissionKeyContext(state),
       }
     },
     async handleEvent(event: Readonly<ViewEvent>): Promise<void> {
@@ -1783,8 +1891,8 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         fieldHandler(event)
         return
       }
-      if (name.startsWith('planOption:') && event.type === 'click') {
-        await instance.choosePlanOption(name.slice('planOption:'.length))
+      if (event.type === 'click' && cardOptionPrefixes.some((prefix) => name.startsWith(prefix))) {
+        await chooseCardOption(name)
         return
       }
       if (name.startsWith('questionOther:')) {
@@ -1943,6 +2051,13 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         ...state.modelMenu,
         selectedIndex: moveModelMenuSelection(state.modelMenu.selectedIndex, delta, count),
       }
+      requestRerender()
+    },
+    movePermissionFocus(delta: number): void {
+      if (!state.permission) {
+        return
+      }
+      state.permission = { ...state.permission, focusIndex: moveQuestionFocus(state.permission.focusIndex, delta, permissionOptions.length) }
       requestRerender()
     },
     movePermissionSelection(delta: number): void {
@@ -2119,6 +2234,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       modelChoiceRun = { choice: '', runId: '' }
       answeredQuestions.clear()
       answeredPlans.clear()
+      answeredPermissions.clear()
       // Sessions and commands read for the previous mock data are not shown.
       sessionsRequest++
       commandsRequest++
@@ -2249,9 +2365,10 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         loadingSessions: false,
         messageMenu: closedMessageMenu,
         modelMenu: closedModelMenu,
+        // The run reports its questions again when it is followed.
+        permission: null,
         permissionMenu: closedPermissionMenu,
         pickingFile: false,
-        // The run reports its questions again when it is followed.
         question: null,
         // Queued prompts are not restored: their run is no longer followed.
         queuedPrompts: [],
@@ -2338,6 +2455,15 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       // The file of the chip that the user sees is sent, also when the active
       // editor changed since the last poll.
       await startPrompt(prompt, addAttachment(state.attachments, getActiveContextFile(state)), true)
+    },
+    async submitPermission(): Promise<void> {
+      if (!state.permission) {
+        return
+      }
+      const option = getItemAt(permissionOptions, state.permission.focusIndex)
+      if (option) {
+        await choosePermission(option)
+      }
     },
     async submitPlan(): Promise<void> {
       if (!state.plan) {
