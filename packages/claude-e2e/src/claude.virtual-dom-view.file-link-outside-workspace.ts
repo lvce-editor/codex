@@ -33,8 +33,8 @@ export const test: Test = async ({ Command, expect, FileSystem, Locator, Main, W
   const tabs = Locator('.MainTab')
   await clickButton(Command, `fileLink:${outsidePath}`)
   // DIAGNOSTIC ONLY (throwaway branch): dump the composer and the link count after the click.
-  const composerDump = Locator('.ClaudeComposer')
-  await expect(composerDump).toHaveText('DUMP-AFTER-CLICK')
+  const errorDump = Locator('.ClaudeErrorMessage')
+  await expect(errorDump).toHaveCount(-7)
   await expect(error).toHaveText(`${outsidePath} is outside of the workspace folder.`)
   await expect(tabs).toHaveCount(0)
 
