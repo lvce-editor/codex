@@ -857,6 +857,36 @@ Jump to latest button floats over the bottom of the transcript. */
 }
 
 /*
+ * A long prompt shows its first three lines until its toggle expands it, like
+ * in the Claude Code VS Code extension. The long line wraps, so it is clamped
+ * instead of scrolling sideways.
+ */
+.ClaudeUserMessageClamped {
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  display: -webkit-box;
+  max-height: none;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+.ClaudeUserMessageToggle {
+  background: transparent;
+  border: none;
+  color: var(--DescriptionForeground, #9d9d9d);
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  margin: 0;
+  padding: 0 10px 6px;
+  text-align: left;
+}
+
+.ClaudeUserMessageToggle:hover {
+  color: var(--ForegroundColor, #cccccc);
+}
+
+/*
  * The rewind button of a prompt, like in the Claude Code VS Code extension.
  * It appears when the prompt is hovered or focused.
  */

@@ -29,6 +29,18 @@ test('keeps each prompt sticky at the top of its turn with an opaque background'
   expect(css).not.toMatch(entryRulePattern)
 })
 
+test('clamps a long prompt to three lines without a horizontal scrollbar', async () => {
+  const stylesheetUrl = new URL('../media/claude.css', import.meta.url)
+  const css = await readFile(stylesheetUrl, 'utf8')
+  const clamped = getRuleBody(css, '.ClaudeUserMessageClamped')
+
+  expect(clamped).toContain('display: -webkit-box;')
+  expect(clamped).toContain('-webkit-line-clamp: 3;')
+  expect(clamped).toContain('overflow: hidden;')
+  expect(clamped).toContain('overflow-wrap: anywhere;')
+  expect(clamped).toContain('max-height: none;')
+})
+
 test('draws the wavy date separator lines in the theme color without images', async () => {
   const stylesheetUrl = new URL('../media/claude.css', import.meta.url)
   const css = await readFile(stylesheetUrl, 'utf8')
