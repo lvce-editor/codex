@@ -46,6 +46,7 @@ import { getUsageWarning } from '../GetUsageWarning/GetUsageWarning.ts'
 import { getWriteContent } from '../GetWriteContent/GetWriteContent.ts'
 import { groupBlocks } from '../GroupBlocks/GroupBlocks.ts'
 import { headerButton } from '../HeaderButton/HeaderButton.ts'
+import { getVisibleBlocks } from '../HiddenTools/HiddenTools.ts'
 import { iconButton } from '../IconButton/IconButton.ts'
 import { moveModelMenuSelection } from '../MoveModelMenuSelection/MoveModelMenuSelection.ts'
 import { paragraph } from '../Paragraph/Paragraph.ts'
@@ -399,10 +400,12 @@ export const renderTimelineNode = (
 }
 
 export const renderTimeline = (entry: Readonly<ClaudeEntry>, expandedTools: readonly string[] = []): TreeNode[] => {
-  if (entry.blocks.length === 0) {
+  // A turn with only internal tool calls shows no empty timeline.
+  const blocks = getVisibleBlocks(entry.blocks)
+  if (blocks.length === 0) {
     return []
   }
-  const nodes = groupBlocks(entry.blocks)
+  const nodes = groupBlocks(blocks)
   return [
     div(
       'ClaudeTimeline',
