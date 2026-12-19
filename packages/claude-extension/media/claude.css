@@ -1106,6 +1106,41 @@ Jump to latest button floats over the bottom of the transcript. */
   color: var(--ButtonForeground, #ffffff);
 }
 
+.ClaudeMarkdownTableWrapper {
+  margin: 0 0 6px;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.ClaudeMarkdownTable {
+  border-collapse: collapse;
+  font-size: inherit;
+}
+
+.ClaudeMarkdownTableHeaderCell,
+.ClaudeMarkdownTableCell {
+  border: 1px solid var(--BorderColor, rgba(255, 255, 255, 0.2));
+  padding: 4px 8px;
+  text-align: left;
+  vertical-align: top;
+}
+
+.ClaudeMarkdownTableHeaderCell {
+  font-weight: 600;
+}
+
+.ClaudeMarkdownTableAlignLeft {
+  text-align: left;
+}
+
+.ClaudeMarkdownTableAlignCenter {
+  text-align: center;
+}
+
+.ClaudeMarkdownTableAlignRight {
+  text-align: right;
+}
+
 .ClaudeMarkdownBlockquote {
   border-left: 3px solid var(--BorderColor, rgba(255, 255, 255, 0.2));
   color: var(--TextDescriptionForeground, rgba(255, 255, 255, 0.7));
