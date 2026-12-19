@@ -20,6 +20,7 @@ import { div } from '../Div/Div.ts'
 import { element } from '../Element/Element.ts'
 import { flatten } from '../Flatten/Flatten.ts'
 import { formatDuration } from '../FormatDuration/FormatDuration.ts'
+import { formatEntryTime } from '../FormatEntryTime/FormatEntryTime.ts'
 import { getAccountNotice } from '../GetAccountNotice/GetAccountNotice.ts'
 import { getActiveContextFile } from '../GetActiveContextFile/GetActiveContextFile.ts'
 import { getAddMenuItemId } from '../GetAddMenuItemId/GetAddMenuItemId.ts'
@@ -495,11 +496,17 @@ export const renderEntry = (
   if (!entry) {
     return div('ClaudeEntry', [])
   }
+  // The time of the turn, which is when its prompt was sent. Like the date
+  // line, it is shown only when claude.showMessageTimestamps is on, and
+  // entries without a valid time show none.
+  const time = state.settings.showMessageTimestamps ? formatEntryTime(entry.createdAt) : ''
   return div(getEntryClassName(entry), [
     renderUserMessage(state.entries, index, state.messageMenu, isMessageActionBusy(state)),
+    ...(time ? [span('ClaudeMessageTime ClaudeMessageTimePrompt', time)] : []),
     ...renderEntryAttachments(entry.attachments || []),
     ...renderTimeline(entry, state.expandedTools, highlighter),
     ...renderRunStatus(entry, now),
+    ...(time && entry.status !== 'running' ? [span('ClaudeMessageTime ClaudeMessageTimeAnswer', time)] : []),
     ...renderEntryError(entry, state.account),
   ])
 }

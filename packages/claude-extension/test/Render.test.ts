@@ -1058,3 +1058,39 @@ test('shows no label after a successful turn and keeps the labels of stopped and
   expect(getTexts(state)).toContain('Failed')
   expect(getTexts(state)).not.toContain('Done')
 })
+
+// A local time, so the test passes in every time zone.
+const decTenFifteenThirtyEight = new Date(2026, 11, 10, 15, 38).getTime()
+
+test('renders the time of a prompt and of its answer when claude.showMessageTimestamps is on', () => {
+  const state: ClaudeViewState = {
+    ...createInitialState(),
+    entries: [{ ...createTurn('turn-1', 'First'), createdAt: decTenFifteenThirtyEight }],
+  }
+  expect(findByClass(state, 'ClaudeMessageTimePrompt')).toHaveLength(1)
+  expect(findByClass(state, 'ClaudeMessageTimeAnswer')).toHaveLength(1)
+
+  const hidden: ClaudeViewState = {
+    ...state,
+    settings: { ...state.settings, showMessageTimestamps: false },
+  }
+  expect(findByClass(hidden, 'ClaudeMessageTime')).toHaveLength(0)
+})
+
+test('renders no time for an entry without a valid time', () => {
+  const state: ClaudeViewState = {
+    ...createInitialState(),
+    entries: [createTurn('turn-1', 'First'), { ...createTurn('turn-2', 'Second'), createdAt: NaN }],
+  }
+  expect(findByClass(state, 'ClaudeMessageTime')).toHaveLength(0)
+  expect(getTexts(state).some((text) => text.includes('Invalid'))).toBe(false)
+})
+
+test('renders the time of a prompt but not of an answer that is still running', () => {
+  const state: ClaudeViewState = {
+    ...createInitialState(),
+    entries: [{ ...createTurn('turn-1', 'First'), createdAt: decTenFifteenThirtyEight, status: 'running' }],
+  }
+  expect(findByClass(state, 'ClaudeMessageTimePrompt')).toHaveLength(1)
+  expect(findByClass(state, 'ClaudeMessageTimeAnswer')).toHaveLength(0)
+})

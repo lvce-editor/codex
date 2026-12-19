@@ -34,7 +34,7 @@
     "claude.showMessageTimestamps": {
       "type": "boolean",
       "default": true,
-      "description": "Show a date line where the day changes between prompts."
+      "description": "Show the time of each prompt and answer, and a date line where the day changes between prompts."
     },
     "claude.escapeStopsClaude": {
       "type": "boolean",

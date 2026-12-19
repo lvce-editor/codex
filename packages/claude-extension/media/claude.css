@@ -663,6 +663,13 @@ Jump to latest button floats over the bottom of the transcript. */
   white-space: nowrap;
 }
 
+/* The time of a prompt and of its answer, muted and right-aligned. */
+.ClaudeMessageTime {
+  color: var(--DescriptionForeground, #9d9d9d);
+  font-size: 11px;
+  text-align: right;
+}
+
 .ClaudeEntry {
   display: flex;
   flex-direction: column;
