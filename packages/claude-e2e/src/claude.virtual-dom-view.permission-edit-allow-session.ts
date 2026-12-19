@@ -37,8 +37,9 @@ export const test: Test = async ({ Command, expect, Locator }) => {
     await submitPrompt(Command, 'Add multiply to math.js')
 
     const card = Locator('.ClaudePermission')
-    const firstResult = Locator('.ClaudeToolCall').nth(0).locator('.ClaudeToolResult')
-    const secondResult = Locator('.ClaudeToolCall').nth(1).locator('.ClaudeToolResult')
+    const firstTool = Locator('.ClaudeToolCall').nth(0)
+    const secondTool = Locator('.ClaudeToolCall').nth(1)
+    const secondAddedLine = secondTool.locator('.ClaudeEditAdded')
 
     await expect(card).toBeVisible()
     await clickButton(Command, 'permissionOption:allowAll')
@@ -46,8 +47,9 @@ export const test: Test = async ({ Command, expect, Locator }) => {
     // The mode switches to Accept edits, and the second edit shows no card.
     await expect(card).toHaveCount(0)
     await expect(modeButton).toHaveText('Accept edits')
-    await expect(firstResult).toHaveText('Done.')
-    await expect(secondResult).toHaveText('Done.')
+    await expect(firstTool).toHaveClass('ClaudeDotSuccess')
+    await expect(secondTool).toHaveClass('ClaudeDotSuccess')
+    await expect(secondAddedLine).toHaveText('test("multiply", () => {})')
     await expect(card).toHaveCount(0)
   } finally {
     await selectPermissionMode(Command, 'manual')

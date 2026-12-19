@@ -23,7 +23,7 @@ export const test: Test = async ({ Command, expect, Locator }) => {
 
   const card = Locator('.ClaudePermission')
   const title = Locator('.ClaudePermissionTitle')
-  const firstResult = Locator('.ClaudeToolCall').nth(0).locator('.ClaudeToolResult')
+  const firstTool = Locator('.ClaudeToolCall').nth(0)
   const secondResult = Locator('.ClaudeToolCall').nth(1).locator('.ClaudeToolResult')
 
   // The requests are shown one after the other.
@@ -33,6 +33,6 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   await clickButton(Command, 'permissionOption:deny')
 
   await expect(card).toHaveCount(0)
-  await expect(firstResult).toHaveText('Done.')
+  await expect(firstTool).toHaveClass('ClaudeDotSuccess')
   await expect(secondResult).toHaveText(permissionDeniedText)
 }
