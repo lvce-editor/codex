@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import type { SessionEntry, SessionOptions, SessionSummary } from '../ClaudeTypes/ClaudeTypes.ts'
 import { getProjectFolderName, isProjectFolder } from '../GetProjectFolderName/GetProjectFolderName.ts'
 import { getSessionEntries } from '../GetSessionEntries/GetSessionEntries.ts'
-import { getSessionTitle } from '../GetSessionTitle/GetSessionTitle.ts'
+import { getGeneratedSessionTitle, getSessionTitle } from '../GetSessionTitle/GetSessionTitle.ts'
 import { parseTranscript } from '../ParseTranscript/ParseTranscript.ts'
 import { resolveCwd } from '../ResolveCwd/ResolveCwd.ts'
 
@@ -174,4 +174,31 @@ export const readSession = async (cwd: string, sessionId: string, options: Reado
     return getSessionEntries(parseTranscript(text), sessionId)
   }
   throw new Error(`The Claude session ${sessionId} was not found.`)
+}
+
+/**
+The title that the Claude CLI gave a session of the workspace folder: the name
+given with /rename, the generated title, or an older summary. Empty when the
+session has no title yet or was not found, for example right after it started.
+*/
+export const readSessionTitle = async (cwd: string, sessionId: string, options: Readonly<SessionOptions> = {}): Promise<string> => {
+  if (!sessionIdRegex.test(sessionId)) {
+    throw new Error(`Invalid Claude session id: ${sessionId}`)
+  }
+  const folders = await getSessionFolders(cwd, options)
+  for (const folder of folders) {
+    const path = join(folder, `${sessionId}.jsonl`)
+    let text: string
+    try {
+      const stats = await stat(path)
+      text = await readSummaryText({ mtimeMs: stats.mtimeMs, path, sessionId, size: stats.size })
+    } catch {
+      continue
+    }
+    const title = getGeneratedSessionTitle(parseTranscript(text))
+    if (title) {
+      return title
+    }
+  }
+  return ''
 }

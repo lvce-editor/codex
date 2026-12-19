@@ -26,6 +26,8 @@ export const createClaudeClient = async (options: Readonly<CreateClaudeClientOpt
       await rpc.invoke('Claude.endSession', sessionId)
     },
     getAccount: async () => (await rpc.invoke('Claude.getAccount')) as AccountStatus,
+    getSessionTitle: async (cwd, sessionId, sessionOptions = {}) =>
+      (await rpc.invoke('Claude.getSessionTitle', cwd, sessionId, sessionOptions)) as string,
     getUsage: async (usageOptions) => (await rpc.invoke('Claude.getUsage', usageOptions)) as UsageReport,
     listCommands: async (commandOptions) => (await rpc.invoke('Claude.listCommands', commandOptions)) as CommandList,
     listFiles: async (cwd, listOptions = {}) => (await rpc.invoke('Claude.listFiles', cwd, listOptions)) as readonly string[],

@@ -31,6 +31,38 @@ test('renders the empty state with a prompt input and send button', () => {
   expect(findByClass(state, 'ClaudeStopButton')).toHaveLength(0)
 })
 
+const getHeaderTitleNode = (state: Readonly<ClaudeViewState>): Record<string, unknown> | undefined => {
+  const nodes = render(state)
+  const index = nodes.findIndex((node) => node.className === 'ClaudeTitle')
+  return index === -1 ? undefined : { ...nodes[index], text: (nodes[index + 1] as { readonly text?: unknown }).text }
+}
+
+test('renders the title of the chat in the header', () => {
+  expect(getHeaderTitleNode(createInitialState())).toEqual(expect.objectContaining({ text: 'Claude Code', title: 'Claude Code' }))
+  const entry: ClaudeEntry = {
+    blocks: [],
+    error: '',
+    errorDetail: '',
+    errorKind: '',
+    id: 'run-1',
+    output: '',
+    prompt: 'Add a multiply function\nKeep the style',
+    rateLimit: null,
+    status: 'completed',
+  }
+  const firstPrompt = { ...createInitialState(), entries: [entry] }
+  expect(getHeaderTitleNode(firstPrompt)).toEqual(expect.objectContaining({ text: 'Add a multiply function', title: 'Add a multiply function' }))
+  expect(getHeaderTitleNode({ ...firstPrompt, title: 'Add multiply' })).toEqual(
+    expect.objectContaining({ text: 'Add multiply', title: 'Add multiply' }),
+  )
+  const longTitle = 'c'.repeat(200)
+  expect(getHeaderTitleNode({ ...firstPrompt, title: longTitle })).toEqual(
+    expect.objectContaining({ text: `${longTitle.slice(0, 79)}…`, title: longTitle }),
+  )
+  // The header buttons stay after a long title.
+  expect(findByClass({ ...firstPrompt, title: longTitle }, 'ClaudeNewChatButton')).toHaveLength(1)
+})
+
 test('renders markdown text, tool calls and a stop button while running', () => {
   const state: ClaudeViewState = {
     ...createInitialState(),

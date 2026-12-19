@@ -53,6 +53,11 @@ export interface MockClaudeData {
   Reported by the mock `claude auth status --json`. Defaults to Pro.
   */
   readonly account?: MockAccount
+  /**
+  The title that the CLI generates for the sessions that the mock CLI runs, see
+  the ai-title lines of saved sessions. Without it, the sessions have no title.
+  */
+  readonly aiTitle?: string
   readonly chunks?: readonly string[]
   /**
   The commands of the initialize control response of the mock CLI, see

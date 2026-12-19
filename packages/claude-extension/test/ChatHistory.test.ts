@@ -5,7 +5,8 @@ import { maximumChats, type ClaudeChat } from '../src/parts/ChatHistory/ChatHist
 import { createChatId } from '../src/parts/CreateChatId/CreateChatId.ts'
 import { formatRelativeTime } from '../src/parts/FormatRelativeTime/FormatRelativeTime.ts'
 import { getChatHistorySections } from '../src/parts/GetChatHistorySections/GetChatHistorySections.ts'
-import { getChatTitle } from '../src/parts/GetChatTitle/GetChatTitle.ts'
+import { getChatTitle, getFullChatTitle } from '../src/parts/GetChatTitle/GetChatTitle.ts'
+import { defaultHeaderTitle, getHeaderTitle } from '../src/parts/GetHeaderTitle/GetHeaderTitle.ts'
 import { removeChat } from '../src/parts/RemoveChat/RemoveChat.ts'
 
 const entry = (prompt: string): ClaudeEntry => ({
@@ -202,7 +203,23 @@ test('lists saved sessions of the Claude CLI with the chats of the view', () => 
   )
 })
 
-test('prefers the first prompt over the title of a saved session', () => {
-  expect(getChatTitle([entry('Prompt')], 'Saved title')).toBe('Prompt')
+test('prefers the title that the Claude CLI gave the session over the first prompt', () => {
+  expect(getChatTitle([entry('Prompt')], 'Saved title')).toBe('Saved title')
   expect(getChatTitle([], 'Saved title')).toBe('Saved title')
+  expect(getChatTitle([entry('Prompt')], '  ')).toBe('Prompt')
+  expect(getChatTitle([entry('Prompt')], 'First line\nsecond line')).toBe('First line')
+})
+
+test('uses the chat title in the header, or Claude Code for a new chat', () => {
+  expect(getHeaderTitle([], '')).toBe(defaultHeaderTitle)
+  const blank = ' '.repeat(3)
+  const blankEntry = entry(blank)
+  expect(getHeaderTitle([], blank)).toBe(defaultHeaderTitle)
+  expect(getHeaderTitle([blankEntry], '')).toBe(defaultHeaderTitle)
+  expect(getHeaderTitle([entry('Add a multiply function\nto math.js')], '')).toBe('Add a multiply function')
+  expect(getHeaderTitle([entry('Add a multiply function')], 'Add multiply')).toBe('Add multiply')
+  expect(getHeaderTitle([], 'Fix flaky login')).toBe('Fix flaky login')
+  const longTitle = 'b'.repeat(200)
+  expect(getHeaderTitle([], longTitle)).toBe(`${longTitle.slice(0, 79)}…`)
+  expect(getFullChatTitle([], longTitle)).toBe(longTitle)
 })

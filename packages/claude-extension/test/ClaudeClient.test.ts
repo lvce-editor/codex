@@ -25,6 +25,7 @@ test('uses the declared node rpc for prompt runs', async () => {
   await client.readSession('/workspace', 'session-1', {
     environmentVariables: { CLAUDE_CONFIG_DIR: '/config' },
   })
+  await client.getSessionTitle('/workspace', 'session-1')
   await client.dispose()
 
   expect(invoke).toHaveBeenNthCalledWith(1, 'Claude.configure', {
@@ -50,6 +51,7 @@ test('uses the declared node rpc for prompt runs', async () => {
   })
   expect(invoke).toHaveBeenCalledWith('Claude.listSessions', 'remote-ssh://user@example.com/home/user/app', {})
   expect(invoke).toHaveBeenCalledWith('Claude.readSession', '/workspace', 'session-1', { environmentVariables: { CLAUDE_CONFIG_DIR: '/config' } })
+  expect(invoke).toHaveBeenCalledWith('Claude.getSessionTitle', '/workspace', 'session-1', {})
   expect(dispose).toHaveBeenCalledTimes(1)
 })
 
