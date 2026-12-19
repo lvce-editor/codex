@@ -73,6 +73,28 @@
   gap: 4px;
 }
 
+/* The changed lines of the chat, shown before the header buttons. */
+.ClaudeChangedLines {
+  border: 1px solid var(--InputBorder, #3c3c3c);
+  border-radius: 10px;
+  flex: 0 0 auto;
+  font-family: var(--EditorFontFamily, monospace);
+  font-size: 11px;
+  line-height: 16px;
+  margin-right: 4px;
+  padding: 0 8px;
+  white-space: nowrap;
+}
+
+.ClaudeChangedLinesAdded {
+  color: var(--GitAddedColor, #81b88b);
+}
+
+.ClaudeChangedLinesRemoved {
+  color: var(--GitDeletedColor, #c74e39);
+  margin-left: 6px;
+}
+
 .ClaudeNewChatButton::before {
   content: '+';
   font-size: 18px;
