@@ -1,10 +1,9 @@
-import { maximumResultLines } from '../ToolSummary/ToolSummary.ts'
+import { getToolResultLines } from '../GetToolResultLines/GetToolResultLines.ts'
+import { maximumToolResultLines } from '../ToolSummary/ToolSummary.ts'
 
-export const getToolResultPreview = (result: string): string => {
-  const lines = result.trimEnd().split('\n')
-  if (lines.length <= maximumResultLines) {
-    return lines.join('\n')
-  }
-  const hidden = lines.length - maximumResultLines
-  return `${lines.slice(0, maximumResultLines).join('\n')}\n… ${hidden} more line(s)`
+// The text of a tool result to show: all of it when expanded, otherwise its
+// first lines. A result with no lines shows an empty text.
+export const getToolResultPreview = (result: string, expanded: boolean): string => {
+  const lines = getToolResultLines(result)
+  return (expanded ? lines : lines.slice(0, maximumToolResultLines)).join('\n')
 }

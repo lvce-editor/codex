@@ -44,7 +44,6 @@ import { getPermissionMenuSelectedIndex } from '../GetPermissionMenuSelectedInde
 import { getPromptCacheStatus } from '../GetPromptCacheStatus/GetPromptCacheStatus.ts'
 import { getReadResultSummary } from '../GetReadResultSummary/GetReadResultSummary.ts'
 import { getRunElapsedLabel } from '../GetRunElapsedLabel/GetRunElapsedLabel.ts'
-import { getToolResultPreview } from '../GetToolResultPreview/GetToolResultPreview.ts'
 import { getToolSummary } from '../GetToolSummary/GetToolSummary.ts'
 import { getUnavailableNotice } from '../GetUnavailableNotice/GetUnavailableNotice.ts'
 import { getUsageWarning } from '../GetUsageWarning/GetUsageWarning.ts'
@@ -75,6 +74,7 @@ import { renderPermissionMenuHint } from '../RenderPermissionMenuHint/RenderPerm
 import { renderPlan } from '../RenderPlan/RenderPlan.ts'
 import { renderQuestion } from '../RenderQuestion/RenderQuestion.ts'
 import { renderSlashMenu } from '../RenderSlashMenu/RenderSlashMenu.ts'
+import { renderToolResult, getToggleToolResultName, getToolResultKey } from '../RenderToolResult/RenderToolResult.ts'
 import { renderUnavailable } from '../RenderUnavailable/RenderUnavailable.ts'
 import { renderUsagePanel } from '../RenderUsagePanel/RenderUsagePanel.ts'
 import { renderUserMessage } from '../RenderUserMessage/RenderUserMessage.ts'
@@ -308,6 +308,9 @@ const renderMultiEditCard = (block: Readonly<ToolBlock>, status: ToolBlock['stat
 
 export const getToggleToolName = (id: string): string => `toggleTool:${id}`
 
+const renderToolResultOf = (block: Readonly<ToolBlock>, expandedTools: readonly string[]): TreeNode[] =>
+  block.result ? renderToolResult(block.result, getToggleToolResultName(block.id), expandedTools.includes(getToolResultKey(block.id))) : []
+
 export const renderToolCall = (block: Readonly<ToolBlock>, entryStatus: RunStatus, expandedTools: readonly string[] = []): TreeNode => {
   const status = getToolStatus(block, entryStatus)
   const summary = getToolSummary(block.input)
@@ -333,10 +336,9 @@ export const renderToolCall = (block: Readonly<ToolBlock>, entryStatus: RunStatu
       div('ClaudeToolHeader', [toolName, ...(summary ? [span('ClaudeToolSummary', summary)] : []), span('ClaudeToolLineCount', lineCount)]),
     ])
   }
-  const result = block.result ? getToolResultPreview(block.result) : ''
   return div(className, [
     div('ClaudeToolHeader', [toolName, ...(summary ? [span('ClaudeToolSummary', summary)] : [])]),
-    ...(result ? [element(VirtualDomElements.Pre, 'ClaudeToolResult', [textNode(result)])] : []),
+    ...renderToolResultOf(block, expandedTools),
   ])
 }
 
@@ -364,7 +366,6 @@ export const renderAgentCard = (
   const expanded = expandedTools.includes(block.id)
   const summary = getToolSummary(block.input)
   const duration = block.durationMs === undefined ? '' : formatDuration(block.durationMs)
-  const result = block.result ? getToolResultPreview(block.result) : ''
   const subject = summary ? `${block.name} ${summary}` : block.name
   const toggleLabel = `${expanded ? 'Hide' : 'Show'} the activity of ${subject}`
   const header = element(
@@ -395,7 +396,7 @@ export const renderAgentCard = (
               ),
             ]
           : []),
-        ...(result ? [element(VirtualDomElements.Pre, 'ClaudeToolResult', [textNode(result)])] : []),
+        ...renderToolResultOf(block, expandedTools),
       ]
     : []
   return div(
