@@ -16,5 +16,8 @@ export const test: Test = async ({ expect, FileSystem, Locator }) => {
       same++
     }
   }
-  await expect(Locator('body')).toHaveText(`PROBE same=${same}/${total} avg=${((performance.now() - start) / total / 2).toFixed(3)} min=${Math.min(...gaps).toFixed(3)}`)
+  const body = Locator('body')
+  await expect(body).toHaveText(
+    `PROBE same=${same}/${total} avg=${((performance.now() - start) / total / 2).toFixed(3)} min=${Math.min(...gaps).toFixed(3)}`,
+  )
 }
