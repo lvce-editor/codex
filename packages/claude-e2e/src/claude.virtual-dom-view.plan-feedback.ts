@@ -55,7 +55,7 @@ export const test: Test = async ({ Command, expect, Locator }) => {
     await clickButton(Command, 'planOption:acceptManual')
     await expect(card).toHaveCount(0)
     await expect(secondResult).toHaveText(planApprovedText)
-    await expect(status).toHaveText('Done')
+    await expect(status).toHaveText('')
     await expect(modeButton).toHaveText('Manual')
   } finally {
     await selectPermissionMode(Command, 'manual')

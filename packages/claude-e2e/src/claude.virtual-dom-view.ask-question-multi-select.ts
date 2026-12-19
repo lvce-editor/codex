@@ -52,5 +52,5 @@ export const test: Test = async ({ Command, expect, Locator }) => {
 
   await expect(card).toHaveCount(0)
   await expect(toolResult).toHaveText(answeredQuestionsText({ 'Which checks should run?': 'Unit tests, Type check' }))
-  await expect(status).toHaveText('Done')
+  await expect(status).toHaveText('')
 }

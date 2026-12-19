@@ -18,7 +18,7 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   const failedStatus = failed.locator('.ClaudeRunStatus')
 
   await submitPrompt(Command, 'First')
-  await expect(statuses).toHaveText('Done')
+  await expect(statuses).toHaveText('')
 
   // The CLI process exits during the second prompt of the session.
   await submitPrompt(Command, 'Crash')
@@ -28,6 +28,6 @@ export const test: Test = async ({ Command, expect, Locator }) => {
 
   // The next prompt resumes the session in a new process.
   await submitPrompt(Command, 'Next')
-  await expect(thirdStatus).toHaveText('Done')
+  await expect(thirdStatus).toHaveText('')
   await expect(thirdOutput).toHaveText('[resumed mock-session-1] Mock Claude received: Next')
 }

@@ -24,9 +24,9 @@ export const test: Test = async ({ Command, expect, KeyBoard, Locator, QuickPick
   await expect(info).toHaveText('There is no earlier point to rewind to.')
 
   await submitPrompt(Command, 'First question')
-  await expect(statuses).toHaveText('Done')
+  await expect(statuses).toHaveText('')
   await submitPrompt(Command, 'Second question')
-  await expect(secondStatus).toHaveText('Done')
+  await expect(secondStatus).toHaveText('')
 
   // Rewind offers the prompts, newest first.
   await focusPrompt(Command)

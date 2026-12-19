@@ -25,7 +25,7 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   await expect(firstStatus).toHaveText('Stopped')
 
   await submitPrompt(Command, 'Next')
-  await expect(secondStatus).toHaveText('Done')
+  await expect(secondStatus).toHaveText('')
   await expect(secondOutput).toHaveText('[session mock-session-1, prompt 2] Mock Claude received: Next')
   await expect(firstOutput).toHaveText('Working on it')
   await expect(firstStatus).toHaveText('Stopped')

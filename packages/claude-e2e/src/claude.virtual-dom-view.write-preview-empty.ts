@@ -30,7 +30,7 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   const empty = tool.locator('.ClaudeWritePreviewEmpty')
   const lines = tool.locator('.ClaudeDiffLine')
   const result = tool.locator('.ClaudeToolResult')
-  await expect(status).toHaveText('Done')
+  await expect(status).toHaveText('')
   await expect(linesAdded).toHaveText('+0')
   await expect(empty).toHaveText('Empty file')
   await expect(lines).toHaveCount(0)

@@ -13,7 +13,7 @@ export const test: Test = async ({ Command, expect, Locator }) => {
 
   await submitPrompt(Command, 'First question')
   await expect(statuses).toHaveCount(1)
-  await expect(firstStatus).toHaveText('Done')
+  await expect(firstStatus).toHaveText('')
 
   // eslint-disable-next-line e2e/no-nondeterministic-values -- the view labels the separator with the real current date
   const now = Date.now()

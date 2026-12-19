@@ -63,7 +63,7 @@ export const test: Test = async ({ Command, expect, KeyBoard, Locator }) => {
     await expect(editName).toHaveText('Edit')
     await expect(editTool).toHaveClass('ClaudeDotSuccess')
     await expect(answer).toHaveText('Added multiply.')
-    await expect(status).toHaveText('Done')
+    await expect(status).toHaveText('')
     await expect(input).toBeFocused()
   } finally {
     await selectPermissionMode(Command, 'manual')

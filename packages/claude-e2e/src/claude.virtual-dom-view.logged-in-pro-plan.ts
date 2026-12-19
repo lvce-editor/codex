@@ -19,5 +19,5 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   const output = Locator('.ClaudeAssistantText')
   const status = Locator('.ClaudeRunStatus')
   await expect(output).toHaveText('Mock Claude received: Hello')
-  await expect(status).toHaveText('Done')
+  await expect(status).toHaveText('')
 }

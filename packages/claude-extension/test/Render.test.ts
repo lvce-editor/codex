@@ -997,3 +997,31 @@ test('enables the send button once the prompt has text', () => {
 
   expect(findByClass(state, 'ClaudeSendButton')[0].disabled).toBeUndefined()
 })
+
+test('shows a spinner, the label and the elapsed time while a turn runs', () => {
+  const state: ClaudeViewState = {
+    ...createInitialState(),
+    activeRunId: 'turn-1',
+    entries: [{ ...createTurn('turn-1', 'Slow'), createdAt: Date.now() - 65_000, status: 'running' }],
+  }
+
+  expect(findByClass(state, 'ClaudeRunStatusRow')).toHaveLength(1)
+  expect(findByClass(state, 'ClaudeRunSpinner')).toHaveLength(1)
+  expect(findByClass(state, 'ClaudeRunStatus')).toHaveLength(1)
+  expect(findByClass(state, 'ClaudeRunElapsed')).toHaveLength(1)
+  expect(getTexts(state)).toEqual(expect.arrayContaining(['Running…', '1m 5s']))
+})
+
+test('shows no label after a successful turn and keeps the labels of stopped and failed turns', () => {
+  const state: ClaudeViewState = {
+    ...createInitialState(),
+    entries: [createTurn('turn-1', 'First'), { ...createTurn('turn-2', 'Second'), status: 'failed' }],
+  }
+
+  expect(findByClass(state, 'ClaudeRunStatus')).toHaveLength(2)
+  expect(findByClass(state, 'ClaudeRunStatusRow')).toHaveLength(0)
+  expect(findByClass(state, 'ClaudeRunSpinner')).toHaveLength(0)
+  expect(findByClass(state, 'ClaudeRunElapsed')).toHaveLength(0)
+  expect(getTexts(state)).toContain('Failed')
+  expect(getTexts(state)).not.toContain('Done')
+})

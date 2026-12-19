@@ -53,7 +53,7 @@ export const test: Test = async ({ Command, expect, KeyBoard, Locator }) => {
     await expect(modeButton).toHaveText('Manual')
     await expect(planResult).toHaveText(planApprovedText)
     await expect(editResult).toHaveText("Claude requested permissions to use Edit, but you haven't granted it yet.")
-    await expect(status).toHaveText('Done')
+    await expect(status).toHaveText('')
     await expect(modeButton).toHaveText('Manual')
   } finally {
     await selectPermissionMode(Command, 'manual')

@@ -29,6 +29,6 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   await expect(firstPrompt).toHaveText('First')
   await expect(secondPrompt).toHaveText('Second')
   await expect(thirdPrompt).toHaveText('Third')
-  await expect(thirdStatus).toHaveText('Done')
+  await expect(thirdStatus).toHaveText('')
   await expect(queued).toHaveCount(0)
 }

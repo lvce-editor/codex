@@ -14,7 +14,7 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   const firstStatus = statuses.nth(0)
   const secondStatus = statuses.nth(1)
   await expect(firstStatus).toHaveText('Failed')
-  await expect(secondStatus).toHaveText('Done')
+  await expect(secondStatus).toHaveText('')
   const queued = Locator('.ClaudeQueuedMessage')
   await expect(queued).toHaveCount(0)
   const secondPrompt = Locator('.ClaudeUserMessageText').nth(1)

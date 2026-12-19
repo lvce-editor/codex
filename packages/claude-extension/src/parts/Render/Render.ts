@@ -40,6 +40,7 @@ import { getPermissionLabel } from '../GetPermissionLabel/GetPermissionLabel.ts'
 import { getPermissionMenuItems } from '../GetPermissionMenuItems/GetPermissionMenuItems.ts'
 import { getPermissionMenuSelectedIndex } from '../GetPermissionMenuSelectedIndex/GetPermissionMenuSelectedIndex.ts'
 import { getPromptCacheStatus } from '../GetPromptCacheStatus/GetPromptCacheStatus.ts'
+import { getRunElapsedLabel } from '../GetRunElapsedLabel/GetRunElapsedLabel.ts'
 import { getToolResultPreview } from '../GetToolResultPreview/GetToolResultPreview.ts'
 import { getToolSummary } from '../GetToolSummary/GetToolSummary.ts'
 import { getUnavailableNotice } from '../GetUnavailableNotice/GetUnavailableNotice.ts'
@@ -163,8 +164,10 @@ export interface ClaudeViewState {
   usagePanel: UsagePanelState
 }
 
+// A successful turn shows no label. Its status element stays, empty, so the
+// transcript keeps the same structure as the turn runs.
 export const statusLabels: Readonly<Record<RunStatus, string>> = {
-  completed: 'Done',
+  completed: '',
   failed: 'Failed',
   running: 'Running…',
   stopped: 'Stopped',
@@ -420,7 +423,20 @@ export const renderTimeline = (entry: Readonly<ClaudeEntry>, expandedTools: read
   ]
 }
 
-export const renderEntry = (state: Readonly<ClaudeViewState>, index: number): TreeNode => {
+/**
+A running turn shows one row with a spinner, its label and the elapsed time.
+The row follows the timeline, so it stays below a running tool call.
+*/
+const renderRunStatus = (entry: Readonly<ClaudeEntry>, now: number): TreeNode[] => {
+  const label = span(`ClaudeRunStatus ClaudeRunStatus${entry.status}`, statusLabels[entry.status])
+  if (entry.status !== 'running') {
+    return [label]
+  }
+  const elapsed = getRunElapsedLabel(entry.createdAt, now)
+  return [div('ClaudeRunStatusRow', [span('ClaudeRunSpinner', ''), label, ...(elapsed ? [span('ClaudeRunElapsed', elapsed)] : [])])]
+}
+
+export const renderEntry = (state: Readonly<ClaudeViewState>, index: number, now: number = Date.now()): TreeNode => {
   const entry = getItemAt(state.entries, index)
   if (!entry) {
     return div('ClaudeEntry', [])
@@ -429,7 +445,7 @@ export const renderEntry = (state: Readonly<ClaudeViewState>, index: number): Tr
     renderUserMessage(state.entries, index, state.messageMenu, isMessageActionBusy(state)),
     ...renderEntryAttachments(entry.attachments || []),
     ...renderTimeline(entry, state.expandedTools),
-    span(`ClaudeRunStatus ClaudeRunStatus${entry.status}`, statusLabels[entry.status]),
+    ...renderRunStatus(entry, now),
     ...renderEntryError(entry, state.account),
   ])
 }
@@ -460,11 +476,11 @@ export const renderUsageWarning = (state: Readonly<ClaudeViewState>): TreeNode[]
   return [div('ClaudeUsageWarning', [body, iconButton('dismissUsageWarning', 'Dismiss usage warning', 'ClaudeUsageWarningDismiss')])]
 }
 
-export const renderEntries = (state: Readonly<ClaudeViewState>): TreeNode[] => {
+export const renderEntries = (state: Readonly<ClaudeViewState>, now: number = Date.now()): TreeNode[] => {
   const dateLabels = state.settings.showMessageTimestamps ? getDateSeparatorLabels(state.entries) : []
   return state.entries.flatMap((_entry, index) => {
     const label = dateLabels[index]
-    const rendered = renderEntry(state, index)
+    const rendered = renderEntry(state, index, now)
     return label ? [renderDateSeparator(label), rendered] : [rendered]
   })
 }
@@ -491,10 +507,10 @@ export const renderQueuedPrompts = (state: Readonly<ClaudeViewState>): TreeNode[
   return [...items, paragraph('ClaudeQueuedHint', 'Queued messages run after your next prompt.')]
 }
 
-export const renderTranscriptContent = (state: Readonly<ClaudeViewState>): TreeNode[] => {
+export const renderTranscriptContent = (state: Readonly<ClaudeViewState>, now: number = Date.now()): TreeNode[] => {
   const queued = renderQueuedPrompts(state)
   if (state.entries.length > 0 || queued.length > 0) {
-    return [...renderEntries(state), ...queued]
+    return [...renderEntries(state, now), ...queued]
   }
   const unavailable = getUnavailableNotice(state.unavailable, state.cwd)
   if (unavailable) {
@@ -505,8 +521,8 @@ export const renderTranscriptContent = (state: Readonly<ClaudeViewState>): TreeN
 
 export const transcriptSelector = '.ClaudeTranscript'
 
-export const renderTranscript = (state: Readonly<ClaudeViewState>): TreeNode =>
-  div(state.settings.pinPrompt ? 'ClaudeTranscript' : 'ClaudeTranscript ClaudeTranscriptUnpinned', renderTranscriptContent(state), {
+export const renderTranscript = (state: Readonly<ClaudeViewState>, now: number = Date.now()): TreeNode =>
+  div(state.settings.pinPrompt ? 'ClaudeTranscript' : 'ClaudeTranscript ClaudeTranscriptUnpinned', renderTranscriptContent(state, now), {
     onScroll: 'handleTranscriptScroll',
   })
 
@@ -726,7 +742,7 @@ export const render = (state: Readonly<ClaudeViewState>, now: number = Date.now(
       renderHeader(state),
       ...renderHistory(state, now),
       ...renderNotices(state),
-      renderTranscript(state),
+      renderTranscript(state, now),
       ...renderJumpToLatest(state),
       ...renderUsageWarning(state),
       ...renderPlan(state.plan),

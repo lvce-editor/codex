@@ -18,6 +18,6 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   const prompt = Locator('textarea[name="prompt"]')
   await expect(userMessage).toHaveText('Say hello')
   await expect(output).toHaveText('Hello from\nmock Claude')
-  await expect(status).toHaveText('Done')
+  await expect(status).toHaveText('')
   await expect(prompt).toHaveValue('')
 }

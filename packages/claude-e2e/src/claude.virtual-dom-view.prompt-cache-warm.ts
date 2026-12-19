@@ -14,7 +14,7 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   await submitPrompt(Command, 'Hello')
 
   const status = Locator('.ClaudeRunStatus')
-  await expect(status).toHaveText('Done')
+  await expect(status).toHaveText('')
   await expect(promptCache).toHaveText('60m')
   await expect(promptCache).toHaveAttribute('title', 'Prompt cache warm, about 60 min left.')
 
