@@ -25,12 +25,12 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   await submitPrompt(Command, 'List files')
 
   // Without a contrast border, the cards and the composer keep their own border colors.
-  const toolResult = Locator('.ClaudeToolCall .ClaudeToolResult')
+  const bashBlock = Locator('.ClaudeToolCall .ClaudeBashBlock')
   const codeBlock = Locator('.ClaudeCodeBlock').nth(0)
   const composer = Locator('.ClaudeComposer')
 
-  await expect(toolResult).toHaveCSS('border-left-style', 'solid')
-  await expect(toolResult).toHaveCSS('border-left-color', 'rgb(60, 60, 60)')
+  await expect(bashBlock).toHaveCSS('border-left-style', 'solid')
+  await expect(bashBlock).toHaveCSS('border-left-color', 'rgb(60, 60, 60)')
   await expect(codeBlock).toHaveCSS('border-left-color', 'rgb(60, 60, 60)')
   await expect(composer).toHaveCSS('border-left-color', 'rgb(60, 60, 60)')
 }

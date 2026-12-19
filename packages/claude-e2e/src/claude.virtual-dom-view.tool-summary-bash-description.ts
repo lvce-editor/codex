@@ -24,12 +24,12 @@ export const test: Test = async ({ Command, expect, FileSystem, Locator, Workspa
 
   await submitPrompt(Command, 'Count the commits')
 
-  // The description is the header; the command is shown below it.
+  // The description is the header; the command is in the IN row below it.
   const tool = Locator('.ClaudeToolCall')
   const toolName = tool.locator('.ClaudeToolName')
   await expect(toolName).toHaveText('Bash')
   const toolSummary = tool.locator('.ClaudeToolSummary')
   await expect(toolSummary).toHaveText('Count commits')
-  const toolDetail = tool.locator('.ClaudeToolDetail')
-  await expect(toolDetail).toHaveText('git log -5')
+  const toolCommand = tool.locator('.ClaudeBashCommand')
+  await expect(toolCommand).toHaveText('git log -5')
 }

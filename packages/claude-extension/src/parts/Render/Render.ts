@@ -37,6 +37,7 @@ import { getAccountNotice } from '../GetAccountNotice/GetAccountNotice.ts'
 import { getActiveContextFile } from '../GetActiveContextFile/GetActiveContextFile.ts'
 import { getAddMenuItemId } from '../GetAddMenuItemId/GetAddMenuItemId.ts'
 import { getAddMenuSelectedIndex } from '../GetAddMenuSelectedIndex/GetAddMenuSelectedIndex.ts'
+import { getBashCommand } from '../GetBashCommand/GetBashCommand.ts'
 import { getFullChatTitle } from '../GetChatTitle/GetChatTitle.ts'
 import { getCodeBlockCopyName } from '../GetCodeBlockCopyName/GetCodeBlockCopyName.ts'
 import { getContentLines } from '../GetContentLines/GetContentLines.ts'
@@ -67,7 +68,6 @@ import { getRunElapsedLabel } from '../GetRunElapsedLabel/GetRunElapsedLabel.ts'
 import { getThinkingKey } from '../GetThinkingKey/GetThinkingKey.ts'
 import { getTodoList, todoWriteToolName } from '../GetTodoList/GetTodoList.ts'
 import { getToolBadge, type ToolBadgeKind } from '../GetToolBadge/GetToolBadge.ts'
-import { getToolDetail } from '../GetToolDetail/GetToolDetail.ts'
 import { getToolFileTarget } from '../GetToolFileTarget/GetToolFileTarget.ts'
 import { getToolPathSummary } from '../GetToolPathSummary/GetToolPathSummary.ts'
 import { getToolSummary } from '../GetToolSummary/GetToolSummary.ts'
@@ -89,6 +89,7 @@ import { permissionMenuTitle, type PermissionMenuState } from '../PermissionMode
 import { renderAccount } from '../RenderAccount/RenderAccount.ts'
 import { renderActiveFileChip } from '../RenderActiveFileChip/RenderActiveFileChip.ts'
 import { renderAddMenuItem } from '../RenderAddMenuItem/RenderAddMenuItem.ts'
+import { renderBashBlock } from '../RenderBashBlock/RenderBashBlock.ts'
 import { renderComposerAttachments } from '../RenderComposerAttachments/RenderComposerAttachments.ts'
 import { renderContextPill } from '../RenderContextPill/RenderContextPill.ts'
 import { renderDateSeparator } from '../RenderDateSeparator/RenderDateSeparator.ts'
@@ -534,13 +535,13 @@ export const renderToolCall = (block: Readonly<ToolBlock>, entryStatus: RunStatu
       ]),
     ])
   }
-  // A Bash call with a description shows its command below the header.
-  const detail = getToolDetail(block.name, block.input)
-  return div(className, [
-    div('ClaudeToolHeader', [toolName, ...renderToolBadge(block, status), ...renderToolSummary(block, summary)]),
-    ...(detail ? [div('ClaudeToolDetail', [textNode(detail)])] : []),
-    ...renderToolResultOf(block, expandedTools),
-  ])
+  const header = div('ClaudeToolHeader', [toolName, ...renderToolBadge(block, status), ...renderToolSummary(block, summary)])
+  // A Bash call shows its command and output in one box below the header.
+  const command = getBashCommand(block.name, block.input)
+  if (command) {
+    return div(`${className} ClaudeBashCall`, [header, renderBashBlock(command, renderToolResultOf(block, expandedTools))])
+  }
+  return div(className, [header, ...renderToolResultOf(block, expandedTools)])
 }
 
 /**
