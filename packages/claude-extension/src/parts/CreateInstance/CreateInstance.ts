@@ -125,8 +125,12 @@ export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
   // Hides the chip of the active file, so that the next prompts are sent
   // without it until another file becomes active.
   readonly dismissActiveFile: () => void
+  // Focuses the prompt, for example from the editor.
+  readonly focusInput: () => void
   readonly getComponentState: () => ClaudeViewState
   readonly handleTranscriptScroll: (scrollTop: unknown, scrollHeight: unknown, clientHeight: unknown) => void
+  // Adds an @ mention of a workspace relative path to the prompt and focuses it.
+  readonly insertFileMention: (path: string) => void
   readonly jumpToLatest: () => void
   // Denies the plan, so Claude keeps planning.
   readonly keepPlanning: () => Promise<void>
@@ -1617,6 +1621,11 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       }
       await endChatSession(state.sessionId)
     },
+    focusInput(): void {
+      // The context change requests focus for the prompt, see getFocusSelector.
+      newChatFocusToggle = !newChatFocusToggle
+      requestRerender()
+    },
     getComponentState(): ClaudeViewState {
       return state
     },
@@ -1748,6 +1757,15 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         return
       }
       state.transcriptScrolledUp = !isScrolledToBottom(scrollTop, scrollHeight, clientHeight)
+    },
+    insertFileMention(path: string): void {
+      if (!path) {
+        return
+      }
+      state.prompt = insertMention(state.prompt, path)
+      // The prompt field may have the focus, see promptRevision.
+      state.promptRevision++
+      instance.focusInput()
     },
     jumpToLatest(): void {
       state.transcriptScrolledUp = false
