@@ -904,6 +904,38 @@ Jump to latest button floats over the bottom of the transcript. */
   padding: 0 3px;
 }
 
+.ClaudeMarkdownImageChip {
+  border: 1px solid var(--BorderColor, rgba(255, 255, 255, 0.2));
+  border-radius: 3px;
+  font-size: 12px;
+  padding: 0 4px;
+  white-space: nowrap;
+}
+
+.ClaudeFootnoteRef {
+  font-size: 0.75em;
+  line-height: 0;
+  vertical-align: super;
+}
+
+.ClaudeFootnotes {
+  border-top: 1px solid var(--BorderColor, rgba(255, 255, 255, 0.2));
+  font-size: 12px;
+  margin-top: 8px;
+  padding-top: 4px;
+}
+
+.ClaudeFootnotesTitle {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 2px;
+}
+
+.ClaudeFootnotesList {
+  margin: 0;
+  padding-left: 18px;
+}
+
 .ClaudeCodeBlock,
 .ClaudeToolResult {
   background: var(--TextCodeBlockBackground, rgba(255, 255, 255, 0.05));
@@ -1022,6 +1054,14 @@ Jump to latest button floats over the bottom of the transcript. */
    numbers, like the Claude Code VS Code extension. */
 .ClaudeToolLinesAdded {
   color: var(--GitDecorationAddedResourceForeground, #81b88b);
+  flex: 0 0 auto;
+  font-family: var(--EditorFontFamily, monospace);
+  font-size: 12px;
+  margin-left: auto;
+}
+
+.ClaudeToolLineCount {
+  color: var(--DescriptionForeground, #9d9d9d);
   flex: 0 0 auto;
   font-family: var(--EditorFontFamily, monospace);
   font-size: 12px;

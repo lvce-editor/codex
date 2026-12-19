@@ -1,10 +1,12 @@
 import type { TreeNode } from '../VirtualDom/VirtualDom.ts'
-import { MarkdownRenderer } from '../Markdown/Markdown.ts'
+import { MarkdownRenderer, getFootnoteDefinitions } from '../Markdown/Markdown.ts'
 import { paragraph } from '../Paragraph/Paragraph.ts'
 
 export const renderMarkdown = (markdown: string): readonly TreeNode[] => {
-  const renderer = new MarkdownRenderer()
-  for (const line of markdown.split('\n')) {
+  const lines = markdown.split('\n')
+  // Definitions are collected first so that references can be rendered before them.
+  const renderer = new MarkdownRenderer(getFootnoteDefinitions(lines))
+  for (const line of lines) {
     renderer.addLine(line)
   }
   const nodes = renderer.finish()
