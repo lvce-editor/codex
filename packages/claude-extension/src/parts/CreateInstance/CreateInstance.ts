@@ -23,6 +23,7 @@ import { currentChatId, savedSessionIdPrefix } from '../ChatHistory/ChatHistory.
 import { closedModelMenu, findClaudeEffort, findClaudeModel, type ModelMenuGroup } from '../ClaudeModels/ClaudeModels.ts'
 import { createChatId } from '../CreateChatId/CreateChatId.ts'
 import { createClaudeClient } from '../CreateClaudeClient/CreateClaudeClient.ts'
+import { cyclePermissionMode } from '../CyclePermissionMode/CyclePermissionMode.ts'
 import { delay } from '../Delay/Delay.ts'
 import { findPermissionMode } from '../FindPermissionMode/FindPermissionMode.ts'
 import { findPromptCommand } from '../FindPromptCommand/FindPromptCommand.ts'
@@ -35,7 +36,6 @@ import { getItemAt } from '../GetItemAt/GetItemAt.ts'
 import { getModelChoice } from '../GetModelChoice/GetModelChoice.ts'
 import { getModelMenuItems } from '../GetModelMenuItems/GetModelMenuItems.ts'
 import { getModelRunOptions } from '../GetModelRunOptions/GetModelRunOptions.ts'
-import { getNextPermissionModeId } from '../GetNextPermissionModeId/GetNextPermissionModeId.ts'
 import { getPermissionCliValue } from '../GetPermissionCliValue/GetPermissionCliValue.ts'
 import { getPlanKeyContext, planOpenContextKey } from '../GetPlanKeyContext/GetPlanKeyContext.ts'
 import { getPromptCacheExpiresAt } from '../GetPromptCacheExpiresAt/GetPromptCacheExpiresAt.ts'
@@ -1515,7 +1515,9 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       requestRerender()
     },
     cyclePermissionMode(): void {
-      state.selectedPermissionMode = getNextPermissionModeId(state.selectedPermissionMode)
+      const { permissionMenu, selectedPermissionMode } = cyclePermissionMode(state)
+      state.permissionMenu = permissionMenu
+      state.selectedPermissionMode = selectedPermissionMode
       requestRerender()
     },
     async dispose(): Promise<void> {
