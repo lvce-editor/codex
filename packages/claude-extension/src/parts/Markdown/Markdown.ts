@@ -21,7 +21,11 @@ import { textNode } from '../TextNode/TextNode.ts'
 
 export interface ListItem {
   readonly checked?: boolean
+  // The number of leading spaces. A deeper item nests under the item above it.
+  readonly indent: number
   readonly ordered: boolean
+  // The first number of an ordered item (1 for bullets). Only the first item of a list sets the start.
+  readonly start: number
   readonly text: string
 }
 
@@ -41,18 +45,19 @@ export const getHeading = (line: string): Heading | undefined => {
   return { level, text: line.slice(level + 1).trim() }
 }
 
-const createListItem = (ordered: boolean, text: string): ListItem => {
+const createListItem = (indent: number, ordered: boolean, start: number, text: string): ListItem => {
   const task = getTaskMarker(text)
   if (task) {
-    return { checked: task.checked, ordered, text: task.text }
+    return { checked: task.checked, indent, ordered, start, text: task.text }
   }
-  return { ordered, text }
+  return { indent, ordered, start, text }
 }
 
 export const getListItem = (line: string): ListItem | undefined => {
   const trimmed = line.trimStart()
+  const indent = line.length - trimmed.length
   if ('-*+'.includes(trimmed[0] || 'x') && trimmed[1] === ' ') {
-    return createListItem(false, trimmed.slice(2))
+    return createListItem(indent, false, 1, trimmed.slice(2))
   }
   let index = 0
   while (isDigit(trimmed[index])) {
@@ -60,7 +65,7 @@ export const getListItem = (line: string): ListItem | undefined => {
   }
   const marker = trimmed[index]
   if (index > 0 && (marker === '.' || marker === ')') && trimmed[index + 1] === ' ') {
-    return createListItem(true, trimmed.slice(index + 2))
+    return createListItem(indent, true, Number(trimmed.slice(0, index)), trimmed.slice(index + 2))
   }
   return undefined
 }
@@ -387,18 +392,72 @@ const renderTaskCheckbox = (checked: boolean): TreeNode =>
     { ariaChecked: checked, role: 'checkbox' },
   )
 
-export const renderListItem = (item: Readonly<ListItem>, footnotes: readonly FootnoteDefinition[] = noFootnotes): TreeNode => {
-  const children = renderInline(item.text, footnotes)
+// `nested` holds the lists that are indented under this item.
+export const renderListItem = (
+  item: Readonly<ListItem>,
+  footnotes: readonly FootnoteDefinition[] = noFootnotes,
+  nested: readonly TreeNode[] = [],
+): TreeNode => {
+  const children = [...renderInline(item.text, footnotes), ...nested]
   if (item.checked === undefined) {
     return element(VirtualDomElements.Li, '', children)
   }
   return element(VirtualDomElements.Li, 'ClaudeMarkdownTaskItem', [renderTaskCheckbox(item.checked), ...children])
 }
 
-export const renderList = (ordered: boolean, items: readonly ListItem[], footnotes: readonly FootnoteDefinition[] = noFootnotes): TreeNode => {
-  const type = ordered ? VirtualDomElements.Ol : VirtualDomElements.Ul
-  const children = items.map((item) => renderListItem(item, footnotes))
-  return element(type, 'ClaudeMarkdownList', children)
+interface RenderedList {
+  readonly next: number
+  readonly node: TreeNode
+}
+
+interface ListEntry {
+  readonly item: ListItem
+  readonly nested: readonly TreeNode[]
+}
+
+// Renders the list that starts at items[index]. It takes the following items at the same indent and
+// the same type, and nests deeper items under the item above them. It stops at a shallower item, or at
+// an item of the other type at the same indent, which starts the next list.
+const renderListAt = (items: readonly ListItem[], index: number, footnotes: readonly FootnoteDefinition[]): RenderedList => {
+  const first = items[index]
+  const entries: ListEntry[] = []
+  let position = index
+  while (position < items.length) {
+    const item = items[position]
+    if (item.indent < first.indent) {
+      break
+    }
+    if (item.indent > first.indent) {
+      const child = renderListAt(items, position, footnotes)
+      const parent = entries.at(-1)
+      if (parent) {
+        entries[entries.length - 1] = { item: parent.item, nested: [...parent.nested, child.node] }
+      }
+      position = child.next
+      continue
+    }
+    if (item.ordered !== first.ordered) {
+      break
+    }
+    entries.push({ item, nested: [] })
+    position++
+  }
+  const type = first.ordered ? VirtualDomElements.Ol : VirtualDomElements.Ul
+  const properties = first.ordered && first.start !== 1 ? { start: first.start } : {}
+  const children = entries.map((entry: Readonly<ListEntry>) => renderListItem(entry.item, footnotes, entry.nested))
+  return { next: position, node: element(type, 'ClaudeMarkdownList', children, properties) }
+}
+
+// Renders consecutive list items as one or more lists.
+export const renderLists = (items: readonly ListItem[], footnotes: readonly FootnoteDefinition[] = noFootnotes): TreeNode[] => {
+  const nodes: TreeNode[] = []
+  let index = 0
+  while (index < items.length) {
+    const list = renderListAt(items, index, footnotes)
+    nodes.push(list.node)
+    index = list.next
+  }
+  return nodes
 }
 
 export class MarkdownRenderer {
@@ -407,7 +466,6 @@ export class MarkdownRenderer {
   private readonly footnoteDefinitions: readonly FootnoteDefinition[]
   private readonly highlighter: CodeHighlighter
   private listItems: ListItem[] = []
-  private listOrdered = false
   private paragraphLines: string[] = []
   private quoteLines: string[] = []
   readonly nodes: TreeNode[] = []
@@ -431,10 +489,6 @@ export class MarkdownRenderer {
 
   private addListItem(item: Readonly<ListItem>): void {
     this.flushParagraph()
-    if (this.listItems.length > 0 && this.listOrdered !== item.ordered) {
-      this.flushList()
-    }
-    this.listOrdered = item.ordered
     this.listItems.push(item)
   }
 
@@ -460,7 +514,7 @@ export class MarkdownRenderer {
     if (this.listItems.length === 0) {
       return
     }
-    this.nodes.push(renderList(this.listOrdered, this.listItems, this.footnoteDefinitions))
+    this.nodes.push(...renderLists(this.listItems, this.footnoteDefinitions))
     this.listItems = []
   }
 
@@ -522,7 +576,9 @@ export class MarkdownRenderer {
       this.paragraphLines.push(line)
       return
     }
-    this.flush()
+    // A blank line ends the paragraph but not the list: the next item may continue it. Any other
+    // block (paragraph, heading, fence, quote) closes the list when it starts.
+    this.flushParagraph()
   }
 
   // The blocks of this renderer, without the footnotes section. Quote blocks use it for their content.
