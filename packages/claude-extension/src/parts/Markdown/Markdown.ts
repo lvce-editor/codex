@@ -5,13 +5,15 @@ import { element } from '../Element/Element.ts'
 import { getFenceLanguage } from '../GetFenceLanguage/GetFenceLanguage.ts'
 import { isDigit } from '../IsDigit/IsDigit.ts'
 import { isFence } from '../IsFence/IsFence.ts'
+import { isSafeLinkUrl } from '../IsSafeLinkUrl/IsSafeLinkUrl.ts'
 import { renderCodeBlock } from '../RenderCodeBlock/RenderCodeBlock.ts'
 import { strongNode } from '../StrongNode/StrongNode.ts'
 import { textNode } from '../TextNode/TextNode.ts'
 
 // A small Markdown renderer for Claude's replies: paragraphs, headings, lists,
 // fenced code blocks, inline code, bold text, images (rendered as alt-text chips,
-// never loaded) and footnotes. Anything else stays text.
+// never loaded), footnotes, and http(s) links (clicking one opens it externally).
+// Anything else stays text.
 
 export interface ListItem {
   readonly ordered: boolean
@@ -182,12 +184,108 @@ const getFootnoteReference = (
   return { end: idEnd + 1, number }
 }
 
+export interface LinkSpan {
+  readonly end: number
+  readonly label: string
+  readonly url: string
+}
+
+const alphanumericPattern = /[A-Za-z0-9]/
+const linkTrailingPunctuation = '.,;:!?'
+
+const countCharacter = (text: string, character: string): number => text.split(character).length - 1
+
+// Returns the `[label](url)` span starting at index. Parentheses inside the URL
+// must balance, so `[x](https://a.b/c_(d))` links to `https://a.b/c_(d)`.
+export const getLinkSpan = (text: string, index: number): LinkSpan | undefined => {
+  if (text[index] !== '[') {
+    return undefined
+  }
+  const labelEnd = text.indexOf(']', index + 1)
+  if (labelEnd === -1 || text[labelEnd + 1] !== '(') {
+    return undefined
+  }
+  const label = text.slice(index + 1, labelEnd).trim()
+  if (!label || label.includes('\n')) {
+    return undefined
+  }
+  let depth = 1
+  let urlEnd = -1
+  for (let position = labelEnd + 2; position < text.length; position++) {
+    const character = text[position]
+    if (character === '\n') {
+      return undefined
+    }
+    if (character === '(') {
+      depth++
+    } else if (character === ')') {
+      depth--
+      if (depth === 0) {
+        urlEnd = position
+        break
+      }
+    }
+  }
+  if (urlEnd === -1) {
+    return undefined
+  }
+  // An optional title after the URL (`[x](url "title")`) is ignored.
+  const url = text
+    .slice(labelEnd + 2, urlEnd)
+    .trim()
+    .split(whitespacePattern, 1)[0]
+  if (!url) {
+    return undefined
+  }
+  return { end: urlEnd + 1, label, url }
+}
+
+// Returns the bare `http://` or `https://` URL starting at index. Sentence
+// punctuation and a closing parenthesis that opens before the URL are not part of it.
+// A URL right after `(` stays text: it is usually the target of a broken link or
+// image, such as `![alt](https://x/y.png`.
+export const getAutolinkSpan = (text: string, index: number): LinkSpan | undefined => {
+  if (!text.startsWith('http://', index) && !text.startsWith('https://', index)) {
+    return undefined
+  }
+  const previous = text[index - 1]
+  if (index > 0 && (previous === '(' || alphanumericPattern.test(previous))) {
+    return undefined
+  }
+  let end = index
+  while (end < text.length && !whitespacePattern.test(text[end])) {
+    end++
+  }
+  let url = text.slice(index, end)
+  let last = url.at(-1)
+  while (last !== undefined && (linkTrailingPunctuation.includes(last) || (last === ')' && countCharacter(url, ')') > countCharacter(url, '(')))) {
+    url = url.slice(0, -1)
+    last = url.at(-1)
+  }
+  if (!isSafeLinkUrl(url)) {
+    return undefined
+  }
+  return { end: index + url.length, label: url, url }
+}
+
+// A safe link is clickable; any other scheme keeps only its label as text.
+const renderLink = (link: Readonly<LinkSpan>): TreeNode => {
+  if (!isSafeLinkUrl(link.url)) {
+    return textNode(link.label)
+  }
+  return element(VirtualDomElements.Span, 'ClaudeMarkdownLink', [textNode(link.label)], {
+    name: `link:${link.url}`,
+    onClick: 'handleClick',
+    title: link.url,
+  })
+}
+
 interface InlineNode {
   readonly end: number
   readonly node: TreeNode
 }
 
-// Code and bold win first, so an image or footnote inside them stays literal.
+// Code and bold win first, so an image, footnote or link inside them stays literal.
 const getInlineNode = (text: string, index: number, footnotes: readonly FootnoteDefinition[]): InlineNode | undefined => {
   const inlineSpan = getInlineSpan(text, index)
   if (inlineSpan) {
@@ -201,6 +299,14 @@ const getInlineNode = (text: string, index: number, footnotes: readonly Footnote
   const reference = getFootnoteReference(text, index, footnotes)
   if (reference) {
     return { end: reference.end, node: element(VirtualDomElements.Span, 'ClaudeFootnoteRef', [textNode(String(reference.number))]) }
+  }
+  const link = getLinkSpan(text, index)
+  if (link) {
+    return { end: link.end, node: renderLink(link) }
+  }
+  const autolink = getAutolinkSpan(text, index)
+  if (autolink) {
+    return { end: autolink.end, node: renderLink(autolink) }
   }
   return undefined
 }
