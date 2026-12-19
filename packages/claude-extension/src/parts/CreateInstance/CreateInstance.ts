@@ -99,6 +99,7 @@ import { moveSlashSelection } from '../MoveSlashSelection/MoveSlashSelection.ts'
 import { needsCommandArgument } from '../NeedsCommandArgument/NeedsCommandArgument.ts'
 import { upgradeUrl, usageUrl } from '../Notices/Notices.ts'
 import { openToolFile } from '../OpenToolFile/OpenToolFile.ts'
+import { openWebPage } from '../OpenWebPage/OpenWebPage.ts'
 import { parseCodeBlockCopyName } from '../ParseCodeBlockCopyName/ParseCodeBlockCopyName.ts'
 import {
   createPermissionCard,
@@ -604,15 +605,6 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
 
   const updateEntry = (runId: string, update: (entry: Readonly<ClaudeEntry>) => ClaudeEntry): void => {
     state.entries = state.entries.map((entry) => (entry.id === runId ? update(entry) : entry))
-  }
-
-  const openExternalLink = async (url: string): Promise<void> => {
-    try {
-      await openUri(url)
-    } catch (error) {
-      state.error = getErrorMessage(error)
-      requestRerender()
-    }
   }
 
   const accountErrorKinds: readonly ErrorKind[] = ['notInstalled', 'notLoggedIn']
@@ -1391,7 +1383,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       // checked again here, so a crafted name cannot open another scheme.
       const url = name.slice('link:'.length)
       if (isSafeLinkUrl(url)) {
-        await openExternalLink(url)
+        await openExternalUrl(url)
       }
       return
     }
@@ -1466,7 +1458,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
   // Opens a web page outside of the editor, such as the help documentation.
   const openExternalUrl = async (url: string): Promise<void> => {
     try {
-      await executeCommand('Open.openUrl', url)
+      await openWebPage(url, executeCommand)
     } catch (error) {
       showError(error)
     }
@@ -2125,10 +2117,10 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
           await instance.newChat()
           return
         case 'openUpgradePage':
-          await openExternalLink(upgradeUrl)
+          await openExternalUrl(upgradeUrl)
           return
         case 'openUsagePage':
-          await openExternalLink(usageUrl)
+          await openExternalUrl(usageUrl)
           return
         case 'refreshAccount':
           await instance.refreshAccount()
