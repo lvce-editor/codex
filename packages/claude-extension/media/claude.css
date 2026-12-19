@@ -1638,6 +1638,47 @@ Jump to latest button floats over the bottom of the transcript. */
   transform: rotate(45deg);
 }
 
+/* Extended thinking of the model: a collapsed row above the answer, which
+   expands to the thinking text. */
+.ClaudeThinkingHeader {
+  align-items: baseline;
+  background: none;
+  border: 0;
+  color: var(--DescriptionForeground, #9d9d9d);
+  cursor: pointer;
+  display: flex;
+  font: inherit;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  text-align: left;
+  width: 100%;
+}
+
+.ClaudeThinkingRedacted .ClaudeThinkingHeader {
+  cursor: default;
+}
+
+.ClaudeThinkingHeader:focus-visible {
+  outline: 1px solid var(--FocusBorder, #007fd4);
+  outline-offset: 2px;
+}
+
+.ClaudeThinkingLabel {
+  font-size: 12px;
+}
+
+.ClaudeThinkingStreaming .ClaudeThinkingLabel {
+  font-style: italic;
+}
+
+.ClaudeThinkingText {
+  color: var(--DescriptionForeground, #9d9d9d);
+  font-size: 12px;
+  margin: 4px 0 0;
+  white-space: pre-wrap;
+}
+
 .ClaudeAgentChildren {
   border-left: 1px solid var(--InputBorder, #3c3c3c);
   display: flex;

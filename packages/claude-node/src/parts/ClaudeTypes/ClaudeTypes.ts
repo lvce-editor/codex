@@ -60,7 +60,35 @@ export interface ToolBlock {
   readonly type: 'tool'
 }
 
-export type OutputBlock = TextBlock | ToolBlock
+/**
+Extended thinking of the model, shown as a collapsed row above the answer.
+Redacted thinking has no text: the API only returns encrypted data for it.
+*/
+export interface ThinkingBlock {
+  /**
+  How long the thinking took, in milliseconds, from its start to its stop.
+  Missing while it streams and for thinking of a complete message.
+  */
+  readonly durationMs?: number
+  /**
+  The id of the Agent tool call whose subagent thought, from
+  `parent_tool_use_id`. Missing for thinking of the main agent.
+  */
+  readonly parentToolUseId?: string
+  readonly redacted: boolean
+  /**
+  When the thinking started, in milliseconds, on the clock of the node process.
+  */
+  readonly startedAt: number
+  /**
+  True from the start of the block until its content_block_stop.
+  */
+  readonly streaming: boolean
+  readonly text: string
+  readonly type: 'thinking'
+}
+
+export type OutputBlock = TextBlock | ToolBlock | ThinkingBlock
 
 /**
 How long the prompt cache of the conversation stays warm. Anthropic keeps a

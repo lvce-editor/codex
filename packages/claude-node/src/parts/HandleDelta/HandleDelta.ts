@@ -14,6 +14,11 @@ export const handleDelta = (state: StreamState, delta: JsonRecord, streamIndex: 
     // The output is the answer of the main agent.
     return parentToolUseId ? withText : { ...withText, output: state.output + text }
   }
+  if (type === 'thinking_delta') {
+    // The thinking is not part of the answer, so the output stays unchanged.
+    const thinking = getString(delta, 'thinking')
+    return updateBlock(state, position, (block) => (block.type === 'thinking' ? { ...block, text: block.text + thinking } : block))
+  }
   if (type === 'input_json_delta') {
     const json = getString(delta, 'partial_json')
     return updateBlock(state, position, (block) => (block.type === 'tool' ? { ...block, input: block.input + json } : block))
