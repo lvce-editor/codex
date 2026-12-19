@@ -841,7 +841,7 @@ Jump to latest button floats over the bottom of the transcript. */
  */
 .ClaudeUserMessage {
   background: var(--InputBackground, #313131);
-  border: 1px solid var(--InputBorder, #3c3c3c);
+  border: 1px solid var(--ContrastBorder, var(--InputBorder, #3c3c3c));
   border-radius: 6px;
   margin: 0;
   max-height: 40vh;
@@ -1227,7 +1227,7 @@ Jump to latest button floats over the bottom of the transcript. */
 .ClaudeCodeBlock,
 .ClaudeToolResult {
   background: var(--TextCodeBlockBackground, rgba(255, 255, 255, 0.05));
-  border: 1px solid var(--InputBorder, #3c3c3c);
+  border: 1px solid var(--ContrastBorder, var(--InputBorder, #3c3c3c));
   border-radius: 6px;
   font-family: var(--EditorFontFamily, monospace);
   font-size: 12px;
@@ -1244,6 +1244,15 @@ Jump to latest button floats over the bottom of the transcript. */
 .ClaudeCodeBlock {
   overflow-wrap: anywhere;
   white-space: pre-wrap;
+}
+
+/* Tool output and code blocks take the scrollbar colors of the theme instead
+   of the light browser default. The contrast border of high contrast themes
+   is used when the theme sets one, see the border rules above. */
+.ClaudeToolResult,
+.ClaudeCodeBlock {
+  scrollbar-color: var(--ColorScrollBarSliderBackground, var(--EditorScrollBarBackground, #4b5563)) transparent;
+  scrollbar-width: thin;
 }
 
 .ClaudeCodeLine {
@@ -1268,7 +1277,7 @@ Jump to latest button floats over the bottom of the transcript. */
 .ClaudeCodeBlockHeader {
   align-items: center;
   background: var(--TextCodeBlockBackground, rgba(255, 255, 255, 0.05));
-  border: 1px solid var(--InputBorder, #3c3c3c);
+  border: 1px solid var(--ContrastBorder, var(--InputBorder, #3c3c3c));
   border-bottom: none;
   border-radius: 6px 6px 0 0;
   display: flex;
@@ -2162,7 +2171,7 @@ under the composer and the message actions menu, see RenderMenuBackdrop. */
 
 .ClaudeComposer {
   background: var(--InputBackground, #313131);
-  border: 1px solid var(--InputBorder, #3c3c3c);
+  border: 1px solid var(--ContrastBorder, var(--InputBorder, #3c3c3c));
   border-radius: 10px;
   display: flex;
   flex: 0 0 auto;
@@ -2201,7 +2210,7 @@ in a narrow side bar. */
 }
 
 .ClaudeComposer:focus-within {
-  border-color: var(--ClaudeAccent, #c6613f);
+  border-color: var(--ContrastBorder, var(--ClaudeAccent, #c6613f));
 }
 
 .ClaudeInfoMessage {
@@ -2782,6 +2791,13 @@ the check mark. */
   min-height: 26px;
   outline: none;
   padding: 2px 10px;
+}
+
+/* .ClaudeButton removes the default outline, so a keyboard focus would be
+   invisible. Focused buttons show the focus border color instead. */
+.ClaudeRoot button:focus-visible {
+  outline: 1px solid var(--FocusBorder, #007fd4);
+  outline-offset: 1px;
 }
 
 .ClaudeButton:hover {
