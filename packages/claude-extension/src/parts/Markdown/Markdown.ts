@@ -71,13 +71,27 @@ export interface InlineSpan {
   readonly marker: string
 }
 
+// Finds the `**` that closes bold text, skipping complete `code` spans so a `**` inside code does not end it.
+const findBoldClose = (text: string, start: number): number => {
+  let index = start
+  while (index < text.length) {
+    if (text.startsWith('**', index)) {
+      return index
+    }
+    const codeEnd = text[index] === '`' ? text.indexOf('`', index + 1) : -1
+    index = (codeEnd === -1 ? index : codeEnd) + 1
+  }
+  return -1
+}
+
 // Returns the `code` or **bold** span starting at index, if any.
 export const getInlineSpan = (text: string, index: number): InlineSpan | undefined => {
   const marker = text.startsWith('**', index) ? '**' : text[index]
   if (marker !== '`' && marker !== '**') {
     return undefined
   }
-  const end = text.indexOf(marker, index + marker.length)
+  const contentStart = index + marker.length
+  const end = marker === '`' ? text.indexOf(marker, contentStart) : findBoldClose(text, contentStart)
   if (end === -1) {
     return undefined
   }
@@ -298,12 +312,12 @@ interface InlineNode {
   readonly node: TreeNode
 }
 
-// Code and bold win first, so an image, footnote or link inside them stays literal.
+// Code and bold win first. Code stays literal; bold content is parsed, so inline code inside it renders.
 const getInlineNode = (text: string, index: number, footnotes: readonly FootnoteDefinition[]): InlineNode | undefined => {
   const inlineSpan = getInlineSpan(text, index)
   if (inlineSpan) {
     const { end, inner, marker } = inlineSpan
-    return { end, node: marker === '`' ? codeNode(inner) : strongNode(inner) }
+    return { end, node: marker === '`' ? codeNode(inner) : strongNode(renderInline(inner, footnotes)) }
   }
   const emphasis = getEmphasisSpan(text, index)
   if (emphasis) {

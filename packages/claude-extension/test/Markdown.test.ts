@@ -317,3 +317,29 @@ test('keeps underscores inside a bare URL in the link', () => {
 test('does not let emphasis cross a line break', () => {
   expect(types('*first\nsecond*')).toEqual([VirtualDomElements.P])
 })
+
+test('renders inline code inside bold text without backticks', () => {
+  expect(types('**`a.ts`**')).toEqual([VirtualDomElements.P, VirtualDomElements.Strong, VirtualDomElements.Code])
+  expect(texts('**`a.ts`**')).toEqual(['a.ts'])
+})
+
+test('renders inline code inside a heading', () => {
+  expect(types('## Using `add`')).toEqual([VirtualDomElements.H3, VirtualDomElements.Code])
+  expect(texts('## Using `add`')).toEqual(['Using ', 'add'])
+})
+
+test('keeps an unclosed backtick as text and still renders bold after it', () => {
+  expect(types('a ` b **c**')).toEqual([VirtualDomElements.P, VirtualDomElements.Strong])
+  expect(texts('a ` b **c**')).toEqual(['a ` b ', 'c'])
+})
+
+test('renders code and plain text in the same bold span', () => {
+  expect(types('**x `y` z**')).toEqual([VirtualDomElements.P, VirtualDomElements.Strong, VirtualDomElements.Code])
+  expect(texts('**x `y` z**')).toEqual(['x ', 'y', ' z'])
+})
+
+test('a closing ** inside inline code does not end bold text', () => {
+  // Code wins: the backtick span swallows the `**`, so no bold span closes.
+  expect(types('**a `b** c`')).toEqual([VirtualDomElements.P, VirtualDomElements.Code])
+  expect(texts('**a `b** c`')).toEqual(['**a ', 'b** c'])
+})
