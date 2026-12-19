@@ -94,6 +94,8 @@
   ],
   "activation": [
     "onView:claude.views.chat",
+    "onExplorerContextMenu",
+    "onCommand:claude.addToChat",
     "onCommand:claude.attachFile",
     "onCommand:claude.focusInput",
     "onCommand:claude.insertMention",
@@ -125,6 +127,10 @@
     {
       "id": "claude.attachFile",
       "label": "Claude Code: Attach File"
+    },
+    {
+      "id": "claude.addToChat",
+      "label": "Claude Code: Add to Claude"
     },
     {
       "id": "claude.focusInput",

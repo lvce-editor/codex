@@ -2908,6 +2908,13 @@ the check mark. */
   white-space: nowrap;
 }
 
+/* Folders added with Add to Claude end with a slash, like the @ mention the
+Claude CLI gets. */
+.ClaudeAttachmentFolder .ClaudeAttachmentLabel::after {
+  color: var(--DescriptionForeground, #9d9d9d);
+  content: '/';
+}
+
 .ClaudeActiveFile {
   flex: 0 1 auto;
 }
