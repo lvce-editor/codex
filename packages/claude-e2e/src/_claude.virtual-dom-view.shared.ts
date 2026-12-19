@@ -496,10 +496,16 @@ export const measureTranscriptScroll = async (Locator: Locator): Promise<void> =
 }
 
 /**
-Paragraphs of an answer that is taller than the view.
+Paragraphs of an answer that is taller than the view, streamed in chunks of
+paragraphsPerChunk paragraphs.
 */
-export const longAnswerChunks = (count: number): readonly string[] =>
-  Array.from({ length: count }, (_, index) => `Paragraph ${index + 1} of the long answer.\n\n`)
+export const longAnswerChunks = (count: number, paragraphsPerChunk = 1): readonly string[] =>
+  Array.from({ length: Math.ceil(count / paragraphsPerChunk) }, (_, chunk) =>
+    Array.from(
+      { length: Math.min(paragraphsPerChunk, count - chunk * paragraphsPerChunk) },
+      (_, index) => `Paragraph ${chunk * paragraphsPerChunk + index + 1} of the long answer.\n\n`,
+    ).join(''),
+  )
 
 /**
 The default width of the side bar, see resizeSideBar.
@@ -570,8 +576,10 @@ export const scrollTranscript = async (Command: Command, scrollTop: number): Pro
 }
 
 /**
-An answer in several messages, with this many paragraphs each. With a large
-delayMs, the transcript can be scrolled while Claude waits between them.
+An answer in several messages, with this many paragraphs each. Each message
+takes three events, so with a delayMs of a few hundred milliseconds, the
+transcript can be scrolled while Claude waits between them, and each message
+still arrives within the two seconds that an expectation waits.
 */
 export const longAnswerMessages = (messages: number, paragraphs: number): readonly unknown[] =>
   Array.from({ length: messages }, (_, index) =>

@@ -13,7 +13,7 @@ export const name = 'claude.virtual-dom-view.auto-scroll-resume-at-bottom'
 export const test: Test = async ({ Command, expect, Locator }) => {
   // Claude writes three long messages, with a pause before each event.
   await useMockDataAndShowClaude(Command, {
-    delayMs: 600,
+    delayMs: 300,
     events: longAnswerMessages(3, 30),
     hang: true,
   })

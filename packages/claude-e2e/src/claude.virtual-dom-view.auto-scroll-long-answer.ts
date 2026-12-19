@@ -9,10 +9,11 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   const jump = Locator('.ClaudeJumpToLatest')
   const status = Locator('.ClaudeRunStatus')
 
-  // Claude streams a 300 line answer and is still working after it.
+  // Claude streams a 300 line answer, ten lines at a time, and is still
+  // working after it.
   await useMockDataAndShowClaude(Command, {
-    chunks: longAnswerChunks(300),
-    delayMs: 5,
+    chunks: longAnswerChunks(300, 10),
+    delayMs: 20,
     hang: true,
   })
   await submitPrompt(Command, 'Write a very long answer')
@@ -27,8 +28,8 @@ export const test: Test = async ({ Command, expect, Locator }) => {
 
   // After an answer ends, its last line stays visible.
   await useMockDataAndShowClaude(Command, {
-    chunks: longAnswerChunks(300),
-    delayMs: 5,
+    chunks: longAnswerChunks(300, 10),
+    delayMs: 20,
   })
   await submitPrompt(Command, 'Write a very long answer')
   await expect(output).toContainText('Paragraph 300 of the long answer.')
