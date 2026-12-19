@@ -1084,6 +1084,10 @@ Jump to latest button floats over the bottom of the transcript. */
   animation: ClaudeBlink 1s linear infinite;
 }
 
+.ClaudeDotCancelled::before {
+  background: var(--DescriptionForeground, #9d9d9d);
+}
+
 @keyframes ClaudeBlink {
   50% {
     opacity: 0.2;
@@ -1548,6 +1552,32 @@ Jump to latest button floats over the bottom of the transcript. */
   font-family: var(--EditorFontFamily, monospace);
   font-size: 12px;
   margin-left: auto;
+}
+
+/* The status badge next to the tool name, like the Claude Code VS Code
+   extension: red for a failed tool or exit code, yellow for a denied
+   permission, muted for a cancelled tool. */
+.ClaudeToolBadge {
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  flex: 0 0 auto;
+  font-size: 11px;
+  line-height: 16px;
+  padding: 0 5px;
+  white-space: nowrap;
+}
+
+.ClaudeToolBadgeFailed,
+.ClaudeToolBadgeExitCode {
+  color: #c74e39;
+}
+
+.ClaudeToolBadgeDenied {
+  color: #cca700;
+}
+
+.ClaudeToolBadgeCancelled {
+  color: var(--DescriptionForeground, #9d9d9d);
 }
 
 .ClaudeWritePreview {
