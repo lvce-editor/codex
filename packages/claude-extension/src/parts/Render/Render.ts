@@ -87,6 +87,7 @@ import { renderPermissionMenuHint } from '../RenderPermissionMenuHint/RenderPerm
 import { renderPinnedTodoList } from '../RenderPinnedTodoList/RenderPinnedTodoList.ts'
 import { renderPlan } from '../RenderPlan/RenderPlan.ts'
 import { renderQuestion } from '../RenderQuestion/RenderQuestion.ts'
+import { renderResponseFooter } from '../RenderResponseFooter/RenderResponseFooter.ts'
 import { renderSlashMenu } from '../RenderSlashMenu/RenderSlashMenu.ts'
 import { renderTodoCard } from '../RenderTodoCard/RenderTodoCard.ts'
 import { renderToolResult, getToggleToolResultName, getToolResultKey } from '../RenderToolResult/RenderToolResult.ts'
@@ -584,7 +585,7 @@ export const renderEntry = (
     ...renderEntryAttachments(entry.attachments || []),
     ...renderTimeline(entry, state.expandedTools, highlighter),
     ...renderRunStatus(entry, now),
-    ...(time && entry.status !== 'running' ? [span('ClaudeMessageTime ClaudeMessageTimeAnswer', time)] : []),
+    ...renderResponseFooter(entry, time),
     ...renderEntryError(entry, state.account, state.dismissedErrors),
   ])
 }
