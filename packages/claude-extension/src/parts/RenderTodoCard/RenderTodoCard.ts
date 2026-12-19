@@ -19,7 +19,7 @@ export const todoItemClasses: Readonly<Record<TodoStatus, string>> = {
 
 // A read-only checkbox, like a task list item of a reply. The stylesheet draws
 // the check mark of a completed todo and the marker of the current one.
-const renderTodoItem = (item: Readonly<TodoItem>): TreeNode =>
+export const renderTodoItem = (item: Readonly<TodoItem>): TreeNode =>
   element(VirtualDomElements.Li, `ClaudeTodoItem ${todoItemClasses[item.status]}`, [
     element(VirtualDomElements.Span, 'ClaudeTodoCheckbox', [], { ariaChecked: item.status === 'completed', role: 'checkbox' }),
     span('ClaudeTodoText', item.content),
