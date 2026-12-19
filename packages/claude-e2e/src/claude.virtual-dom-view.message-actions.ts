@@ -24,9 +24,9 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   const historyItems = Locator('.ClaudeHistoryItem')
 
   await submitPrompt(Command, 'First question')
-  await expect(statuses).toHaveText('Done')
+  await expect(statuses).toHaveText('')
   await submitPrompt(Command, 'Second question')
-  await expect(secondStatus).toHaveText('Done')
+  await expect(secondStatus).toHaveText('')
   await expect(actionsButtons).toHaveCount(2)
   await expect(menu).toHaveCount(0)
 

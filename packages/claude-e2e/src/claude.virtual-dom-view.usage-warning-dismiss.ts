@@ -23,7 +23,7 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   const warning = Locator('.ClaudeUsageWarning')
   const warningText = warning.locator('.ClaudeUsageWarningText')
   const status = Locator('.ClaudeRunStatus')
-  await expect(status).toHaveText('Done')
+  await expect(status).toHaveText('')
   await expect(warningText).toContainText("You've used 77% of your weekly limit · resets ")
   await clickButton(Command, 'dismissUsageWarning')
   await expect(warning).toHaveCount(0)

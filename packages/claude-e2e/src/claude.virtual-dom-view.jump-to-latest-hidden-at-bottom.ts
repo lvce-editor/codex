@@ -18,7 +18,7 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   const status = Locator('.ClaudeRunStatus')
   const jump = Locator('.ClaudeJumpToLatest')
   const output = Locator('.ClaudeAssistantText')
-  await expect(status).toHaveText('Done')
+  await expect(status).toHaveText('')
   await measureTranscriptScroll(Locator)
   await expect(jump).toHaveCount(0)
   // A scroll event at the real position hides a button left from a scroll up.
@@ -35,7 +35,7 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   await submitPrompt(Command, 'Write a long answer')
   await expect(output).toContainText('Paragraph 30 of the long answer.')
   await expect(output).toContainText('Paragraph 60 of the long answer.')
-  await expect(status).toHaveText('Done')
+  await expect(status).toHaveText('')
   await measureTranscriptScroll(Locator)
   await expect(jump).toHaveCount(0)
   await reportTranscriptScroll(Command, 0, 5000, 300)

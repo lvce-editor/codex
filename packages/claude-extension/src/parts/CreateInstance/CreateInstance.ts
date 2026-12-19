@@ -354,6 +354,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
   // or to the prompt input after a fork.
   let messageMenuReturnFocus = ''
   let promptCacheTimer: ReturnType<typeof globalThis.setTimeout> | undefined
+  let runElapsedTimer: ReturnType<typeof globalThis.setTimeout> | undefined
   // Whether saved state was restored, so that the view shows an earlier chat.
   let restored = false
   // Whether the next render should scroll the transcript to its last line,
@@ -401,6 +402,21 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       requestRerender()
       schedulePromptCacheRerender()
     }, delayMs)
+  }
+
+  // Rerenders every second while a turn runs, so that its elapsed time counts
+  // up. The timer stops once no turn is running.
+  const scheduleRunElapsedRerender = (): void => {
+    globalThis.clearTimeout(runElapsedTimer)
+    runElapsedTimer = undefined
+    if (disposed || state.entries.every((entry) => entry.status !== 'running')) {
+      return
+    }
+    runElapsedTimer = globalThis.setTimeout(() => {
+      runElapsedTimer = undefined
+      requestRerender()
+      scheduleRunElapsedRerender()
+    }, 1000)
   }
 
   /**
@@ -1320,6 +1336,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         answeredQuestions.clear()
         answeredPlans.clear()
         state.activeRunId = snapshot.id
+        scheduleRunElapsedRerender()
         void followRun(snapshot.id)
       } else {
         runEnded = shouldRunQueueAfter(snapshot.status)
@@ -1455,6 +1472,8 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       followedRunId = ''
       globalThis.clearTimeout(promptCacheTimer)
       promptCacheTimer = undefined
+      globalThis.clearTimeout(runElapsedTimer)
+      runElapsedTimer = undefined
       activeInstances.delete(instance)
       if (!state.activeRunId) {
         return

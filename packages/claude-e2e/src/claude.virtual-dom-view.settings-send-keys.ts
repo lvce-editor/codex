@@ -22,7 +22,7 @@ export const test: Test = async ({ Command, expect, KeyBoard, Locator, Settings 
     await setPrompt(Command, 'First question')
     await KeyBoard.press('Enter')
     await expect(statuses).toHaveCount(1)
-    await expect(firstStatus).toHaveText('Done')
+    await expect(firstStatus).toHaveText('')
     await expect(input).toHaveValue('')
 
     // With claude.useCtrlEnterToSend, Enter does not send, Ctrl+Enter does.
@@ -36,7 +36,7 @@ export const test: Test = async ({ Command, expect, KeyBoard, Locator, Settings 
     // Had Enter sent the prompt above, it would be the second prompt.
     await setPrompt(Command, 'Second question')
     await KeyBoard.press('Control+Enter')
-    await expect(secondStatus).toHaveText('Done')
+    await expect(secondStatus).toHaveText('')
     await expect(statuses).toHaveCount(2)
     await expect(secondPrompt).toHaveText('Second question')
     await expect(input).toHaveValue('')

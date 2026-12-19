@@ -31,7 +31,7 @@ export const test: Test = async ({ Command, expect, FileSystem, KeyBoard, Locato
 
   await submitPrompt(Command, 'First chat')
   await expect(outputs).toHaveText('Mock Claude received: First chat')
-  await expect(status).toHaveText('Done')
+  await expect(status).toHaveText('')
 
   // Export session saves the chat as plain text in the workspace and opens it.
   await focusPrompt(Command)

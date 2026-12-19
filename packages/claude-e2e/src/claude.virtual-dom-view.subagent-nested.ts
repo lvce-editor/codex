@@ -47,7 +47,7 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   const answer = Locator('.ClaudeTimeline > .ClaudeAssistantText').nth(1)
   const firstChildSummary = childTools.nth(0).locator('.ClaudeToolSummary')
   const secondChildSummary = childTools.nth(1).locator('.ClaudeToolSummary')
-  await expect(status).toHaveText('Done')
+  await expect(status).toHaveText('')
   // The Agent tool call and the two answers of the main agent.
   await expect(topLevelItems).toHaveCount(3)
   await expect(topLevelTools).toHaveCount(1)

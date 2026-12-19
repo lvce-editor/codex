@@ -63,7 +63,7 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   const firstSummary = first.locator('.ClaudeAgentHeader .ClaudeToolSummary')
   const secondSummary = second.locator('.ClaudeAgentHeader .ClaudeToolSummary')
   const topLevelItems = Locator('.ClaudeTimeline > .ClaudeTimelineItem')
-  await expect(status).toHaveText('Done')
+  await expect(status).toHaveText('')
   await expect(agents).toHaveCount(2)
   await expect(firstSummary).toHaveText('Read a.js')
   await expect(secondSummary).toHaveText('Read b.js')

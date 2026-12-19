@@ -26,8 +26,8 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   await expect(statuses).toHaveCount(1)
 
   // When the first turn is done, the queued prompt runs and is answered.
-  await expect(firstStatus).toHaveText('Done')
-  await expect(secondStatus).toHaveText('Done')
+  await expect(firstStatus).toHaveText('')
+  await expect(secondStatus).toHaveText('')
   await expect(queued).toHaveCount(0)
   const secondPrompt = Locator('.ClaudeUserMessageText').nth(1)
   const secondAnswer = Locator('.ClaudeAssistantText').nth(1)
