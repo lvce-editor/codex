@@ -215,3 +215,105 @@ test('fenced code blocks, also an unclosed one while streaming, are highlighted 
   ])
   expect(rendered.filter((node: Readonly<Record<string, unknown>>) => node.className === 'Token Keyword')).toHaveLength(2)
 })
+
+test('renders task list items as read-only checkboxes without bullets', () => {
+  const markdown = ['- [x] done', '- [ ] open', '- [X] also done', '- plain'].join('\n')
+  expect(texts(markdown)).toEqual(['✓', 'done', 'open', '✓', 'also done', 'plain'])
+  expect(classNames(markdown)).toContain('ClaudeMarkdownTaskCheckbox ClaudeMarkdownTaskCheckboxChecked')
+  expect(classNames(markdown)).toContain('ClaudeMarkdownTaskCheckbox')
+  expect(classNames(markdown).filter((className) => className === 'ClaudeMarkdownTaskItem')).toHaveLength(3)
+  expect(nodes(markdown).filter((node: Readonly<Record<string, unknown>>) => node.role === 'checkbox')).toHaveLength(3)
+  expect(types(markdown)).toEqual([
+    VirtualDomElements.Ul,
+    VirtualDomElements.Li,
+    VirtualDomElements.Span,
+    VirtualDomElements.Li,
+    VirtualDomElements.Span,
+    VirtualDomElements.Li,
+    VirtualDomElements.Span,
+    VirtualDomElements.Li,
+  ])
+})
+
+test('keeps a task list and a plain item in one list', () => {
+  const markdown = ['- [ ] open', '- plain'].join('\n')
+  expect(types(markdown).filter((type) => type === VirtualDomElements.Ul)).toHaveLength(1)
+})
+
+test('renders numbered task items', () => {
+  expect(classNames('1. [ ] step')).toContain('ClaudeMarkdownTaskItem')
+  expect(types('1. [ ] step')).toContain(VirtualDomElements.Ol)
+})
+
+test('treats a bracketed text without a space after the marker as plain text', () => {
+  expect(classNames('- [x]done')).not.toContain('ClaudeMarkdownTaskItem')
+  expect(texts('- [x]done')).toEqual(['[x]done'])
+  expect(classNames('- [x](https://a.b) item')).not.toContain('ClaudeMarkdownTaskItem')
+})
+
+test('renders a blockquote with inline formatting inside it', () => {
+  const markdown = '> quote with **bold**'
+  expect(types(markdown)).toEqual([VirtualDomElements.BlockQuote, VirtualDomElements.P, VirtualDomElements.Strong])
+  expect(classNames(markdown)).toContain('ClaudeMarkdownBlockquote')
+  expect(texts(markdown)).toEqual(['quote with ', 'bold'])
+})
+
+test('nests a blockquote inside another for a double marker', () => {
+  const markdown = '>> nested'
+  expect(types(markdown)).toEqual([VirtualDomElements.BlockQuote, VirtualDomElements.BlockQuote, VirtualDomElements.P])
+  expect(texts(markdown)).toEqual(['nested'])
+})
+
+test('keeps lists inside a blockquote', () => {
+  expect(types('> - one\n> - two')).toEqual([VirtualDomElements.BlockQuote, VirtualDomElements.Ul, VirtualDomElements.Li, VirtualDomElements.Li])
+})
+
+test('keeps a bare marker line inside the same blockquote', () => {
+  expect(types(['> a', '>', '> b'].join('\n'))).toEqual([VirtualDomElements.BlockQuote, VirtualDomElements.P, VirtualDomElements.P])
+})
+
+test('ends a blockquote at the first line that is not quoted', () => {
+  const markdown = ['> first', 'second', '', '> third'].join('\n')
+  expect(types(markdown)).toEqual([
+    VirtualDomElements.BlockQuote,
+    VirtualDomElements.P,
+    VirtualDomElements.P,
+    VirtualDomElements.BlockQuote,
+    VirtualDomElements.P,
+  ])
+  expect(texts(markdown)).toEqual(['first', 'second', 'third'])
+})
+
+test('a greater-than sign inside a sentence is not a blockquote', () => {
+  expect(types('a > b')).toEqual([VirtualDomElements.P])
+})
+
+test('renders italic and strike-through text', () => {
+  const markdown = '*italic*, _italic_ and ~~strike~~'
+  expect(types(markdown)).toEqual([VirtualDomElements.P, VirtualDomElements.Em, VirtualDomElements.Em, VirtualDomElements.Del])
+  expect(texts(markdown)).toEqual(['italic', ', ', 'italic', ' and ', 'strike'])
+})
+
+test('renders emphasis around bold and code', () => {
+  expect(types('*a **b** `c`*')).toEqual([VirtualDomElements.P, VirtualDomElements.Em, VirtualDomElements.Strong, VirtualDomElements.Code])
+})
+
+test('keeps snake_case identifiers, 2*3*4 and unmatched markers as plain text', () => {
+  for (const markdown of ['snake_case_name and 2*3*4', 'a * b and c * d', '*unclosed text', '~~not closed', '__init__ and **x']) {
+    expect(types(markdown)).toEqual([VirtualDomElements.P])
+    expect(texts(markdown)).toEqual([markdown])
+  }
+})
+
+test('keeps emphasis markers inside inline code raw', () => {
+  expect(texts('`*x*`')).toEqual(['*x*'])
+  expect(types('`*x*`')).not.toContain(VirtualDomElements.Em)
+})
+
+test('keeps underscores inside a bare URL in the link', () => {
+  expect(texts('See https://a.b/snake_case_name')).toEqual(['See ', 'https://a.b/snake_case_name'])
+})
+
+test('does not let emphasis cross a line break', () => {
+  expect(types('*first\nsecond*')).toEqual([VirtualDomElements.P])
+})

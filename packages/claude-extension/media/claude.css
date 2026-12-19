@@ -939,6 +939,36 @@ Jump to latest button floats over the bottom of the transcript. */
   padding-left: 18px;
 }
 
+.ClaudeMarkdownTaskItem {
+  list-style: none;
+}
+
+.ClaudeMarkdownTaskCheckbox {
+  border: 1px solid var(--BorderColor, rgba(255, 255, 255, 0.4));
+  border-radius: 2px;
+  display: inline-block;
+  font-size: 10px;
+  height: 11px;
+  line-height: 11px;
+  margin-right: 6px;
+  text-align: center;
+  vertical-align: -1px;
+  width: 11px;
+}
+
+.ClaudeMarkdownTaskCheckboxChecked {
+  background: var(--ButtonBackground, #0e639c);
+  border-color: var(--ButtonBackground, #0e639c);
+  color: var(--ButtonForeground, #ffffff);
+}
+
+.ClaudeMarkdownBlockquote {
+  border-left: 3px solid var(--BorderColor, rgba(255, 255, 255, 0.2));
+  color: var(--TextDescriptionForeground, rgba(255, 255, 255, 0.7));
+  margin: 0 0 6px;
+  padding-left: 10px;
+}
+
 .ClaudeMarkdownHeading {
   font-size: 13px;
   font-weight: 600;
