@@ -1,6 +1,7 @@
 const wordCharacterPattern = /[A-Za-z0-9]/
 const whitespacePattern = /\s/
 const emphasisMarkers = ['*', '_', '~~']
+const emphasisCharacters = ['*', '_', '~']
 
 export interface EmphasisSpan {
   readonly end: number
@@ -29,6 +30,10 @@ const isClosingMarker = (text: string, position: number, marker: string): boolea
 // character, so `snake_case_name` and `2*3*4` stay plain text. Spans do not cross lines.
 export const getEmphasisSpan = (text: string, index: number): EmphasisSpan | undefined => {
   const character = text[index]
+  // Called for every character of a reply, so plain characters must return before any other work.
+  if (!emphasisCharacters.includes(character)) {
+    return undefined
+  }
   const marker = text.startsWith('~~', index) ? '~~' : character
   if (!emphasisMarkers.includes(marker)) {
     return undefined
