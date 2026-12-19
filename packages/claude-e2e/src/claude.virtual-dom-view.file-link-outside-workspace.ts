@@ -5,14 +5,17 @@ import { clickButton, submitPrompt, successResult, textEvents, useMockDataAndSho
 export const name = 'claude.virtual-dom-view.file-link-outside-workspace'
 
 export const test: Test = async ({ Command, expect, FileSystem, Locator, Main, Workspace }) => {
-  const workspaceDir = await FileSystem.getTmpDir({ scheme: 'file' })
-  const otherDir = await FileSystem.getTmpDir({ scheme: 'file' })
+  // One tmp dir holds the workspace folder and, next to it, a file outside of
+  // it. Two getTmpDir calls in the same millisecond return the same folder.
+  const tmpDir = await FileSystem.getTmpDir({ scheme: 'file' })
+  const workspaceDir = `${tmpDir}/workspace`
+  await FileSystem.mkdir(workspaceDir)
   // Claude reports plain paths, not file uris.
-  const outsidePath = `${otherDir.replace('file://', '')}/secret.js`
+  const outsidePath = `${tmpDir.replace('file://', '')}/secret.js`
   // The file exists, but outside of the workspace folder.
   await FileSystem.setFiles([
     { content: 'export const add = (a, b) => a + b\n', uri: `${workspaceDir}/math.js` },
-    { content: 'export const secret = 1\n', uri: `${otherDir}/secret.js` },
+    { content: 'export const secret = 1\n', uri: `${tmpDir}/secret.js` },
   ])
   await Workspace.setUri(workspaceDir)
   await Main.closeAllEditors()
