@@ -47,6 +47,7 @@ import { getPermissionMenuSelectedIndex } from '../GetPermissionMenuSelectedInde
 import { getPromptCacheStatus } from '../GetPromptCacheStatus/GetPromptCacheStatus.ts'
 import { getReadResultSummary } from '../GetReadResultSummary/GetReadResultSummary.ts'
 import { getRunElapsedLabel } from '../GetRunElapsedLabel/GetRunElapsedLabel.ts'
+import { getToolFileTarget } from '../GetToolFileTarget/GetToolFileTarget.ts'
 import { getToolSummary } from '../GetToolSummary/GetToolSummary.ts'
 import { getUnavailableNotice } from '../GetUnavailableNotice/GetUnavailableNotice.ts'
 import { getUsageWarning } from '../GetUsageWarning/GetUsageWarning.ts'
@@ -339,6 +340,31 @@ export const multiEditToolName = 'MultiEdit'
 
 export const readToolName = 'Read'
 
+export const getToolFileLinkName = (id: string): string => `openToolFile:${id}`
+
+/**
+The summary of a tool card. For a Read, Edit, MultiEdit or Write card it is a
+link that opens the file, like the file name of the Claude Code VS Code
+extension.
+*/
+const renderToolSummary = (block: Readonly<ToolBlock>, summary: string): TreeNode[] => {
+  if (!summary) {
+    return []
+  }
+  if (!getToolFileTarget(block.name, block.input)) {
+    return [span('ClaudeToolSummary', summary)]
+  }
+  const label = `Open ${summary}`
+  return [
+    element(VirtualDomElements.Button, 'ClaudeToolSummary ClaudeToolFileLink', [textNode(summary)], {
+      ariaLabel: label,
+      name: getToolFileLinkName(block.id),
+      onClick: 'handleClick',
+      title: label,
+    }),
+  ]
+}
+
 const renderDiffLine = (line: Readonly<DiffLine>): TreeNode =>
   div(`ClaudeEditLine ClaudeEdit${line.type === 'added' ? 'Added' : 'Removed'}`, [textNode(line.text)])
 
@@ -351,7 +377,7 @@ const renderMultiEditCard = (block: Readonly<ToolBlock>, status: ToolBlock['stat
   return div(`ClaudeTimelineItem ClaudeToolCall ClaudeToolCall${status} ${toolDotClasses[status]} ClaudeDiffCall`, [
     div('ClaudeToolHeader', [
       toolName,
-      ...(summary ? [span('ClaudeToolSummary', summary)] : []),
+      ...renderToolSummary(block, summary),
       ...(diff.hunks.length > 0 ? [span('ClaudeDiffCount', `+${diff.added} −${diff.removed}`)] : []),
     ]),
     ...diff.hunks.map((hunk) => div('ClaudeDiffHunk', hunk.lines.map(renderDiffLine))),
@@ -376,7 +402,7 @@ export const renderToolCall = (block: Readonly<ToolBlock>, entryStatus: RunStatu
   if (writeContent !== undefined) {
     const lines = getContentLines(writeContent)
     return div(`${className} ClaudeWriteCall`, [
-      div('ClaudeToolHeader', [toolName, ...(summary ? [span('ClaudeToolSummary', summary)] : []), span('ClaudeToolLinesAdded', `+${lines.length}`)]),
+      div('ClaudeToolHeader', [toolName, ...renderToolSummary(block, summary), span('ClaudeToolLinesAdded', `+${lines.length}`)]),
       renderWritePreview(lines, getToggleToolName(block.id), expandedTools.includes(block.id)),
     ])
   }
@@ -384,14 +410,9 @@ export const renderToolCall = (block: Readonly<ToolBlock>, entryStatus: RunStatu
   // failed Read keeps its error text below.
   if (block.name === readToolName && block.status === 'done') {
     const lineCount = getReadResultSummary(block.input, block.result)
-    return div(className, [
-      div('ClaudeToolHeader', [toolName, ...(summary ? [span('ClaudeToolSummary', summary)] : []), span('ClaudeToolLineCount', lineCount)]),
-    ])
+    return div(className, [div('ClaudeToolHeader', [toolName, ...renderToolSummary(block, summary), span('ClaudeToolLineCount', lineCount)])])
   }
-  return div(className, [
-    div('ClaudeToolHeader', [toolName, ...(summary ? [span('ClaudeToolSummary', summary)] : [])]),
-    ...renderToolResultOf(block, expandedTools),
-  ])
+  return div(className, [div('ClaudeToolHeader', [toolName, ...renderToolSummary(block, summary)]), ...renderToolResultOf(block, expandedTools)])
 }
 
 /**
