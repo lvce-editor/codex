@@ -1,4 +1,4 @@
-// cspell:ignore xhigh menuitemradio
+// cspell:ignore xhigh menuitemradio todos
 
 import { expect, test } from '@jest/globals'
 import { VirtualDomElements } from '@lvce-editor/virtual-dom-worker'
@@ -1162,6 +1162,89 @@ test('renders a MultiEdit call with empty edits without a diff body', () => {
   expect(findByClass(state, 'ClaudeDiffCall')).toHaveLength(1)
   expect(findByClass(state, 'ClaudeDiffHunk')).toHaveLength(0)
   expect(findByClass(state, 'ClaudeDiffCount')).toHaveLength(0)
+})
+
+const renderTodoWrite = (
+  input: string,
+  status: 'done' | 'error' | 'running' = 'done',
+  result = 'Todos have been modified successfully',
+): ClaudeViewState => ({
+  ...createInitialState(),
+  entries: [
+    {
+      blocks: [{ id: 'tool-1', input, name: 'TodoWrite', result, status, type: 'tool' }],
+      error: '',
+      errorDetail: '',
+      errorKind: '',
+      id: 'run-1',
+      output: '',
+      prompt: 'Plan',
+      rateLimit: null,
+      status: status === 'running' ? 'running' : 'completed',
+    },
+  ],
+})
+
+const todoInput = JSON.stringify({
+  todos: [
+    { activeForm: 'Reading math.js', content: 'Read math.js', status: 'completed' },
+    { activeForm: 'Adding multiply', content: 'Add multiply', status: 'in_progress' },
+    { activeForm: 'Adding a test', content: 'Add a test', status: 'pending' },
+  ],
+})
+
+test('renders a TodoWrite call as a checklist with a counter', () => {
+  const state = renderTodoWrite(todoInput)
+
+  expect(findByClass(state, 'ClaudeTodoCall')).toHaveLength(1)
+  expect(findByClass(state, 'ClaudeTodoItem')).toHaveLength(3)
+  expect(findByClass(state, 'ClaudeTodoItemCompleted')).toHaveLength(1)
+  expect(findByClass(state, 'ClaudeTodoItemInProgress')).toHaveLength(1)
+  expect(findByClass(state, 'ClaudeTodoItemPending')).toHaveLength(1)
+  expect(findByClass(state, 'ClaudeTodoCheckbox').map((node: Readonly<Record<string, unknown>>) => node.ariaChecked)).toEqual([true, false, false])
+  expect(findByClass(state, 'ClaudeTodoList')[0]).toEqual(expect.objectContaining({ type: VirtualDomElements.Ul }))
+  expect(getTexts(state)).toEqual(expect.arrayContaining(['Update todos', '1 of 3 done', 'Read math.js', 'Add multiply', 'Add a test']))
+  expect(getTexts(state)).not.toContain('TodoWrite')
+  expect(getTexts(state)).not.toContain('Todos have been modified successfully')
+})
+
+test('renders a TodoWrite call without completed todos without a counter', () => {
+  const state = renderTodoWrite(JSON.stringify({ todos: [{ content: 'Read math.js', status: 'in_progress' }] }))
+
+  expect(findByClass(state, 'ClaudeTodoItem')).toHaveLength(1)
+  expect(findByClass(state, 'ClaudeTodoCount')).toHaveLength(0)
+})
+
+test('renders a TodoWrite call with empty todos as No todos', () => {
+  const state = renderTodoWrite(JSON.stringify({ todos: [] }))
+
+  expect(findByClass(state, 'ClaudeTodoCall')).toHaveLength(1)
+  expect(findByClass(state, 'ClaudeTodoList')).toHaveLength(0)
+  expect(findByClass(state, 'ClaudeTodoCount')).toHaveLength(0)
+  expect(getTexts(state)).toContain('No todos')
+})
+
+test('renders a TodoWrite call without todos as a generic tool card', () => {
+  const state = renderTodoWrite(JSON.stringify({ items: 'a' }))
+
+  expect(findByClass(state, 'ClaudeTodoCall')).toHaveLength(0)
+  expect(findByClass(state, 'ClaudeToolCall')).toHaveLength(1)
+  expect(getTexts(state)).toEqual(expect.arrayContaining(['TodoWrite', 'Todos have been modified successfully']))
+})
+
+test('renders a TodoWrite call with streaming input as a generic tool card', () => {
+  const state = renderTodoWrite('{"todos": [{"content"', 'running', '')
+
+  expect(findByClass(state, 'ClaudeTodoCall')).toHaveLength(0)
+  expect(getTexts(state)).toContain('TodoWrite')
+})
+
+test('renders a failed TodoWrite call with its error', () => {
+  const state = renderTodoWrite(todoInput, 'error', 'Invalid todos')
+
+  expect(findByClass(state, 'ClaudeTodoCall')).toHaveLength(0)
+  expect(findByClass(state, 'ClaudeDotFailure')).toHaveLength(1)
+  expect(getTexts(state)).toContain('Invalid todos')
 })
 
 test('disables the send button while the prompt is empty or only whitespace', () => {

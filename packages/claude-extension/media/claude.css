@@ -1236,6 +1236,91 @@ Jump to latest button floats over the bottom of the transcript. */
   content: '- ';
 }
 
+/* A TodoWrite call as the Update todos checklist of the Claude Code VS Code
+   extension: completed todos are struck through and the current todo is
+   marked. */
+.ClaudeTodoTitle {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.ClaudeTodoCount {
+  color: var(--DescriptionForeground, #9d9d9d);
+  flex: 0 0 auto;
+  font-size: 12px;
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+.ClaudeTodoList {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+}
+
+.ClaudeTodoItem {
+  align-items: baseline;
+  display: flex;
+  gap: 6px;
+  min-width: 0;
+}
+
+.ClaudeTodoCheckbox {
+  align-self: center;
+  border: 1px solid var(--BorderColor, rgba(255, 255, 255, 0.4));
+  border-radius: 3px;
+  box-sizing: border-box;
+  flex: 0 0 auto;
+  height: 13px;
+  position: relative;
+  width: 13px;
+}
+
+/* The current todo: a box with a dot. */
+.ClaudeTodoItemInProgress .ClaudeTodoCheckbox {
+  border-color: var(--Foreground, #cccccc);
+}
+
+.ClaudeTodoItemInProgress .ClaudeTodoCheckbox::after {
+  background: var(--Foreground, #cccccc);
+  border-radius: 50%;
+  content: '';
+  height: 5px;
+  left: 3px;
+  position: absolute;
+  top: 3px;
+  width: 5px;
+}
+
+.ClaudeTodoItemCompleted .ClaudeTodoCheckbox {
+  border-color: transparent;
+  color: var(--DescriptionForeground, #9d9d9d);
+}
+
+.ClaudeTodoItemCompleted .ClaudeTodoCheckbox::after {
+  content: '✓';
+  font-size: 11px;
+  left: 1px;
+  line-height: 11px;
+  position: absolute;
+  top: 0;
+}
+
+.ClaudeTodoText {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.ClaudeTodoItemCompleted .ClaudeTodoText {
+  color: var(--DescriptionForeground, #9d9d9d);
+  text-decoration: line-through;
+}
+
+.ClaudeTodoEmpty {
+  color: var(--DescriptionForeground, #9d9d9d);
+  margin: 4px 0 0;
+}
+
 /* The content of a file written by the Write tool, as added lines with line
    numbers, like the Claude Code VS Code extension. */
 .ClaudeToolLinesAdded {
