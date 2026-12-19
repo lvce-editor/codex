@@ -1204,6 +1204,85 @@ test('renders a MultiEdit call with empty edits without a diff body', () => {
   expect(findByClass(state, 'ClaudeDiffCount')).toHaveLength(0)
 })
 
+const renderEdit = (
+  status: 'done' | 'error' | 'running',
+  input: string,
+  result = 'The file /src/a.ts has been updated successfully.',
+): ClaudeViewState => ({
+  ...createInitialState(),
+  entries: [
+    {
+      blocks: [{ id: 'tool-1', input, name: 'Edit', result, status, type: 'tool' }],
+      error: '',
+      errorDetail: '',
+      errorKind: '',
+      id: 'run-1',
+      output: '',
+      prompt: 'Edit',
+      rateLimit: null,
+      status: status === 'running' ? 'running' : 'completed',
+    },
+  ],
+})
+
+test('renders a successful Edit call as a diff card instead of its result text', () => {
+  const state = renderEdit('done', JSON.stringify({ file_path: '/src/a.ts', new_string: 'const a = 2', old_string: 'const a = 1' }))
+
+  expect(findByClass(state, 'ClaudeDiffCall')).toHaveLength(1)
+  expect(findByClass(state, 'ClaudeDiffHunk')).toHaveLength(1)
+  expect(findByClass(state, 'ClaudeEditRemoved')).toHaveLength(1)
+  expect(findByClass(state, 'ClaudeEditAdded')).toHaveLength(1)
+  expect(findByClass(state, 'ClaudeToolFileLink')).toHaveLength(1)
+  expect(findByClass(state, 'ClaudeDiffNote')).toHaveLength(0)
+  expect(getTexts(state)).toEqual(expect.arrayContaining(['Edit', '/src/a.ts', '+1 −1', 'const a = 1', 'const a = 2']))
+  expect(getTexts(state)).not.toContain('The file /src/a.ts has been updated successfully.')
+})
+
+test('renders an Edit call with replace_all with a note', () => {
+  const state = renderEdit('done', JSON.stringify({ file_path: '/src/a.ts', new_string: 'b', old_string: 'a', replace_all: true }))
+
+  expect(findByClass(state, 'ClaudeDiffCall')).toHaveLength(1)
+  expect(findByClass(state, 'ClaudeDiffNote')).toHaveLength(1)
+  expect(getTexts(state)).toContain('Replaced all occurrences')
+})
+
+test('renders a failed Edit call with its error and no diff', () => {
+  const state = renderEdit(
+    'error',
+    JSON.stringify({ file_path: '/src/a.ts', new_string: 'b', old_string: 'a' }),
+    'String to replace not found in file.',
+  )
+
+  expect(findByClass(state, 'ClaudeDiffCall')).toHaveLength(0)
+  expect(findByClass(state, 'ClaudeDiffHunk')).toHaveLength(0)
+  expect(findByClass(state, 'ClaudeDotFailure')).toHaveLength(1)
+  expect(getTexts(state)).toContain('String to replace not found in file.')
+})
+
+test('renders an Edit call whose input is still streaming with its file and no diff', () => {
+  const state = renderEdit('running', '{"file_path":"/src/a.ts","old_string":"const a', '')
+
+  expect(findByClass(state, 'ClaudeToolCall')).toHaveLength(1)
+  expect(findByClass(state, 'ClaudeDiffCall')).toHaveLength(0)
+  expect(findByClass(state, 'ClaudeDiffHunk')).toHaveLength(0)
+  expect(findByClass(state, 'ClaudeToolSummary')).toHaveLength(1)
+  expect(getTexts(state)).toContain('/src/a.ts')
+})
+
+test('renders an Edit call with a running tool and complete input as a diff', () => {
+  const state = renderEdit('running', JSON.stringify({ file_path: '/src/a.ts', new_string: 'b', old_string: 'a' }), '')
+
+  expect(findByClass(state, 'ClaudeDiffCall')).toHaveLength(1)
+  expect(findByClass(state, 'ClaudeDiffHunk')).toHaveLength(1)
+})
+
+test('renders an Edit call with malformed input as a plain tool card', () => {
+  const state = renderEdit('done', JSON.stringify({ file_path: '/src/a.ts' }), 'Done.')
+
+  expect(findByClass(state, 'ClaudeDiffCall')).toHaveLength(0)
+  expect(getTexts(state)).toContain('Done.')
+})
+
 const renderTodoWrite = (
   input: string,
   status: 'done' | 'error' | 'running' = 'done',

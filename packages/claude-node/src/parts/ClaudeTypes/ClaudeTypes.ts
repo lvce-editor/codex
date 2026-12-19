@@ -506,7 +506,9 @@ export interface MockClaudeData {
   Stream-json events written after the init event, instead of the default
   text stream and result. Strings are written as raw lines. After a
   control_request event, such as can_use_tool, the mock CLI waits for its
-  control response and writes the tool result that the CLI would write.
+  control response and writes the tool result that the CLI would write. A
+  { type: 'mock_pause', delay_ms } event writes nothing and delays the next
+  event, for example to show tool input that is still streaming.
   */
   readonly events?: readonly unknown[]
   readonly exitCode?: number

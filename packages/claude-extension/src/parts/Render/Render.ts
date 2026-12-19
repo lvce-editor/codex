@@ -32,6 +32,7 @@ import { getCodeBlockCopyName } from '../GetCodeBlockCopyName/GetCodeBlockCopyNa
 import { getContentLines } from '../GetContentLines/GetContentLines.ts'
 import { getCurrentPermissionModeId } from '../GetCurrentPermissionModeId/GetCurrentPermissionModeId.ts'
 import { getDateSeparatorLabels } from '../GetDateSeparatorLabels/GetDateSeparatorLabels.ts'
+import { getEditDiff } from '../GetEditDiff/GetEditDiff.ts'
 import { getEntryClassName } from '../GetEntryClassName/GetEntryClassName.ts'
 import { getFolderName } from '../GetFolderName/GetFolderName.ts'
 import { defaultHeaderTitle, getHeaderTitle } from '../GetHeaderTitle/GetHeaderTitle.ts'
@@ -42,6 +43,7 @@ import { getModelButtonLabel } from '../GetModelButtonLabel/GetModelButtonLabel.
 import { getModelItemId, getModelItemKey } from '../GetModelItemKey/GetModelItemKey.ts'
 import { getModelMenuItems } from '../GetModelMenuItems/GetModelMenuItems.ts'
 import { getMultiEditDiff, type DiffLine, type MultiEditDiff } from '../GetMultiEditDiff/GetMultiEditDiff.ts'
+import { getPartialInputString } from '../GetPartialInputString/GetPartialInputString.ts'
 import { getPermissionButtonTitle } from '../GetPermissionButtonTitle/GetPermissionButtonTitle.ts'
 import { getPermissionItemId } from '../GetPermissionItemId/GetPermissionItemId.ts'
 import { getPermissionLabel } from '../GetPermissionLabel/GetPermissionLabel.ts'
@@ -104,6 +106,7 @@ import { renderWritePreview } from '../RenderWritePreview/RenderWritePreview.ts'
 import { shouldShowJumpToLatest } from '../ShouldShowJumpToLatest/ShouldShowJumpToLatest.ts'
 import { span } from '../Span/Span.ts'
 import { textNode } from '../TextNode/TextNode.ts'
+import { truncate } from '../Truncate/Truncate.ts'
 
 export interface ClaudeViewState {
   account: AccountStatus | null
@@ -393,11 +396,20 @@ const renderToolSummary = (block: Readonly<ToolBlock>, summary: string): TreeNod
 const renderDiffLine = (line: Readonly<DiffLine>): TreeNode =>
   div(`ClaudeEditLine ClaudeEdit${line.type === 'added' ? 'Added' : 'Removed'}`, [textNode(line.text)])
 
+interface DiffCardContent {
+  readonly added: number
+  readonly hunks: MultiEditDiff['hunks']
+  // A line below the header, such as that an Edit replaced all occurrences.
+  readonly note?: string
+  readonly removed: number
+}
+
 /**
-A successful MultiEdit call as one card: the file, the total count of added and
-removed lines, and one hunk per edit. A failed call keeps its error text.
+A successful Edit or MultiEdit call as one card: the file, the total count of
+added and removed lines, and one hunk per edit. A failed call keeps its error
+text.
 */
-const renderMultiEditCard = (block: Readonly<ToolBlock>, status: ToolBlock['status'], summary: string, diff: MultiEditDiff): TreeNode => {
+const renderDiffCard = (block: Readonly<ToolBlock>, status: ToolBlock['status'], summary: string, diff: DiffCardContent): TreeNode => {
   const toolName = element(VirtualDomElements.Strong, 'ClaudeToolName', [textNode(block.name)])
   return div(`ClaudeTimelineItem ClaudeToolCall ClaudeToolCall${status} ${toolDotClasses[status]} ClaudeDiffCall`, [
     div('ClaudeToolHeader', [
@@ -405,7 +417,31 @@ const renderMultiEditCard = (block: Readonly<ToolBlock>, status: ToolBlock['stat
       ...renderToolSummary(block, summary),
       ...(diff.hunks.length > 0 ? [span('ClaudeDiffCount', `+${diff.added} −${diff.removed}`)] : []),
     ]),
+    ...(diff.note ? [div('ClaudeDiffNote', [textNode(diff.note)])] : []),
     ...diff.hunks.map((hunk) => div('ClaudeDiffHunk', hunk.lines.map(renderDiffLine))),
+  ])
+}
+
+export const editToolName = 'Edit'
+
+export const replaceAllNote = 'Replaced all occurrences'
+
+/**
+An Edit call. While its input is still streaming, the card shows the file
+once its path has arrived; the diff follows when the input is complete.
+*/
+const renderEditCard = (block: Readonly<ToolBlock>, status: ToolBlock['status'], summary: string): TreeNode | undefined => {
+  const diff = getEditDiff(block.input)
+  if (diff) {
+    return renderDiffCard(block, status, summary, { ...diff, note: diff.replaceAll ? replaceAllNote : '' })
+  }
+  if (status !== 'running') {
+    return undefined
+  }
+  const toolName = element(VirtualDomElements.Strong, 'ClaudeToolName', [textNode(block.name)])
+  const streamingSummary = summary || truncate(getPartialInputString(block.input, 'file_path'))
+  return div(`ClaudeTimelineItem ClaudeToolCall ClaudeToolCall${status} ${toolDotClasses[status]}`, [
+    div('ClaudeToolHeader', [toolName, ...renderToolSummary(block, streamingSummary)]),
   ])
 }
 
@@ -418,7 +454,12 @@ export const renderToolCall = (block: Readonly<ToolBlock>, entryStatus: RunStatu
   const status = getToolStatus(block, entryStatus)
   const summary = getToolSummary(block.input)
   if (status !== 'error' && block.name === multiEditToolName) {
-    return renderMultiEditCard(block, status, summary, getMultiEditDiff(block.input))
+    return renderDiffCard(block, status, summary, getMultiEditDiff(block.input))
+  }
+  // A failed Edit keeps its error text, like a denied one.
+  const editCard = status !== 'error' && block.name === editToolName ? renderEditCard(block, status, summary) : undefined
+  if (editCard) {
+    return editCard
   }
   const className = `ClaudeTimelineItem ClaudeToolCall ClaudeToolCall${status} ${toolDotClasses[status]}`
   // A failed TodoWrite keeps its error text, and malformed todos show the
