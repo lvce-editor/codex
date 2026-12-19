@@ -111,6 +111,7 @@ import { enqueuePrompt, getReturnedComposerState, shouldRunQueueAfter, withoutQu
 import { removeAttachment } from '../RemoveAttachment/RemoveAttachment.ts'
 import { removeChat } from '../RemoveChat/RemoveChat.ts'
 import { getCurrentChat, isBusy, isMessageActionBusy, render, type ClaudeViewState } from '../Render/Render.ts'
+import { closeMenusName } from '../RenderMenuBackdrop/RenderMenuBackdrop.ts'
 import { canCopyResponse } from '../RenderResponseFooter/RenderResponseFooter.ts'
 import { setQuestionOtherText } from '../SetQuestionOtherText/SetQuestionOtherText.ts'
 import { showErrorLogs } from '../ShowErrorLogs/ShowErrorLogs.ts'
@@ -149,6 +150,8 @@ export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
   readonly choosePlanOption: (id: string) => Promise<void>
   readonly closeAddMenu: () => void
   readonly closeHistory: () => void
+  // Closes the open menus of the view, see isMenuOpen.
+  readonly closeMenus: () => void
   readonly closeMessageMenu: () => void
   readonly closeModelMenu: () => void
   readonly closePermissionMenu: () => void
@@ -1839,6 +1842,18 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       }
       requestRerender()
     },
+    // A click outside of an open menu closes it, and the prompt keeps its text.
+    closeMenus(): void {
+      const slashMenuOpen = isSlashMenuOpen(state)
+      state.addMenu = closedAddMenu
+      state.messageMenu = closedMessageMenu
+      state.modelMenu = closedModelMenu
+      state.permissionMenu = closedPermissionMenu
+      if (slashMenuOpen) {
+        state.slashMenu = { ...state.slashMenu, dismissedPrompt: state.prompt }
+      }
+      requestRerender()
+    },
     closeMessageMenu(): void {
       state.messageMenu = closedMessageMenu
       requestRerender()
@@ -1986,6 +2001,9 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       switch (name) {
         case 'cancelQuestion':
           await instance.cancelQuestion()
+          return
+        case closeMenusName:
+          instance.closeMenus()
           return
         case 'closeUsagePanel':
           instance.closeUsagePanel()

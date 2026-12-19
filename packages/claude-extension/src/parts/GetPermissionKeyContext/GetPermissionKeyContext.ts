@@ -1,5 +1,5 @@
 import type { ClaudeViewState } from '../Render/Render.ts'
-import { isMenuOpen } from '../GetSettingsKeyContext/GetSettingsKeyContext.ts'
+import { isMenuOpen } from '../IsMenuOpen/IsMenuOpen.ts'
 
 // The permission card is shown.
 export const permissionOpenContextKey = 'claude.permissionOpen'

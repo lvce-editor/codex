@@ -78,6 +78,7 @@ import { renderEntryAttachments } from '../RenderEntryAttachments/RenderEntryAtt
 import { renderEntryError } from '../RenderEntryError/RenderEntryError.ts'
 import { renderHistorySection } from '../RenderHistorySection/RenderHistorySection.ts'
 import { renderMarkdown } from '../RenderMarkdown/RenderMarkdown.ts'
+import { renderMenuBackdrop } from '../RenderMenuBackdrop/RenderMenuBackdrop.ts'
 import { renderModelItem } from '../RenderModelItem/RenderModelItem.ts'
 import { renderNotice } from '../RenderNotice/RenderNotice.ts'
 import { renderPermission } from '../RenderPermission/RenderPermission.ts'
@@ -900,6 +901,7 @@ export const render = (
       ...renderPlan(state.plan, highlighter),
       ...renderQuestion(state.question),
       ...(pinnedTodoList ? [renderPinnedTodoList(pinnedTodoList, state.pinnedTodosCollapsed)] : []),
+      ...renderMenuBackdrop(state),
       renderComposer(state, now),
       renderUsagePanel(state.usagePanel, state.account),
     ]),
