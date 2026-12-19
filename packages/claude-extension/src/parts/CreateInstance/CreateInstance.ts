@@ -100,6 +100,7 @@ import { removeAttachment } from '../RemoveAttachment/RemoveAttachment.ts'
 import { removeChat } from '../RemoveChat/RemoveChat.ts'
 import { getCurrentChat, isBusy, isMessageActionBusy, render, type ClaudeViewState } from '../Render/Render.ts'
 import { setQuestionOtherText } from '../SetQuestionOtherText/SetQuestionOtherText.ts'
+import { showErrorLogs } from '../ShowErrorLogs/ShowErrorLogs.ts'
 import {
   cliCommandPrefix,
   closedSlashMenu,
@@ -137,6 +138,8 @@ export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
   // Hides the chip of the active file, so that the next prompts are sent
   // without it until another file becomes active.
   readonly dismissActiveFile: () => void
+  // Hides the CLI crash banner of an entry. Its partial answer stays.
+  readonly dismissError: (entryId: string) => void
   // Focuses the prompt, for example from the editor.
   readonly focusInput: () => void
   readonly getComponentState: () => ClaudeViewState
@@ -157,6 +160,8 @@ export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
   readonly moveSlashSelection: (delta: number) => void
   readonly newChat: () => Promise<void>
   readonly openChat: (id: string) => Promise<void>
+  // Writes the failure of an entry to the Claude output channel and shows it.
+  readonly openErrorLogs: (entryId: string) => Promise<void>
   readonly openModelMenu: (group?: ModelMenuGroup) => void
   readonly openPermissionMenu: () => void
   readonly refreshAccount: () => Promise<void>
@@ -1027,6 +1032,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       attachments: returned.attachments,
       cliCommands: state.cliCommands,
       cwd: state.cwd,
+      dismissedErrors: state.dismissedErrors,
       dismissedUsageWarning: state.dismissedUsageWarning,
       history,
       loadingSessions: state.loadingSessions,
@@ -1182,6 +1188,14 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
   const handleClickWithArgument = async (name: string): Promise<void> => {
     if (name.startsWith('toggleTool:')) {
       instance.toggleTool(name.slice('toggleTool:'.length))
+      return
+    }
+    if (name.startsWith('dismissError:')) {
+      instance.dismissError(name.slice('dismissError:'.length))
+      return
+    }
+    if (name.startsWith('showErrorLogs:')) {
+      await instance.openErrorLogs(name.slice('showErrorLogs:'.length))
       return
     }
     if (name.startsWith('removeQueued:')) {
@@ -1693,6 +1707,13 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       state.activeFileDismissed = true
       requestRerender()
     },
+    dismissError(entryId: string): void {
+      if (!entryId || state.dismissedErrors.includes(entryId)) {
+        return
+      }
+      state.dismissedErrors = [...state.dismissedErrors, entryId]
+      requestRerender()
+    },
     async dispose(): Promise<void> {
       disposed = true
       followedRunId = ''
@@ -2003,6 +2024,12 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         },
         removeChat(archiveCurrentChat(), chat.id),
       )
+    },
+    async openErrorLogs(entryId: string): Promise<void> {
+      const entry = state.entries.find((item) => item.id === entryId)
+      if (entry) {
+        await showErrorLogs(entry)
+      }
     },
     openModelMenu(group: ModelMenuGroup = 'model'): void {
       state.addMenu = closedAddMenu

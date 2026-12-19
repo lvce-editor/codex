@@ -117,6 +117,9 @@ export interface ClaudeViewState {
   // Whether the prompt has the focus. The keys of the / menu only work then.
   composerFocused: boolean
   cwd: string
+  // Ids of the entries whose CLI crash banner the user closed. The partial
+  // answer of the entry stays.
+  dismissedErrors: readonly string[]
   // The usage warning key the user closed; see getUsageWarning.
   dismissedUsageWarning: string
   entries: readonly ClaudeEntry[]
@@ -540,7 +543,7 @@ export const renderEntry = (
     ...renderTimeline(entry, state.expandedTools, highlighter),
     ...renderRunStatus(entry, now),
     ...(time && entry.status !== 'running' ? [span('ClaudeMessageTime ClaudeMessageTimeAnswer', time)] : []),
-    ...renderEntryError(entry, state.account),
+    ...renderEntryError(entry, state.account, state.dismissedErrors),
   ])
 }
 

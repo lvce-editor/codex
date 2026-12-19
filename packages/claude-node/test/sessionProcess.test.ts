@@ -144,7 +144,8 @@ for (const kind of runnerKinds) {
     const crashed = await runPrompt(runner, { prompt: 'Crash', sessionId: first.sessionId })
     assert.equal(crashed.status, 'failed')
     assert.equal(crashed.output, 'Partial answer')
-    assert.equal(crashed.error, 'The mock CLI crashed.')
+    assert.equal(crashed.error, 'Claude Code process exited with code 1.')
+    assert.equal(crashed.errorDetail, 'The mock CLI crashed.')
     assert.equal(crashed.errorKind, 'exitCode')
 
     const next = await runPrompt(runner, { prompt: 'Next', sessionId: crashed.sessionId })

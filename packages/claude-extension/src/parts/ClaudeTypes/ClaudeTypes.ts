@@ -329,6 +329,8 @@ export interface MockClaudeData {
   // Saved sessions of the Claude CLI in the workspace folder.
   readonly sessions?: readonly MockSession[]
   readonly stderr?: string
+  // Writes this many characters of stderr instead, which keeps long output out of the arguments.
+  readonly stderrCharacters?: number
   // Prompts that the mock CLI answers differently; the first match wins.
   readonly turns?: readonly MockTurn[]
   /**

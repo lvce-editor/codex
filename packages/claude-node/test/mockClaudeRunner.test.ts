@@ -123,7 +123,8 @@ void test('reports a failed CLI like the mock CLI', async () => {
     stderr: 'Invalid API key',
   })
   assert.equal(snapshot.status, 'failed')
-  assert.equal(snapshot.error, 'Invalid API key')
+  assert.equal(snapshot.error, 'Claude Code process exited with code 1.')
+  assert.equal(snapshot.errorDetail, 'Invalid API key')
   assert.equal(snapshot.errorKind, 'exitCode')
 })
 
@@ -131,7 +132,8 @@ void test('fails only the runs whose prompt contains failingPrompt', async () =>
   const runner = createMemoryRunner({ failingPrompt: 'First', stderr: 'Mock failure' })
   const failed = await runPrompt(runner, 'First turn')
   assert.equal(failed.status, 'failed')
-  assert.equal(failed.error, 'Mock failure')
+  assert.equal(failed.error, 'Claude Code process exited with code 1.')
+  assert.equal(failed.errorDetail, 'Mock failure')
   const succeeded = await runPrompt(runner, 'Second turn')
   assert.equal(succeeded.status, 'completed')
   assert.equal(succeeded.output, 'Mock Claude received: Second turn')

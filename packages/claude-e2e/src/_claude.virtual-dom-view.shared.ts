@@ -106,6 +106,11 @@ export interface MockClaudeData {
   readonly sessions?: readonly MockSession[]
   readonly stderr?: string
   /**
+  Writes this many characters of stderr instead, which keeps long output out
+  of the arguments of the mock CLI.
+  */
+  readonly stderrCharacters?: number
+  /**
   Prompts that the mock CLI answers differently; the first matching turn wins.
   Follow-up prompts in the same session are answered with
   "[session <id>, prompt <n>] Mock Claude received: <prompt>".
