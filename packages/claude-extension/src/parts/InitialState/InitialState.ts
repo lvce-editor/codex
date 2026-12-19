@@ -2,6 +2,7 @@ import type { ClaudeViewState } from '../Render/Render.ts'
 import { closedAddMenu } from '../Attachments/Attachments.ts'
 import { closedModelMenu } from '../ClaudeModels/ClaudeModels.ts'
 import { defaultSettings } from '../ClaudeSettings/ClaudeSettings.ts'
+import { closedMentionMenu } from '../MentionMenu/MentionMenu.ts'
 import { closedMessageMenu } from '../MessageActions/MessageActions.ts'
 import { closedSlashMenu } from '../SlashCommands/SlashCommands.ts'
 import { closedUsagePanel } from '../UsagePanel/UsagePanel.ts'
@@ -32,6 +33,8 @@ export const createInitialState = (): ClaudeViewState => ({
   historyVisible: false,
   info: '',
   loadingSessions: false,
+  mentionFiles: undefined,
+  mentionMenu: closedMentionMenu,
   messageMenu: closedMessageMenu,
   modelMenu: closedModelMenu,
   permission: null,

@@ -2497,6 +2497,68 @@ extension. */
   flex-shrink: 0;
 }
 
+.ClaudeMentionMenu {
+  background: var(--MenuBackground, #252526);
+  border: 1px solid var(--InputBorder, #3c3c3c);
+  border-radius: 6px;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 0.4);
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  margin: 0 10px 6px;
+  max-height: 240px;
+  overflow: auto;
+  padding: 4px 0;
+}
+
+.ClaudeMentionItem {
+  align-items: center;
+  background: transparent;
+  border: none;
+  color: inherit;
+  cursor: pointer;
+  display: flex;
+  font-size: 12px;
+  gap: 8px;
+  padding: 5px 10px;
+  text-align: left;
+  width: 100%;
+}
+
+.ClaudeMentionItemSelected,
+.ClaudeMentionItem:hover {
+  background: var(--ListActiveSelectionBackground, #04395e);
+  color: var(--ListActiveSelectionForeground, #ffffff);
+}
+
+/* A small outline of a document, like the file icon of the picker. */
+.ClaudeMentionItemIcon {
+  border: 1px solid currentcolor;
+  border-radius: 2px;
+  flex-shrink: 0;
+  height: 11px;
+  opacity: 0.7;
+  width: 9px;
+}
+
+.ClaudeMentionItemName {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ClaudeMentionItemMatch {
+  color: var(--ListHighlightForeground, #2aaaff);
+  font-weight: 600;
+}
+
+.ClaudeMentionEmpty {
+  color: var(--DescriptionForeground, #9d9d9d);
+  font-size: 12px;
+  padding: 5px 10px;
+}
+
 .ClaudePermissionMenu {
   background: var(--MenuBackground, #252526);
   border: 1px solid var(--MenuBorder, #454545);

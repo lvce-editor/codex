@@ -17,6 +17,7 @@ import type { ClaudeClient } from '../ClaudeClient/ClaudeClient.ts'
 import type { ClaudeEntry, ErrorKind, PermissionDecision, PlanDecision, RunSnapshot, ToolBlock } from '../ClaudeTypes/ClaudeTypes.ts'
 import { addAttachment } from '../AddAttachment/AddAttachment.ts'
 import { addChat } from '../AddChat/AddChat.ts'
+import { applyMentionCompletion } from '../ApplyMentionCompletion/ApplyMentionCompletion.ts'
 import { closedAddMenu, openedAddMenu, type AddMenuItemId } from '../Attachments/Attachments.ts'
 import { canSubmitQuestion } from '../CanSubmitQuestion/CanSubmitQuestion.ts'
 import { currentChatId, savedSessionIdPrefix } from '../ChatHistory/ChatHistory.ts'
@@ -48,6 +49,9 @@ import { getInitialPermissionIndex } from '../GetInitialPermissionIndex/GetIniti
 import { getItemAt } from '../GetItemAt/GetItemAt.ts'
 import { getLineCount } from '../GetLineCount/GetLineCount.ts'
 import { getMarkdownCodeBlocks } from '../GetMarkdownCodeBlocks/GetMarkdownCodeBlocks.ts'
+import { getMentionMenuItems } from '../GetMentionMenuItems/GetMentionMenuItems.ts'
+import { getMentionQuery } from '../GetMentionQuery/GetMentionQuery.ts'
+import { getMentionSelectedIndex } from '../GetMentionSelectedIndex/GetMentionSelectedIndex.ts'
 import { getModelChoice } from '../GetModelChoice/GetModelChoice.ts'
 import { getModelMenuItems } from '../GetModelMenuItems/GetModelMenuItems.ts'
 import { getModelRunOptions } from '../GetModelRunOptions/GetModelRunOptions.ts'
@@ -76,14 +80,17 @@ import { getWorkspaceRelativePath } from '../GetWorkspaceRelativePath/GetWorkspa
 import { createInitialState } from '../InitialState/InitialState.ts'
 import { insertMention } from '../InsertMention/InsertMention.ts'
 import { isAddMenuItemId } from '../IsAddMenuItemId/IsAddMenuItemId.ts'
+import { isMentionMenuOpen } from '../IsMentionMenuOpen/IsMentionMenuOpen.ts'
 import { isMessageActionEnabled } from '../IsMessageActionEnabled/IsMessageActionEnabled.ts'
 import { isPromptBlank } from '../IsPromptBlank/IsPromptBlank.ts'
 import { isSafeLinkUrl } from '../IsSafeLinkUrl/IsSafeLinkUrl.ts'
 import { isScrolledToBottom } from '../IsScrolledToBottom/IsScrolledToBottom.ts'
 import { isSlashMenuOpen } from '../IsSlashMenuOpen/IsSlashMenuOpen.ts'
+import { closedMentionMenu, mentionMenuContextKey } from '../MentionMenu/MentionMenu.ts'
 import { closedMessageMenu, isMessageActionId, messageActions, type ForkSource, type MessageActionId } from '../MessageActions/MessageActions.ts'
 import { moveAddMenuSelection } from '../MoveAddMenuSelection/MoveAddMenuSelection.ts'
 import { moveHistorySelection } from '../MoveHistorySelection/MoveHistorySelection.ts'
+import { moveMentionSelection } from '../MoveMentionSelection/MoveMentionSelection.ts'
 import { getMessageMenuSelectedIndex, moveMessageMenuSelection } from '../MoveMessageMenuSelection/MoveMessageMenuSelection.ts'
 import { moveModelMenuSelection } from '../MoveModelMenuSelection/MoveModelMenuSelection.ts'
 import { movePermissionSelection } from '../MovePermissionSelection/MovePermissionSelection.ts'
@@ -138,6 +145,7 @@ import { writeClipboardText } from '../WriteClipboardText/WriteClipboardText.ts'
 export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
   readonly acceptAddMenu: () => Promise<void>
   readonly acceptHistory: () => Promise<void>
+  readonly acceptMentionMenu: () => void
   readonly acceptMessageMenu: () => Promise<void>
   readonly acceptModelMenu: () => void
   readonly acceptPermissionMode: () => void
@@ -154,6 +162,7 @@ export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
   readonly choosePlanOption: (id: string) => Promise<void>
   readonly closeAddMenu: () => void
   readonly closeHistory: () => void
+  readonly closeMentionMenu: () => void
   // Closes the open menus of the view, see isMenuOpen.
   readonly closeMenus: () => void
   readonly closeMessageMenu: () => void
@@ -183,6 +192,7 @@ export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
   readonly mentionFile: () => Promise<void>
   readonly moveAddMenuSelection: (delta: number) => void
   readonly moveHistorySelection: (delta: number) => void
+  readonly moveMentionSelection: (delta: number) => void
   readonly moveMessageMenuSelection: (delta: number) => void
   readonly moveModelMenuSelection: (delta: number) => void
   readonly movePermissionFocus: (delta: number) => void
@@ -205,6 +215,7 @@ export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
   readonly reset: () => Promise<void>
   readonly runMessageAction: (action: MessageActionId, entryId: string) => Promise<void>
   readonly selectAddMenuItem: (id: AddMenuItemId) => Promise<void>
+  readonly selectMentionFile: (path: string) => void
   readonly selectModelOption: (group: ModelMenuGroup, value: string) => void
   readonly selectPermissionMode: (id: string) => void
   readonly selectQuestionOption: (questionIndex: number, optionIndex: number) => void
@@ -1087,16 +1098,22 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     requestRerender()
   }
 
+  // The files of the workspace that the Claude CLI lists, without the ignored
+  // ones when the settings ask for it.
+  const readWorkspaceFiles = async (): Promise<readonly string[]> => {
+    const client = await getClient()
+    await loadSettings()
+    return client.listFiles(state.cwd, {
+      respectGitIgnore: state.settings.respectGitIgnore,
+    })
+  }
+
   /**
   Lets the user pick a workspace file. Returns an empty string when the
   picker was cancelled.
   */
   const pickWorkspaceFile = async (placeholder: string): Promise<string> => {
-    const client = await getClient()
-    await loadSettings()
-    const files = await client.listFiles(state.cwd, {
-      respectGitIgnore: state.settings.respectGitIgnore,
-    })
+    const files = await readWorkspaceFiles()
     if (files.length === 0) {
       throw new Error('There are no files in this workspace to add.')
     }
@@ -1337,6 +1354,10 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       instance.toggleTool(name.slice('toggleTool:'.length))
       return
     }
+    if (name.startsWith('mention:')) {
+      instance.selectMentionFile(name.slice('mention:'.length))
+      return
+    }
     if (name.startsWith('toggleUserMessage:')) {
       instance.toggleUserMessage(name.slice('toggleUserMessage:'.length))
       return
@@ -1377,10 +1398,34 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     await handlePrefixedClick(name)
   }
 
+  // The @ picker reads the workspace files once per @ that is typed. A read that
+  // finishes after the @ was removed is dropped; the next @ reads them again.
+  let mentionFilesPending = false
+  const loadMentionFiles = async (): Promise<void> => {
+    if (mentionFilesPending) {
+      return
+    }
+    mentionFilesPending = true
+    let files: readonly string[] = []
+    try {
+      files = await readWorkspaceFiles()
+    } catch (error) {
+      state.error = getErrorMessage(error)
+    } finally {
+      mentionFilesPending = false
+    }
+    if (getMentionQuery(state.prompt) === undefined) {
+      return
+    }
+    state.mentionFiles = files
+    requestRerender()
+  }
+
   // Typing changes the prompt in place. The menu is rendered from the prompt,
   // so the view is rerendered only when the menu opens, closes or changes.
   const updatePrompt = (value: string): void => {
     const wasOpen = isSlashMenuOpen(state)
+    const wasMentionOpen = isMentionMenuOpen(state)
     // The Send button is enabled only while the prompt has text, so it is
     // rendered again when the prompt changes between blank and not blank.
     const sendStateChanged = isPromptBlank(state.prompt) !== isPromptBlank(value)
@@ -1390,13 +1435,19 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     const followLines = getLineCount(state.prompt) !== getLineCount(value) && !state.transcriptScrolledUp
     state.prompt = value
     state.slashMenu = { ...state.slashMenu, selectedIndex: 0 }
+    state.mentionMenu = { ...state.mentionMenu, selectedIndex: 0 }
     if (getSlashQuery(value) !== undefined) {
       void loadCommands()
+    }
+    if (getMentionQuery(value) === undefined) {
+      state.mentionFiles = undefined
+    } else if (state.mentionFiles === undefined) {
+      void loadMentionFiles()
     }
     if (followLines) {
       transcriptScroller.scrollToBottom()
     }
-    if (sendStateChanged || followLines || wasOpen || isSlashMenuOpen(state)) {
+    if (sendStateChanged || followLines || wasOpen || wasMentionOpen || isSlashMenuOpen(state) || isMentionMenuOpen(state)) {
       requestRerender()
     }
   }
@@ -1775,6 +1826,16 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         await instance.openChat(ids[moveHistorySelection(state.historySelectedIndex, 0, ids.length)])
       }
     },
+    // Enter and Tab insert the highlighted file. Enter does nothing while no
+    // file matches, so that it does not send the prompt.
+    acceptMentionMenu(): void {
+      const items = getMentionMenuItems(state)
+      if (items.length === 0) {
+        return
+      }
+      const index = getMentionSelectedIndex(state.mentionMenu.selectedIndex, items.length)
+      instance.selectMentionFile(items[index])
+    },
     async acceptMessageMenu(): Promise<void> {
       const { entryId, selectedIndex } = state.messageMenu
       const action = messageActions[getMessageMenuSelectedIndex(selectedIndex)].id
@@ -1852,9 +1913,17 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       }
       requestRerender()
     },
+    // Keeps the typed text, but hides the picker until the prompt changes.
+    closeMentionMenu(): void {
+      state.mentionMenu = { ...state.mentionMenu, dismissedPrompt: state.prompt }
+      requestRerender()
+    },
     // A click outside of an open menu closes it, and the prompt keeps its text.
     closeMenus(): void {
       const slashMenuOpen = isSlashMenuOpen(state)
+      if (isMentionMenuOpen(state)) {
+        state.mentionMenu = { ...state.mentionMenu, dismissedPrompt: state.prompt }
+      }
       state.addMenu = closedAddMenu
       state.messageMenu = closedMessageMenu
       state.modelMenu = closedModelMenu
@@ -1977,6 +2046,8 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         [addMenuContextKey]: state.addMenu.visible,
         'claude.chatFocus': true,
         'claude.running': isBusy(state),
+        // The keys of the @ picker work while the prompt has the focus.
+        [mentionMenuContextKey]: isMentionMenuOpen(state) && state.composerFocused,
         [messageMenuContextKey]: Boolean(state.messageMenu.entryId),
         [modelMenuContextKey]: state.modelMenu.visible,
         [newChatFocusContextKey]: newChatFocusToggle,
@@ -2152,6 +2223,16 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         return
       }
       state.historySelectedIndex = moveHistorySelection(state.historySelectedIndex, delta, getVisibleHistoryIds().length)
+      requestRerender()
+    },
+    moveMentionSelection(delta: number): void {
+      if (!isMentionMenuOpen(state)) {
+        return
+      }
+      state.mentionMenu = {
+        ...state.mentionMenu,
+        selectedIndex: moveMentionSelection(state.mentionMenu.selectedIndex, delta, getMentionMenuItems(state).length),
+      }
       requestRerender()
     },
     moveMessageMenuSelection(delta: number): void {
@@ -2411,6 +2492,21 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     },
     async selectAddMenuItem(id: AddMenuItemId): Promise<void> {
       await (id === 'mentionFile' ? instance.mentionFile() : instance.attachFile())
+    },
+    // Replaces the @ being typed with a mention of the file, like Enter in the
+    // picker. The prompt is not sent.
+    selectMentionFile(path: string): void {
+      if (!getMentionMenuItems(state).includes(path)) {
+        return
+      }
+      state.prompt = applyMentionCompletion(state.prompt, path)
+      state.mentionMenu = closedMentionMenu
+      // The file list is read again for the next @.
+      state.mentionFiles = undefined
+      // The prompt field may have the focus, see promptRevision.
+      state.promptRevision++
+      instance.focusInput()
+      requestRerender()
     },
     // Chooses a model or effort level of the Model menu. The menu closes, like
     // the Mode menu.

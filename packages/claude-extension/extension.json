@@ -100,6 +100,10 @@
     "onCommand:claude.newChat",
     "onCommand:claude.refreshAccount",
     "onCommand:claude.show",
+    "onCommand:claude.mentionMenu.accept",
+    "onCommand:claude.mentionMenu.close",
+    "onCommand:claude.mentionMenu.selectNext",
+    "onCommand:claude.mentionMenu.selectPrevious",
     "onCommand:claude.slashMenu.accept",
     "onCommand:claude.slashMenu.close",
     "onCommand:claude.slashMenu.selectNext",
@@ -239,6 +243,22 @@
       "label": "Claude Code: Cancel Questions"
     },
     {
+      "id": "claude.mentionMenu.accept",
+      "label": "Claude Code: Accept Mention File"
+    },
+    {
+      "id": "claude.mentionMenu.close",
+      "label": "Claude Code: Close Mention Files"
+    },
+    {
+      "id": "claude.mentionMenu.selectNext",
+      "label": "Claude Code: Select Next Mention File"
+    },
+    {
+      "id": "claude.mentionMenu.selectPrevious",
+      "label": "Claude Code: Select Previous Mention File"
+    },
+    {
       "id": "claude.slashMenu.accept",
       "label": "Claude Code: Accept Slash Command"
     },
@@ -362,6 +382,31 @@
       "key": "Escape",
       "command": "claude.addMenu.close",
       "when": "claude.addMenuFocus"
+    },
+    {
+      "key": "DownArrow",
+      "command": "claude.mentionMenu.selectNext",
+      "when": "claude.mentionMenuFocus"
+    },
+    {
+      "key": "UpArrow",
+      "command": "claude.mentionMenu.selectPrevious",
+      "when": "claude.mentionMenuFocus"
+    },
+    {
+      "key": "Enter",
+      "command": "claude.mentionMenu.accept",
+      "when": "claude.mentionMenuFocus"
+    },
+    {
+      "key": "Tab",
+      "command": "claude.mentionMenu.accept",
+      "when": "claude.mentionMenuFocus"
+    },
+    {
+      "key": "Escape",
+      "command": "claude.mentionMenu.close",
+      "when": "claude.mentionMenuFocus"
     },
     {
       "key": "DownArrow",

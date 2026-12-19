@@ -6,6 +6,7 @@ import type { ClaudeSettings } from '../ClaudeSettings/ClaudeSettings.ts'
 import type { AccountStatus, ClaudeEntry, CliCommand, OutputBlock, RateLimitInfo, RunStatus, ToolBlock } from '../ClaudeTypes/ClaudeTypes.ts'
 import type { TimelineNode } from '../GroupBlocks/GroupBlocks.ts'
 import type { CodeBlockCopyName } from '../Markdown/Markdown.ts'
+import type { MentionMenuState } from '../MentionMenu/MentionMenu.ts'
 import type { ForkSource, MessageMenuState } from '../MessageActions/MessageActions.ts'
 import type { Notice } from '../Notices/Notices.ts'
 import type { PermissionCardState } from '../PermissionCard/PermissionCard.ts'
@@ -82,6 +83,7 @@ import { renderEntryAttachments } from '../RenderEntryAttachments/RenderEntryAtt
 import { renderEntryError } from '../RenderEntryError/RenderEntryError.ts'
 import { renderHistorySection } from '../RenderHistorySection/RenderHistorySection.ts'
 import { renderMarkdown } from '../RenderMarkdown/RenderMarkdown.ts'
+import { renderMentionMenu } from '../RenderMentionMenu/RenderMentionMenu.ts'
 import { renderMenuBackdrop } from '../RenderMenuBackdrop/RenderMenuBackdrop.ts'
 import { renderModelItem } from '../RenderModelItem/RenderModelItem.ts'
 import { renderNotice } from '../RenderNotice/RenderNotice.ts'
@@ -161,6 +163,10 @@ export interface ClaudeViewState {
   info: string
   // Whether the saved sessions of the Claude CLI are being read.
   loadingSessions: boolean
+  // The workspace files for the @ mention picker, read when an @ is typed.
+  // Undefined until they are read.
+  mentionFiles: readonly string[] | undefined
+  mentionMenu: MentionMenuState
   messageMenu: MessageMenuState
   // The Model menu, which lists the models and then the effort levels.
   modelMenu: ModelMenuState
@@ -918,6 +924,7 @@ export const renderComposer = (state: Readonly<ClaudeViewState>, now: number): T
     ...(state.error ? [paragraph('ClaudeErrorMessage', state.error)] : []),
     ...(state.info ? [paragraph('ClaudeInfoMessage', state.info)] : []),
     ...renderSlashMenu(state),
+    ...renderMentionMenu(state),
     ...renderAddMenu(state),
     ...renderPermissionMenu(state),
     ...renderModelMenu(state),

@@ -44,6 +44,22 @@ export const view: InstanceView<ActiveClaudeViewInstance, Readonly<ClaudeViewSta
       instance.moveHistorySelection(-1)
       return instance
     },
+    'claude.mentionMenu.accept': (instance) => {
+      instance.acceptMentionMenu()
+      return instance
+    },
+    'claude.mentionMenu.close': (instance) => {
+      instance.closeMentionMenu()
+      return instance
+    },
+    'claude.mentionMenu.selectNext': (instance) => {
+      instance.moveMentionSelection(1)
+      return instance
+    },
+    'claude.mentionMenu.selectPrevious': (instance) => {
+      instance.moveMentionSelection(-1)
+      return instance
+    },
     'claude.messageMenu.accept': async (instance) => {
       await instance.acceptMessageMenu()
       return instance
