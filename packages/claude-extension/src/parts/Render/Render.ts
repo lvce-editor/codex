@@ -133,6 +133,8 @@ export interface ClaudeViewState {
   promptCacheExpiresAt: number
   // The last reported prompt cache lifetime in seconds, or 0 when unknown.
   promptCacheTtlSeconds: number
+  // The tooltip of the prompt field while a prompt of the history is shown.
+  promptHistoryTitle: string
   // Questions of the AskUserQuestion tool that Claude waits for, with the
   // answers being chosen, or null.
   question: QuestionFormState | null
@@ -734,6 +736,7 @@ export const renderComposer = (state: Readonly<ClaudeViewState>, now: number): T
       onFocus: 'handleFocus',
       onInput: 'handleInput',
       placeholder: busy ? 'Queue another message…' : 'Ask Claude to do something…',
+      title: state.promptHistoryTitle,
       value: state.prompt,
     }),
     ...(state.error ? [paragraph('ClaudeErrorMessage', state.error)] : []),

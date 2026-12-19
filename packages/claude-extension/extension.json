@@ -84,6 +84,8 @@
     "onView:claude.views.chat",
     "onCommand:claude.attachFile",
     "onCommand:claude.newChat",
+    "onCommand:claude.promptHistory.down",
+    "onCommand:claude.promptHistory.up",
     "onCommand:claude.refreshAccount",
     "onCommand:claude.show",
     "onCommand:claude.slashMenu.accept",
@@ -169,6 +171,14 @@
       "label": "Claude Code: Submit Answer"
     },
     {
+      "id": "claude.promptHistory.down",
+      "label": "Claude Code: Show Newer Prompt"
+    },
+    {
+      "id": "claude.promptHistory.up",
+      "label": "Claude Code: Show Older Prompt"
+    },
+    {
       "id": "claude.question.cancel",
       "label": "Claude Code: Cancel Questions"
     },
@@ -245,6 +255,16 @@
       "key": "Escape",
       "command": "claude.slashMenu.close",
       "when": "claude.slashMenuFocus"
+    },
+    {
+      "key": "DownArrow",
+      "command": "claude.promptHistory.down",
+      "when": "claude.promptHistoryDown"
+    },
+    {
+      "key": "UpArrow",
+      "command": "claude.promptHistory.up",
+      "when": "claude.promptHistoryUp"
     },
     {
       "key": "DownArrow",
