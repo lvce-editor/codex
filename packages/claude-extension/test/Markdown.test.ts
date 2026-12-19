@@ -199,3 +199,19 @@ test('does not start an autolink inside a word', () => {
   expect(classNames('xhttps://a.b')).not.toContain('ClaudeMarkdownLink')
   expect(texts('xhttps://a.b')).toEqual(['xhttps://a.b'])
 })
+
+test('fenced code blocks, also an unclosed one while streaming, are highlighted by their fence language', () => {
+  const requests: [string, readonly string[]][] = []
+  const highlighter = (language: string, lines: readonly string[]): readonly (readonly { className: string; text: string }[])[] => {
+    requests.push([language, lines])
+    return lines.map((line) => [{ className: 'Token Keyword', text: line }])
+  }
+  const rendered = renderMarkdown(['```JS', 'const a = 1', '```', '```py', 'print(1)'].join('\n'), highlighter).flatMap((node: Readonly<TreeNode>) =>
+    flatten(node),
+  )
+  expect(requests).toEqual([
+    ['js', ['const a = 1']],
+    ['py', ['print(1)']],
+  ])
+  expect(rendered.filter((node: Readonly<Record<string, unknown>>) => node.className === 'Token Keyword')).toHaveLength(2)
+})

@@ -51,6 +51,7 @@ import { getWriteContent } from '../GetWriteContent/GetWriteContent.ts'
 import { groupBlocks } from '../GroupBlocks/GroupBlocks.ts'
 import { headerButton } from '../HeaderButton/HeaderButton.ts'
 import { getVisibleBlocks } from '../HiddenTools/HiddenTools.ts'
+import { type CodeHighlighter, noHighlighter } from '../HighlightedCode/HighlightedCode.ts'
 import { iconButton } from '../IconButton/IconButton.ts'
 import { isPromptBlank } from '../IsPromptBlank/IsPromptBlank.ts'
 import { moveModelMenuSelection } from '../MoveModelMenuSelection/MoveModelMenuSelection.ts'
@@ -361,6 +362,7 @@ export const renderAgentCard = (
   children: readonly TimelineNode[],
   entryStatus: RunStatus,
   expandedTools: readonly string[],
+  highlighter: CodeHighlighter = noHighlighter,
 ): TreeNode => {
   const status = getToolStatus(block, entryStatus)
   const expanded = expandedTools.includes(block.id)
@@ -392,7 +394,7 @@ export const renderAgentCard = (
           ? [
               div(
                 'ClaudeAgentChildren',
-                children.map((child, index) => renderTimelineNode(child, index === children.length - 1, entryStatus, expandedTools)),
+                children.map((child, index) => renderTimelineNode(child, index === children.length - 1, entryStatus, expandedTools, highlighter)),
               ),
             ]
           : []),
@@ -415,12 +417,13 @@ export const renderBlock = (
   isLast: boolean,
   entryStatus: RunStatus,
   expandedTools: readonly string[] = [],
+  highlighter: CodeHighlighter = noHighlighter,
 ): TreeNode => {
   if (block.type === 'tool') {
     return renderToolCall(block, entryStatus, expandedTools)
   }
   const dot = isLast && entryStatus === 'running' ? ' ClaudeDotProgress' : ''
-  return div(`ClaudeTimelineItem ClaudeAssistantText${dot}`, renderMarkdown(block.text))
+  return div(`ClaudeTimelineItem ClaudeAssistantText${dot}`, renderMarkdown(block.text, highlighter))
 }
 
 export const renderTimelineNode = (
@@ -428,14 +431,19 @@ export const renderTimelineNode = (
   isLast: boolean,
   entryStatus: RunStatus,
   expandedTools: readonly string[],
+  highlighter: CodeHighlighter = noHighlighter,
 ): TreeNode => {
   if (node.block.type === 'tool' && isAgentCard(node)) {
-    return renderAgentCard(node.block, node.children, entryStatus, expandedTools)
+    return renderAgentCard(node.block, node.children, entryStatus, expandedTools, highlighter)
   }
-  return renderBlock(node.block, isLast, entryStatus, expandedTools)
+  return renderBlock(node.block, isLast, entryStatus, expandedTools, highlighter)
 }
 
-export const renderTimeline = (entry: Readonly<ClaudeEntry>, expandedTools: readonly string[] = []): TreeNode[] => {
+export const renderTimeline = (
+  entry: Readonly<ClaudeEntry>,
+  expandedTools: readonly string[] = [],
+  highlighter: CodeHighlighter = noHighlighter,
+): TreeNode[] => {
   // A turn with only internal tool calls shows no empty timeline.
   const blocks = getVisibleBlocks(entry.blocks)
   if (blocks.length === 0) {
@@ -445,7 +453,7 @@ export const renderTimeline = (entry: Readonly<ClaudeEntry>, expandedTools: read
   return [
     div(
       'ClaudeTimeline',
-      nodes.map((node, index) => renderTimelineNode(node, index === nodes.length - 1, entry.status, expandedTools)),
+      nodes.map((node, index) => renderTimelineNode(node, index === nodes.length - 1, entry.status, expandedTools, highlighter)),
     ),
   ]
 }
@@ -463,7 +471,12 @@ const renderRunStatus = (entry: Readonly<ClaudeEntry>, now: number): TreeNode[] 
   return [div('ClaudeRunStatusRow', [span('ClaudeRunSpinner', ''), label, ...(elapsed ? [span('ClaudeRunElapsed', elapsed)] : [])])]
 }
 
-export const renderEntry = (state: Readonly<ClaudeViewState>, index: number, now: number = Date.now()): TreeNode => {
+export const renderEntry = (
+  state: Readonly<ClaudeViewState>,
+  index: number,
+  now: number = Date.now(),
+  highlighter: CodeHighlighter = noHighlighter,
+): TreeNode => {
   const entry = getItemAt(state.entries, index)
   if (!entry) {
     return div('ClaudeEntry', [])
@@ -471,7 +484,7 @@ export const renderEntry = (state: Readonly<ClaudeViewState>, index: number, now
   return div(getEntryClassName(entry), [
     renderUserMessage(state.entries, index, state.messageMenu, isMessageActionBusy(state)),
     ...renderEntryAttachments(entry.attachments || []),
-    ...renderTimeline(entry, state.expandedTools),
+    ...renderTimeline(entry, state.expandedTools, highlighter),
     ...renderRunStatus(entry, now),
     ...renderEntryError(entry, state.account),
   ])
@@ -503,11 +516,15 @@ export const renderUsageWarning = (state: Readonly<ClaudeViewState>): TreeNode[]
   return [div('ClaudeUsageWarning', [body, iconButton('dismissUsageWarning', 'Dismiss usage warning', 'ClaudeUsageWarningDismiss')])]
 }
 
-export const renderEntries = (state: Readonly<ClaudeViewState>, now: number = Date.now()): TreeNode[] => {
+export const renderEntries = (
+  state: Readonly<ClaudeViewState>,
+  now: number = Date.now(),
+  highlighter: CodeHighlighter = noHighlighter,
+): TreeNode[] => {
   const dateLabels = state.settings.showMessageTimestamps ? getDateSeparatorLabels(state.entries) : []
   return state.entries.flatMap((_entry, index) => {
     const label = dateLabels[index]
-    const rendered = renderEntry(state, index, now)
+    const rendered = renderEntry(state, index, now, highlighter)
     return label ? [renderDateSeparator(label), rendered] : [rendered]
   })
 }
@@ -542,10 +559,14 @@ answer grows or the side bar gets narrower, also without a render.
 */
 export const renderTranscriptEnd = (): TreeNode => div('ClaudeTranscriptEnd', [])
 
-export const renderTranscriptContent = (state: Readonly<ClaudeViewState>, now: number = Date.now()): TreeNode[] => {
+export const renderTranscriptContent = (
+  state: Readonly<ClaudeViewState>,
+  now: number = Date.now(),
+  highlighter: CodeHighlighter = noHighlighter,
+): TreeNode[] => {
   const queued = renderQueuedPrompts(state)
   if (state.entries.length > 0 || queued.length > 0) {
-    return [...renderEntries(state, now), ...queued, renderTranscriptEnd()]
+    return [...renderEntries(state, now, highlighter), ...queued, renderTranscriptEnd()]
   }
   const unavailable = getUnavailableNotice(state.unavailable, state.cwd)
   if (unavailable) {
@@ -556,8 +577,12 @@ export const renderTranscriptContent = (state: Readonly<ClaudeViewState>, now: n
 
 export const transcriptSelector = '.ClaudeTranscript'
 
-export const renderTranscript = (state: Readonly<ClaudeViewState>, now: number = Date.now()): TreeNode =>
-  div(state.settings.pinPrompt ? 'ClaudeTranscript' : 'ClaudeTranscript ClaudeTranscriptUnpinned', renderTranscriptContent(state, now), {
+export const renderTranscript = (
+  state: Readonly<ClaudeViewState>,
+  now: number = Date.now(),
+  highlighter: CodeHighlighter = noHighlighter,
+): TreeNode =>
+  div(state.settings.pinPrompt ? 'ClaudeTranscript' : 'ClaudeTranscript ClaudeTranscriptUnpinned', renderTranscriptContent(state, now, highlighter), {
     onScroll: 'handleTranscriptScroll',
   })
 
@@ -771,16 +796,20 @@ export const renderComposer = (state: Readonly<ClaudeViewState>, now: number): T
   ])
 }
 
-export const render = (state: Readonly<ClaudeViewState>, now: number = Date.now()): ReturnType<typeof flatten> =>
+export const render = (
+  state: Readonly<ClaudeViewState>,
+  now: number = Date.now(),
+  highlighter: CodeHighlighter = noHighlighter,
+): ReturnType<typeof flatten> =>
   flatten(
     div('ClaudeRoot', [
       renderHeader(state),
       ...renderHistory(state, now),
       ...renderNotices(state),
-      renderTranscript(state, now),
+      renderTranscript(state, now, highlighter),
       ...renderJumpToLatest(state),
       ...renderUsageWarning(state),
-      ...renderPlan(state.plan),
+      ...renderPlan(state.plan, highlighter),
       ...renderQuestion(state.question),
       renderComposer(state, now),
       renderUsagePanel(state.usagePanel, state.account),

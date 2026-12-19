@@ -23,6 +23,7 @@ import { currentChatId, savedSessionIdPrefix } from '../ChatHistory/ChatHistory.
 import { closedModelMenu, findClaudeEffort, findClaudeModel, type ModelMenuGroup } from '../ClaudeModels/ClaudeModels.ts'
 import { createChatId } from '../CreateChatId/CreateChatId.ts'
 import { createClaudeClient } from '../CreateClaudeClient/CreateClaudeClient.ts'
+import { createCodeHighlighter } from '../CreateCodeHighlighter/CreateCodeHighlighter.ts'
 import { createTranscriptScroller } from '../CreateTranscriptScroller/CreateTranscriptScroller.ts'
 import { cyclePermissionMode } from '../CyclePermissionMode/CyclePermissionMode.ts'
 import { delay } from '../Delay/Delay.ts'
@@ -96,6 +97,7 @@ import {
   type SlashCommandId,
 } from '../SlashCommands/SlashCommands.ts'
 import { toggleQuestionOption } from '../ToggleQuestionOption/ToggleQuestionOption.ts'
+import { tokenizeCodeBlock } from '../TokenizeCodeBlock/TokenizeCodeBlock.ts'
 import { toSavedSession } from '../ToSavedSession/ToSavedSession.ts'
 import { truncate } from '../Truncate/Truncate.ts'
 import { closedUsagePanel, usagePanelContextKey, usagePanelFocusSelector, type UsagePeriodId } from '../UsagePanel/UsagePanel.ts'
@@ -385,6 +387,10 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     }
     globalThis.setTimeout(() => void context.requestRerender(), 0)
   }
+
+  // Fenced code blocks are highlighted in the background; the view rerenders
+  // when the tokens of a block are known.
+  const codeHighlighter = createCodeHighlighter(tokenizeCodeBlock, requestRerender)
 
   // Rerenders when the minutes left of the prompt cache change, and once more
   // when it expires.
@@ -1532,6 +1538,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     async dispose(): Promise<void> {
       disposed = true
       followedRunId = ''
+      codeHighlighter.dispose()
       globalThis.clearTimeout(promptCacheTimer)
       promptCacheTimer = undefined
       globalThis.clearTimeout(runElapsedTimer)
@@ -1853,7 +1860,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     },
     render(): readonly VirtualDomNode[] {
       transcriptScroller.handleRender()
-      return render(state)
+      return render(state, Date.now(), codeHighlighter.highlight)
     },
     renderFocus(oldContext: Readonly<Record<string, boolean>>, newContext: Readonly<Record<string, boolean>>): string {
       return getFocusSelector(oldContext, newContext, messageMenuReturnFocus, questionInputSelector)

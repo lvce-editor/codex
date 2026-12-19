@@ -1,5 +1,6 @@
 import { expect, test } from '@jest/globals'
 import { VirtualDomElements } from '@lvce-editor/virtual-dom-worker'
+import type { CodeHighlighter, HighlightedLine } from '../src/parts/HighlightedCode/HighlightedCode.ts'
 import { flatten } from '../src/parts/Flatten/Flatten.ts'
 import { renderCodeBlock } from '../src/parts/RenderCodeBlock/RenderCodeBlock.ts'
 
@@ -60,4 +61,59 @@ test('other languages and blocks without a language do not mark lines', () => {
   const lines = ['-const a = 1', '+const a = 2']
   expect(classNames(lines, 'js')).toEqual(['ClaudeCodeLine', 'ClaudeCodeLine'])
   expect(classNames(lines, '')).toEqual(['ClaudeCodeLine', 'ClaudeCodeLine'])
+})
+
+interface RecordingHighlighter {
+  readonly highlight: CodeHighlighter
+  readonly requests: [string, readonly string[]][]
+}
+
+const highlighter = (highlighted: readonly HighlightedLine[] | undefined): RecordingHighlighter => {
+  const requests: [string, readonly string[]][] = []
+  return {
+    highlight(language: string, lines: readonly string[]): readonly HighlightedLine[] | undefined {
+      requests.push([language, lines])
+      return highlighted
+    },
+    requests,
+  }
+}
+
+const tokenSpans = (lines: readonly string[], language: string, codeHighlighter: CodeHighlighter): readonly unknown[] =>
+  flatten(renderCodeBlock(lines, language, codeHighlighter))
+    .filter((node: Readonly<Record<string, unknown>>) => node.type === VirtualDomElements.Span && node.className !== 'ClaudeCodeLine')
+    .map((node: Readonly<Record<string, unknown>>) => node.className)
+
+test('highlighted lines get one span per token with the classes of the syntax highlighting', () => {
+  const lines = ['const a = 1', '']
+  const codeHighlighter = highlighter([
+    [
+      { className: 'Token Keyword', text: 'const' },
+      { className: 'Token Whitespace', text: ' ' },
+      { className: 'Token VariableName', text: 'a' },
+      { className: 'Token Text', text: ' = 1' },
+    ],
+    [],
+  ])
+  expect(tokenSpans(lines, 'js', codeHighlighter.highlight)).toEqual(['Token Keyword', 'Token Whitespace', 'Token VariableName', 'Token Text'])
+  expect(codeHighlighter.requests).toEqual([['js', lines]])
+  const rendered = flatten(renderCodeBlock(lines, 'js', codeHighlighter.highlight))
+  const lineNodes = rendered.filter((node: Readonly<Record<string, unknown>>) => node.className === 'ClaudeCodeLine')
+  expect(lineNodes).toHaveLength(2)
+  const texts = rendered
+    .filter((node: Readonly<Record<string, unknown>>) => node.type === VirtualDomElements.Text)
+    .map((node: Readonly<Record<string, unknown>>) => node.text)
+  expect(texts.join('')).toBe(lines.join(''))
+})
+
+test('blocks stay plain while the tokens are not known', () => {
+  const codeHighlighter = highlighter(undefined)
+  expect(tokenSpans(['const a = 1'], 'js', codeHighlighter.highlight)).toEqual([])
+  expect(classNames(['const a = 1'], 'js')).toEqual(['ClaudeCodeLine'])
+})
+
+test('diff blocks keep their added and removed lines instead of being highlighted', () => {
+  const codeHighlighter = highlighter([[{ className: 'Token Keyword', text: '+a' }]])
+  expect(tokenSpans(['+a'], 'diff', codeHighlighter.highlight)).toEqual(['ClaudeCodeLine ClaudeCodeLineAdded'])
+  expect(codeHighlighter.requests).toEqual([])
 })
