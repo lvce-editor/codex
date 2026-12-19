@@ -964,9 +964,10 @@ Jump to latest button floats over the bottom of the transcript. */
   font-size: 12px;
   line-height: 18px;
   margin: 0 0 6px;
-  overflow-x: auto;
+  overflow-wrap: anywhere;
+  overflow-x: hidden;
   padding: 6px 8px;
-  white-space: pre;
+  white-space: pre-wrap;
 }
 
 /* Code blocks wrap long lines instead of scrolling sideways. A wrapped row is
@@ -1015,7 +1016,31 @@ Jump to latest button floats over the bottom of the transcript. */
 .ClaudeToolResult {
   margin-top: 4px;
   max-height: 220px;
-  overflow: auto;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+/* Show more and Show less under a long tool result, in the style of the
+   Show more button of a Write preview. */
+.ClaudeToolResultToggle {
+  background: none;
+  border: 0;
+  color: var(--TextLinkForeground, #3794ff);
+  cursor: pointer;
+  display: block;
+  font: inherit;
+  margin: 0 0 6px;
+  padding: 2px 0;
+  text-align: left;
+}
+
+.ClaudeToolResultToggle:hover {
+  text-decoration: underline;
+}
+
+.ClaudeToolResultToggle:focus-visible {
+  outline: 1px solid var(--FocusBorder, #007fd4);
+  outline-offset: 1px;
 }
 
 .ClaudeToolCallerror .ClaudeToolResult {

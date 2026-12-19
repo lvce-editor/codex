@@ -6,3 +6,6 @@ export const summaryKeys: readonly string[] = ['command', 'file_path', 'notebook
 export const maximumSummaryLength = 120
 
 export const maximumResultLines = 12
+
+// The lines of a tool result shown before its Show more button.
+export const maximumToolResultLines = 8
