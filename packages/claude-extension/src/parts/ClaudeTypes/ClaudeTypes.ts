@@ -17,7 +17,16 @@ export interface RateLimitInfo {
   readonly utilization: number
 }
 
-export type ToolStatus = 'done' | 'error' | 'running'
+/**
+A tool that was still running when its run ended is cancelled. The node process
+never sets this status; the view derives it.
+*/
+export type ToolStatus = 'cancelled' | 'done' | 'error' | 'running'
+
+/**
+Why a tool result failed, when the result says so, see the node package.
+*/
+export type ToolFailure = { readonly kind: 'denied' } | { readonly exitCode: number; readonly kind: 'exitCode' }
 
 export interface TextBlock {
   /**
@@ -35,6 +44,10 @@ export interface ToolBlock {
   for other tools and while the subagent works.
   */
   readonly durationMs?: number
+  /**
+  Why the result failed, such as a permission denial or a Bash exit code.
+  */
+  readonly failure?: ToolFailure
   readonly id: string
   readonly input: string
   readonly name: string

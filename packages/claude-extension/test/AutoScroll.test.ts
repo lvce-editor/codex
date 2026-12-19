@@ -99,5 +99,5 @@ test('only the end of the transcript can be its scroll anchor', async () => {
   // The anchor takes the place of the bottom padding of the transcript, so it
   // is only visible at the last line.
   expect(getRuleBody('.ClaudeTranscriptEnd')).toContain('height: 1px;')
-  expect(getRuleBody('.ClaudeTranscript')).toContain('padding: 4px 10px 0;')
+  expect(getRuleBody('.ClaudeTranscript')).toContain('padding: 0 10px;')
 })
