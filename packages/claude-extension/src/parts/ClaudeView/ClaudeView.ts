@@ -28,6 +28,38 @@ export const view: InstanceView<ActiveClaudeViewInstance, Readonly<ClaudeViewSta
       void instance.attachFile()
       return instance
     },
+    'claude.historyMenu.accept': async (instance) => {
+      await instance.acceptHistory()
+      return instance
+    },
+    'claude.historyMenu.close': (instance) => {
+      instance.closeHistory()
+      return instance
+    },
+    'claude.historyMenu.selectNext': (instance) => {
+      instance.moveHistorySelection(1)
+      return instance
+    },
+    'claude.historyMenu.selectPrevious': (instance) => {
+      instance.moveHistorySelection(-1)
+      return instance
+    },
+    'claude.mentionMenu.accept': (instance) => {
+      instance.acceptMentionMenu()
+      return instance
+    },
+    'claude.mentionMenu.close': (instance) => {
+      instance.closeMentionMenu()
+      return instance
+    },
+    'claude.mentionMenu.selectNext': (instance) => {
+      instance.moveMentionSelection(1)
+      return instance
+    },
+    'claude.mentionMenu.selectPrevious': (instance) => {
+      instance.moveMentionSelection(-1)
+      return instance
+    },
     'claude.messageMenu.accept': async (instance) => {
       await instance.acceptMessageMenu()
       return instance
@@ -62,6 +94,34 @@ export const view: InstanceView<ActiveClaudeViewInstance, Readonly<ClaudeViewSta
     },
     'claude.newChat': async (instance) => {
       await instance.newChat()
+      return instance
+    },
+    'claude.permission.cancel': async (instance) => {
+      await instance.cancelPermission()
+      return instance
+    },
+    'claude.permission.choose1': async (instance) => {
+      await instance.choosePermissionNumber(1)
+      return instance
+    },
+    'claude.permission.choose2': async (instance) => {
+      await instance.choosePermissionNumber(2)
+      return instance
+    },
+    'claude.permission.choose3': async (instance) => {
+      await instance.choosePermissionNumber(3)
+      return instance
+    },
+    'claude.permission.selectNext': (instance) => {
+      instance.movePermissionFocus(1)
+      return instance
+    },
+    'claude.permission.selectPrevious': (instance) => {
+      instance.movePermissionFocus(-1)
+      return instance
+    },
+    'claude.permission.submit': async (instance) => {
+      await instance.submitPermission()
       return instance
     },
     'claude.permissionMenu.accept': (instance) => {

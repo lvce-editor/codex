@@ -1,6 +1,7 @@
 import type { ExitInfo, RunError } from '../ClassifyError/ClassifyError.ts'
 import type { StreamState } from '../StreamJsonParser/StreamJsonParser.ts'
 import { messages } from '../ClassifyError/ClassifyError.ts'
+import { getStderrExcerpt } from '../GetStderrExcerpt/GetStderrExcerpt.ts'
 import { getStreamErrorKind } from '../GetStreamErrorKind/GetStreamErrorKind.ts'
 import { withDetail } from '../WithDetail/WithDetail.ts'
 
@@ -21,7 +22,8 @@ export const classifyRunError = (stream: Readonly<StreamState>, exit: Readonly<E
       exit.invalidLineCount > 0 ? `Received ${exit.invalidLineCount} line(s) that are not stream-json.` : 'The CLI exited without reporting a result.'
     return withDetail('malformedOutput', messages.malformedOutput, detail)
   }
-  const stderr = exit.stderr.trim()
+  // The header names the exit; the stderr excerpt is the detail, so a crash
+  // shows a banner rather than the raw output.
   const reason = exit.signal ?? `code ${exit.code ?? 'unknown'}`
-  return withDetail('exitCode', stderr || `Claude exited with ${reason}`, '')
+  return withDetail('exitCode', `Claude Code process exited with ${reason}.`, getStderrExcerpt(exit.stderr))
 }

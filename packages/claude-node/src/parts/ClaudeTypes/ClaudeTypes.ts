@@ -1,4 +1,5 @@
 import type { ChildProcessWithoutNullStreams, SpawnOptionsWithoutStdio } from 'node:child_process'
+import type { JsonRecord } from '../StreamJsonParser/StreamJsonParser.ts'
 
 export type RunStatus = 'completed' | 'failed' | 'running' | 'stopped'
 
@@ -59,7 +60,35 @@ export interface ToolBlock {
   readonly type: 'tool'
 }
 
-export type OutputBlock = TextBlock | ToolBlock
+/**
+Extended thinking of the model, shown as a collapsed row above the answer.
+Redacted thinking has no text: the API only returns encrypted data for it.
+*/
+export interface ThinkingBlock {
+  /**
+  How long the thinking took, in milliseconds, from its start to its stop.
+  Missing while it streams and for thinking of a complete message.
+  */
+  readonly durationMs?: number
+  /**
+  The id of the Agent tool call whose subagent thought, from
+  `parent_tool_use_id`. Missing for thinking of the main agent.
+  */
+  readonly parentToolUseId?: string
+  readonly redacted: boolean
+  /**
+  When the thinking started, in milliseconds, on the clock of the node process.
+  */
+  readonly startedAt: number
+  /**
+  True from the start of the block until its content_block_stop.
+  */
+  readonly streaming: boolean
+  readonly text: string
+  readonly type: 'thinking'
+}
+
+export type OutputBlock = TextBlock | ToolBlock | ThinkingBlock
 
 /**
 How long the prompt cache of the conversation stays warm. Anthropic keeps a
@@ -139,6 +168,59 @@ export type PlanDecision =
   | { readonly kind: 'accept'; readonly permissionMode: string }
   | { readonly kind: 'keepPlanning' }
 
+/**
+A rule of a permission suggestion, such as `{ toolName: 'Bash', ruleContent:
+'npm init *' }` for `Bash(npm init *)`. The rule content is empty for a rule
+that allows every call of the tool.
+*/
+export interface PermissionRule {
+  readonly ruleContent: string
+  readonly toolName: string
+}
+
+/**
+A permission update that the Claude CLI suggests with a can_use_tool request,
+such as adding the allow rule `Bash(npm init *)` to the local settings of the
+project. "Yes, and don't ask again" sends the suggestions back.
+*/
+export interface PermissionSuggestion {
+  // Where the CLI saves the update: localSettings, projectSettings,
+  // userSettings or session.
+  readonly destination: string
+  // The rules of an addRules update, or an empty array.
+  readonly rules: readonly PermissionRule[]
+  // The kind of update, such as addRules.
+  readonly type: string
+}
+
+/**
+A tool call that needs the permission of the user before it runs, such as Edit
+or Bash in manual mode. The Claude CLI asks for it with a can_use_tool control
+request.
+*/
+export interface PendingPermission {
+  // What the tool call does, as the CLI describes it, such as the description
+  // of a Bash command or the URL of WebFetch, or an empty string.
+  readonly description: string
+  // The file that the tool changes, or an empty string.
+  readonly filePath: string
+  // The tool input, such as file_path, old_string and new_string of Edit.
+  readonly input: JsonRecord
+  // The id of the control request, which the decision refers to.
+  readonly requestId: string
+  // The permission updates that the CLI suggests, or an empty array.
+  readonly suggestions: readonly PermissionSuggestion[]
+  readonly toolName: string
+  readonly toolUseId: string
+}
+
+/**
+What the user decided about a tool call that needs a permission: allow it,
+allow it and all later edits of the session, allow it and save the suggested
+rules so that the CLI does not ask again, or deny it.
+*/
+export type PermissionDecision = 'allow' | 'allowAll' | 'allowAlways' | 'deny'
+
 export interface RunSnapshot {
   readonly blocks: readonly OutputBlock[]
   readonly error: string
@@ -150,10 +232,19 @@ export interface RunSnapshot {
   A fork resumes the session up to this message.
   */
   readonly messageId: string
+  /**
+  The model that the CLI answers with, as its init event reports it, such as
+  `claude-opus-5-5`, or an empty string while it is unknown.
+  */
+  readonly model: string
   readonly output: string
   /**
   Questions of the AskUserQuestion tool that Claude waits for, or null.
   */
+  /**
+  The tool call that Claude waits for the permission of, or null.
+  */
+  readonly permission: PendingPermission | null
   /**
   The plan of the ExitPlanMode tool that Claude waits for the approval of, or
   null.
@@ -383,6 +474,43 @@ export interface MockSession {
   readonly sessionId: string
 }
 
+/**
+How `claude auth login` signs in: with a Claude subscription, or with an
+Anthropic Console account that pays for API usage.
+*/
+export type LoginMethod = 'console' | 'subscription'
+
+export interface LoginOptions {
+  /**
+  Where the terminal of `claude auth login` starts, the workspace folder.
+  */
+  readonly cwd: string
+  readonly method: LoginMethod
+}
+
+export interface LoginResult {
+  /**
+  Why the login failed, or an empty string.
+  */
+  readonly error: string
+  /**
+  Whether the login already ended. Otherwise it runs in an integrated terminal,
+  which does not report when it exits, so the account is read until it is
+  logged in.
+  */
+  readonly finished: boolean
+}
+
+/**
+How the mock `claude auth login` ends. Without an exitCode it succeeds and the
+mock account is logged in from then on.
+*/
+export interface MockLogin {
+  readonly delayMs?: number
+  readonly exitCode?: number
+  readonly stderr?: string
+}
+
 export interface MockAccount {
   readonly authMethod?: string
   readonly email?: string
@@ -432,12 +560,20 @@ export interface MockClaudeData {
   Why the CLI cannot list its commands, written as an error control response.
   */
   readonly commandsError?: string
+  /**
+  The model that the init event reports when no model is chosen, such as
+  `claude-opus-5-5`. A chosen model alias reports its mock model, see
+  getMockModelId. Without either, the init event reports no model.
+  */
+  readonly defaultModel?: string
   readonly delayMs?: number
   /**
   Stream-json events written after the init event, instead of the default
   text stream and result. Strings are written as raw lines. After a
   control_request event, such as can_use_tool, the mock CLI waits for its
-  control response and writes the tool result that the CLI would write.
+  control response and writes the tool result that the CLI would write. A
+  { type: 'mock_pause', delay_ms } event writes nothing and delays the next
+  event, for example to show tool input that is still streaming.
   */
   readonly events?: readonly unknown[]
   readonly exitCode?: number
@@ -453,6 +589,10 @@ export interface MockClaudeData {
   readonly hang?: boolean
   readonly isError?: boolean
   /**
+  How `claude auth login` ends, see MockLogin. Defaults to a successful login.
+  */
+  readonly login?: MockLogin
+  /**
   Behave as if the claude executable does not exist.
   */
   readonly notInstalled?: boolean
@@ -467,6 +607,11 @@ export interface MockClaudeData {
   */
   readonly sessions?: readonly MockSession[]
   readonly stderr?: string
+  /**
+  Writes this many characters of stderr instead of stderr, so a long stderr
+  does not have to fit into the arguments of the mock CLI.
+  */
+  readonly stderrCharacters?: number
   /**
   Prompts that the mock CLI answers differently, the first matching turn wins.
   Like the Claude CLI, the mock CLI keeps running between prompts: it exits

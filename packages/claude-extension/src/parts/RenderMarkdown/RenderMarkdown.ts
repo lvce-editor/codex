@@ -1,11 +1,20 @@
 import type { TreeNode } from '../VirtualDom/VirtualDom.ts'
-import { MarkdownRenderer, getFootnoteDefinitions } from '../Markdown/Markdown.ts'
+import { createMarkdownCodeBlockList } from '../CreateMarkdownCodeBlockList/CreateMarkdownCodeBlockList.ts'
+import { type CodeHighlighter, noHighlighter } from '../HighlightedCode/HighlightedCode.ts'
+import { type CodeBlockCopyName, MarkdownRenderer, getFootnoteDefinitions } from '../Markdown/Markdown.ts'
 import { paragraph } from '../Paragraph/Paragraph.ts'
 
-export const renderMarkdown = (markdown: string): readonly TreeNode[] => {
+// The copy names are given for the code blocks of a response. A plan or any
+// other text without them renders its code blocks without a header.
+export const renderMarkdown = (
+  markdown: string,
+  highlighter: CodeHighlighter = noHighlighter,
+  copyName: CodeBlockCopyName | undefined = undefined,
+): readonly TreeNode[] => {
   const lines = markdown.split('\n')
   // Definitions are collected first so that references can be rendered before them.
-  const renderer = new MarkdownRenderer(getFootnoteDefinitions(lines))
+  const { list } = createMarkdownCodeBlockList(copyName)
+  const renderer = new MarkdownRenderer(getFootnoteDefinitions(lines), highlighter, list)
   for (const line of lines) {
     renderer.addLine(line)
   }

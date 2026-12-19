@@ -48,7 +48,24 @@ export interface ToolBlock {
   readonly type: 'tool'
 }
 
-export type OutputBlock = TextBlock | ToolBlock
+/**
+Extended thinking of the model, shown as a collapsed row above the answer; see
+the node package. Redacted thinking has no text.
+*/
+export interface ThinkingBlock {
+  /**
+  How long the thinking took, in milliseconds. Missing while it streams.
+  */
+  readonly durationMs?: number
+  readonly parentToolUseId?: string
+  readonly redacted: boolean
+  readonly startedAt: number
+  readonly streaming: boolean
+  readonly text: string
+  readonly type: 'thinking'
+}
+
+export type OutputBlock = TextBlock | ToolBlock | ThinkingBlock
 
 /**
 How long the prompt cache of the conversation stays warm, see the node
@@ -107,6 +124,50 @@ export interface PendingPlan {
 What the user decided about a plan: approve it and continue in a permission
 mode of the Claude CLI, keep planning, or tell Claude what to do instead.
 */
+/**
+A rule of a permission suggestion, such as `npm init *` of Bash; see the node
+package.
+*/
+export interface PermissionRule {
+  readonly ruleContent: string
+  readonly toolName: string
+}
+
+/**
+A permission update that the Claude CLI suggests, such as an allow rule for the
+local settings of the project; see the node package.
+*/
+export interface PermissionSuggestion {
+  readonly destination: string
+  readonly rules: readonly PermissionRule[]
+  readonly type: string
+}
+
+/**
+A tool call that needs the permission of the user before it runs, such as an
+Edit or a Bash command in manual mode; see the node package.
+*/
+export interface PendingPermission {
+  // What the tool call does, such as the description of a Bash command or the
+  // URL of WebFetch, or an empty string.
+  readonly description: string
+  // The file that the tool changes, or an empty string.
+  readonly filePath: string
+  // The tool input, such as file_path, old_string and new_string of Edit.
+  readonly input: Readonly<Record<string, unknown>>
+  // The id of the control request, which the decision refers to.
+  readonly requestId: string
+  // The permission updates that the CLI suggests, or an empty array.
+  readonly suggestions: readonly PermissionSuggestion[]
+  readonly toolName: string
+  readonly toolUseId: string
+}
+
+/**
+What the user decided about a tool call that needs a permission.
+*/
+export type PermissionDecision = 'allow' | 'allowAll' | 'allowAlways' | 'deny'
+
 export type PlanDecision =
   | { readonly feedback: string; readonly kind: 'feedback' }
   | { readonly kind: 'accept'; readonly permissionMode: string }
@@ -123,7 +184,18 @@ export interface RunSnapshot {
   process older than the message actions.
   */
   readonly messageId?: string
+  /**
+  The model that the CLI answers with, as its init event reports it, such as
+  claude-opus-5-5. Missing from a node process older than the resolved model
+  of the Model button, and empty while it is unknown.
+  */
+  readonly model?: string
   readonly output: string
+  /**
+  The tool call that Claude waits for the permission of. Missing from a node
+  process older than the permission card.
+  */
+  readonly permission?: PendingPermission | null
   /**
   The plan that Claude waits for the approval of. Missing from a node process
   older than the plan card.
@@ -275,6 +347,52 @@ export interface MockSession {
   readonly sessionId: string
 }
 
+/**
+How `claude auth login` signs in: with a Claude subscription, or with an
+Anthropic Console account that pays for API usage.
+*/
+export type LoginMethod = 'console' | 'subscription'
+
+export interface LoginOptions {
+  /**
+  Where the terminal of `claude auth login` starts, the workspace folder.
+  */
+  readonly cwd: string
+  readonly method: LoginMethod
+}
+
+export interface LoginResult {
+  /**
+  Why the login failed, or an empty string.
+  */
+  readonly error: string
+  /**
+  Whether the login already ended. Otherwise it runs in an integrated terminal,
+  which does not report when it exits, so the account is read until it is
+  logged in.
+  */
+  readonly finished: boolean
+}
+
+/**
+The sign-in that the Sign in button of the not logged in notice started:
+waiting while `claude auth login` runs in the terminal, or why it failed.
+*/
+export interface SignInState {
+  readonly error: string
+  readonly status: 'failed' | 'idle' | 'waiting'
+}
+
+/**
+How the mock `claude auth login` ends. Without an exitCode it succeeds and the
+mock account is logged in from then on.
+*/
+export interface MockLogin {
+  readonly delayMs?: number
+  readonly exitCode?: number
+  readonly stderr?: string
+}
+
 export interface MockAccount {
   readonly authMethod?: string
   readonly email?: string
@@ -305,6 +423,9 @@ export interface MockClaudeData {
   readonly commands?: readonly unknown[]
   // Why the CLI cannot list its commands.
   readonly commandsError?: string
+  // The model that the init event of the mock CLI reports when no model is
+  // chosen, such as claude-opus-5-5.
+  readonly defaultModel?: string
   readonly delayMs?: number
   readonly events?: readonly unknown[]
   readonly exitCode?: number
@@ -313,6 +434,8 @@ export interface MockClaudeData {
   readonly files?: readonly string[]
   readonly hang?: boolean
   readonly isError?: boolean
+  // How `claude auth login` ends, see MockLogin.
+  readonly login?: MockLogin
   readonly notInstalled?: boolean
   readonly resultText?: string
   readonly rewindError?: string
@@ -320,6 +443,8 @@ export interface MockClaudeData {
   // Saved sessions of the Claude CLI in the workspace folder.
   readonly sessions?: readonly MockSession[]
   readonly stderr?: string
+  // Writes this many characters of stderr instead, which keeps long output out of the arguments.
+  readonly stderrCharacters?: number
   // Prompts that the mock CLI answers differently; the first match wins.
   readonly turns?: readonly MockTurn[]
   /**

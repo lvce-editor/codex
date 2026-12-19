@@ -29,7 +29,8 @@
   },
   "devDependencies": {
     "@jest/globals": "30.5.1",
-    "@lvce-editor/api": "^9.32.0",
+    "@lvce-editor/api": "^9.60.0",
+    "@lvce-editor/rpc-registry": "^9.68.0",
     "@lvce-editor/virtual-dom-worker": "^11.20.0",
     "jest": "^30.5.1",
     "ts-jest": "^29.4.12"

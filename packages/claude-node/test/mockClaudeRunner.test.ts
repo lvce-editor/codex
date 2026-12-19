@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types */
 import assert from 'node:assert/strict'
 import { afterEach, test } from 'node:test'
-import type { MockClaudeData, RunSnapshot } from '../src/parts/ClaudeTypes/ClaudeTypes.ts'
+import type { MockClaudeData, PermissionDecision, RunSnapshot } from '../src/parts/ClaudeTypes/ClaudeTypes.ts'
 import { ClaudeRunner } from '../src/claudeClient.ts'
 import { MockClaudeRunner } from '../src/parts/MockClaudeRunner/MockClaudeRunner.ts'
 
@@ -123,7 +123,8 @@ void test('reports a failed CLI like the mock CLI', async () => {
     stderr: 'Invalid API key',
   })
   assert.equal(snapshot.status, 'failed')
-  assert.equal(snapshot.error, 'Invalid API key')
+  assert.equal(snapshot.error, 'Claude Code process exited with code 1.')
+  assert.equal(snapshot.errorDetail, 'Invalid API key')
   assert.equal(snapshot.errorKind, 'exitCode')
 })
 
@@ -131,7 +132,8 @@ void test('fails only the runs whose prompt contains failingPrompt', async () =>
   const runner = createMemoryRunner({ failingPrompt: 'First', stderr: 'Mock failure' })
   const failed = await runPrompt(runner, 'First turn')
   assert.equal(failed.status, 'failed')
-  assert.equal(failed.error, 'Mock failure')
+  assert.equal(failed.error, 'Claude Code process exited with code 1.')
+  assert.equal(failed.errorDetail, 'Mock failure')
   const succeeded = await runPrompt(runner, 'Second turn')
   assert.equal(succeeded.status, 'completed')
   assert.equal(succeeded.output, 'Mock Claude received: Second turn')
@@ -307,6 +309,37 @@ void test('lists the same commands as the mock CLI', async () => {
   })
 })
 
+void test('logs the mock account in after a successful login', async () => {
+  const runner = createMemoryRunner({ account: { authMethod: 'none', loggedIn: false } })
+  const before = await runner.getAccount()
+  assert.equal(before.loggedIn, false)
+
+  assert.deepEqual(await runner.login({ cwd: '/workspace', method: 'subscription' }), { error: '', finished: true })
+
+  const account = await runner.getAccount()
+  assert.equal(account.loggedIn, true)
+  assert.equal(account.authMethod, 'claude.ai')
+  assert.equal(account.subscriptionType, 'pro')
+})
+
+void test('reports a failed login and keeps the mock account logged out', async () => {
+  const withStderr = createMemoryRunner({ account: { loggedIn: false }, login: { exitCode: 1, stderr: 'OAuth error: invalid code' } })
+  assert.deepEqual(await withStderr.login({ cwd: '/workspace', method: 'console' }), { error: 'OAuth error: invalid code', finished: true })
+  const after = await withStderr.getAccount()
+  assert.equal(after.loggedIn, false)
+
+  const withoutStderr = createMemoryRunner({ account: { loggedIn: false }, login: { exitCode: 2 } })
+  assert.deepEqual(await withoutStderr.login({ cwd: '/workspace', method: 'subscription' }), {
+    error: '"claude auth login" exited with code 2.',
+    finished: true,
+  })
+
+  const missing = createMemoryRunner({ notInstalled: true })
+  const result = await missing.login({ cwd: '/workspace', method: 'subscription' })
+  assert.equal(result.finished, true)
+  assert.match(result.error, missingCliRegex)
+})
+
 void test('reports a missing Claude CLI for runs and the account', async () => {
   const runner = createMemoryRunner({ notInstalled: true })
   const snapshot = await runToEnd(runner)
@@ -412,7 +445,7 @@ void test('asks and answers questions like the mock CLI', async () => {
         type: 'control_request',
       },
       {
-        request: { input: {}, subtype: 'can_use_tool', tool_name: 'Write', tool_use_id: 'tool-2' },
+        request: { input: {}, subtype: 'can_use_tool', tool_use_id: 'tool-2' },
         request_id: 'request-2',
         type: 'control_request',
       },
@@ -496,4 +529,116 @@ void test('stops a run that waits for answers', async () => {
   assert.equal(stopped.status, 'stopped')
   assert.equal(stopped.question, null)
   assert.throws(() => runner.answerQuestion(started.id, 'request-1', null), { message: 'The question was already answered.' })
+})
+
+void test('reports the model of the init event like the mock CLI', async () => {
+  const withoutModel = await assertSameRun({})
+  assert.equal(withoutModel.model, '')
+  const withModel = await assertSameRun({ defaultModel: 'claude-opus-5-5' })
+  assert.equal(withModel.model, 'claude-opus-5-5')
+  const runner = createMemoryRunner({ defaultModel: 'claude-opus-5-5' })
+  let snapshot = runner.start({ model: 'haiku', prompt: 'Hello' })
+  while (snapshot.status === 'running') {
+    snapshot = await runner.read(snapshot.id, snapshot.version)
+  }
+  assert.equal(snapshot.model, 'claude-haiku-5-5')
+})
+
+// A Bash command that needs a permission, with the request of `claude -p
+// --permission-prompt-tool stdio` 2.1.353 and the output of the command.
+const bashPermissionEvents = (id: string, command: string, requestId: string, output: string): readonly unknown[] => [
+  {
+    message: {
+      content: [{ id, input: { command, description: 'Run npm init' }, name: 'Bash', type: 'tool_use' }],
+      id: `message-${id}`,
+      role: 'assistant',
+    },
+    type: 'assistant',
+  },
+  {
+    request: {
+      description: 'Run npm init',
+      input: { command, description: 'Run npm init' },
+      permission_suggestions: [
+        { behavior: 'allow', destination: 'localSettings', rules: [{ ruleContent: 'npm init *', toolName: 'Bash' }], type: 'addRules' },
+      ],
+      subtype: 'can_use_tool',
+      tool_name: 'Bash',
+      tool_use_id: id,
+    },
+    request_id: requestId,
+    type: 'control_request',
+  },
+  { message: { content: [{ content: output, tool_use_id: id, type: 'tool_result' }], role: 'user' }, type: 'user' },
+]
+
+const feedbackResultRegex = /the user said:\nUse pnpm instead\.$/
+
+const getToolResults = (snapshot: Readonly<RunSnapshot>): readonly (readonly string[])[] =>
+  snapshot.blocks.flatMap((block) => (block.type === 'tool' ? [[block.status, block.result]] : []))
+
+/**
+Answers the permission requests of a run with the given decisions, in order,
+and returns the final snapshot with the ids of the requests that were shown.
+*/
+const answerPermissions = async (
+  runner: ClaudeRunner | MockClaudeRunner,
+  decisions: readonly (readonly [PermissionDecision, string])[],
+): Promise<{ readonly requests: readonly string[]; readonly snapshot: RunSnapshot }> => {
+  const started = runner.start({ prompt: 'Run npm init twice' })
+  const requests: string[] = []
+  let snapshot = await runner.read(started.id)
+  while (snapshot.status === 'running') {
+    const { permission } = snapshot
+    if (permission && !requests.includes(permission.requestId)) {
+      requests.push(permission.requestId)
+      const [decision, feedback] = decisions[requests.length - 1] || ['deny', '']
+      snapshot = runner.answerPermission(started.id, permission.requestId, decision, feedback)
+      continue
+    }
+    snapshot = await runner.read(started.id, snapshot.version)
+  }
+  return { requests, snapshot }
+}
+
+void test('runs later matching commands without asking after "don\'t ask again", like the CLI', async () => {
+  const data: MockClaudeData = {
+    events: [
+      ...bashPermissionEvents('tool-1', 'npm init -y --scope=@a', 'request-1', 'Wrote package.json'),
+      ...bashPermissionEvents('tool-2', 'npm init -y --scope=@b', 'request-2', 'Wrote package.json again'),
+      { is_error: false, result: 'Done', subtype: 'success', type: 'result' },
+    ],
+  }
+  for (const runner of [createProcessRunner(data), createMemoryRunner(data)]) {
+    const { requests, snapshot } = await answerPermissions(runner, [['allowAlways', '']])
+    assert.deepEqual(requests, ['request-1'])
+    assert.equal(snapshot.status, 'completed')
+    assert.deepEqual(getToolResults(snapshot), [
+      ['done', 'Wrote package.json'],
+      ['done', 'Wrote package.json again'],
+    ])
+  }
+})
+
+void test('asks again for a command that was allowed once', async () => {
+  const data: MockClaudeData = {
+    events: [
+      ...bashPermissionEvents('tool-1', 'npm init -y --scope=@a', 'request-1', 'Wrote package.json'),
+      ...bashPermissionEvents('tool-2', 'npm init -y --scope=@b', 'request-2', 'Wrote package.json again'),
+      { is_error: false, result: 'Done', subtype: 'success', type: 'result' },
+    ],
+  }
+  for (const runner of [createProcessRunner(data), createMemoryRunner(data)]) {
+    const { requests, snapshot } = await answerPermissions(runner, [
+      ['allow', ''],
+      ['deny', 'Use pnpm instead.'],
+    ])
+    assert.deepEqual(requests, ['request-1', 'request-2'])
+    // The denied command gets the feedback instead of its scripted output.
+    const results = getToolResults(snapshot)
+    assert.deepEqual(results[0], ['done', 'Wrote package.json'])
+    assert.equal(results[1]?.[0], 'error')
+    assert.match(results[1]?.[1] || '', feedbackResultRegex)
+    assert.equal(results.length, 2)
+  }
 })

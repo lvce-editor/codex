@@ -1,8 +1,14 @@
 export const formatResetTime = (resetsAt: number): string => {
-  if (!resetsAt) {
+  if (!resetsAt || !Number.isFinite(resetsAt)) {
     return ''
   }
-  return new Date(resetsAt * 1000).toLocaleString(undefined, {
+  const date = new Date(resetsAt * 1000)
+  // A time outside of the range of dates shows no time instead of
+  // "Invalid Date".
+  if (Number.isNaN(date.getTime())) {
+    return ''
+  }
+  return date.toLocaleString(undefined, {
     day: 'numeric',
     hour: 'numeric',
     minute: '2-digit',

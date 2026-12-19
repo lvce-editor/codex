@@ -1,6 +1,6 @@
 import type { PromptHistory } from '../PromptHistory/PromptHistory.ts'
 import type { ClaudeViewState } from '../Render/Render.ts'
-import { isMenuOpen } from '../GetSettingsKeyContext/GetSettingsKeyContext.ts'
+import { isMenuOpen } from '../IsMenuOpen/IsMenuOpen.ts'
 
 // Arrow Up shows an older prompt: the composer is empty or single-line, or a
 // prompt is already being browsed.

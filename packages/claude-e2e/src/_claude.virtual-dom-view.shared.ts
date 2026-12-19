@@ -1,4 +1,4 @@
-// cspell:ignore backgrounded
+// cspell:ignore backgrounded Sidechain
 
 import type { TestApi } from '@lvce-editor/test-with-playwright'
 
@@ -48,6 +48,16 @@ export interface MockTurn {
   readonly stderr?: string
 }
 
+/**
+How the mock `claude auth login` of the Sign in button ends. Without an
+exitCode it succeeds and the mock account is logged in from then on.
+*/
+export interface MockLogin {
+  readonly delayMs?: number
+  readonly exitCode?: number
+  readonly stderr?: string
+}
+
 export interface MockClaudeData {
   /**
   Reported by the mock `claude auth status --json`. Defaults to Pro.
@@ -68,6 +78,12 @@ export interface MockClaudeData {
   Why the mock CLI cannot list its commands.
   */
   readonly commandsError?: string
+  /**
+  The model that the init event of the mock CLI reports when no model is
+  chosen, such as `claude-opus-5-5`. A chosen alias such as `haiku` reports
+  its mock model, such as `claude-haiku-5-5`.
+  */
+  readonly defaultModel?: string
   readonly delayMs?: number
   /**
   Stream-json events after the init event; strings are raw lines. After a
@@ -87,6 +103,7 @@ export interface MockClaudeData {
   readonly files?: readonly string[]
   readonly hang?: boolean
   readonly isError?: boolean
+  readonly login?: MockLogin
   readonly notInstalled?: boolean
   readonly resultText?: string
   /**
@@ -99,6 +116,11 @@ export interface MockClaudeData {
   */
   readonly sessions?: readonly MockSession[]
   readonly stderr?: string
+  /**
+  Writes this many characters of stderr instead, which keeps long output out
+  of the arguments of the mock CLI.
+  */
+  readonly stderrCharacters?: number
   /**
   Prompts that the mock CLI answers differently; the first matching turn wins.
   Follow-up prompts in the same session are answered with
@@ -183,6 +205,86 @@ export const textEventsWithUsage = (text: string, usage: Readonly<Record<string,
   ...textEvents(text).slice(1),
 ]
 
+// The start of a message, which the CLI streams before its content blocks.
+export const messageStartEvent = (messageId = 'mock-message-1'): unknown => ({
+  event: { message: { id: messageId }, type: 'message_start' },
+  parent_tool_use_id: null,
+  type: 'stream_event',
+})
+
+// The start and the thinking of a thinking block, without its end, so that the
+// block still streams. The block is the content block at `index`.
+export const thinkingStartEvents = (thinking: string, index = 0): readonly unknown[] => [
+  {
+    event: {
+      content_block: { signature: '', thinking: '', type: 'thinking' },
+      index,
+      type: 'content_block_start',
+    },
+    parent_tool_use_id: null,
+    type: 'stream_event',
+  },
+  {
+    event: {
+      delta: { thinking, type: 'thinking_delta' },
+      index,
+      type: 'content_block_delta',
+    },
+    parent_tool_use_id: null,
+    type: 'stream_event',
+  },
+]
+
+// The end of the content block at `index`, which ends a thinking block.
+export const contentBlockStopEvent = (index: number): unknown => ({
+  event: { index, type: 'content_block_stop' },
+  parent_tool_use_id: null,
+  type: 'stream_event',
+})
+
+// A complete thinking block at `index`.
+export const thinkingEvents = (thinking: string, index = 0): readonly unknown[] => [
+  ...thinkingStartEvents(thinking, index),
+  contentBlockStopEvent(index),
+]
+
+// A redacted thinking block at `index`, which has no text.
+export const redactedThinkingEvents = (index = 0): readonly unknown[] => [
+  {
+    event: {
+      content_block: { data: 'opaque', type: 'redacted_thinking' },
+      index,
+      type: 'content_block_start',
+    },
+    parent_tool_use_id: null,
+    type: 'stream_event',
+  },
+  contentBlockStopEvent(index),
+]
+
+// The answer text of the main agent in the content block at `index`, without
+// the start of a message, for a message that has other content blocks first.
+export const textBlockEvents = (text: string, index = 0): readonly unknown[] => [
+  {
+    event: {
+      content_block: { text: '', type: 'text' },
+      index,
+      type: 'content_block_start',
+    },
+    parent_tool_use_id: null,
+    type: 'stream_event',
+  },
+  {
+    event: {
+      delta: { text, type: 'text_delta' },
+      index,
+      type: 'content_block_delta',
+    },
+    parent_tool_use_id: null,
+    type: 'stream_event',
+  },
+]
+
 // A tool call streamed as the second content block of a message.
 export const toolUseEvents = (
   id: string,
@@ -208,6 +310,35 @@ export const toolUseEvents = (
     parent_tool_use_id: parent,
     type: 'stream_event',
   },
+]
+
+/**
+The parts of the input of a tool call streamed one after the other, as the
+second content block of a message. Each part after the first follows a pause
+of the mock CLI, so that a test can see the input while it is still streaming.
+*/
+export const streamingToolUseEvents = (id: string, name: string, parts: readonly string[], pauseMs: number): readonly unknown[] => [
+  {
+    event: {
+      content_block: { id, input: {}, name, type: 'tool_use' },
+      index: 1,
+      type: 'content_block_start',
+    },
+    parent_tool_use_id: null,
+    type: 'stream_event',
+  },
+  ...parts.flatMap((part, index) => [
+    ...(index > 0 ? [{ delay_ms: pauseMs, type: 'mock_pause' }] : []),
+    {
+      event: {
+        delta: { partial_json: part, type: 'input_json_delta' },
+        index: 1,
+        type: 'content_block_delta',
+      },
+      parent_tool_use_id: null,
+      type: 'stream_event',
+    },
+  ]),
 ]
 
 export interface MockQuestion {
@@ -278,6 +409,9 @@ export const exitPlanModeEvents = (id: string, plan: string, requestId = 'mock-p
   ]
 }
 
+// The tool result of an edit that the user denied; see permissionRequestEvents.
+export const permissionDeniedText = 'The user declined to allow this edit.'
+
 /**
 A tool call that needs a permission in manual mode, such as Edit: the CLI asks
 for it with a can_use_tool control request.
@@ -295,6 +429,88 @@ export const permissionRequestEvents = (
     type: 'control_request',
   },
 ]
+
+/**
+A permission update that the CLI suggests with a can_use_tool request, such as
+the allow rule `Bash(npm init *)` for the local settings of the project.
+*/
+export interface MockPermissionSuggestion {
+  readonly behavior: string
+  readonly destination: string
+  readonly rules: readonly { readonly ruleContent?: string; readonly toolName: string }[]
+  readonly type: string
+}
+
+/**
+The suggestion of `claude -p --permission-prompt-tool stdio` 2.1.353 for an
+`npm init` command.
+*/
+export const npmInitSuggestion: MockPermissionSuggestion = {
+  behavior: 'allow',
+  destination: 'localSettings',
+  rules: [{ ruleContent: 'npm init *', toolName: 'Bash' }],
+  type: 'addRules',
+}
+
+export interface ToolPermissionOptions {
+  readonly description?: string
+  readonly requestId?: string
+  // Without suggestions, the request has no permission_suggestions.
+  readonly suggestions?: readonly MockPermissionSuggestion[]
+}
+
+/**
+A tool call that is not an edit and needs a permission in manual mode, such as
+a Bash command or WebFetch: the CLI asks for it with a can_use_tool control
+request with the description of the call and the permission updates that it
+suggests, like `claude -p --permission-prompt-tool stdio` 2.1.353.
+*/
+export const toolPermissionEvents = (
+  id: string,
+  name: string,
+  input: Readonly<Record<string, unknown>>,
+  { description = '', requestId = 'mock-permission-request-1', suggestions }: ToolPermissionOptions = {},
+): readonly unknown[] => [
+  ...toolUseEvents(id, name, input),
+  {
+    request: {
+      ...(name === 'Bash' && { decision_reason: 'This command requires approval', decision_reason_type: 'other' }),
+      description,
+      display_name: name,
+      input,
+      ...(suggestions && { permission_suggestions: suggestions }),
+      subtype: 'can_use_tool',
+      tool_name: name,
+      tool_use_id: id,
+    },
+    request_id: requestId,
+    type: 'control_request',
+  },
+]
+
+/**
+A Bash command with its description that needs a permission; see
+toolPermissionEvents.
+*/
+export const bashPermissionEvents = (
+  id: string,
+  command: string,
+  description: string,
+  options: Readonly<ToolPermissionOptions> = {},
+): readonly unknown[] => toolPermissionEvents(id, 'Bash', { command, description }, { description, ...options })
+
+/**
+The tool result of a tool call that is not an edit and that the user denied,
+in the wording of the Claude CLI.
+*/
+export const toolPermissionDeniedText = (name: string): string => `Claude requested permissions to use ${name}, but you haven't granted it yet.`
+
+/**
+The tool result after the user told Claude what to do instead of a tool call,
+in the wording of the Claude CLI.
+*/
+export const permissionFeedbackText = (feedback: string): string =>
+  `The user doesn't want to proceed with this tool use. The tool use was rejected (eg. if it was a file edit, the new_string was NOT written to the file). To tell you how to proceed, the user said:\n${feedback}`
 
 /**
 The tool result of the CLI after the plan was approved, in the wording of
@@ -445,6 +661,67 @@ export const setPlanFeedback = async (Command: Command, value: string): Promise<
   await Command.execute('Viewlet.executeViewletCommand', await getViewUid(Command), 'handleInput', 'planFeedback', value)
 }
 
+/**
+Types into "Tell Claude what to do instead" of the permission card.
+*/
+export const setPermissionFeedback = async (Command: Command, value: string): Promise<void> => {
+  await Command.execute('Viewlet.executeViewletCommand', await getViewUid(Command), 'handleInput', 'permissionFeedback', value)
+}
+
+/**
+Types into the search field of the session history.
+*/
+export const setHistoryFilter = async (Command: Command, value: string): Promise<void> => {
+  await Command.execute('Viewlet.executeViewletCommand', await getViewUid(Command), 'handleInput', 'historyFilter', value)
+}
+
+/**
+Gives the search field of the session history the focus, as a click on it does.
+*/
+export const focusHistorySearch = async (Command: Command): Promise<void> => {
+  await Command.execute('Viewlet.executeViewletCommand', await getViewUid(Command), 'handleFocus', 'historyFilter')
+}
+
+const searchSessionPrompt = (content: string): Readonly<Record<string, unknown>> => ({
+  isSidechain: false,
+  message: { content, role: 'user' },
+  parentUuid: null,
+  timestamp: '2026-12-01T10:00:00.000Z',
+  type: 'user',
+  uuid: 'p1',
+})
+
+const searchSessionReply = (text: string): Readonly<Record<string, unknown>> => ({
+  isSidechain: false,
+  message: { content: [{ text, type: 'text' }], id: 'message-a1', role: 'assistant' },
+  parentUuid: 'p1',
+  timestamp: '2026-12-01T10:00:01.000Z',
+  type: 'assistant',
+  uuid: 'a1',
+})
+
+/**
+Three saved sessions for the search of the session history, newest first: the
+titles are "Fix flaky login", "README outline" and "Sum an array".
+*/
+export const searchableSessions: readonly MockSession[] = [
+  {
+    ageMs: 5 * 60_000,
+    lines: [searchSessionPrompt('Fix flaky login'), searchSessionReply('It retries the flaky test.')],
+    sessionId: 'search-login',
+  },
+  {
+    ageMs: 2 * 3_600_000,
+    lines: [searchSessionPrompt('README outline'), searchSessionReply('It has an outline.')],
+    sessionId: 'search-outline',
+  },
+  {
+    ageMs: 24 * 3_600_000,
+    lines: [searchSessionPrompt('Sum an array'), searchSessionReply('It adds the numbers.')],
+    sessionId: 'search-sum',
+  },
+]
+
 export const clickButton = async (Command: Command, name: string): Promise<void> => {
   await Command.execute('Viewlet.executeViewletCommand', await getViewUid(Command), 'handleClick', name)
 }
@@ -456,6 +733,13 @@ export const selectPermissionMode = async (Command: Command, id: string): Promis
   await clickButton(Command, 'togglePermissionMenu')
   await clickButton(Command, `permission:${id}`)
 }
+
+/**
+A prompt with this many lines, such as the user types with Shift+Enter
+between them: "Line 1", "Line 2" and so on.
+*/
+export const promptLines = (count: number, prefix = 'Line'): string =>
+  Array.from({ length: count }, (_, index) => `${prefix} ${index + 1}`).join('\n')
 
 export const useMockDataAndShowClaude = async (Command: Command, data: Readonly<MockClaudeData> = {}): Promise<void> => {
   await Command.executeExtensionCommand('claude.show', data)
@@ -496,7 +780,134 @@ export const measureTranscriptScroll = async (Locator: Locator): Promise<void> =
 }
 
 /**
-Paragraphs of an answer that is taller than the view.
+Paragraphs of an answer that is taller than the view, streamed in chunks of
+paragraphsPerChunk paragraphs.
 */
-export const longAnswerChunks = (count: number): readonly string[] =>
-  Array.from({ length: count }, (_, index) => `Paragraph ${index + 1} of the long answer.\n\n`)
+export const longAnswerChunks = (count: number, paragraphsPerChunk = 1): readonly string[] =>
+  Array.from({ length: Math.ceil(count / paragraphsPerChunk) }, (_, chunk) =>
+    Array.from(
+      { length: Math.min(paragraphsPerChunk, count - chunk * paragraphsPerChunk) },
+      (_, index) => `Paragraph ${chunk * paragraphsPerChunk + index + 1} of the long answer.\n\n`,
+    ).join(''),
+  )
+
+/**
+The default width of the side bar, see resizeSideBar.
+*/
+export const defaultSideBarWidth = 240
+
+// The layout of the test page: the activity bar is next to the side bar, which
+// is right of the editor by default.
+const activityBarWidth = 48
+const windowWidth = 1280
+const sideBarRight = 2
+
+/**
+Drags the sash of the side bar so that the side bar gets this width. Tests
+that resize the side bar restore defaultSideBarWidth, because the tests share
+one page.
+*/
+export const resizeSideBar = async (Command: Command, width: number): Promise<void> => {
+  // eslint-disable-next-line e2e/prefer-typed-api -- pinned @lvce-editor/test-with-playwright does not type this fixture call
+  const position = await Command.execute('Layout.getSideBarPosition')
+  const x = position === sideBarRight ? windowWidth - activityBarWidth - width : activityBarWidth + width
+  await Command.execute('Layout.handleSashSideBarPointerDown')
+  await Command.execute('Layout.handleSashPointerMove', x, 300)
+  await Command.execute('Layout.handleSashPointerUp')
+}
+
+/**
+The lines of a saved session of the Claude CLI with this many turns, each
+with a prompt and a reply of several paragraphs, in the transcript format of
+claude 2.1.
+*/
+export const longSessionLines = (turns: number): readonly unknown[] =>
+  Array.from({ length: turns }, (_, index) => {
+    const turn = index + 1
+    const parentUuid = index === 0 ? null : `reply-${index}`
+    return [
+      {
+        isSidechain: false,
+        message: { content: `Question ${turn}`, role: 'user' },
+        parentUuid,
+        timestamp: '2026-12-01T10:00:00.000Z',
+        type: 'user',
+        uuid: `prompt-${turn}`,
+      },
+      {
+        isSidechain: false,
+        message: {
+          content: [{ text: longAnswerChunks(4).join('') + `Answer ${turn}.`, type: 'text' }],
+          id: `message-${turn}`,
+          role: 'assistant',
+        },
+        parentUuid: `prompt-${turn}`,
+        timestamp: '2026-12-01T10:00:01.000Z',
+        type: 'assistant',
+        uuid: `reply-${turn}`,
+      },
+    ]
+  }).flat()
+
+/**
+Scrolls the transcript, like the user would with the mouse wheel or the
+scroll bar; Number.MAX_SAFE_INTEGER scrolls to its last line. Its scroll event
+then tells the view where the transcript is.
+*/
+export const scrollTranscript = async (Command: Command, scrollTop: number): Promise<void> => {
+  const uid = await getViewUid(Command)
+  await Command.execute('Viewlet.applyCommands', [['Viewlet.setProperty', uid, '.ClaudeTranscript', 'scrollTop', scrollTop]])
+}
+
+/**
+An answer in several messages, with this many paragraphs each. Each message
+takes three events, so with a delayMs of a few hundred milliseconds, the
+transcript can be scrolled while Claude waits between them, and each message
+still arrives within the two seconds that an expectation waits.
+*/
+export const longAnswerMessages = (messages: number, paragraphs: number): readonly unknown[] =>
+  Array.from({ length: messages }, (_, index) =>
+    textEvents(
+      Array.from({ length: paragraphs }, (_, paragraph) => `Paragraph ${paragraph + 1} of message ${index + 1}.`).join('\n\n'),
+      `mock-message-${index + 1}`,
+    ),
+  ).flat()
+
+/**
+Finds out whether the transcript is at its last line: reports a scroll up,
+which shows the Jump to latest button before the command returns, then fires
+a scroll event at the real position. Afterwards, the button is hidden only when
+the transcript is at its last line.
+*/
+export const checkTranscriptAtBottom = async (Command: Command, Locator: Locator): Promise<void> => {
+  await reportTranscriptScroll(Command, 0, 5000, 300)
+  await measureTranscriptScroll(Locator)
+}
+
+/**
+A saved session of the Claude CLI with one prompt, one reply and the title
+that the CLI generated, in the transcript format of claude 2.1.
+*/
+export const savedSession = (sessionId: string, title: string, ageMs: number, prompt = title, reply = `Done: ${title}`): MockSession => ({
+  ageMs,
+  lines: [
+    {
+      isSidechain: false,
+      message: { content: prompt, role: 'user' },
+      parentUuid: null,
+      timestamp: '2026-12-01T10:00:00.000Z',
+      type: 'user',
+      uuid: 'p1',
+    },
+    {
+      isSidechain: false,
+      message: { content: [{ text: reply, type: 'text' }], id: `message-${sessionId}`, role: 'assistant' },
+      parentUuid: 'p1',
+      timestamp: '2026-12-01T10:00:01.000Z',
+      type: 'assistant',
+      uuid: 'a1',
+    },
+    { aiTitle: title, sessionId, type: 'ai-title' },
+  ],
+  sessionId,
+})

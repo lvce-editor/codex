@@ -356,3 +356,16 @@ void test('shows the reply of a CLI command like /usage', () => {
   assert.equal(state.isError, false)
   assert.equal(getPromptCacheInfo(state, Date.now()), null)
 })
+
+void test('remembers the model that the init event reports', () => {
+  assert.equal(apply([{ session_id: 'session-1', subtype: 'init', type: 'system' }]).model, '')
+  assert.equal(apply([{ model: 'claude-opus-5-5', session_id: 'session-1', subtype: 'init', type: 'system' }]).model, 'claude-opus-5-5')
+  // Other system events and an init event without a model keep the model.
+  const state = apply([
+    { model: 'claude-haiku-5-5', session_id: 'session-1', subtype: 'init', type: 'system' },
+    { model: 'other', subtype: 'task_started', tool_use_id: 'tool-1', type: 'system' },
+    { session_id: 'session-1', subtype: 'init', type: 'system' },
+  ])
+  assert.equal(state.model, 'claude-haiku-5-5')
+  assert.equal(apply([{ model: 42, subtype: 'init', type: 'system' }]).model, '')
+})

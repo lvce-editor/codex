@@ -14,6 +14,7 @@ export const createMockClaudeClient = (data: Readonly<MockClaudeData>): ClaudeCl
   }
   const runner = new MockClaudeRunner(data)
   return {
+    answerPermission: async (runId, requestId, decision, feedback) => runner.answerPermission(runId, requestId, decision, feedback),
     answerPlan: async (runId, requestId, decision) => runner.answerPlan(runId, requestId, decision),
     answerQuestion: async (runId, requestId, answers) => runner.answerQuestion(runId, requestId, answers),
     dispose: async (): Promise<void> => {
@@ -28,6 +29,7 @@ export const createMockClaudeClient = (data: Readonly<MockClaudeData>): ClaudeCl
     listCommands: () => runner.listCommands(),
     listFiles: () => runner.listFiles(),
     listSessions: () => runner.listSessions(),
+    login: (options) => runner.login(options),
     readRun: (runId, afterVersion) => runner.read(runId, afterVersion),
     readSession: (_cwd, sessionId) => runner.readSession(sessionId),
     rewindFiles: (options) => runner.rewindFiles(options),

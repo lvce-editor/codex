@@ -1,5 +1,5 @@
 import type { ClaudeChat, ChatHistorySection, ListedChat, ChatHistoryItem } from '../ChatHistory/ChatHistory.ts'
-import { byUpdatedAtDescending } from '../ByUpdatedAtDescending/ByUpdatedAtDescending.ts'
+import { getPreviousChats } from '../GetPreviousChats/GetPreviousChats.ts'
 import { toItem } from '../ToItem/ToItem.ts'
 
 /**
@@ -14,11 +14,9 @@ export const getChatHistorySections = (
   nowMs: number,
   savedSessions: readonly ClaudeChat[] = [],
 ): readonly ChatHistorySection[] => {
-  const knownSessionIds = new Set([current, ...history].map((chat) => chat.sessionId).filter(Boolean))
-  const others = [...history, ...savedSessions.filter((session) => !knownSessionIds.has(session.sessionId))]
   const listed: readonly ListedChat[] = [
     ...(current.entries.length > 0 ? [{ chat: current, current: true }] : []),
-    ...others.toSorted(byUpdatedAtDescending).map((chat) => ({ chat, current: false })),
+    ...getPreviousChats(history, current, savedSessions).map((chat) => ({ chat, current: false })),
   ]
   const toItems = (bookmarked: boolean): readonly ChatHistoryItem[] =>
     listed.filter((item) => item.chat.bookmarked === bookmarked).map((item) => toItem(item, nowMs))

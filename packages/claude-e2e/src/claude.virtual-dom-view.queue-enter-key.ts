@@ -23,8 +23,13 @@ export const test: Test = async ({ Command, expect, KeyBoard, Locator, Settings 
     await expect(queuedText).toHaveText('Second')
     await expect(input).toHaveValue('')
     const prompts = Locator('.ClaudeUserMessageText')
+    const firstStatus = Locator('.ClaudeRunStatus').nth(0)
     const secondStatus = Locator('.ClaudeRunStatus').nth(1)
     await expect(prompts).toHaveCount(1)
+    // The queued prompt is sent after the first answer. Each expectation waits
+    // for one answer only, because slow machines take longer than the delay.
+    await expect(firstStatus).toHaveText('')
+    await expect(prompts).toHaveCount(2)
     await expect(secondStatus).toHaveText('')
   } finally {
     await Settings.update({

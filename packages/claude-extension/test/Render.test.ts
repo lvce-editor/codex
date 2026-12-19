@@ -1,4 +1,4 @@
-// cspell:ignore xhigh
+// cspell:ignore xhigh menuitemradio todos Noticeerror
 
 import { expect, test } from '@jest/globals'
 import { VirtualDomElements } from '@lvce-editor/virtual-dom-worker'
@@ -29,6 +29,35 @@ test('renders the empty state with a prompt input and send button', () => {
   )
   expect(findByClass(state, 'ClaudeSubmitButton')).toHaveLength(1)
   expect(findByClass(state, 'ClaudeStopButton')).toHaveLength(0)
+})
+
+test('lists the recent sessions on the empty state, newest first', () => {
+  const now = Date.now()
+  const state: ClaudeViewState = {
+    ...createInitialState(),
+    savedSessions: [
+      { bookmarked: false, entries: [], id: 'session:older', sessionId: 'older', title: 'README outline', updatedAt: now - 86_400_000 },
+      { bookmarked: false, entries: [], id: 'session:newer', sessionId: 'newer', title: 'Fix flaky login', updatedAt: now - 30 * 60_000 },
+    ],
+  }
+
+  expect(findByClass(state, 'ClaudeRecentSessions')).toHaveLength(1)
+  expect(findByClass(state, 'ClaudeRecentSession').map((node: Readonly<Record<string, unknown>>) => node.name)).toEqual([
+    'recentSession:session:newer',
+    'recentSession:session:older',
+  ])
+  expect(getTexts(state)).toEqual(expect.arrayContaining(['Recent sessions', 'Fix flaky login', '30m', 'README outline', '1d']))
+})
+
+test('hides the recent sessions without sessions and while the session history is open', () => {
+  expect(findByClass(createInitialState(), 'ClaudeRecentSessions')).toHaveLength(0)
+  const state: ClaudeViewState = {
+    ...createInitialState(),
+    historyVisible: true,
+    savedSessions: [{ bookmarked: false, entries: [], id: 'session:a', sessionId: 'a', title: 'A', updatedAt: Date.now() }],
+  }
+  expect(findByClass(state, 'ClaudeRecentSessions')).toHaveLength(0)
+  expect(findByClass(state, 'ClaudeHistoryItem')).toHaveLength(1)
 })
 
 const getHeaderTitleNode = (state: Readonly<ClaudeViewState>): Record<string, unknown> | undefined => {
@@ -153,8 +182,18 @@ test('renders the account and login notices', () => {
   expect(getTexts(loggedIn)).toContain('Claude Max')
   expect(findByClass(loggedIn, 'ClaudeNotice')).toHaveLength(0)
   expect(findByClass(loggedOut, 'ClaudeNotice-notLoggedIn')).toHaveLength(1)
-  expect(findByClass(loggedOut, 'ClaudeNoticeAction')[0]).toEqual(expect.objectContaining({ name: 'refreshAccount' }))
+  expect(findByClass(loggedOut, 'ClaudeNoticeAction')).toEqual([
+    expect.objectContaining({ name: 'signIn' }),
+    expect.objectContaining({ name: 'signInConsole' }),
+    expect.objectContaining({ name: 'refreshAccount' }),
+  ])
+  expect(findByClass(loggedOut, 'ClaudeNoticeLink')).toEqual([expect.objectContaining({ name: 'openProviderDocs' })])
   expect(findByClass(loggedOut, 'ClaudeAccount')).toHaveLength(0)
+
+  const failed: ClaudeViewState = { ...loggedOut, signIn: { error: 'OAuth error: invalid code', status: 'failed' } }
+  expect(findByClass(failed, 'ClaudeNoticeerror')).toHaveLength(1)
+  expect(getTexts(failed)).toContain('OAuth error: invalid code')
+  expect(findByClass(failed, 'ClaudeNoticeAction')[0]).toEqual(expect.objectContaining({ name: 'signIn' }))
 })
 
 test('renders a usage warning above the composer with actions and dismiss', () => {
@@ -218,6 +257,46 @@ test('hides the usage warning once it is dismissed', () => {
 
   expect(findByClass(dismissed, 'ClaudeUsageWarning')).toHaveLength(0)
   expect(findByClass(nextWindow, 'ClaudeUsageWarning')).toHaveLength(1)
+})
+
+const usageLimitEntry: ClaudeEntry = {
+  blocks: [],
+  error: "You've hit your usage limit",
+  errorDetail: "You've hit your usage limit",
+  errorKind: 'usageLimit',
+  id: 'run-1',
+  output: '',
+  prompt: 'Hello',
+  rateLimit: { rateLimitType: 'five_hour', resetsAt: 0, status: 'rejected', utilization: -1 },
+  status: 'failed',
+}
+
+test('renders the usage limit in the warning banner with View usage and an upgrade by plan', () => {
+  const account = { authMethod: 'claude.ai', error: '', installed: true, loggedIn: true, subscriptionType: 'pro' }
+  const pro: ClaudeViewState = { ...createInitialState(), account, entries: [usageLimitEntry] }
+  const max: ClaudeViewState = { ...pro, account: { ...account, subscriptionType: 'max' } }
+
+  const banner = findByClass(pro, 'ClaudeUsageLimit')
+  expect(banner).toHaveLength(1)
+  expect(banner[0]).toEqual(expect.objectContaining({ className: 'ClaudeUsageWarning ClaudeUsageLimit', role: 'alert' }))
+  expect(findByClass(pro, 'ClaudeUsageWarningAction').map((node: Readonly<Record<string, unknown>>) => node.name)).toEqual([
+    'openUpgradePage',
+    'showUsage',
+  ])
+  expect(getTexts(pro)).toEqual(expect.arrayContaining(["You've hit your 5-hour limit", 'Upgrade to Max', 'View usage']))
+  expect(findByClass(pro, 'ClaudeUsageWarningSeparator')).toHaveLength(2)
+  expect(findByClass(max, 'ClaudeUsageWarningAction').map((node: Readonly<Record<string, unknown>>) => node.name)).toEqual(['showUsage'])
+  expect(findByClass(max, 'ClaudeUsageWarningSeparator')).toHaveLength(1)
+  expect(findByClass(max, 'ClaudeUsageWarningDismiss')[0]).toEqual(expect.objectContaining({ name: 'dismissUsageWarning' }))
+  // The inline message of the failed prompt stays.
+  expect(findByClass(max, 'ClaudeErrorMessage')).toHaveLength(1)
+})
+
+test('hides the usage limit banner once it is dismissed', () => {
+  const state: ClaudeViewState = { ...createInitialState(), dismissedUsageWarning: 'limit:run-1', entries: [usageLimitEntry] }
+  expect(findByClass(state, 'ClaudeUsageWarning')).toHaveLength(0)
+  const again: ClaudeViewState = { ...state, entries: [usageLimitEntry, { ...usageLimitEntry, id: 'run-2' }] }
+  expect(findByClass(again, 'ClaudeUsageLimit')).toHaveLength(1)
 })
 
 test('shows no usage warning when the limit is allowed or unknown', () => {
@@ -409,6 +488,17 @@ test('renders the Model button with the chosen model and effort', () => {
   expect(findByClass(state, 'ClaudeModelMenu')).toHaveLength(0)
 })
 
+test('renders the Model button with the model that the CLI resolved the choice to', () => {
+  const state: ClaudeViewState = {
+    ...createInitialState(),
+    resolvedModels: { '': 'claude-opus-5-5' },
+    selectedEffort: 'medium',
+  }
+
+  expect(findByClass(state, 'ClaudeModelButton')).toEqual([expect.objectContaining({ ariaLabel: 'Model: Opus 5.5 Medium' })])
+  expect(getTexts(state)).toContain('Opus 5.5 Medium')
+})
+
 test('renders the Model menu with the models, then the effort levels', () => {
   const state: ClaudeViewState = {
     ...createInitialState(),
@@ -416,12 +506,16 @@ test('renders the Model menu with the models, then the effort levels', () => {
     selectedModel: 'sonnet',
   }
 
+  const names = (className: string): unknown[] => findByClass(state, className).map((node: Readonly<Record<string, unknown>>) => node.name)
   expect(findByClass(state, 'ClaudeModelMenu')).toEqual([expect.objectContaining({ ariaLabel: 'Model', role: 'menu' })])
-  expect(findByClass(state, 'ClaudeModelItem').map((node: Readonly<Record<string, unknown>>) => node.name)).toEqual([
+  expect(names('ClaudeModelItem')).toEqual([
     'modelChoice:model:default',
-    'modelChoice:model:fable',
     'modelChoice:model:opus',
+    'modelChoice:model:fable',
     'modelChoice:model:sonnet',
+    'modelChoice:model:haiku',
+  ])
+  expect(names('ClaudeModelEffortStep')).toEqual([
     'modelChoice:effort:default',
     'modelChoice:effort:low',
     'modelChoice:effort:medium',
@@ -429,14 +523,35 @@ test('renders the Model menu with the models, then the effort levels', () => {
     'modelChoice:effort:xhigh',
     'modelChoice:effort:max',
   ])
-  expect(findByClass(state, 'ClaudeModelItemChecked').map((node: Readonly<Record<string, unknown>>) => node.name)).toEqual([
-    'modelChoice:model:sonnet',
-    'modelChoice:effort:default',
-  ])
-  expect(findByClass(state, 'ClaudeModelItemSelected').map((node: Readonly<Record<string, unknown>>) => node.name)).toEqual([
-    'modelChoice:model:opus',
-  ])
-  expect(getTexts(state)).toEqual(expect.arrayContaining(['Model', 'Effort', 'Extra high']))
+  expect(names('ClaudeModelItemChecked')).toEqual(['modelChoice:model:sonnet'])
+  expect(names('ClaudeModelEffortStepChecked')).toEqual(['modelChoice:effort:default'])
+  expect(names('ClaudeModelItemSelected')).toEqual(['modelChoice:model:fable'])
+  expect(names('ClaudeModelEffortStepSelected')).toEqual([])
+  expect(findByClass(state, 'ClaudeModelItemDescription')).toHaveLength(5)
+  expect(getTexts(state)).toEqual(
+    expect.arrayContaining(['Model', 'Default (recommended)', 'Haiku', 'Fastest for quick answers', 'Effort', '(Default)']),
+  )
+  expect(findByClass(state, 'ClaudeModelEffortStep')).toEqual(
+    expect.arrayContaining([expect.objectContaining({ ariaLabel: 'Extra high', role: 'menuitemradio', title: 'Extra high' })]),
+  )
+})
+
+test('renders the effort levels as one compact row filled up to the chosen level', () => {
+  const state: ClaudeViewState = {
+    ...createInitialState(),
+    // The third effort step, Medium, after the five models.
+    modelMenu: { selectedIndex: 7, visible: true },
+    selectedEffort: 'medium',
+  }
+  const names = (className: string): unknown[] => findByClass(state, className).map((node: Readonly<Record<string, unknown>>) => node.name)
+
+  expect(findByClass(state, 'ClaudeModelEffortSteps')).toEqual([expect.objectContaining({ ariaLabel: 'Effort', role: 'group' })])
+  expect(names('ClaudeModelEffortStepFilled')).toEqual(['modelChoice:effort:default', 'modelChoice:effort:low', 'modelChoice:effort:medium'])
+  expect(names('ClaudeModelEffortStepChecked')).toEqual(['modelChoice:effort:medium'])
+  expect(names('ClaudeModelEffortStepSelected')).toEqual(['modelChoice:effort:medium'])
+  expect(names('ClaudeModelItemSelected')).toEqual([])
+  expect(getTexts(state)).toContain('(Medium)')
+  expect(findByClass(state, 'ClaudeModelMenu')).toEqual([expect.objectContaining({ ariaActivedescendant: 'ClaudeModelItem-effort-medium' })])
 })
 
 test('describes the Mode button with the mode and how to change it', () => {
@@ -632,7 +747,7 @@ test('renders saved sessions of the Claude CLI in the session history', () => {
   const nodes = render(state, now)
   expect(nodes).toContainEqual(
     expect.objectContaining({
-      className: 'ClaudeHistoryItem',
+      className: 'ClaudeHistoryItem ClaudeHistoryItemSelected',
       name: 'history:session:remote-1',
     }),
   )
@@ -679,7 +794,7 @@ test('renders bookmarked and recent chats in the session history', () => {
   const items = nodes.filter((node) => typeof node.className === 'string' && node.className.split(' ').includes('ClaudeHistoryItem'))
   expect(items).toEqual([
     expect.objectContaining({
-      className: 'ClaudeHistoryItem ClaudeHistoryItemBookmarked',
+      className: 'ClaudeHistoryItem ClaudeHistoryItemBookmarked ClaudeHistoryItemSelected',
       name: 'history:chat-2',
       role: 'menuitem',
     }),
@@ -695,6 +810,87 @@ test('renders bookmarked and recent chats in the session history', () => {
   ])
   const texts = nodes.map((node) => (node as { readonly text?: unknown }).text).filter((text): text is string => typeof text === 'string')
   expect(texts).toEqual(expect.arrayContaining(['Bookmarks', 'Saved chat', '2d', 'Recent', 'Open chat', 'just now', 'Older chat', '3h']))
+})
+
+const historyChat = (id: string, prompt: string, updatedAt: number): ClaudeViewState['history'][number] => ({
+  bookmarked: false,
+  entries: [
+    {
+      blocks: [],
+      error: '',
+      errorDetail: '',
+      errorKind: '',
+      id: `run-${id}`,
+      output: '',
+      prompt,
+      rateLimit: null,
+      status: 'completed',
+    },
+  ],
+  id,
+  sessionId: `session-${id}`,
+  updatedAt,
+})
+
+const searchableHistory = (now: number): ClaudeViewState['history'] => [
+  historyChat('login', 'Fix flaky login', now - 60_000),
+  historyChat('outline', 'README outline', now - 2 * 60_000),
+  historyChat('sum', 'Sum an array', now - 3 * 60_000),
+]
+
+test('renders a search field above the session history', () => {
+  const state: ClaudeViewState = { ...createInitialState(), historyFilter: 'fla', historyVisible: true }
+
+  expect(findByClass(state, 'ClaudeHistorySearch')).toEqual([
+    expect.objectContaining({
+      ariaLabel: 'Search sessions',
+      name: 'historyFilter',
+      placeholder: 'Search sessions…',
+      value: 'fla',
+    }),
+  ])
+})
+
+test('filters the session history by title, ignoring case and surrounding spaces', () => {
+  const now = 1_800_000_000_000
+  const state: ClaudeViewState = { ...createInitialState(), history: searchableHistory(now), historyFilter: '  FLAKY ', historyVisible: true }
+
+  expect(findByClass(state, 'ClaudeHistoryItem')).toHaveLength(1)
+  expect(getTexts(state)).toContain('Fix flaky login')
+  expect(getTexts(state)).not.toContain('README outline')
+  expect(getTexts(state)).not.toContain('No sessions found')
+})
+
+test('says when no session title matches the filter', () => {
+  const now = 1_800_000_000_000
+  const state: ClaudeViewState = { ...createInitialState(), history: searchableHistory(now), historyFilter: 'zzz', historyVisible: true }
+
+  expect(findByClass(state, 'ClaudeHistoryItem')).toHaveLength(0)
+  expect(findByClass(state, 'ClaudeHistoryEmpty')).toHaveLength(1)
+  expect(getTexts(state)).toContain('No sessions found')
+  expect(getTexts(state)).not.toContain('No previous chats')
+})
+
+test('keeps the empty text of an empty session history when no filter is typed', () => {
+  const state: ClaudeViewState = { ...createInitialState(), historyFilter: '  ', historyVisible: true }
+
+  expect(getTexts(state)).toContain('No previous chats')
+  expect(getTexts(state)).not.toContain('No sessions found')
+})
+
+test('highlights the session that Enter resumes, clamped to the sessions shown', () => {
+  const now = 1_800_000_000_000
+  const highlighted = (state: Readonly<ClaudeViewState>): readonly string[] =>
+    findByClass(state, 'ClaudeHistoryItemSelected').map((node: Readonly<Record<string, unknown>>) => String(node.name))
+
+  const first: ClaudeViewState = { ...createInitialState(), history: searchableHistory(now), historyVisible: true }
+  expect(highlighted(first)).toEqual(['history:login'])
+
+  const second: ClaudeViewState = { ...first, historySelectedIndex: 1 }
+  expect(highlighted(second)).toEqual(['history:outline'])
+
+  const pastEnd: ClaudeViewState = { ...first, historySelectedIndex: 99 }
+  expect(highlighted(pastEnd)).toEqual(['history:sum'])
 })
 
 const createTurn = (id: string, prompt: string): ClaudeEntry => ({
@@ -773,7 +969,8 @@ test('renders the date between wavy lines before the first prompt of each day', 
   expect(nodes[separatorIndexes[0] + 8]).toEqual(expect.objectContaining({ text: 'First' }))
   expect(nodes[separatorIndexes[1] + 8]).toEqual(expect.objectContaining({ text: 'Third' }))
   const transcript = findByClass(state, 'ClaudeTranscript')[0]
-  expect(transcript).toEqual(expect.objectContaining({ childCount: 5 }))
+  // Two separators, three turns and the end of the transcript.
+  expect(transcript).toEqual(expect.objectContaining({ childCount: 6 }))
 })
 
 test('renders no date for an empty chat or prompts saved without a time', () => {
@@ -1017,6 +1214,168 @@ test('renders a MultiEdit call with empty edits without a diff body', () => {
   expect(findByClass(state, 'ClaudeDiffCount')).toHaveLength(0)
 })
 
+const renderEdit = (
+  status: 'done' | 'error' | 'running',
+  input: string,
+  result = 'The file /src/a.ts has been updated successfully.',
+): ClaudeViewState => ({
+  ...createInitialState(),
+  entries: [
+    {
+      blocks: [{ id: 'tool-1', input, name: 'Edit', result, status, type: 'tool' }],
+      error: '',
+      errorDetail: '',
+      errorKind: '',
+      id: 'run-1',
+      output: '',
+      prompt: 'Edit',
+      rateLimit: null,
+      status: status === 'running' ? 'running' : 'completed',
+    },
+  ],
+})
+
+test('renders a successful Edit call as a diff card instead of its result text', () => {
+  const state = renderEdit('done', JSON.stringify({ file_path: '/src/a.ts', new_string: 'const a = 2', old_string: 'const a = 1' }))
+
+  expect(findByClass(state, 'ClaudeDiffCall')).toHaveLength(1)
+  expect(findByClass(state, 'ClaudeDiffHunk')).toHaveLength(1)
+  expect(findByClass(state, 'ClaudeEditRemoved')).toHaveLength(1)
+  expect(findByClass(state, 'ClaudeEditAdded')).toHaveLength(1)
+  expect(findByClass(state, 'ClaudeToolFileLink')).toHaveLength(1)
+  expect(findByClass(state, 'ClaudeDiffNote')).toHaveLength(0)
+  expect(getTexts(state)).toEqual(expect.arrayContaining(['Edit', '/src/a.ts', '+1 −1', 'const a = 1', 'const a = 2']))
+  expect(getTexts(state)).not.toContain('The file /src/a.ts has been updated successfully.')
+})
+
+test('renders an Edit call with replace_all with a note', () => {
+  const state = renderEdit('done', JSON.stringify({ file_path: '/src/a.ts', new_string: 'b', old_string: 'a', replace_all: true }))
+
+  expect(findByClass(state, 'ClaudeDiffCall')).toHaveLength(1)
+  expect(findByClass(state, 'ClaudeDiffNote')).toHaveLength(1)
+  expect(getTexts(state)).toContain('Replaced all occurrences')
+})
+
+test('renders a failed Edit call with its error and no diff', () => {
+  const state = renderEdit(
+    'error',
+    JSON.stringify({ file_path: '/src/a.ts', new_string: 'b', old_string: 'a' }),
+    'String to replace not found in file.',
+  )
+
+  expect(findByClass(state, 'ClaudeDiffCall')).toHaveLength(0)
+  expect(findByClass(state, 'ClaudeDiffHunk')).toHaveLength(0)
+  expect(findByClass(state, 'ClaudeDotFailure')).toHaveLength(1)
+  expect(getTexts(state)).toContain('String to replace not found in file.')
+})
+
+test('renders an Edit call whose input is still streaming with its file and no diff', () => {
+  const state = renderEdit('running', '{"file_path":"/src/a.ts","old_string":"const a', '')
+
+  expect(findByClass(state, 'ClaudeToolCall')).toHaveLength(1)
+  expect(findByClass(state, 'ClaudeDiffCall')).toHaveLength(0)
+  expect(findByClass(state, 'ClaudeDiffHunk')).toHaveLength(0)
+  expect(findByClass(state, 'ClaudeToolSummary')).toHaveLength(1)
+  expect(getTexts(state)).toContain('/src/a.ts')
+})
+
+test('renders an Edit call with a running tool and complete input as a diff', () => {
+  const state = renderEdit('running', JSON.stringify({ file_path: '/src/a.ts', new_string: 'b', old_string: 'a' }), '')
+
+  expect(findByClass(state, 'ClaudeDiffCall')).toHaveLength(1)
+  expect(findByClass(state, 'ClaudeDiffHunk')).toHaveLength(1)
+})
+
+test('renders an Edit call with malformed input as a plain tool card', () => {
+  const state = renderEdit('done', JSON.stringify({ file_path: '/src/a.ts' }), 'Done.')
+
+  expect(findByClass(state, 'ClaudeDiffCall')).toHaveLength(0)
+  expect(getTexts(state)).toContain('Done.')
+})
+
+const renderTodoWrite = (
+  input: string,
+  status: 'done' | 'error' | 'running' = 'done',
+  result = 'Todos have been modified successfully',
+): ClaudeViewState => ({
+  ...createInitialState(),
+  entries: [
+    {
+      blocks: [{ id: 'tool-1', input, name: 'TodoWrite', result, status, type: 'tool' }],
+      error: '',
+      errorDetail: '',
+      errorKind: '',
+      id: 'run-1',
+      output: '',
+      prompt: 'Plan',
+      rateLimit: null,
+      status: status === 'running' ? 'running' : 'completed',
+    },
+  ],
+})
+
+const todoInput = JSON.stringify({
+  todos: [
+    { activeForm: 'Reading math.js', content: 'Read math.js', status: 'completed' },
+    { activeForm: 'Adding multiply', content: 'Add multiply', status: 'in_progress' },
+    { activeForm: 'Adding a test', content: 'Add a test', status: 'pending' },
+  ],
+})
+
+test('renders a TodoWrite call as a checklist with a counter', () => {
+  const state = renderTodoWrite(todoInput)
+
+  expect(findByClass(state, 'ClaudeTodoCall')).toHaveLength(1)
+  expect(findByClass(state, 'ClaudeTodoItem')).toHaveLength(3)
+  expect(findByClass(state, 'ClaudeTodoItemCompleted')).toHaveLength(1)
+  expect(findByClass(state, 'ClaudeTodoItemInProgress')).toHaveLength(1)
+  expect(findByClass(state, 'ClaudeTodoItemPending')).toHaveLength(1)
+  expect(findByClass(state, 'ClaudeTodoCheckbox').map((node: Readonly<Record<string, unknown>>) => node.ariaChecked)).toEqual([true, false, false])
+  expect(findByClass(state, 'ClaudeTodoList')[0]).toEqual(expect.objectContaining({ type: VirtualDomElements.Ul }))
+  expect(getTexts(state)).toEqual(expect.arrayContaining(['Update todos', '1 of 3 done', 'Read math.js', 'Add multiply', 'Add a test']))
+  expect(getTexts(state)).not.toContain('TodoWrite')
+  expect(getTexts(state)).not.toContain('Todos have been modified successfully')
+})
+
+test('renders a TodoWrite call without completed todos without a counter', () => {
+  const state = renderTodoWrite(JSON.stringify({ todos: [{ content: 'Read math.js', status: 'in_progress' }] }))
+
+  expect(findByClass(state, 'ClaudeTodoItem')).toHaveLength(1)
+  expect(findByClass(state, 'ClaudeTodoCount')).toHaveLength(0)
+})
+
+test('renders a TodoWrite call with empty todos as No todos', () => {
+  const state = renderTodoWrite(JSON.stringify({ todos: [] }))
+
+  expect(findByClass(state, 'ClaudeTodoCall')).toHaveLength(1)
+  expect(findByClass(state, 'ClaudeTodoList')).toHaveLength(0)
+  expect(findByClass(state, 'ClaudeTodoCount')).toHaveLength(0)
+  expect(getTexts(state)).toContain('No todos')
+})
+
+test('renders a TodoWrite call without todos as a generic tool card', () => {
+  const state = renderTodoWrite(JSON.stringify({ items: 'a' }))
+
+  expect(findByClass(state, 'ClaudeTodoCall')).toHaveLength(0)
+  expect(findByClass(state, 'ClaudeToolCall')).toHaveLength(1)
+  expect(getTexts(state)).toEqual(expect.arrayContaining(['TodoWrite', 'Todos have been modified successfully']))
+})
+
+test('renders a TodoWrite call with streaming input as a generic tool card', () => {
+  const state = renderTodoWrite('{"todos": [{"content"', 'running', '')
+
+  expect(findByClass(state, 'ClaudeTodoCall')).toHaveLength(0)
+  expect(getTexts(state)).toContain('TodoWrite')
+})
+
+test('renders a failed TodoWrite call with its error', () => {
+  const state = renderTodoWrite(todoInput, 'error', 'Invalid todos')
+
+  expect(findByClass(state, 'ClaudeTodoCall')).toHaveLength(0)
+  expect(findByClass(state, 'ClaudeDotFailure')).toHaveLength(1)
+  expect(getTexts(state)).toContain('Invalid todos')
+})
+
 test('disables the send button while the prompt is empty or only whitespace', () => {
   for (const prompt of ['', ' '.repeat(3), '\n\t']) {
     const state: ClaudeViewState = { ...createInitialState(), prompt }
@@ -1056,4 +1415,92 @@ test('shows no label after a successful turn and keeps the labels of stopped and
   expect(findByClass(state, 'ClaudeRunElapsed')).toHaveLength(0)
   expect(getTexts(state)).toContain('Failed')
   expect(getTexts(state)).not.toContain('Done')
+})
+
+// A local time, so the test passes in every time zone.
+const decTenFifteenThirtyEight = new Date(2026, 11, 10, 15, 38).getTime()
+
+test('renders the time of a prompt and of its answer when claude.showMessageTimestamps is on', () => {
+  const state: ClaudeViewState = {
+    ...createInitialState(),
+    entries: [{ ...createTurn('turn-1', 'First'), createdAt: decTenFifteenThirtyEight }],
+  }
+  expect(findByClass(state, 'ClaudeMessageTimePrompt')).toHaveLength(1)
+  expect(findByClass(state, 'ClaudeMessageTimeAnswer')).toHaveLength(1)
+
+  const hidden: ClaudeViewState = {
+    ...state,
+    settings: { ...state.settings, showMessageTimestamps: false },
+  }
+  expect(findByClass(hidden, 'ClaudeMessageTime')).toHaveLength(0)
+})
+
+test('renders no time for an entry without a valid time', () => {
+  const state: ClaudeViewState = {
+    ...createInitialState(),
+    entries: [createTurn('turn-1', 'First'), { ...createTurn('turn-2', 'Second'), createdAt: NaN }],
+  }
+  expect(findByClass(state, 'ClaudeMessageTime')).toHaveLength(0)
+  expect(getTexts(state).some((text) => text.includes('Invalid'))).toBe(false)
+})
+
+test('renders the time of a prompt but not of an answer that is still running', () => {
+  const state: ClaudeViewState = {
+    ...createInitialState(),
+    entries: [{ ...createTurn('turn-1', 'First'), createdAt: decTenFifteenThirtyEight, status: 'running' }],
+  }
+  expect(findByClass(state, 'ClaudeMessageTimePrompt')).toHaveLength(1)
+  expect(findByClass(state, 'ClaudeMessageTimeAnswer')).toHaveLength(0)
+})
+
+test('renders a copy button under a finished answer, also when it failed or was stopped', () => {
+  const state: ClaudeViewState = {
+    ...createInitialState(),
+    entries: [
+      createTurn('turn-1', 'First'),
+      { ...createTurn('turn-2', 'Second'), status: 'failed' },
+      { ...createTurn('turn-3', 'Third'), status: 'stopped' },
+    ],
+  }
+  const buttons = findByClass(state, 'ClaudeCopyResponseButton')
+  expect(buttons.map((node: Readonly<Record<string, unknown>>) => node.name)).toEqual([
+    'copyResponse:turn-1',
+    'copyResponse:turn-2',
+    'copyResponse:turn-3',
+  ])
+  expect(buttons[0]).toEqual(
+    expect.objectContaining({ ariaLabel: 'Copy response', onClick: 'handleClick', title: 'Copy response', type: VirtualDomElements.Button }),
+  )
+  expect(findByClass(state, 'ClaudeResponseActions')[0]).toEqual(expect.objectContaining({ role: 'toolbar' }))
+})
+
+test('renders no copy button while the answer is running', () => {
+  const state: ClaudeViewState = {
+    ...createInitialState(),
+    entries: [createTurn('turn-1', 'First'), { ...createTurn('turn-2', 'Second'), status: 'running' }],
+  }
+  expect(findByClass(state, 'ClaudeCopyResponseButton').map((node: Readonly<Record<string, unknown>>) => node.name)).toEqual(['copyResponse:turn-1'])
+})
+
+test('renders no copy button for an answer without text', () => {
+  const state: ClaudeViewState = {
+    ...createInitialState(),
+    entries: [{ ...createTurn('turn-1', 'First'), blocks: [], createdAt: NaN, status: 'failed' }],
+  }
+  expect(findByClass(state, 'ClaudeCopyResponseButton')).toHaveLength(0)
+  expect(findByClass(state, 'ClaudeResponseFooter')).toHaveLength(0)
+})
+
+test('renders the copy button and the time of the answer in one row', () => {
+  const state: ClaudeViewState = {
+    ...createInitialState(),
+    entries: [{ ...createTurn('turn-1', 'First'), createdAt: decTenFifteenThirtyEight }],
+  }
+  const nodes = render(state)
+  const footerIndex = nodes.findIndex((node) => node.className === 'ClaudeResponseFooter')
+  expect(nodes[footerIndex]).toEqual(expect.objectContaining({ childCount: 2 }))
+  expect(nodes[footerIndex + 1]).toEqual(expect.objectContaining({ className: 'ClaudeResponseActions' }))
+  expect(
+    nodes.slice(footerIndex).find((node) => typeof node.className === 'string' && node.className.includes('ClaudeMessageTimeAnswer')),
+  ).toBeDefined()
 })

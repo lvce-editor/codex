@@ -19,5 +19,7 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   const status = entry.locator('.ClaudeRunStatus')
   await expect(status).toHaveText('Failed')
   await expect(output).toHaveText('Partial answer')
-  await expect(error).toHaveText('Killed')
+  await expect(error).toHaveText('Claude Code process exited with code 137.')
+  const stderr = entry.locator('.ClaudeErrorStderr')
+  await expect(stderr).toHaveText('Killed')
 }

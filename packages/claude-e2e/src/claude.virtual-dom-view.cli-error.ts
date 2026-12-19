@@ -15,6 +15,8 @@ export const test: Test = async ({ Command, expect, Locator }) => {
 
   const status = Locator('.ClaudeRunStatus')
   const error = Locator('.ClaudeEntry .ClaudeErrorMessage')
+  const stderr = Locator('.ClaudeErrorStderr')
   await expect(status).toHaveText('Failed')
-  await expect(error).toHaveText('Invalid API key')
+  await expect(error).toHaveText('Claude Code process exited with code 1.')
+  await expect(stderr).toHaveText('Invalid API key')
 }

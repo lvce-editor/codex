@@ -1,9 +1,11 @@
 import type { CreateClaudeClientOptions, ClaudeClient } from '../ClaudeClient/ClaudeClient.ts'
-import type { AccountStatus, ClaudeEntry, CommandList, RunSnapshot, SessionSummary, UsageReport } from '../ClaudeTypes/ClaudeTypes.ts'
+import type { AccountStatus, ClaudeEntry, CommandList, LoginResult, RunSnapshot, SessionSummary, UsageReport } from '../ClaudeTypes/ClaudeTypes.ts'
 import { createDefaultRpc } from '../CreateDefaultRpc/CreateDefaultRpc.ts'
 import { getExecutable } from '../GetExecutable/GetExecutable.ts'
+import { getLoginArgs } from '../GetLoginArgs/GetLoginArgs.ts'
 import { getWorkspaceKind } from '../GetWorkspaceKind/GetWorkspaceKind.ts'
 import { getWorkspaceScheme } from '../GetWorkspaceScheme/GetWorkspaceScheme.ts'
+import { runInTerminal } from '../RunInTerminal/RunInTerminal.ts'
 import { UnsupportedWorkspaceError } from '../Workspace/Workspace.ts'
 
 export const createClaudeClient = async (options: Readonly<CreateClaudeClientOptions> = {}): Promise<ClaudeClient> => {
@@ -15,10 +17,13 @@ export const createClaudeClient = async (options: Readonly<CreateClaudeClientOpt
     throw new UnsupportedWorkspaceError(getWorkspaceScheme(workspaceUri))
   }
   const rpc = await (options.createRpc || createDefaultRpc)()
+  const executable = await getExecutable(options.executable)
   await rpc.invoke('Claude.configure', {
-    executable: await getExecutable(options.executable),
+    executable,
   })
   return {
+    answerPermission: async (runId, requestId, decision, feedback = '') =>
+      (await rpc.invoke('Claude.answerPermission', runId, requestId, decision, feedback)) as RunSnapshot,
     answerPlan: async (runId, requestId, decision) => (await rpc.invoke('Claude.answerPlan', runId, requestId, decision)) as RunSnapshot,
     answerQuestion: async (runId, requestId, answers) => (await rpc.invoke('Claude.answerQuestion', runId, requestId, answers)) as RunSnapshot,
     dispose: () => rpc.dispose(),
@@ -32,6 +37,16 @@ export const createClaudeClient = async (options: Readonly<CreateClaudeClientOpt
     listCommands: async (commandOptions) => (await rpc.invoke('Claude.listCommands', commandOptions)) as CommandList,
     listFiles: async (cwd, listOptions = {}) => (await rpc.invoke('Claude.listFiles', cwd, listOptions)) as readonly string[],
     listSessions: async (cwd, sessionOptions = {}) => (await rpc.invoke('Claude.listSessions', cwd, sessionOptions)) as readonly SessionSummary[],
+    // The login can ask to paste a code from the browser, so it runs in an
+    // integrated terminal. The terminal does not report when it exits; the
+    // view reads the account until it is logged in.
+    login: async (loginOptions): Promise<LoginResult> => {
+      if (!loginOptions.cwd) {
+        return { error: 'Open a folder to sign in from here, or run "claude auth login" in a terminal.', finished: true }
+      }
+      await (options.runInTerminal || runInTerminal)({ args: getLoginArgs(loginOptions.method), command: executable, cwd: loginOptions.cwd })
+      return { error: '', finished: false }
+    },
     readRun: async (runId, afterVersion) => (await rpc.invoke('Claude.readRun', runId, afterVersion)) as RunSnapshot,
     readSession: async (cwd, sessionId, sessionOptions = {}) =>
       (await rpc.invoke('Claude.readSession', cwd, sessionId, sessionOptions)) as readonly ClaudeEntry[],
