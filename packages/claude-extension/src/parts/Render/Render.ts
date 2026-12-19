@@ -44,6 +44,7 @@ import { getPermissionItemId } from '../GetPermissionItemId/GetPermissionItemId.
 import { getPermissionLabel } from '../GetPermissionLabel/GetPermissionLabel.ts'
 import { getPermissionMenuItems } from '../GetPermissionMenuItems/GetPermissionMenuItems.ts'
 import { getPermissionMenuSelectedIndex } from '../GetPermissionMenuSelectedIndex/GetPermissionMenuSelectedIndex.ts'
+import { getPinnedTodoList } from '../GetPinnedTodoList/GetPinnedTodoList.ts'
 import { getPromptCacheStatus } from '../GetPromptCacheStatus/GetPromptCacheStatus.ts'
 import { getReadResultSummary } from '../GetReadResultSummary/GetReadResultSummary.ts'
 import { getRecentSessions } from '../GetRecentSessions/GetRecentSessions.ts'
@@ -83,6 +84,7 @@ import { renderPermission } from '../RenderPermission/RenderPermission.ts'
 import { renderPermissionIcon } from '../RenderPermissionIcon/RenderPermissionIcon.ts'
 import { renderPermissionItem } from '../RenderPermissionItem/RenderPermissionItem.ts'
 import { renderPermissionMenuHint } from '../RenderPermissionMenuHint/RenderPermissionMenuHint.ts'
+import { renderPinnedTodoList } from '../RenderPinnedTodoList/RenderPinnedTodoList.ts'
 import { renderPlan } from '../RenderPlan/RenderPlan.ts'
 import { renderQuestion } from '../RenderQuestion/RenderQuestion.ts'
 import { renderSlashMenu } from '../RenderSlashMenu/RenderSlashMenu.ts'
@@ -160,6 +162,9 @@ export interface ClaudeViewState {
   permissionMenu: PermissionMenuState
   // Whether the file picker of the + button is open.
   pickingFile: boolean
+  // Whether the pinned todos above the composer are collapsed to their header.
+  // The choice is kept across turns; see getPinnedTodoList.
+  pinnedTodosCollapsed: boolean
   // The plan of the ExitPlanMode tool that Claude waits for the approval of,
   // or null.
   plan: PlanCardState | null
@@ -880,8 +885,9 @@ export const render = (
   state: Readonly<ClaudeViewState>,
   now: number = Date.now(),
   highlighter: CodeHighlighter = noHighlighter,
-): ReturnType<typeof flatten> =>
-  flatten(
+): ReturnType<typeof flatten> => {
+  const pinnedTodoList = getPinnedTodoList(state.entries)
+  return flatten(
     div('ClaudeRoot', [
       renderHeader(state),
       ...renderHistory(state, now),
@@ -892,7 +898,9 @@ export const render = (
       ...renderPermission(state.permission),
       ...renderPlan(state.plan, highlighter),
       ...renderQuestion(state.question),
+      ...(pinnedTodoList ? [renderPinnedTodoList(pinnedTodoList, state.pinnedTodosCollapsed)] : []),
       renderComposer(state, now),
       renderUsagePanel(state.usagePanel, state.account),
     ]),
   )
+}

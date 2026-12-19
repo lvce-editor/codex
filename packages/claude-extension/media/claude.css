@@ -1950,6 +1950,52 @@ like the Claude Code VS Code extension. */
   line-height: 1;
 }
 
+/* The todos of the running turn, pinned above the composer. The list scrolls
+   inside its own limit so that the transcript keeps most of the height. */
+.ClaudePinnedTodos {
+  background: var(--InputBackground, #313131);
+  border: 1px solid var(--InputBorder, #3c3c3c);
+  border-bottom: none;
+  border-radius: 10px 10px 0 0;
+  flex: 0 0 auto;
+  margin: 0 10px;
+  max-height: 30vh;
+  overflow: auto;
+  padding: 6px 10px;
+}
+
+.ClaudePinnedTodosHeader {
+  align-items: center;
+  background: none;
+  border: none;
+  color: inherit;
+  cursor: pointer;
+  display: flex;
+  font: inherit;
+  gap: 6px;
+  padding: 0;
+  text-align: left;
+  width: 100%;
+}
+
+.ClaudePinnedTodosHeader::after {
+  color: var(--DescriptionForeground, #9d9d9d);
+  content: '▾';
+  display: inline-block;
+  flex: 0 0 auto;
+}
+
+.ClaudePinnedTodosCollapsed .ClaudePinnedTodosHeader::after {
+  transform: rotate(-90deg);
+}
+
+.ClaudePinnedTodosCount {
+  color: var(--DescriptionForeground, #9d9d9d);
+  font-size: 12px;
+  margin-left: auto;
+  white-space: nowrap;
+}
+
 .ClaudeComposer {
   background: var(--InputBackground, #313131);
   border: 1px solid var(--InputBorder, #3c3c3c);

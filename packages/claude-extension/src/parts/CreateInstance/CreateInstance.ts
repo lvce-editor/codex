@@ -211,6 +211,8 @@ export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
   readonly toggleMessageMenu: (entryId: string) => void
   readonly toggleModelMenu: () => void
   readonly togglePermissionMenu: () => void
+  // Collapses or expands the pinned todos above the composer.
+  readonly togglePinnedTodos: () => void
   // Shows or hides the subagent activity of an Agent tool call.
   readonly toggleTool: (toolId: string) => void
   // Clamps or expands a long prompt, see isLongPrompt.
@@ -1986,6 +1988,9 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         case 'togglePermissionMenu':
           instance.togglePermissionMenu()
           return
+        case 'togglePinnedTodos':
+          instance.togglePinnedTodos()
+          return
         case 'usagePeriod:day':
           instance.selectUsagePeriod('day')
           return
@@ -2560,6 +2565,10 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       } else {
         instance.openPermissionMenu()
       }
+    },
+    togglePinnedTodos(): void {
+      state.pinnedTodosCollapsed = !state.pinnedTodosCollapsed
+      requestRerender()
     },
     toggleTool(toolId: string): void {
       if (!toolId) {

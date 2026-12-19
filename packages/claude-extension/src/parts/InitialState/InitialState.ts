@@ -37,6 +37,7 @@ export const createInitialState = (): ClaudeViewState => ({
   permission: null,
   permissionMenu: { selectedIndex: 0, visible: false },
   pickingFile: false,
+  pinnedTodosCollapsed: false,
   plan: null,
   prompt: '',
   promptCacheExpiresAt: 0,
