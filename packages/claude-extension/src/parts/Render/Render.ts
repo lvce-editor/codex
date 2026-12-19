@@ -48,6 +48,7 @@ import { getPromptCacheStatus } from '../GetPromptCacheStatus/GetPromptCacheStat
 import { getReadResultSummary } from '../GetReadResultSummary/GetReadResultSummary.ts'
 import { getRecentSessions } from '../GetRecentSessions/GetRecentSessions.ts'
 import { getRunElapsedLabel } from '../GetRunElapsedLabel/GetRunElapsedLabel.ts'
+import { getTodoList, todoWriteToolName } from '../GetTodoList/GetTodoList.ts'
 import { getToolFileTarget } from '../GetToolFileTarget/GetToolFileTarget.ts'
 import { getToolSummary } from '../GetToolSummary/GetToolSummary.ts'
 import { getUnavailableNotice } from '../GetUnavailableNotice/GetUnavailableNotice.ts'
@@ -85,6 +86,7 @@ import { renderPermissionMenuHint } from '../RenderPermissionMenuHint/RenderPerm
 import { renderPlan } from '../RenderPlan/RenderPlan.ts'
 import { renderQuestion } from '../RenderQuestion/RenderQuestion.ts'
 import { renderSlashMenu } from '../RenderSlashMenu/RenderSlashMenu.ts'
+import { renderTodoCard } from '../RenderTodoCard/RenderTodoCard.ts'
 import { renderToolResult, getToggleToolResultName, getToolResultKey } from '../RenderToolResult/RenderToolResult.ts'
 import { renderUnavailable } from '../RenderUnavailable/RenderUnavailable.ts'
 import { renderUsageBanner } from '../RenderUsageBanner/RenderUsageBanner.ts'
@@ -400,8 +402,14 @@ export const renderToolCall = (block: Readonly<ToolBlock>, entryStatus: RunStatu
   if (status !== 'error' && block.name === multiEditToolName) {
     return renderMultiEditCard(block, status, summary, getMultiEditDiff(block.input))
   }
-  const toolName = element(VirtualDomElements.Strong, 'ClaudeToolName', [textNode(block.name)])
   const className = `ClaudeTimelineItem ClaudeToolCall ClaudeToolCall${status} ${toolDotClasses[status]}`
+  // A failed TodoWrite keeps its error text, and malformed todos show the
+  // generic card.
+  const todoList = status !== 'error' && block.name === todoWriteToolName ? getTodoList(block.input) : undefined
+  if (todoList) {
+    return renderTodoCard(className, todoList)
+  }
+  const toolName = element(VirtualDomElements.Strong, 'ClaudeToolName', [textNode(block.name)])
   // A failed Write shows its error instead of the content it could not write.
   const writeContent = status === 'error' ? undefined : getWriteContent(block)
   if (writeContent !== undefined) {
