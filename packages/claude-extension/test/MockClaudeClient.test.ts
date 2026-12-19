@@ -208,3 +208,43 @@ test('asks the questions of the AskUserQuestion tool with mock data', async () =
   ])
   await client.dispose()
 })
+
+test('asks to approve the plan of the ExitPlanMode tool with mock data', async () => {
+  const input = { plan: '# Plan\n\n- Add multiply' }
+  const client = createMockClaudeClient({
+    events: [
+      {
+        message: { content: [{ id: 'tool-1', input, name: 'ExitPlanMode', type: 'tool_use' }], id: 'message-1', role: 'assistant' },
+        type: 'assistant',
+      },
+      {
+        request: { input, subtype: 'can_use_tool', tool_name: 'ExitPlanMode', tool_use_id: 'tool-1' },
+        request_id: 'request-1',
+        type: 'control_request',
+      },
+      { is_error: false, result: 'Done', subtype: 'success', type: 'result' },
+    ],
+  })
+  const started = await client.startRun({ cwd: '', permissionMode: 'plan', prompt: 'Plan it', sessionId: '' })
+  let snapshot = await client.readRun(started.id, -1)
+  while (!snapshot.plan) {
+    snapshot = await client.readRun(started.id, snapshot.version)
+  }
+  expect(snapshot.plan).toEqual({ plan: input.plan, planFilePath: '', requestId: 'request-1', toolUseId: 'tool-1' })
+
+  await client.answerPlan(started.id, 'request-1', { kind: 'accept', permissionMode: 'auto' })
+  while (snapshot.status === 'running') {
+    snapshot = await client.readRun(started.id, snapshot.version)
+  }
+
+  expect(snapshot.status).toBe('completed')
+  expect(snapshot.plan).toBeNull()
+  expect(snapshot.blocks).toEqual([
+    expect.objectContaining({
+      name: 'ExitPlanMode',
+      result: 'User has approved your plan. You can now start coding. Start with updating your todo list if applicable',
+      status: 'done',
+    }),
+  ])
+  await client.dispose()
+})

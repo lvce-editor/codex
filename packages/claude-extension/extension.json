@@ -137,6 +137,22 @@
       "label": "Claude Code: Close Account & Usage"
     },
     {
+      "id": "claude.plan.selectNext",
+      "label": "Claude Code: Highlight Next Plan Choice"
+    },
+    {
+      "id": "claude.plan.selectPrevious",
+      "label": "Claude Code: Highlight Previous Plan Choice"
+    },
+    {
+      "id": "claude.plan.submit",
+      "label": "Claude Code: Choose Highlighted Plan Choice"
+    },
+    {
+      "id": "claude.plan.keepPlanning",
+      "label": "Claude Code: Keep Planning"
+    },
+    {
       "id": "claude.question.selectNext",
       "label": "Claude Code: Highlight Next Answer"
     },
@@ -294,6 +310,26 @@
       "key": "Escape",
       "command": "claude.usagePanel.close",
       "when": "claude.usagePanelFocus"
+    },
+    {
+      "key": "DownArrow",
+      "command": "claude.plan.selectNext",
+      "when": "claude.planFocus"
+    },
+    {
+      "key": "UpArrow",
+      "command": "claude.plan.selectPrevious",
+      "when": "claude.planFocus"
+    },
+    {
+      "key": "Enter",
+      "command": "claude.plan.submit",
+      "when": "claude.planSubmit"
+    },
+    {
+      "key": "Escape",
+      "command": "claude.plan.keepPlanning",
+      "when": "claude.planCancel"
     },
     {
       "key": "DownArrow",

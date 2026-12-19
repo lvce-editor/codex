@@ -4,6 +4,7 @@ import type {
   CommandList,
   CommandOptions,
   ListFilesOptions,
+  PlanDecision,
   QuestionAnswers,
   RewindFilesOptions,
   RunSnapshot,
@@ -15,6 +16,8 @@ import type {
 } from '../ClaudeTypes/ClaudeTypes.ts'
 
 export interface ClaudeClient {
+  // Sends the decision about a plan of the ExitPlanMode tool.
+  readonly answerPlan: (runId: string, requestId: string, decision: Readonly<PlanDecision>) => Promise<RunSnapshot>
   // Sends the answers to questions of the AskUserQuestion tool, or cancels
   // them without answers.
   readonly answerQuestion: (runId: string, requestId: string, answers: QuestionAnswers | null) => Promise<RunSnapshot>

@@ -5,6 +5,7 @@ import type {
   CommandList,
   ErrorKind,
   MockClaudeData,
+  PlanDecision,
   QuestionAnswers,
   RewindFilesOptions,
   RunSnapshot,
@@ -14,7 +15,7 @@ import type {
   StartRunOptions,
   UsageReport,
 } from '../ClaudeTypes/ClaudeTypes.ts'
-import type { QuestionRequest } from '../HandleControlRequest/HandleControlRequest.ts'
+import type { PlanRequest, QuestionRequest } from '../HandleControlRequest/HandleControlRequest.ts'
 import type { MockRunOutput } from '../MockClaudeOutput/MockClaudeOutput.ts'
 import type { StreamState } from '../StreamJsonParser/StreamJsonParser.ts'
 import { classifyRunError } from '../ClassifyRunError/ClassifyRunError.ts'
@@ -29,6 +30,7 @@ import { getMockRewindOutput, getMockRunOutput } from '../GetMockRunOutput/GetMo
 import { getMockTranscript } from '../GetMockTranscript/GetMockTranscript.ts'
 import { getMockUsageOutput } from '../GetMockUsageOutput/GetMockUsageOutput.ts'
 import { getNotInstalledMessage } from '../GetNotInstalledMessage/GetNotInstalledMessage.ts'
+import { assertPlanDecision, getPlanResponse } from '../GetPlanResponse/GetPlanResponse.ts'
 import { getPromptCacheInfo } from '../GetPromptCacheInfo/GetPromptCacheInfo.ts'
 import { getPromptInput } from '../GetPromptInput/GetPromptInput.ts'
 import { getQuestionResponse } from '../GetQuestionResponse/GetQuestionResponse.ts'
@@ -52,11 +54,19 @@ interface MockQuestion {
   readonly respond: (response: string) => void
 }
 
+interface MockPlan {
+  readonly request: PlanRequest
+  // Receives the control response line with the decision.
+  readonly respond: (response: string) => void
+}
+
 interface MockRun {
   error: string
   errorDetail: string
   errorKind: ErrorKind
   readonly id: string
+  // Plans of the ExitPlanMode tool that wait for the approval.
+  plans: readonly MockPlan[]
   readonly promptId: string
   // Questions of the AskUserQuestion tool that wait for the user.
   questions: readonly MockQuestion[]
@@ -99,6 +109,7 @@ export class MockClaudeRunner {
       id: run.id,
       messageId: run.stream.lastMessageId,
       output: run.stream.output,
+      plan: run.plans.at(0)?.request.plan || null,
       promptCache: getPromptCacheInfo(run.stream, Date.now()),
       promptId: run.promptId,
       question: run.questions.at(0)?.request.question || null,
@@ -127,9 +138,10 @@ export class MockClaudeRunner {
     run.errorKind = error ? errorKind || 'unknown' : ''
     run.errorDetail = errorDetail
     // The play loop ends once the run stopped.
-    for (const pending of run.questions) {
+    for (const pending of [...run.questions, ...run.plans]) {
       pending.respond('')
     }
+    run.plans = []
     run.questions = []
     this.notify(run)
     this.pruneRuns()
@@ -206,6 +218,11 @@ export class MockClaudeRunner {
       run.questions = [...run.questions, { request: action.request, respond: resolve }]
       this.notify(run)
       response = await promise
+    } else if (action.kind === 'plan') {
+      const { promise, resolve } = Promise.withResolvers<string>()
+      run.plans = [...run.plans, { request: action.request, respond: resolve }]
+      this.notify(run)
+      response = await promise
     } else {
       ;({ response } = action)
     }
@@ -230,6 +247,19 @@ export class MockClaudeRunner {
     return this.snapshot(run)
   }
 
+  answerPlan(runId: string, requestId: string, decision: Readonly<PlanDecision>): RunSnapshot {
+    const checked = assertPlanDecision(decision)
+    const run = this.getRun(runId)
+    const pending = run.plans.find((item) => item.request.plan.requestId === requestId)
+    if (!pending) {
+      throw new Error('The plan was already answered.')
+    }
+    run.plans = run.plans.filter((item) => item !== pending)
+    pending.respond(getPlanResponse(requestId, pending.request.input, checked))
+    this.notify(run)
+    return this.snapshot(run)
+  }
+
   private async failNotInstalled(run: MockRun): Promise<void> {
     await delay(0)
     this.finish(run, 'failed', getNotInstalledMessage(mockExecutable), 'notInstalled')
@@ -247,6 +277,7 @@ export class MockClaudeRunner {
       errorKind: '',
       id: `run-${runNumber}`,
       // The uuid that the CLI would keep for the prompt in the session.
+      plans: [],
       promptId: `mock-prompt-${runNumber}`,
       questions: [],
       status: 'running',
