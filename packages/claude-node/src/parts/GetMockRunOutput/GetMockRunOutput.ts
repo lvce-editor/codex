@@ -1,5 +1,6 @@
 import type { MockClaudeData } from '../ClaudeTypes/ClaudeTypes.ts'
 import type { MockRunOutput, MockOutputLine } from '../MockClaudeOutput/MockClaudeOutput.ts'
+import { getMockTurnData } from '../GetMockTurnData/GetMockTurnData.ts'
 import { getPromptFromInput } from '../GetPromptFromInput/GetPromptFromInput.ts'
 import { getResumedSessionId } from '../GetResumedSessionId/GetResumedSessionId.ts'
 import { getScriptedLines } from '../GetScriptedLines/GetScriptedLines.ts'
@@ -27,17 +28,53 @@ The uuid of the assistant message that answers a prompt of the mock CLI.
 export const getMockReplyId = (promptId: string): string => `mock-reply-${promptId || '1'}`
 
 /**
-Returns what the mock CLI writes for a prompt run.
+The session of a mock CLI process with the given arguments. A process that
+neither resumes nor forks a session starts the given new session.
 */
-export const getMockRunOutput = (data: Readonly<MockClaudeData>, cliArgs: readonly string[], input: string): MockRunOutput => {
-  const { prompt, promptId } = cliArgs.includes('--input-format') ? getPromptFromInput(input) : { prompt: input.trim(), promptId: '' }
+export const getMockSessionId = (data: Readonly<MockClaudeData>, cliArgs: readonly string[], newSessionId = ''): string => {
   const resumed = getResumedSessionId(cliArgs)
-  const forked = cliArgs.includes('--fork-session')
-  const resumeSessionAt = getArgument(cliArgs, '--resume-session-at')
   // A fork continues in a new session.
-  const sessionId = (resumed && (forked ? `${resumed}-fork` : resumed)) || data.sessionId || defaultSessionId
-  const resumeLabel = getResumeLabel(resumed, resumeSessionAt, forked)
-  const chunks = data.chunks || [...(resumeLabel ? [resumeLabel] : []), 'Mock Claude received: ', prompt]
+  const forked = cliArgs.includes('--fork-session')
+  return (resumed && (forked ? `${resumed}-fork` : resumed)) || newSessionId || data.sessionId || defaultSessionId
+}
+
+/**
+Which prompt of its process the mock CLI answers. The CLI process stays alive
+between the prompts of a session.
+*/
+export interface MockTurnInfo {
+  // 1 for the first prompt of the process.
+  readonly promptNumber: number
+  // The session of the process, see getMockSessionId.
+  readonly sessionId: string
+}
+
+const getPromptLabel = (cliArgs: readonly string[], turn: Readonly<MockTurnInfo>): string => {
+  if (turn.promptNumber > 1) {
+    return `[session ${turn.sessionId}, prompt ${turn.promptNumber}] `
+  }
+  return getResumeLabel(getResumedSessionId(cliArgs), getArgument(cliArgs, '--resume-session-at'), cliArgs.includes('--fork-session'))
+}
+
+const isResultEvent = (event: unknown): boolean =>
+  typeof event === 'object' && event !== null && 'type' in event && (event as { readonly type: unknown }).type === 'result'
+
+/**
+Returns what the mock CLI writes for a prompt. Without turn information, the
+prompt is the first one of its process.
+*/
+export const getMockRunOutput = (
+  mockData: Readonly<MockClaudeData>,
+  cliArgs: readonly string[],
+  input: string,
+  turnInfo?: Readonly<MockTurnInfo>,
+): MockRunOutput => {
+  const turn = turnInfo || { promptNumber: 1, sessionId: getMockSessionId(mockData, cliArgs) }
+  const { prompt, promptId } = cliArgs.includes('--input-format') ? getPromptFromInput(input) : { prompt: input.trim(), promptId: '' }
+  const data = getMockTurnData(mockData, prompt)
+  const { sessionId } = turn
+  const promptLabel = getPromptLabel(cliArgs, turn)
+  const chunks = data.chunks || [...(promptLabel ? [promptLabel] : []), 'Mock Claude received: ', prompt]
   const delayMs = data.delayMs ?? 0
   // A run whose prompt contains failingPrompt exits with an error, like a CLI
   // that fails, while the other runs still succeed.
@@ -86,9 +123,11 @@ export const getMockRunOutput = (data: Readonly<MockClaudeData>, cliArgs: readon
       },
     )
   }
+  const hasResult = data.events ? data.events.some(isResultEvent) : !hang && !exitCode
   return {
     exitCode: hang ? 0 : exitCode,
     hang,
+    hasResult,
     lines,
     stderr: failed ? data.stderr || 'The mock CLI failed.' : data.stderr || '',
   }

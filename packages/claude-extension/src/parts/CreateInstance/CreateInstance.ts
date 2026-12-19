@@ -857,6 +857,21 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     })
   }
 
+  // Like the Claude Code VS Code extension, the Claude CLI process of a chat
+  // keeps running between prompts. It ends with the chat; a later prompt of
+  // the chat resumes the session in a new process.
+  const endChatSession = async (sessionId: string): Promise<void> => {
+    if (!sessionId) {
+      return
+    }
+    try {
+      const client = await getClient()
+      await client.endSession(sessionId)
+    } catch {
+      // The process may already have exited.
+    }
+  }
+
   // Shows a chat, keeping the history, workspace, login, usage limit and
   // chosen mode. Those belong to the account rather than to a chat.
   const showChat = (
@@ -864,6 +879,9 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     history: ClaudeViewState['history'],
   ): void => {
     followedRunId = ''
+    if (state.sessionId !== chat.sessionId) {
+      void endChatSession(state.sessionId)
+    }
     // Prompts still queued belong to the chat they were typed in, so they go
     // back to the composer instead of being sent to the new chat.
     const returned = getReturnedComposerState(state.queuedPrompts)
@@ -1475,15 +1493,15 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       globalThis.clearTimeout(runElapsedTimer)
       runElapsedTimer = undefined
       activeInstances.delete(instance)
-      if (!state.activeRunId) {
-        return
+      if (state.activeRunId) {
+        try {
+          const client = await getClient()
+          await client.stopRun(state.activeRunId)
+        } catch {
+          // The run may already have finished.
+        }
       }
-      try {
-        const client = await getClient()
-        await client.stopRun(state.activeRunId)
-      } catch {
-        // The run may already have finished.
-      }
+      await endChatSession(state.sessionId)
     },
     getComponentState(): ClaudeViewState {
       return state

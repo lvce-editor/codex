@@ -59,7 +59,7 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   // A follow-up prompt continues the forked session.
   await submitPrompt(Command, 'Follow-up')
   await expect(outputs).toHaveCount(3)
-  await expect(followUpOutput).toHaveText('[resumed session-42-fork] Mock Claude received: Follow-up')
+  await expect(followUpOutput).toHaveText('[session session-42-fork, prompt 2] Mock Claude received: Follow-up')
 
   // The chat that was forked stays in the session history.
   await clickButton(Command, 'toggleHistory')

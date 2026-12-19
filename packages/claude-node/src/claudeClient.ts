@@ -30,6 +30,7 @@ export const commandMap = {
   'Claude.answerQuestion': (runId: string, requestId: string, answers: QuestionAnswers | null): RunSnapshot =>
     runner.answerQuestion(runId, requestId, answers),
   'Claude.configure': (options: Readonly<ConfigureOptions>): void => runner.configure(options),
+  'Claude.endSession': (sessionId: string): void => runner.endSession(sessionId),
   'Claude.getAccount': (): Promise<AccountStatus> => runner.getAccount(),
   'Claude.getUsage': (options: Readonly<UsageOptions>): Promise<UsageReport> => runner.getUsage(options),
   'Claude.listCommands': (options: Readonly<CommandOptions>): Promise<CommandList> => runner.listCommands(options),

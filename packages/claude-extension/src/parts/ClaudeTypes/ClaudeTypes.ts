@@ -283,6 +283,19 @@ export interface MockAccount {
   readonly subscriptionType?: string | null
 }
 
+// How the mock CLI answers prompts that contain a text, see the mock CLI.
+export interface MockTurn {
+  readonly chunks?: readonly string[]
+  readonly delayMs?: number
+  readonly events?: readonly unknown[]
+  readonly exitCode?: number
+  readonly hang?: boolean
+  readonly isError?: boolean
+  readonly prompt: string
+  readonly resultText?: string
+  readonly stderr?: string
+}
+
 export interface MockClaudeData {
   readonly account?: MockAccount
   readonly chunks?: readonly string[]
@@ -305,6 +318,8 @@ export interface MockClaudeData {
   // Saved sessions of the Claude CLI in the workspace folder.
   readonly sessions?: readonly MockSession[]
   readonly stderr?: string
+  // Prompts that the mock CLI answers differently; the first match wins.
+  readonly turns?: readonly MockTurn[]
   /**
   Behave as if the node process could not start, with this error message.
   */

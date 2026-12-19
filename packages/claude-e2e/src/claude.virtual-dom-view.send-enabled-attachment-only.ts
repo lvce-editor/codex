@@ -12,11 +12,16 @@ export const test: Test = async ({ Command, expect, Locator, QuickPick }) => {
   })
 
   const send = Locator('.ClaudeSendButton')
+  const menu = Locator('.ClaudeAddMenu')
+  const quickPickItems = Locator('.QuickPickItem')
   const attachment = Locator('.ClaudeComposerAttachments .ClaudeAttachmentLabel')
   const entries = Locator('.ClaudeEntry')
 
   await clickButton(Command, 'toggleAddMenu')
   await clickButton(Command, 'addMenu:attachFile')
+  await expect(menu).toHaveCount(0)
+  // The picker opens after the workspace files were read.
+  await expect(quickPickItems).toHaveCount(1)
   await QuickPick.selectItem('src/main.ts')
   await expect(attachment).toHaveText('main.ts')
 
