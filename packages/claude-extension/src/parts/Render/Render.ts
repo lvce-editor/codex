@@ -24,11 +24,13 @@ import { getAccountNotice } from '../GetAccountNotice/GetAccountNotice.ts'
 import { getAddMenuItemId } from '../GetAddMenuItemId/GetAddMenuItemId.ts'
 import { getAddMenuSelectedIndex } from '../GetAddMenuSelectedIndex/GetAddMenuSelectedIndex.ts'
 import { getChatHistorySections } from '../GetChatHistorySections/GetChatHistorySections.ts'
+import { getFullChatTitle } from '../GetChatTitle/GetChatTitle.ts'
 import { getContentLines } from '../GetContentLines/GetContentLines.ts'
 import { getCurrentPermissionModeId } from '../GetCurrentPermissionModeId/GetCurrentPermissionModeId.ts'
 import { getDateSeparatorLabels } from '../GetDateSeparatorLabels/GetDateSeparatorLabels.ts'
 import { getEntryClassName } from '../GetEntryClassName/GetEntryClassName.ts'
 import { getFolderName } from '../GetFolderName/GetFolderName.ts'
+import { defaultHeaderTitle, getHeaderTitle } from '../GetHeaderTitle/GetHeaderTitle.ts'
 import { getItemAt } from '../GetItemAt/GetItemAt.ts'
 import { getModelButtonLabel } from '../GetModelButtonLabel/GetModelButtonLabel.ts'
 import { getModelItemId, getModelItemKey } from '../GetModelItemKey/GetModelItemKey.ts'
@@ -156,6 +158,10 @@ export interface ClaudeViewState {
   slashMenu: SlashMenuState
   starting: boolean
   stopping: boolean
+  // The title that the Claude CLI gave the session of the open chat, such as
+  // its generated title or the name given with /rename. Empty until the CLI
+  // names the session; the header shows the first prompt meanwhile.
+  title: string
   // Whether the transcript is scrolled up from its last line. The transcript
   // follows new output only while this is false.
   transcriptScrolledUp: boolean
@@ -206,12 +212,20 @@ export const renderHeaderActions = (state: Readonly<ClaudeViewState>): TreeNode 
     { ariaLabel: 'Chat actions', role: 'toolbar' },
   )
 
-export const renderHeader = (state: Readonly<ClaudeViewState>): TreeNode =>
-  element(VirtualDomElements.Header, 'ClaudeHeader', [
-    element(VirtualDomElements.H2, 'ClaudeTitle', [textNode('Claude Code')]),
+/**
+The header shows the title of the open chat, like the Claude Code VS Code
+extension below its tab. A long title is shortened, with the whole title as
+its tooltip.
+*/
+export const renderHeader = (state: Readonly<ClaudeViewState>): TreeNode => {
+  const title = getHeaderTitle(state.entries, state.title)
+  const fullTitle = getFullChatTitle(state.entries, state.title) || defaultHeaderTitle
+  return element(VirtualDomElements.Header, 'ClaudeHeader', [
+    element(VirtualDomElements.H2, 'ClaudeTitle', [textNode(title)], { title: fullTitle }),
     ...renderAccount(state.account),
     renderHeaderActions(state),
   ])
+}
 
 export const getCurrentChat = (state: Readonly<ClaudeViewState>): ClaudeChat => ({
   bookmarked: state.bookmarked,
@@ -219,6 +233,7 @@ export const getCurrentChat = (state: Readonly<ClaudeViewState>): ClaudeChat => 
   ...(state.forkSource && { forkSource: state.forkSource }),
   id: state.chatId,
   sessionId: state.sessionId,
+  ...(state.title && { title: state.title }),
   updatedAt: state.chatUpdatedAt,
 })
 

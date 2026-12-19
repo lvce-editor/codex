@@ -28,6 +28,13 @@ const getFirstPrompt = (records: readonly JsonRecord[]): string => {
 }
 
 /**
+The name given with /rename, the title the CLI generated, or an older summary.
+Empty when the CLI has not named the session yet.
+*/
+export const getGeneratedSessionTitle = (records: readonly JsonRecord[]): string =>
+  getLatest(records, 'custom-title', 'customTitle') || getLatest(records, 'ai-title', 'aiTitle') || getLatest(records, 'summary', 'summary')
+
+/**
 The title of a saved session, like in `claude --resume`: the name given with
 /rename, the title the CLI generated, an older summary, or the first prompt.
 Empty when the session has no prompt.
@@ -37,10 +44,5 @@ export const getSessionTitle = (records: readonly JsonRecord[]): string => {
   if (!firstPrompt) {
     return ''
   }
-  return (
-    getLatest(records, 'custom-title', 'customTitle') ||
-    getLatest(records, 'ai-title', 'aiTitle') ||
-    getLatest(records, 'summary', 'summary') ||
-    firstPrompt
-  )
+  return getGeneratedSessionTitle(records) || firstPrompt
 }

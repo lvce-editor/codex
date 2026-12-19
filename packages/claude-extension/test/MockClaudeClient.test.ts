@@ -139,6 +139,8 @@ test('lists and reads saved mock sessions', async () => {
   })
 
   expect(await client.listSessions('')).toEqual([{ ageMs: 60_000, sessionId: 'saved-session', title: 'Saved prompt' }])
+  // The saved session has no generated title, so the view shows its first prompt.
+  expect(await client.getSessionTitle('', 'saved-session')).toBe('')
   const [entry] = await client.readSession('', 'saved-session')
   expect(entry).toEqual(
     expect.objectContaining({

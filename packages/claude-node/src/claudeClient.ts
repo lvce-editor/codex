@@ -17,7 +17,7 @@ import type {
   UsageReport,
 } from './parts/ClaudeTypes/ClaudeTypes.ts'
 import { ClaudeRunner } from './parts/ClaudeRunner/ClaudeRunner.ts'
-import { listSessions, readSession } from './parts/ListSessions/ListSessions.ts'
+import { listSessions, readSession, readSessionTitle } from './parts/ListSessions/ListSessions.ts'
 import { listWorkspaceFiles } from './parts/ListWorkspaceFiles/ListWorkspaceFiles.ts'
 
 export { ClaudeRunner, getClaudeArgs, parseAccountStatus } from './parts/ClaudeRunner/ClaudeRunner.ts'
@@ -32,6 +32,8 @@ export const commandMap = {
   'Claude.configure': (options: Readonly<ConfigureOptions>): void => runner.configure(options),
   'Claude.endSession': (sessionId: string): void => runner.endSession(sessionId),
   'Claude.getAccount': (): Promise<AccountStatus> => runner.getAccount(),
+  'Claude.getSessionTitle': (cwd: string, sessionId: string, options?: Readonly<SessionOptions>): Promise<string> =>
+    readSessionTitle(cwd, sessionId, options),
   'Claude.getUsage': (options: Readonly<UsageOptions>): Promise<UsageReport> => runner.getUsage(options),
   'Claude.listCommands': (options: Readonly<CommandOptions>): Promise<CommandList> => runner.listCommands(options),
   'Claude.listFiles': (cwd: string, options?: Readonly<ListFilesOptions>): Promise<readonly string[]> => listWorkspaceFiles(cwd, options),
