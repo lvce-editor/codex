@@ -45,6 +45,7 @@ import { getPermissionMenuSelectedIndex } from '../GetPermissionMenuSelectedInde
 import { getPromptCacheStatus } from '../GetPromptCacheStatus/GetPromptCacheStatus.ts'
 import { getReadResultSummary } from '../GetReadResultSummary/GetReadResultSummary.ts'
 import { getRunElapsedLabel } from '../GetRunElapsedLabel/GetRunElapsedLabel.ts'
+import { getToolBadge, type ToolBadgeKind } from '../GetToolBadge/GetToolBadge.ts'
 import { getToolSummary } from '../GetToolSummary/GetToolSummary.ts'
 import { getUnavailableNotice } from '../GetUnavailableNotice/GetUnavailableNotice.ts'
 import { getUsageWarning } from '../GetUsageWarning/GetUsageWarning.ts'
@@ -284,14 +285,28 @@ export const renderNotices = (state: Readonly<ClaudeViewState>): TreeNode[] =>
     .map(renderNotice)
 
 export const toolDotClasses: Readonly<Record<ToolBlock['status'], string>> = {
+  cancelled: 'ClaudeDotCancelled',
   done: 'ClaudeDotSuccess',
   error: 'ClaudeDotFailure',
   running: 'ClaudeDotProgress',
 }
 
-// A tool that never reported a result ended with its run.
+export const toolBadgeClasses: Readonly<Record<ToolBadgeKind, string>> = {
+  cancelled: 'ClaudeToolBadge ClaudeToolBadgeCancelled',
+  denied: 'ClaudeToolBadge ClaudeToolBadgeDenied',
+  exitCode: 'ClaudeToolBadge ClaudeToolBadgeExitCode',
+  failed: 'ClaudeToolBadge ClaudeToolBadgeFailed',
+}
+
+// A tool that never reported a result was cancelled when its run ended.
 export const getToolStatus = (block: Readonly<ToolBlock>, entryStatus: RunStatus): ToolBlock['status'] =>
-  entryStatus !== 'running' && block.status === 'running' ? 'done' : block.status
+  entryStatus !== 'running' && block.status === 'running' ? 'cancelled' : block.status
+
+// The badge next to the tool name, such as Failed, Denied or Exit code 2.
+const renderToolBadge = (block: Readonly<ToolBlock>, status: ToolBlock['status']): TreeNode[] => {
+  const badge = getToolBadge(block, status)
+  return badge ? [span(toolBadgeClasses[badge.kind], badge.label)] : []
+}
 
 export const multiEditToolName = 'MultiEdit'
 
@@ -309,6 +324,7 @@ const renderMultiEditCard = (block: Readonly<ToolBlock>, status: ToolBlock['stat
   return div(`ClaudeTimelineItem ClaudeToolCall ClaudeToolCall${status} ${toolDotClasses[status]} ClaudeDiffCall`, [
     div('ClaudeToolHeader', [
       toolName,
+      ...renderToolBadge(block, status),
       ...(summary ? [span('ClaudeToolSummary', summary)] : []),
       ...(diff.hunks.length > 0 ? [span('ClaudeDiffCount', `+${diff.added} −${diff.removed}`)] : []),
     ]),
@@ -334,7 +350,12 @@ export const renderToolCall = (block: Readonly<ToolBlock>, entryStatus: RunStatu
   if (writeContent !== undefined) {
     const lines = getContentLines(writeContent)
     return div(`${className} ClaudeWriteCall`, [
-      div('ClaudeToolHeader', [toolName, ...(summary ? [span('ClaudeToolSummary', summary)] : []), span('ClaudeToolLinesAdded', `+${lines.length}`)]),
+      div('ClaudeToolHeader', [
+        toolName,
+        ...renderToolBadge(block, status),
+        ...(summary ? [span('ClaudeToolSummary', summary)] : []),
+        span('ClaudeToolLinesAdded', `+${lines.length}`),
+      ]),
       renderWritePreview(lines, getToggleToolName(block.id), expandedTools.includes(block.id)),
     ])
   }
@@ -343,11 +364,16 @@ export const renderToolCall = (block: Readonly<ToolBlock>, entryStatus: RunStatu
   if (block.name === readToolName && block.status === 'done') {
     const lineCount = getReadResultSummary(block.input, block.result)
     return div(className, [
-      div('ClaudeToolHeader', [toolName, ...(summary ? [span('ClaudeToolSummary', summary)] : []), span('ClaudeToolLineCount', lineCount)]),
+      div('ClaudeToolHeader', [
+        toolName,
+        ...renderToolBadge(block, status),
+        ...(summary ? [span('ClaudeToolSummary', summary)] : []),
+        span('ClaudeToolLineCount', lineCount),
+      ]),
     ])
   }
   return div(className, [
-    div('ClaudeToolHeader', [toolName, ...(summary ? [span('ClaudeToolSummary', summary)] : [])]),
+    div('ClaudeToolHeader', [toolName, ...renderToolBadge(block, status), ...(summary ? [span('ClaudeToolSummary', summary)] : [])]),
     ...renderToolResultOf(block, expandedTools),
   ])
 }
@@ -384,6 +410,7 @@ export const renderAgentCard = (
     'ClaudeToolHeader ClaudeAgentHeader',
     [
       element(VirtualDomElements.Strong, 'ClaudeToolName', [textNode(block.name)]),
+      ...renderToolBadge(block, status),
       ...(summary ? [span('ClaudeToolSummary', summary)] : []),
       element(VirtualDomElements.Span, 'ClaudeAgentHeaderSpacer', []),
       ...(duration ? [span('ClaudeAgentDuration', duration)] : []),
