@@ -1,6 +1,7 @@
 import type { StreamState } from '../StreamJsonParser/StreamJsonParser.ts'
 import { getString } from '../GetString/GetString.ts'
 import { handleAssistantMessage } from '../HandleAssistantMessage/HandleAssistantMessage.ts'
+import { handleInitEvent } from '../HandleInitEvent/HandleInitEvent.ts'
 import { handleRateLimitEvent } from '../HandleRateLimitEvent/HandleRateLimitEvent.ts'
 import { handleResult } from '../HandleResult/HandleResult.ts'
 import { handleStreamEvent } from '../HandleStreamEvent/HandleStreamEvent.ts'
@@ -39,7 +40,7 @@ export const handleClaudeEvent = (state: StreamState, event: unknown, now: numbe
     case 'stream_event':
       return isRecord(event.event) ? handleStreamEvent(withSession, event.event, now, parentToolUseId) : withSession
     case 'system':
-      return handleTaskEvent(withSession, event, now)
+      return getString(event, 'subtype') === 'init' ? handleInitEvent(withSession, event) : handleTaskEvent(withSession, event, now)
     case 'user':
       return isRecord(event.message) ? handleUserMessage(withSession, event.message, now) : withSession
     default:

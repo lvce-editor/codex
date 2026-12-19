@@ -1,5 +1,6 @@
 import type { MockClaudeData } from '../ClaudeTypes/ClaudeTypes.ts'
 import type { MockRunOutput, MockOutputLine } from '../MockClaudeOutput/MockClaudeOutput.ts'
+import { getMockModelId } from '../GetMockModelId/GetMockModelId.ts'
 import { getMockTurnData } from '../GetMockTurnData/GetMockTurnData.ts'
 import { getPromptFromInput } from '../GetPromptFromInput/GetPromptFromInput.ts'
 import { getResumedSessionId } from '../GetResumedSessionId/GetResumedSessionId.ts'
@@ -85,10 +86,13 @@ export const getMockRunOutput = (
   // A run whose prompt contains failingPrompt exits with an error, like a CLI
   // that fails, while the other runs still succeed.
   const failed = Boolean(data.failingPrompt && prompt.includes(data.failingPrompt))
+  const alias = getArgument(cliArgs, '--model')
+  const model = alias ? getMockModelId(alias) : mockData.defaultModel || ''
   const lines: MockOutputLine[] = [
     {
       delayMs: 0,
       line: JSON.stringify({
+        ...(model && { model }),
         session_id: sessionId,
         subtype: 'init',
         type: 'system',

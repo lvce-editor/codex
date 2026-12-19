@@ -1906,7 +1906,7 @@ extension. */
   outline: none;
   padding: 4px;
   position: absolute;
-  width: 200px;
+  width: 240px;
   z-index: 20;
 }
 
@@ -1939,6 +1939,96 @@ extension. */
 
 .ClaudeModelItemCheck {
   flex: 0 0 auto;
+}
+
+.ClaudeModelItemText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ClaudeModelItemLabel,
+.ClaudeModelItemDescription {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ClaudeModelItemDescription {
+  color: var(--DescriptionForeground, #9d9d9d);
+  font-size: 11px;
+}
+
+/* The effort levels as one row, like the effort slider of the Claude Code VS Code extension. */
+.ClaudeModelEffort {
+  align-items: center;
+  border-top: 1px solid var(--MenuSeparatorBackground, #454545);
+  display: flex;
+  font-size: 12px;
+  gap: 8px;
+  justify-content: space-between;
+  margin-top: 2px;
+  padding: 8px 8px 4px;
+}
+
+.ClaudeModelEffortValue {
+  color: var(--DescriptionForeground, #9d9d9d);
+  margin-left: 4px;
+}
+
+.ClaudeModelEffortSteps {
+  align-items: center;
+  background: rgb(128 128 128 / 0.2);
+  border-radius: 999px;
+  display: flex;
+  flex: 0 0 auto;
+  gap: 2px;
+  padding: 2px;
+}
+
+.ClaudeModelEffortStep {
+  background: transparent;
+  border: none;
+  border-radius: 999px;
+  cursor: pointer;
+  height: 14px;
+  padding: 0;
+  position: relative;
+  width: 14px;
+}
+
+.ClaudeModelEffortStep::after {
+  background: var(--DescriptionForeground, #9d9d9d);
+  border-radius: 50%;
+  content: '';
+  height: 4px;
+  left: 5px;
+  opacity: 0.6;
+  position: absolute;
+  top: 5px;
+  width: 4px;
+}
+
+.ClaudeModelEffortStepFilled {
+  background: var(--ButtonBackground, #0e639c);
+}
+
+.ClaudeModelEffortStepFilled::after {
+  background: var(--ButtonForeground, #fff);
+}
+
+.ClaudeModelEffortStepChecked::after {
+  height: 10px;
+  left: 2px;
+  opacity: 1;
+  top: 2px;
+  width: 10px;
+}
+
+.ClaudeModelEffortStep:hover,
+.ClaudeModelEffortStepSelected {
+  outline: 1px solid var(--FocusBorder, #007fd4);
 }
 
 .ClaudeSlashMenu {
