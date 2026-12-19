@@ -15,7 +15,6 @@ import type { SlashMenuState } from '../SlashCommands/SlashCommands.ts'
 import type { UsagePanelState } from '../UsagePanel/UsagePanel.ts'
 import type { TreeNode } from '../VirtualDom/VirtualDom.ts'
 import { addMenuItems, addMenuTitle, type AddMenuState } from '../Attachments/Attachments.ts'
-import { button } from '../Button/Button.ts'
 import { modelMenuTitle, type ModelMenuState, type ResolvedModels } from '../ClaudeModels/ClaudeModels.ts'
 import { div } from '../Div/Div.ts'
 import { element } from '../Element/Element.ts'
@@ -54,7 +53,7 @@ import { getTodoList, todoWriteToolName } from '../GetTodoList/GetTodoList.ts'
 import { getToolFileTarget } from '../GetToolFileTarget/GetToolFileTarget.ts'
 import { getToolSummary } from '../GetToolSummary/GetToolSummary.ts'
 import { getUnavailableNotice } from '../GetUnavailableNotice/GetUnavailableNotice.ts'
-import { getUsageWarning } from '../GetUsageWarning/GetUsageWarning.ts'
+import { getUsageBanner } from '../GetUsageBanner/GetUsageBanner.ts'
 import { getVisibleHistorySections } from '../GetVisibleHistorySections/GetVisibleHistorySections.ts'
 import { getWriteContent } from '../GetWriteContent/GetWriteContent.ts'
 import { groupBlocks } from '../GroupBlocks/GroupBlocks.ts'
@@ -92,6 +91,7 @@ import { renderSlashMenu } from '../RenderSlashMenu/RenderSlashMenu.ts'
 import { renderTodoCard } from '../RenderTodoCard/RenderTodoCard.ts'
 import { renderToolResult, getToggleToolResultName, getToolResultKey } from '../RenderToolResult/RenderToolResult.ts'
 import { renderUnavailable } from '../RenderUnavailable/RenderUnavailable.ts'
+import { renderUsageBanner } from '../RenderUsageBanner/RenderUsageBanner.ts'
 import { renderUsagePanel } from '../RenderUsagePanel/RenderUsagePanel.ts'
 import { renderUserMessage } from '../RenderUserMessage/RenderUserMessage.ts'
 import { renderWritePreview } from '../RenderWritePreview/RenderWritePreview.ts'
@@ -128,7 +128,7 @@ export interface ClaudeViewState {
   // Ids of the entries whose CLI crash banner the user closed. The partial
   // answer of the entry stays.
   dismissedErrors: readonly string[]
-  // The usage warning key the user closed; see getUsageWarning.
+  // The usage warning or limit banner key the user closed; see getUsageBanner.
   dismissedUsageWarning: string
   entries: readonly ClaudeEntry[]
   error: string
@@ -589,30 +589,12 @@ export const renderEntry = (
   ])
 }
 
-const nonBreakingSpace = '\u{A0}'
-
 export const renderUsageWarning = (state: Readonly<ClaudeViewState>): TreeNode[] => {
-  const warning = getUsageWarning(state.rateLimit)
-  if (!warning || warning.key === state.dismissedUsageWarning) {
+  const banner = getUsageBanner(state.entries, state.rateLimit, state.account)
+  if (!banner || banner.key === state.dismissedUsageWarning) {
     return []
   }
-  const reset = warning.resetTime ? ` · resets ${warning.resetTime}` : ''
-  const separator = (): TreeNode => span('ClaudeUsageWarningSeparator', `${nonBreakingSpace}· `)
-  // Keeps the separator after the link, instead of wrapping it onto the next
-  // line on its own.
-  const upgradeLink = element(VirtualDomElements.Span, 'ClaudeUsageWarningNoWrap', [
-    button('openUpgradePage', 'Get more usage', 'ClaudeUsageWarningAction'),
-    separator(),
-  ])
-  // Like the Claude Code VS Code extension, the message and its links flow
-  // as one wrapping line in a banner attached to the top of the composer.
-  const body = div('ClaudeUsageWarningBody', [
-    span('ClaudeUsageWarningText', `${warning.message}${reset}`),
-    separator(),
-    upgradeLink,
-    button('openUsagePage', 'View usage', 'ClaudeUsageWarningAction'),
-  ])
-  return [div('ClaudeUsageWarning', [body, iconButton('dismissUsageWarning', 'Dismiss usage warning', 'ClaudeUsageWarningDismiss')])]
+  return [renderUsageBanner(banner)]
 }
 
 export const renderEntries = (
