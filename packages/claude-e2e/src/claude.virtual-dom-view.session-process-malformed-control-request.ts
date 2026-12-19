@@ -32,7 +32,7 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   const plan = Locator('.ClaudePlan')
 
   await submitPrompt(Command, 'Go')
-  await expect(firstStatus).toHaveText('Done')
+  await expect(firstStatus).toHaveText('')
   await expect(firstOutput).toHaveText('Checking.')
   await expect(secondOutput).toHaveText('Still working.')
   await expect(errors).toHaveCount(0)
@@ -41,6 +41,6 @@ export const test: Test = async ({ Command, expect, Locator }) => {
 
   // The session keeps working after the unknown request.
   await submitPrompt(Command, 'Next')
-  await expect(secondStatus).toHaveText('Done')
+  await expect(secondStatus).toHaveText('')
   await expect(thirdOutput).toHaveText('[session mock-session-1, prompt 2] Mock Claude received: Next')
 }

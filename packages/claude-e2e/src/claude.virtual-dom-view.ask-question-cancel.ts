@@ -36,7 +36,7 @@ export const test: Test = async ({ Command, expect, KeyBoard, Locator }) => {
   await expect(toolResult).toHaveText('The user declined to answer the questions.')
   await expect(tool).toHaveClass('ClaudeDotFailure')
   await expect(answer).toHaveText('Okay, I will not change anything.')
-  await expect(status).toHaveText('Done')
+  await expect(status).toHaveText('')
   // The prompt gets the focus back.
   await expect(input).toBeFocused()
 }

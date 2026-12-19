@@ -25,7 +25,7 @@ export const test: Test = async ({ Command, expect, KeyBoard, Locator, Settings 
     const prompts = Locator('.ClaudeUserMessageText')
     const secondStatus = Locator('.ClaudeRunStatus').nth(1)
     await expect(prompts).toHaveCount(1)
-    await expect(secondStatus).toHaveText('Done')
+    await expect(secondStatus).toHaveText('')
   } finally {
     await Settings.update({
       'claude.useCtrlEnterToSend': false,

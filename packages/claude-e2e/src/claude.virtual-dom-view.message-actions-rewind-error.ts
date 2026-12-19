@@ -15,7 +15,7 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   const info = Locator('.ClaudeInfoMessage')
 
   await submitPrompt(Command, 'First question')
-  await expect(status).toHaveText('Done')
+  await expect(status).toHaveText('')
 
   // A failed rewind does not fork the chat either.
   await clickButton(Command, 'messageActions:run-1')

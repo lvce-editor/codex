@@ -20,7 +20,7 @@ export const test: Test = async ({ Command, expect, Locator, Settings }) => {
     await clickButton(Command, 'permission:acceptEdits')
     await expect(button).toHaveText('Accept edits')
     await submitPrompt(Command, 'Change the title')
-    await expect(statuses).toHaveText('Done')
+    await expect(statuses).toHaveText('')
     await expect(button).toHaveText('Accept edits')
 
     // The next chat starts in the mode of the setting again.

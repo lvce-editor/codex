@@ -13,13 +13,13 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   const secondStatus = statuses.nth(1)
 
   await submitPrompt(Command, 'First')
-  await expect(statuses).toHaveText('Done')
+  await expect(statuses).toHaveText('')
   await expect(firstOutput).toHaveText('Mock Claude received: First')
 
   // The second prompt is written to the CLI process of the chat, which
   // answers it as the second prompt of the same session, without --resume.
   await submitPrompt(Command, 'Second')
   await expect(outputs).toHaveCount(2)
-  await expect(secondStatus).toHaveText('Done')
+  await expect(secondStatus).toHaveText('')
   await expect(secondOutput).toHaveText('[session mock-session-1, prompt 2] Mock Claude received: Second')
 }

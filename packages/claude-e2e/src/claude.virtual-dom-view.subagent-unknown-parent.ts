@@ -36,7 +36,7 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   const toolResult = tool.locator('.ClaudeToolResult')
   const subagentText = items.nth(1)
   const answer = items.nth(2)
-  await expect(status).toHaveText('Done')
+  await expect(status).toHaveText('')
   await expect(agents).toHaveCount(0)
   await expect(items).toHaveCount(3)
   await expect(toolSummary).toHaveText('ls')

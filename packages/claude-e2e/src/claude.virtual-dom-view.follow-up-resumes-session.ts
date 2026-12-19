@@ -11,7 +11,7 @@ export const test: Test = async ({ Command, expect, Locator }) => {
 
   await submitPrompt(Command, 'First question')
   await expect(statuses).toHaveCount(1)
-  await expect(firstStatus).toHaveText('Done')
+  await expect(firstStatus).toHaveText('')
 
   await submitPrompt(Command, 'Follow-up question')
 

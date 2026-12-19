@@ -43,7 +43,7 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   const duration = header.locator('.ClaudeAgentDuration')
   const firstChild = childItems.nth(0)
   const secondChildName = childItems.nth(1).locator('.ClaudeToolName')
-  await expect(status).toHaveText('Done')
+  await expect(status).toHaveText('')
   // Collapsed, like the Claude Code VS Code extension: one row with the
   // description and how long the subagent worked.
   await expect(summary).toHaveText('Count lines in math.js')

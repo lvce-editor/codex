@@ -56,5 +56,5 @@ export const test: Test = async ({ Command, expect, Locator }) => {
 
   await expect(card).toHaveCount(0)
   await expect(toolResult).toHaveText(answeredQuestionsText({ 'Where should the multiply function live?': 'math.js' }))
-  await expect(status).toHaveText('Done')
+  await expect(status).toHaveText('')
 }

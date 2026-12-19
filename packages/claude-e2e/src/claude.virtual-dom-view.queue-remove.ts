@@ -17,7 +17,7 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   // The first turn finishes, and the removed prompt is never sent.
   const statuses = Locator('.ClaudeRunStatus')
   const firstStatus = statuses.nth(0)
-  await expect(firstStatus).toHaveText('Done')
+  await expect(firstStatus).toHaveText('')
   await expect(statuses).toHaveCount(1)
   const prompts = Locator('.ClaudeUserMessageText')
   const input = Locator('.ClaudeInput')

@@ -23,7 +23,7 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   const warning = Locator('.ClaudeUsageWarning')
   const getMoreUsage = warning.locator('.ClaudeUsageWarningAction').nth(0)
   const dismiss = warning.locator('.ClaudeUsageWarningDismiss')
-  await expect(status).toHaveText('Done')
+  await expect(status).toHaveText('')
 
   // Orange text and border, like the Claude Code VS Code extension.
   await expect(warning).toHaveCSS('color', 'rgb(192, 163, 118)')

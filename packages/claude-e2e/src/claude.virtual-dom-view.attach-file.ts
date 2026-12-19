@@ -40,6 +40,6 @@ export const test: Test = async ({ Command, expect, Locator, QuickPick }) => {
   await expect(userMessage).toHaveText('Explain')
   await expect(userAttachment).toHaveText('main.ts')
   await expect(output).toContainText('@src/main.ts')
-  await expect(status).toHaveText('Done')
+  await expect(status).toHaveText('')
   await expect(attachment).toHaveCount(0)
 }

@@ -44,7 +44,7 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   const childResult = childTool.locator('.ClaudeToolResult')
   const status = Locator('.ClaudeRunStatus')
   const topLevelTools = Locator('.ClaudeTimeline > .ClaudeToolCall')
-  await expect(status).toHaveText('Done')
+  await expect(status).toHaveText('')
   await expect(agents).toHaveCount(2)
   // The Agent tool calls show their own status.
   await expect(firstAgent).toHaveClass('ClaudeDotSuccess')

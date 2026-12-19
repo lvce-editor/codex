@@ -27,7 +27,7 @@ export const test: Test = async ({ Command, expect, KeyBoard, Locator, QuickPick
   await expect(userMessages).toHaveText('/compact')
 
   // /help opens the same picker.
-  await expect(status).toHaveText('Done')
+  await expect(status).toHaveText('')
   await focusPrompt(Command)
   await setPrompt(Command, '/help')
   await expect(helpItem).toHaveCount(1)

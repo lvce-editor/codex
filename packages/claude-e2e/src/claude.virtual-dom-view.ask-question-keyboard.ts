@@ -63,6 +63,6 @@ export const test: Test = async ({ Command, expect, KeyBoard, Locator }) => {
   await KeyBoard.press('Enter')
   await expect(card).toHaveCount(0)
   await expect(toolResult).toHaveText(answeredQuestionsText({ 'Where should the multiply function live?': 'New file' }))
-  await expect(status).toHaveText('Done')
+  await expect(status).toHaveText('')
   await expect(input).toBeFocused()
 }

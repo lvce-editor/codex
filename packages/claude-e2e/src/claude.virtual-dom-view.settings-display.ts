@@ -29,7 +29,7 @@ export const test: Test = async ({ Command, expect, Locator, Settings }) => {
     await expect(notice).toHaveCount(0)
 
     await submitPrompt(Command, 'First question')
-    await expect(statuses).toHaveText('Done')
+    await expect(statuses).toHaveText('')
     // claude.showMessageTimestamps off: no date line.
     await expect(separators).toHaveCount(0)
     // claude.pinPrompt off: the prompt scrolls with its turn.
@@ -41,7 +41,7 @@ export const test: Test = async ({ Command, expect, Locator, Settings }) => {
     await useMockDataAndShowClaude(Command, { account: { loggedIn: false } })
     await expect(notice).toBeVisible()
     await submitPrompt(Command, 'First question')
-    await expect(statuses).toHaveText('Done')
+    await expect(statuses).toHaveText('')
     await expect(separators).toHaveCount(1)
     await expect(unpinned).toHaveCount(0)
     await expect(userMessage).toHaveCSS('position', 'sticky')

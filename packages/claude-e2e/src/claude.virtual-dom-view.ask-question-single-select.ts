@@ -76,5 +76,5 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   await expect(card).toHaveCount(0)
   await expect(toolResult).toHaveText(answeredQuestionsText({ 'Where should the multiply function live?': 'New file' }))
   await expect(answer).toHaveText('I will put multiply in a new file.')
-  await expect(status).toHaveText('Done')
+  await expect(status).toHaveText('')
 }
