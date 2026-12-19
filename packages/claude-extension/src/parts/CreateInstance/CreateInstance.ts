@@ -62,6 +62,7 @@ import { insertMention } from '../InsertMention/InsertMention.ts'
 import { isAddMenuItemId } from '../IsAddMenuItemId/IsAddMenuItemId.ts'
 import { isMessageActionEnabled } from '../IsMessageActionEnabled/IsMessageActionEnabled.ts'
 import { isPromptBlank } from '../IsPromptBlank/IsPromptBlank.ts'
+import { isSafeLinkUrl } from '../IsSafeLinkUrl/IsSafeLinkUrl.ts'
 import { isScrolledToBottom } from '../IsScrolledToBottom/IsScrolledToBottom.ts'
 import { isSlashMenuOpen } from '../IsSlashMenuOpen/IsSlashMenuOpen.ts'
 import { closedMessageMenu, isMessageActionId, messageActions, type ForkSource, type MessageActionId } from '../MessageActions/MessageActions.ts'
@@ -503,7 +504,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     state.entries = state.entries.map((entry) => (entry.id === runId ? update(entry) : entry))
   }
 
-  const openUsageLink = async (url: string): Promise<void> => {
+  const openExternalLink = async (url: string): Promise<void> => {
     try {
       await openUri(url)
     } catch (error) {
@@ -1140,6 +1141,15 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       instance.removeQueuedPrompt(Number(name.slice('removeQueued:'.length)))
       return
     }
+    if (name.startsWith('link:')) {
+      // A link in a reply, such as `link:https://example.com`. The scheme is
+      // checked again here, so a crafted name cannot open another scheme.
+      const url = name.slice('link:'.length)
+      if (isSafeLinkUrl(url)) {
+        await openExternalLink(url)
+      }
+      return
+    }
     await handlePrefixedClick(name)
   }
 
@@ -1679,10 +1689,10 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
           await instance.newChat()
           return
         case 'openUpgradePage':
-          await openUsageLink(upgradeUrl)
+          await openExternalLink(upgradeUrl)
           return
         case 'openUsagePage':
-          await openUsageLink(usageUrl)
+          await openExternalLink(usageUrl)
           return
         case 'refreshAccount':
           await instance.refreshAccount()

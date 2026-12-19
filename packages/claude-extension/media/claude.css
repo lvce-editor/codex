@@ -937,6 +937,15 @@ Jump to latest button floats over the bottom of the transcript. */
   vertical-align: super;
 }
 
+.ClaudeMarkdownLink {
+  color: var(--TextLinkForeground, #3794ff);
+  cursor: pointer;
+}
+
+.ClaudeMarkdownLink:hover {
+  text-decoration: underline;
+}
+
 .ClaudeFootnotes {
   border-top: 1px solid var(--BorderColor, rgba(255, 255, 255, 0.2));
   font-size: 12px;
