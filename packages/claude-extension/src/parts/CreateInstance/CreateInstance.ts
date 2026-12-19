@@ -57,6 +57,7 @@ import { getPromptWithAttachments } from '../GetPromptWithAttachments/GetPromptW
 import { getQuestionAnswers } from '../GetQuestionAnswers/GetQuestionAnswers.ts'
 import { getQuestionFocusItems } from '../GetQuestionFocusItems/GetQuestionFocusItems.ts'
 import { getQuestionKeyContext, questionOpenContextKey } from '../GetQuestionKeyContext/GetQuestionKeyContext.ts'
+import { getResponseText } from '../GetResponseText/GetResponseText.ts'
 import { getRewindItems } from '../GetRewindItems/GetRewindItems.ts'
 import { getSelectedAddMenuItemId } from '../GetSelectedAddMenuItemId/GetSelectedAddMenuItemId.ts'
 import { getSelectedPermissionModeId } from '../GetSelectedPermissionModeId/GetSelectedPermissionModeId.ts'
@@ -109,6 +110,7 @@ import { enqueuePrompt, getReturnedComposerState, shouldRunQueueAfter, withoutQu
 import { removeAttachment } from '../RemoveAttachment/RemoveAttachment.ts'
 import { removeChat } from '../RemoveChat/RemoveChat.ts'
 import { getCurrentChat, isBusy, isMessageActionBusy, render, type ClaudeViewState } from '../Render/Render.ts'
+import { canCopyResponse } from '../RenderResponseFooter/RenderResponseFooter.ts'
 import { setQuestionOtherText } from '../SetQuestionOtherText/SetQuestionOtherText.ts'
 import { showErrorLogs } from '../ShowErrorLogs/ShowErrorLogs.ts'
 import {
@@ -125,6 +127,7 @@ import { tokenizeCodeBlock } from '../TokenizeCodeBlock/TokenizeCodeBlock.ts'
 import { toSavedSession } from '../ToSavedSession/ToSavedSession.ts'
 import { truncate } from '../Truncate/Truncate.ts'
 import { closedUsagePanel, usagePanelContextKey, usagePanelFocusSelector, type UsagePeriodId } from '../UsagePanel/UsagePanel.ts'
+import { writeClipboardText } from '../WriteClipboardText/WriteClipboardText.ts'
 
 export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
   readonly acceptAddMenu: () => Promise<void>
@@ -150,6 +153,8 @@ export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
   readonly closePermissionMenu: () => void
   readonly closeSlashMenu: () => void
   readonly closeUsagePanel: () => void
+  // Copies the Markdown source of the answer of a finished entry.
+  readonly copyResponse: (entryId: string) => Promise<void>
   readonly cyclePermissionMode: () => void
   // Hides the chip of the active file, so that the next prompts are sent
   // without it until another file becomes active.
@@ -1311,6 +1316,10 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       await instance.openToolCallFile(name.slice('openToolFile:'.length))
       return
     }
+    if (name.startsWith('copyResponse:')) {
+      await instance.copyResponse(name.slice('copyResponse:'.length))
+      return
+    }
     if (name.startsWith('link:')) {
       // A link in a reply, such as `link:https://example.com`. The scheme is
       // checked again here, so a crafted name cannot open another scheme.
@@ -1824,6 +1833,18 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       usageRequest++
       state.usagePanel = { ...state.usagePanel, loading: false, visible: false }
       requestRerender()
+    },
+    async copyResponse(entryId: string): Promise<void> {
+      const entry = state.entries.find((item) => item.id === entryId)
+      // A running answer has no copy button yet; see canCopyResponse.
+      if (!entry || !canCopyResponse(entry)) {
+        return
+      }
+      try {
+        await writeClipboardText(getResponseText(entry))
+      } catch (error) {
+        showError(error)
+      }
     },
     cyclePermissionMode(): void {
       const { permissionMenu, selectedPermissionMode } = cyclePermissionMode(state)

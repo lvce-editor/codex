@@ -752,6 +752,61 @@ Jump to latest button floats over the bottom of the transcript. */
   text-align: right;
 }
 
+/*
+ * The row under a finished answer, like the Claude Code VS Code extension:
+ * the copy button on the left and the time of the answer on the right.
+ */
+.ClaudeResponseFooter {
+  align-items: center;
+  display: flex;
+  gap: 4px;
+  min-height: 22px;
+}
+
+.ClaudeResponseActions {
+  align-items: center;
+  display: flex;
+  gap: 2px;
+}
+
+.ClaudeResponseFooter .ClaudeMessageTimeAnswer {
+  margin-left: auto;
+}
+
+.ClaudeResponseAction {
+  align-items: center;
+  background: transparent;
+  border: none;
+  border-radius: 4px;
+  color: var(--DescriptionForeground, #9d9d9d);
+  cursor: pointer;
+  display: flex;
+  height: 22px;
+  justify-content: center;
+  padding: 0;
+  width: 22px;
+}
+
+.ClaudeResponseAction::before {
+  background: currentColor;
+  content: '';
+  height: 14px;
+  mask-position: center;
+  mask-repeat: no-repeat;
+  mask-size: contain;
+  width: 14px;
+}
+
+.ClaudeCopyResponseButton::before {
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.2' stroke-linejoin='round'%3E%3Crect x='5.5' y='5.5' width='8' height='8' rx='1.5'/%3E%3Cpath d='M10.5 5.5v-2a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2'/%3E%3C/svg%3E");
+}
+
+.ClaudeResponseAction:hover,
+.ClaudeResponseAction:focus-visible {
+  background: var(--ToolbarHoverBackground, rgb(90 93 94 / 0.31));
+  color: var(--Foreground, #cccccc);
+}
+
 .ClaudeEntry {
   display: flex;
   flex-direction: column;
