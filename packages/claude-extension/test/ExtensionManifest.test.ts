@@ -50,6 +50,8 @@ test('declares an isolated Claude view and node cli rpc', async () => {
     { command: 'claude.plan.selectPrevious', key: 'UpArrow', when: 'claude.planFocus' },
     { command: 'claude.plan.submit', key: 'Enter', when: 'claude.planSubmit' },
     { command: 'claude.plan.keepPlanning', key: 'Escape', when: 'claude.planCancel' },
+    { command: 'claude.promptHistory.up', key: 'UpArrow', when: 'claude.promptHistoryUp' },
+    { command: 'claude.promptHistory.down', key: 'DownArrow', when: 'claude.promptHistoryDown' },
   ]) {
     expect(manifest.keybindings).toContainEqual(keybinding)
   }
