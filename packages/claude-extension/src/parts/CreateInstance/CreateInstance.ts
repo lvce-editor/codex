@@ -14,7 +14,7 @@ import {
   type VirtualDomViewInstance,
 } from '@lvce-editor/api'
 import type { ClaudeClient } from '../ClaudeClient/ClaudeClient.ts'
-import type { ClaudeEntry, ErrorKind, PlanDecision, RunSnapshot } from '../ClaudeTypes/ClaudeTypes.ts'
+import type { ClaudeEntry, ErrorKind, PlanDecision, RunSnapshot, ToolBlock } from '../ClaudeTypes/ClaudeTypes.ts'
 import { addAttachment } from '../AddAttachment/AddAttachment.ts'
 import { addChat } from '../AddChat/AddChat.ts'
 import { closedAddMenu, openedAddMenu, type AddMenuItemId } from '../Attachments/Attachments.ts'
@@ -64,6 +64,7 @@ import { getSettingsKeyContext } from '../GetSettingsKeyContext/GetSettingsKeyCo
 import { getSlashMenuItems } from '../GetSlashMenuItems/GetSlashMenuItems.ts'
 import { getSlashQuery } from '../GetSlashQuery/GetSlashQuery.ts'
 import { getSlashSelectedIndex } from '../GetSlashSelectedIndex/GetSlashSelectedIndex.ts'
+import { getToolFileTarget } from '../GetToolFileTarget/GetToolFileTarget.ts'
 import { getUsageWarning } from '../GetUsageWarning/GetUsageWarning.ts'
 import { getVisibleHistorySections } from '../GetVisibleHistorySections/GetVisibleHistorySections.ts'
 import { getWorkspaceRelativePath } from '../GetWorkspaceRelativePath/GetWorkspaceRelativePath.ts'
@@ -85,6 +86,7 @@ import { moveQuestionFocus } from '../MoveQuestionFocus/MoveQuestionFocus.ts'
 import { moveSlashSelection } from '../MoveSlashSelection/MoveSlashSelection.ts'
 import { needsCommandArgument } from '../NeedsCommandArgument/NeedsCommandArgument.ts'
 import { upgradeUrl, usageUrl } from '../Notices/Notices.ts'
+import { openToolFile } from '../OpenToolFile/OpenToolFile.ts'
 import {
   createPlanCard,
   findPlanOption,
@@ -164,6 +166,7 @@ export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
   readonly openErrorLogs: (entryId: string) => Promise<void>
   readonly openModelMenu: (group?: ModelMenuGroup) => void
   readonly openPermissionMenu: () => void
+  readonly openToolCallFile: (blockId: string) => Promise<void>
   readonly refreshAccount: () => Promise<void>
   readonly removeAttachment: (index: number) => void
   readonly removeQueuedPrompt: (index: number) => void
@@ -1202,6 +1205,10 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       instance.removeQueuedPrompt(Number(name.slice('removeQueued:'.length)))
       return
     }
+    if (name.startsWith('openToolFile:')) {
+      await instance.openToolCallFile(name.slice('openToolFile:'.length))
+      return
+    }
     if (name.startsWith('link:')) {
       // A link in a reply, such as `link:https://example.com`. The scheme is
       // checked again here, so a crafted name cannot open another scheme.
@@ -2058,6 +2065,23 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         visible: true,
       }
       requestRerender()
+    },
+    // Opens the file of a Read, Edit, MultiEdit or Write card. A missing file
+    // is shown as an error in the view.
+    async openToolCallFile(blockId: string): Promise<void> {
+      const block = state.entries.flatMap((entry) => entry.blocks).find((item): item is ToolBlock => item.type === 'tool' && item.id === blockId)
+      const target = block ? getToolFileTarget(block.name, block.input) : undefined
+      if (!target) {
+        return
+      }
+      try {
+        const problem = await openToolFile(target)
+        if (problem) {
+          showError(new Error(problem))
+        }
+      } catch (error) {
+        showError(error)
+      }
     },
     async refreshAccount(): Promise<void> {
       await loadAccount()
