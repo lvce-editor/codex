@@ -1052,6 +1052,20 @@ Jump to latest button floats over the bottom of the transcript. */
   white-space: nowrap;
 }
 
+/* The file name of a file tool card, which opens the file. */
+.ClaudeToolFileLink {
+  background: none;
+  border: 0;
+  cursor: pointer;
+  padding: 0;
+  text-align: left;
+}
+
+.ClaudeToolFileLink:hover {
+  color: var(--TextLinkForeground, #3794ff);
+  text-decoration: underline;
+}
+
 .ClaudeToolResult {
   margin-top: 4px;
   max-height: 220px;
