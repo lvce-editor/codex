@@ -14,7 +14,7 @@ import {
   type VirtualDomViewInstance,
 } from '@lvce-editor/api'
 import type { ClaudeClient } from '../ClaudeClient/ClaudeClient.ts'
-import type { ClaudeEntry, ErrorKind, RunSnapshot } from '../ClaudeTypes/ClaudeTypes.ts'
+import type { ClaudeEntry, ErrorKind, PlanDecision, RunSnapshot } from '../ClaudeTypes/ClaudeTypes.ts'
 import { addAttachment } from '../AddAttachment/AddAttachment.ts'
 import { addChat } from '../AddChat/AddChat.ts'
 import { closedAddMenu, openedAddMenu, type AddMenuItemId } from '../Attachments/Attachments.ts'
@@ -37,6 +37,7 @@ import { getModelMenuItems } from '../GetModelMenuItems/GetModelMenuItems.ts'
 import { getModelRunOptions } from '../GetModelRunOptions/GetModelRunOptions.ts'
 import { getNextPermissionModeId } from '../GetNextPermissionModeId/GetNextPermissionModeId.ts'
 import { getPermissionCliValue } from '../GetPermissionCliValue/GetPermissionCliValue.ts'
+import { getPlanKeyContext, planOpenContextKey } from '../GetPlanKeyContext/GetPlanKeyContext.ts'
 import { getPromptCacheExpiresAt } from '../GetPromptCacheExpiresAt/GetPromptCacheExpiresAt.ts'
 import { getPromptCacheRefreshDelay } from '../GetPromptCacheRefreshDelay/GetPromptCacheRefreshDelay.ts'
 import { getPromptWithAttachments } from '../GetPromptWithAttachments/GetPromptWithAttachments.ts'
@@ -68,6 +69,15 @@ import { moveQuestionFocus } from '../MoveQuestionFocus/MoveQuestionFocus.ts'
 import { moveSlashSelection } from '../MoveSlashSelection/MoveSlashSelection.ts'
 import { needsCommandArgument } from '../NeedsCommandArgument/NeedsCommandArgument.ts'
 import { upgradeUrl, usageUrl } from '../Notices/Notices.ts'
+import {
+  createPlanCard,
+  findPlanOption,
+  getPlanOptionDecision,
+  planCardSelector,
+  planFeedbackName,
+  planOptions,
+  type PlanOption,
+} from '../PlanCard/PlanCard.ts'
 import { createQuestionForm, getOtherInputSelector, isOtherOption, questionCardSelector } from '../QuestionForm/QuestionForm.ts'
 import { enqueuePrompt, getReturnedComposerState, shouldRunQueueAfter, withoutQueuedPromptAt } from '../QueuedPrompts/QueuedPrompts.ts'
 import { removeAttachment } from '../RemoveAttachment/RemoveAttachment.ts'
@@ -96,6 +106,8 @@ export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
   readonly acceptSlashMenu: () => Promise<void>
   readonly attachFile: () => Promise<void>
   readonly cancelQuestion: () => Promise<void>
+  // Chooses a choice of the "Accept this plan?" card.
+  readonly choosePlanOption: (id: string) => Promise<void>
   readonly closeAddMenu: () => void
   readonly closeMessageMenu: () => void
   readonly closeModelMenu: () => void
@@ -106,11 +118,14 @@ export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
   readonly getComponentState: () => ClaudeViewState
   readonly handleTranscriptScroll: (scrollTop: unknown, scrollHeight: unknown, clientHeight: unknown) => void
   readonly jumpToLatest: () => void
+  // Denies the plan, so Claude keeps planning.
+  readonly keepPlanning: () => Promise<void>
   readonly mentionFile: () => Promise<void>
   readonly moveAddMenuSelection: (delta: number) => void
   readonly moveMessageMenuSelection: (delta: number) => void
   readonly moveModelMenuSelection: (delta: number) => void
   readonly movePermissionSelection: (delta: number) => void
+  readonly movePlanFocus: (delta: number) => void
   readonly moveQuestionFocus: (delta: number) => void
   readonly moveSlashSelection: (delta: number) => void
   readonly newChat: () => Promise<void>
@@ -134,6 +149,8 @@ export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
   readonly showUsage: () => Promise<void>
   readonly stop: () => Promise<void>
   readonly submit: () => Promise<void>
+  // Chooses the highlighted plan choice, or sends the feedback from its field.
+  readonly submitPlan: () => Promise<void>
   readonly submitQuestion: () => Promise<void>
   readonly toggleAddMenu: () => void
   readonly toggleBookmark: () => void
@@ -233,6 +250,12 @@ export const focusTargets: readonly FocusTarget[] = [
     menuSelector: questionCardSelector,
     triggerSelector: inputSelector,
   },
+  // The "Accept this plan?" card takes the focus in the same way.
+  {
+    contextKey: planOpenContextKey,
+    menuSelector: planCardSelector,
+    triggerSelector: inputSelector,
+  },
 ]
 
 // Returns the selector to focus after a context change. A new chat always
@@ -318,6 +341,8 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
   // Questions answered or cancelled in the view. A snapshot read before the
   // answer arrived must not show them again.
   const answeredQuestions = new Set<string>()
+  // Plans approved or denied in the view, see answeredQuestions.
+  const answeredPlans = new Set<string>()
   let sessionsRequest = 0
   let commandsRequest = 0
   // Whether the commands of the Claude CLI were read, or are being read. They
@@ -450,6 +475,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       void loadAccount()
     }
     syncQuestion(snapshot)
+    syncPlan(snapshot)
     if (snapshot.status === 'running' || state.activeRunId !== snapshot.id) {
       return
     }
@@ -479,6 +505,83 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
   }
 
   const isQuestionShown = (requestId: string): boolean => state.question?.pending.requestId === requestId
+
+  /**
+  Shows the plan of the ExitPlanMode tool that the run waits for the approval
+  of, and hides it once the run no longer waits, for example when it was
+  stopped.
+  */
+  function syncPlan(snapshot: Readonly<RunSnapshot>): void {
+    const pending = snapshot.status === 'running' ? snapshot.plan || null : null
+    if (pending && !answeredPlans.has(pending.requestId)) {
+      if (state.plan?.runId !== snapshot.id || state.plan.pending.requestId !== pending.requestId) {
+        state.plan = createPlanCard(snapshot.id, pending)
+      }
+      return
+    }
+    if (state.plan?.runId === snapshot.id && !state.plan.submitting) {
+      state.plan = null
+    }
+  }
+
+  const isPlanShown = (requestId: string): boolean => state.plan?.pending.requestId === requestId
+
+  /**
+  Sends the decision about the plan. Approving it switches the mode of the
+  view too, so that the following prompts run in that mode.
+  */
+  const answerPlan = async (decision: Readonly<PlanDecision>, permissionModeId = ''): Promise<void> => {
+    const card = state.plan
+    if (!card || card.submitting) {
+      return
+    }
+    answeredPlans.add(card.pending.requestId)
+    state.plan = { ...card, submitting: true }
+    requestRerender()
+    try {
+      const client = await getClient()
+      await client.answerPlan(card.runId, card.pending.requestId, decision)
+      if (permissionModeId) {
+        state.selectedPermissionMode = permissionModeId
+      }
+    } catch (error) {
+      // The run may have ended meanwhile, for example when it was stopped.
+      state.error = getErrorMessage(error)
+    }
+    // Claude can present a revised plan meanwhile.
+    if (isPlanShown(card.pending.requestId)) {
+      state.plan = null
+    }
+    requestRerender()
+  }
+
+  const choosePlan = async (option: Readonly<PlanOption>): Promise<void> => {
+    await answerPlan(getPlanOptionDecision(option), option.permissionModeId)
+  }
+
+  // Input, focus and blur of "Tell Claude what to do instead".
+  const handlePlanFeedbackEvent = (event: Readonly<ViewEvent>): void => {
+    if (!state.plan) {
+      return
+    }
+    if (event.type === 'input') {
+      const hadFeedback = Boolean(state.plan.feedback.trim())
+      state.plan = { ...state.plan, feedback: getEventValue(event) }
+      // The field keeps its own value; only the send button changes.
+      if (hadFeedback !== Boolean(state.plan.feedback.trim())) {
+        requestRerender()
+      }
+    } else if (event.type === 'focus' || event.type === 'blur') {
+      state.plan = { ...state.plan, feedbackFocused: event.type === 'focus' }
+    }
+  }
+
+  const sendPlanFeedback = async (): Promise<void> => {
+    const feedback = state.plan?.feedback.trim() || ''
+    if (feedback) {
+      await answerPlan({ feedback, kind: 'feedback' })
+    }
+  }
 
   // Typing in the text field of an Other option.
   const updateQuestionOtherText = (questionIndex: number, value: string): void => {
@@ -1211,6 +1314,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       if (snapshot.status === 'running') {
         // Mock runs reuse the ids of control requests.
         answeredQuestions.clear()
+        answeredPlans.clear()
         state.activeRunId = snapshot.id
         void followRun(snapshot.id)
       } else {
@@ -1300,6 +1404,12 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     async cancelQuestion(): Promise<void> {
       await answerQuestion(true)
     },
+    async choosePlanOption(id: string): Promise<void> {
+      const option = findPlanOption(id)
+      if (option) {
+        await choosePlan(option)
+      }
+    },
     closeAddMenu(): void {
       state.addMenu = closedAddMenu
       requestRerender()
@@ -1370,12 +1480,21 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         [usagePanelContextKey]: state.usagePanel.visible,
         ...getSettingsKeyContext(state),
         ...getQuestionKeyContext(state),
+        ...getPlanKeyContext(state),
       }
     },
     async handleEvent(event: Readonly<ViewEvent>): Promise<void> {
       activeInstances.delete(instance)
       activeInstances.add(instance)
       const name = event.name || ''
+      if (name === planFeedbackName) {
+        handlePlanFeedbackEvent(event)
+        return
+      }
+      if (name.startsWith('planOption:') && event.type === 'click') {
+        await instance.choosePlanOption(name.slice('planOption:'.length))
+        return
+      }
       if (name.startsWith('questionOther:')) {
         handleQuestionOtherEvent(event, Number(name.slice('questionOther:'.length)))
         return
@@ -1427,6 +1546,9 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         case 'refreshAccount':
           await instance.refreshAccount()
           return
+        case 'sendPlanFeedback':
+          await sendPlanFeedback()
+          return
         case 'stop':
           await instance.stop()
           return
@@ -1473,6 +1595,9 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       state.transcriptScrolledUp = false
       scrollToBottomPending = true
     },
+    async keepPlanning(): Promise<void> {
+      await answerPlan({ kind: 'keepPlanning' })
+    },
     async mentionFile(): Promise<void> {
       await pickFile('Mention a file', (path) => {
         state.prompt = insertMention(state.prompt, path)
@@ -1518,6 +1643,13 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         ...state.permissionMenu,
         selectedIndex: movePermissionSelection(state.permissionMenu.selectedIndex, delta),
       }
+      requestRerender()
+    },
+    movePlanFocus(delta: number): void {
+      if (!state.plan) {
+        return
+      }
+      state.plan = { ...state.plan, focusIndex: moveQuestionFocus(state.plan.focusIndex, delta, planOptions.length) }
       requestRerender()
     },
     moveQuestionFocus(delta: number): void {
@@ -1647,6 +1779,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     async reset(): Promise<void> {
       followedRunId = ''
       answeredQuestions.clear()
+      answeredPlans.clear()
       // Sessions and commands read for the previous mock data are not shown.
       sessionsRequest++
       commandsRequest++
@@ -1856,6 +1989,19 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         return
       }
       await startPrompt(prompt, state.attachments, true)
+    },
+    async submitPlan(): Promise<void> {
+      if (!state.plan) {
+        return
+      }
+      if (state.plan.feedbackFocused) {
+        await sendPlanFeedback()
+        return
+      }
+      const option = getItemAt(planOptions, state.plan.focusIndex)
+      if (option) {
+        await choosePlan(option)
+      }
     },
     async submitQuestion(): Promise<void> {
       await answerQuestion(false)

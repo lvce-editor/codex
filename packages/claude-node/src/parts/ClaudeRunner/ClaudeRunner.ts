@@ -16,6 +16,7 @@ import type {
   ConfigureOptions,
   ExecutableResolution,
   MockClaudeData,
+  PlanDecision,
   QuestionAnswers,
   RewindFilesOptions,
   RunSnapshot,
@@ -25,7 +26,7 @@ import type {
   UsageOptions,
   UsageReport,
 } from '../ClaudeTypes/ClaudeTypes.ts'
-import type { QuestionRequest } from '../HandleControlRequest/HandleControlRequest.ts'
+import type { PlanRequest, QuestionRequest } from '../HandleControlRequest/HandleControlRequest.ts'
 import type { StreamState } from '../StreamJsonParser/StreamJsonParser.ts'
 import { classifyRunError } from '../ClassifyRunError/ClassifyRunError.ts'
 import { getClaudeArgs, getCommandsArgs, getRewindFilesArgs, getUsageArgs } from '../ClaudeArgs/ClaudeArgs.ts'
@@ -34,6 +35,7 @@ import { createStreamState } from '../CreateStreamState/CreateStreamState.ts'
 import { getCommandsErrorList, getCommandsResponse } from '../GetCommandsResponse/GetCommandsResponse.ts'
 import { getExecutableEnvironment } from '../GetExecutableEnvironment/GetExecutableEnvironment.ts'
 import { commandsRequestId, getInitializeRequest } from '../GetInitializeRequest/GetInitializeRequest.ts'
+import { assertPlanDecision, getPlanResponse } from '../GetPlanResponse/GetPlanResponse.ts'
 import { getPromptCacheInfo } from '../GetPromptCacheInfo/GetPromptCacheInfo.ts'
 import { getPromptInput } from '../GetPromptInput/GetPromptInput.ts'
 import { getQuestionResponse } from '../GetQuestionResponse/GetQuestionResponse.ts'
@@ -56,6 +58,8 @@ export interface Run {
   errorDetail: string
   errorKind: ErrorKind
   readonly id: string
+  // Plans of the ExitPlanMode tool that wait for the approval, oldest first.
+  plans: readonly PlanRequest[]
   readonly promptId: string
   // Questions of the AskUserQuestion tool that wait for the user, oldest first.
   questions: readonly QuestionRequest[]
@@ -153,6 +157,7 @@ export class ClaudeRunner {
       id: run.id,
       messageId: run.stream.lastMessageId,
       output: run.stream.output,
+      plan: run.plans.at(0)?.plan || null,
       promptCache: getPromptCacheInfo(run.stream, Date.now()),
       promptId: run.promptId,
       question: run.questions.at(0)?.question || null,
@@ -181,6 +186,7 @@ export class ClaudeRunner {
     run.errorKind = error ? errorKind || 'unknown' : ''
     run.errorDetail = errorDetail
     run.child = undefined
+    run.plans = []
     run.questions = []
     this.notify(run)
     this.pruneRuns()
@@ -216,6 +222,7 @@ export class ClaudeRunner {
       errorDetail: '',
       errorKind: '',
       id: `run-${this.nextRunId++}`,
+      plans: [],
       promptId: randomUUID(),
       questions: [],
       status: 'running',
@@ -302,6 +309,10 @@ export class ClaudeRunner {
       run.questions = [...run.questions, action.request]
       return
     }
+    if (action.kind === 'plan') {
+      run.plans = [...run.plans, action.request]
+      return
+    }
     if (child.stdin.writable) {
       child.stdin.write(action.response)
     }
@@ -322,6 +333,27 @@ export class ClaudeRunner {
     const { child } = run
     if (child?.stdin.writable) {
       child.stdin.write(getQuestionResponse(requestId, request.input, answers))
+    }
+    this.notify(run)
+    return this.snapshot(run)
+  }
+
+  /**
+  Sends the decision about a plan of the ExitPlanMode tool to the Claude CLI.
+  An approved plan switches the permission mode of the session and Claude
+  continues; otherwise Claude keeps planning.
+  */
+  answerPlan(runId: string, requestId: string, decision: Readonly<PlanDecision>): RunSnapshot {
+    const checked = assertPlanDecision(decision)
+    const run = this.getRun(runId)
+    const request = run.plans.find((item) => item.plan.requestId === requestId)
+    if (!request) {
+      throw new Error('The plan was already answered.')
+    }
+    run.plans = run.plans.filter((item) => item !== request)
+    const { child } = run
+    if (child?.stdin.writable) {
+      child.stdin.write(getPlanResponse(requestId, request.input, checked))
     }
     this.notify(run)
     return this.snapshot(run)

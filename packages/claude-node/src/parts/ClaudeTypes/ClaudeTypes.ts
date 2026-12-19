@@ -116,6 +116,29 @@ with ", ", like the Claude Code VS Code extension does.
 */
 export type QuestionAnswers = Readonly<Record<string, string>>
 
+/**
+The plan of the ExitPlanMode tool that waits for the approval of the user.
+The Claude CLI asks for it with a can_use_tool control request.
+*/
+export interface PendingPlan {
+  // The plan as Markdown, or an empty string when the CLI did not send it.
+  readonly plan: string
+  // Where the CLI saved the plan, or an empty string.
+  readonly planFilePath: string
+  // The id of the control request, which the decision refers to.
+  readonly requestId: string
+  readonly toolUseId: string
+}
+
+/**
+What the user decided about a plan: approve it and continue in a permission
+mode, keep planning, or tell Claude what to do instead.
+*/
+export type PlanDecision =
+  | { readonly feedback: string; readonly kind: 'feedback' }
+  | { readonly kind: 'accept'; readonly permissionMode: string }
+  | { readonly kind: 'keepPlanning' }
+
 export interface RunSnapshot {
   readonly blocks: readonly OutputBlock[]
   readonly error: string
@@ -128,15 +151,20 @@ export interface RunSnapshot {
   */
   readonly messageId: string
   readonly output: string
+  /**
+  Questions of the AskUserQuestion tool that Claude waits for, or null.
+  */
+  /**
+  The plan of the ExitPlanMode tool that Claude waits for the approval of, or
+  null.
+  */
+  readonly plan: PendingPlan | null
   readonly promptCache: PromptCacheInfo | null
   /**
   The uuid of the prompt message in the session. Rewinding code to it
   restores the files to their state before the prompt.
   */
   readonly promptId: string
-  /**
-  Questions of the AskUserQuestion tool that Claude waits for, or null.
-  */
   readonly question: PendingQuestion | null
   readonly rateLimit: RateLimitInfo | null
   readonly sessionId: string

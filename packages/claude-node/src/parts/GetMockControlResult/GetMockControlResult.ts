@@ -11,6 +11,16 @@ const getAnswersText = (answers: JsonRecord): string => {
   return parts.join(', ')
 }
 
+export const planApprovedText = 'User has approved your plan. You can now start coding. Start with updating your todo list if applicable'
+
+/**
+The tool result of an approved plan, in the wording of claude 2.1.353.
+*/
+export const getPlanApprovedText = (planFilePath: string): string =>
+  planFilePath
+    ? `${planApprovedText}\n\nYour plan has been saved to: ${planFilePath}\nYou can refer back to it if needed during implementation.`
+    : planApprovedText
+
 /**
 The tool result that the Claude CLI writes after the answer to a can_use_tool
 control request, in the wording of claude 2.1.352. The mock CLI writes it
@@ -29,6 +39,8 @@ export const getMockControlResult = (requestEvent: unknown, responseEvent: unkno
   let content: string
   if (!allowed) {
     content = getString(result, 'message') || getString(response, 'error') || 'Permission denied.'
+  } else if (request.toolName === 'ExitPlanMode') {
+    content = getPlanApprovedText(getString(updatedInput, 'planFilePath'))
   } else if (answers) {
     content = `Your questions have been answered: ${getAnswersText(answers)}. You can now continue with these answers in mind.`
   } else {

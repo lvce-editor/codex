@@ -600,3 +600,91 @@ process.stdin.on('end', () => process.exit(0))
     { error: 'Unsupported control request: mcp_message', request_id: 'request-2', subtype: 'error' },
   ])
 })
+
+const planInput = { plan: '# Plan\n\n1. Add `multiply` to math.js', planFilePath: '/home/user/.claude/plans/multiply.md' }
+
+const exitPlanModeEvents: readonly unknown[] = [
+  {
+    message: {
+      content: [{ id: 'tool-1', input: planInput, name: 'ExitPlanMode', type: 'tool_use' }],
+      id: 'message-1',
+      role: 'assistant',
+      type: 'message',
+    },
+    type: 'assistant',
+  },
+  {
+    request: { input: planInput, subtype: 'can_use_tool', tool_name: 'ExitPlanMode', tool_use_id: 'tool-1' },
+    request_id: 'request-1',
+    type: 'control_request',
+  },
+  { is_error: false, result: 'Done.', subtype: 'success', type: 'result' },
+]
+
+const waitForPlan = async (runner: ClaudeRunner, runId: string): Promise<RunSnapshot> => {
+  let snapshot = await runner.read(runId)
+  while (!snapshot.plan) {
+    assert.equal(snapshot.status, 'running')
+    snapshot = await runner.read(runId, snapshot.version)
+  }
+  return snapshot
+}
+
+void test('asks to approve the plan of the ExitPlanMode tool', async () => {
+  const runner = createRunner({ events: exitPlanModeEvents })
+  const started = runner.start({ permissionMode: 'plan', prompt: 'Plan it' })
+
+  const asked = await waitForPlan(runner, started.id)
+  assert.deepEqual(asked.plan, { ...planInput, requestId: 'request-1', toolUseId: 'tool-1' })
+  assert.equal(asked.question, null)
+
+  const answered = runner.answerPlan(started.id, 'request-1', { kind: 'accept', permissionMode: 'auto' })
+  assert.equal(answered.plan, null)
+  assert.throws(() => runner.answerPlan(started.id, 'request-1', { kind: 'keepPlanning' }), { message: 'The plan was already answered.' })
+  const snapshot = await waitForEnd(runner, started.id)
+
+  assert.equal(snapshot.status, 'completed')
+  const tool = snapshot.blocks.find((block) => block.type === 'tool')
+  assert.equal(tool?.type === 'tool' && tool.status, 'done')
+  assert.equal(
+    tool?.type === 'tool' && tool.result,
+    'User has approved your plan. You can now start coding. Start with updating your todo list if applicable\n\nYour plan has been saved to: /home/user/.claude/plans/multiply.md\nYou can refer back to it if needed during implementation.',
+  )
+})
+
+void test('keeps planning when the plan is not approved', async () => {
+  const runner = createRunner({ events: exitPlanModeEvents })
+  const started = runner.start({ permissionMode: 'plan', prompt: 'Plan it' })
+  await waitForPlan(runner, started.id)
+
+  runner.answerPlan(started.id, 'request-1', { feedback: 'Use a new file.', kind: 'feedback' })
+  const snapshot = await waitForEnd(runner, started.id)
+
+  const tool = snapshot.blocks.find((block) => block.type === 'tool')
+  assert.equal(tool?.type === 'tool' && tool.status, 'error')
+  assert.ok(tool?.type === 'tool' && tool.result.includes('\n\nUse a new file.\n\n'))
+})
+
+void test('rejects invalid plan decisions', async () => {
+  const runner = createRunner({ events: exitPlanModeEvents })
+  const started = runner.start({ permissionMode: 'plan', prompt: 'Plan it' })
+  await waitForPlan(runner, started.id)
+
+  for (const decision of [{ kind: 'accept', permissionMode: 'bypassPermissions' }, { feedback: '  ', kind: 'feedback' }, { kind: 'other' }, null]) {
+    // @ts-expect-error the RPC boundary receives untyped values
+    assert.throws(() => runner.answerPlan(started.id, 'request-1', decision), { message: 'Invalid plan decision.' })
+  }
+  const snapshot = await runner.read(started.id)
+  assert.ok(snapshot.plan)
+})
+
+void test('forgets the plan of a stopped run', async () => {
+  const runner = createRunner({ events: exitPlanModeEvents })
+  const started = runner.start({ permissionMode: 'plan', prompt: 'Plan it' })
+  await waitForPlan(runner, started.id)
+
+  const stopped = runner.stop(started.id)
+
+  assert.equal(stopped.status, 'stopped')
+  assert.equal(stopped.plan, null)
+})
