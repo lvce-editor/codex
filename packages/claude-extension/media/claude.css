@@ -1060,6 +1060,14 @@ Jump to latest button floats over the bottom of the transcript. */
   margin-left: auto;
 }
 
+.ClaudeToolLineCount {
+  color: var(--DescriptionForeground, #9d9d9d);
+  flex: 0 0 auto;
+  font-family: var(--EditorFontFamily, monospace);
+  font-size: 12px;
+  margin-left: auto;
+}
+
 .ClaudeWritePreview {
   background: var(--TextCodeBlockBackground, rgba(255, 255, 255, 0.05));
   border: 1px solid var(--InputBorder, #3c3c3c);

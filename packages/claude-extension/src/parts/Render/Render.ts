@@ -40,6 +40,7 @@ import { getPermissionLabel } from '../GetPermissionLabel/GetPermissionLabel.ts'
 import { getPermissionMenuItems } from '../GetPermissionMenuItems/GetPermissionMenuItems.ts'
 import { getPermissionMenuSelectedIndex } from '../GetPermissionMenuSelectedIndex/GetPermissionMenuSelectedIndex.ts'
 import { getPromptCacheStatus } from '../GetPromptCacheStatus/GetPromptCacheStatus.ts'
+import { getReadResultSummary } from '../GetReadResultSummary/GetReadResultSummary.ts'
 import { getRunElapsedLabel } from '../GetRunElapsedLabel/GetRunElapsedLabel.ts'
 import { getToolResultPreview } from '../GetToolResultPreview/GetToolResultPreview.ts'
 import { getToolSummary } from '../GetToolSummary/GetToolSummary.ts'
@@ -269,6 +270,8 @@ export const getToolStatus = (block: Readonly<ToolBlock>, entryStatus: RunStatus
 
 export const multiEditToolName = 'MultiEdit'
 
+export const readToolName = 'Read'
+
 const renderDiffLine = (line: Readonly<DiffLine>): TreeNode =>
   div(`ClaudeEditLine ClaudeEdit${line.type === 'added' ? 'Added' : 'Removed'}`, [textNode(line.text)])
 
@@ -305,6 +308,14 @@ export const renderToolCall = (block: Readonly<ToolBlock>, entryStatus: RunStatu
     return div(`${className} ClaudeWriteCall`, [
       div('ClaudeToolHeader', [toolName, ...(summary ? [span('ClaudeToolSummary', summary)] : []), span('ClaudeToolLinesAdded', `+${lines.length}`)]),
       renderWritePreview(lines, getToggleToolName(block.id), expandedTools.includes(block.id)),
+    ])
+  }
+  // A successful Read shows how many lines it read, not the file content. A
+  // failed Read keeps its error text below.
+  if (block.name === readToolName && block.status === 'done') {
+    const lineCount = getReadResultSummary(block.input, block.result)
+    return div(className, [
+      div('ClaudeToolHeader', [toolName, ...(summary ? [span('ClaudeToolSummary', summary)] : []), span('ClaudeToolLineCount', lineCount)]),
     ])
   }
   const result = block.result ? getToolResultPreview(block.result) : ''
