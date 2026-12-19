@@ -22,6 +22,9 @@ export interface ClaudeClient {
   // them without answers.
   readonly answerQuestion: (runId: string, requestId: string, answers: QuestionAnswers | null) => Promise<RunSnapshot>
   readonly dispose: () => Promise<void>
+  // Ends the Claude CLI process of a session, for example when a new chat
+  // starts. A later prompt of the session resumes it in a new process.
+  readonly endSession: (sessionId: string) => Promise<void>
   readonly getAccount: () => Promise<AccountStatus>
   // The plan usage, from the /usage command of the Claude CLI.
   readonly getUsage: (options: Readonly<UsageOptions>) => Promise<UsageReport>

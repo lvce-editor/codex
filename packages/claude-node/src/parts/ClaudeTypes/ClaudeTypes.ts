@@ -391,6 +391,26 @@ export interface MockAccount {
   readonly subscriptionType?: string | null
 }
 
+/**
+How the mock CLI answers prompts that contain a text, instead of the defaults
+of MockClaudeData. The CLI process stays alive between prompts, so a turn can
+also make the process exit, see exitCode, while other prompts succeed.
+*/
+export interface MockTurn {
+  readonly chunks?: readonly string[]
+  readonly delayMs?: number
+  readonly events?: readonly unknown[]
+  readonly exitCode?: number
+  readonly hang?: boolean
+  readonly isError?: boolean
+  /**
+  The turn is used for prompts that contain this text.
+  */
+  readonly prompt: string
+  readonly resultText?: string
+  readonly stderr?: string
+}
+
 export interface MockClaudeData {
   /**
   Reported by `claude auth status --json`. Defaults to a Pro login.
@@ -443,6 +463,12 @@ export interface MockClaudeData {
   readonly sessions?: readonly MockSession[]
   readonly stderr?: string
   /**
+  Prompts that the mock CLI answers differently, the first matching turn wins.
+  Like the Claude CLI, the mock CLI keeps running between prompts: it exits
+  only when stdin ends, a turn has an exitCode or a turn ends without a result.
+  */
+  readonly turns?: readonly MockTurn[]
+  /**
   Why the /usage command fails, written as an error result.
   */
   readonly usageError?: string
@@ -477,6 +503,11 @@ export interface ExecutableResolution {
 
 export interface ClaudeRunnerOptions {
   readonly executable?: string
+  /**
+  Milliseconds until a CLI process whose interrupted turn does not end is
+  stopped.
+  */
+  readonly interruptTimeout?: number
   readonly resolveExecutable?: (executable: string) => ExecutableResolution
   readonly spawn?: SpawnProcess
 }

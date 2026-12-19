@@ -30,6 +30,24 @@ export interface MockSession {
   readonly sessionId: string
 }
 
+/**
+How the mock CLI answers prompts that contain a text, instead of the defaults
+of the mock data. Like the Claude CLI, the mock CLI keeps the session of a
+chat running between prompts: a turn with an exitCode or without a result ends
+it, and the next prompt resumes the session in a new process.
+*/
+export interface MockTurn {
+  readonly chunks?: readonly string[]
+  readonly delayMs?: number
+  readonly events?: readonly unknown[]
+  readonly exitCode?: number
+  readonly hang?: boolean
+  readonly isError?: boolean
+  readonly prompt: string
+  readonly resultText?: string
+  readonly stderr?: string
+}
+
 export interface MockClaudeData {
   /**
   Reported by the mock `claude auth status --json`. Defaults to Pro.
@@ -76,6 +94,12 @@ export interface MockClaudeData {
   */
   readonly sessions?: readonly MockSession[]
   readonly stderr?: string
+  /**
+  Prompts that the mock CLI answers differently; the first matching turn wins.
+  Follow-up prompts in the same session are answered with
+  "[session <id>, prompt <n>] Mock Claude received: <prompt>".
+  */
+  readonly turns?: readonly MockTurn[]
   /**
   Behave as if the node process could not start, with this error message.
   */

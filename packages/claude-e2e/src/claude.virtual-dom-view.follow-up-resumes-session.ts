@@ -20,5 +20,5 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   const followUpOutput = outputs.nth(1)
   await expect(outputs).toHaveCount(2)
   await expect(firstOutput).toHaveText('Mock Claude received: First question')
-  await expect(followUpOutput).toHaveText('[resumed session-42] Mock Claude received: Follow-up question')
+  await expect(followUpOutput).toHaveText('[session session-42, prompt 2] Mock Claude received: Follow-up question')
 }

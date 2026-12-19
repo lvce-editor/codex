@@ -18,6 +18,11 @@ export interface MockRunOutput {
   The CLI keeps running after writing its output.
   */
   readonly hang: boolean
+  /**
+  The output contains the result of the turn. Like the Claude CLI, the mock CLI
+  then waits for the next prompt; otherwise it exits after the output.
+  */
+  readonly hasResult: boolean
   readonly lines: readonly MockOutputLine[]
   readonly stderr: string
 }

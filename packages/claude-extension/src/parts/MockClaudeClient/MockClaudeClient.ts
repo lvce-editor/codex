@@ -19,6 +19,9 @@ export const createMockClaudeClient = (data: Readonly<MockClaudeData>): ClaudeCl
     dispose: async (): Promise<void> => {
       runner.stopAll()
     },
+    endSession: async (sessionId): Promise<void> => {
+      runner.endSession(sessionId)
+    },
     getAccount: () => runner.getAccount(),
     getUsage: () => runner.getUsage(),
     listCommands: () => runner.listCommands(),

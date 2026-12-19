@@ -26,7 +26,7 @@ import { commandsRequestId, getInitializeRequest } from '../GetInitializeRequest
 import { getMockAuthStatus } from '../GetMockAuthStatus/GetMockAuthStatus.ts'
 import { getMockCommandsOutput } from '../GetMockCommandsOutput/GetMockCommandsOutput.ts'
 import { getMockControlResult } from '../GetMockControlResult/GetMockControlResult.ts'
-import { getMockRewindOutput, getMockRunOutput } from '../GetMockRunOutput/GetMockRunOutput.ts'
+import { getMockRewindOutput, getMockRunOutput, getMockSessionId } from '../GetMockRunOutput/GetMockRunOutput.ts'
 import { getMockTranscript } from '../GetMockTranscript/GetMockTranscript.ts'
 import { getMockUsageOutput } from '../GetMockUsageOutput/GetMockUsageOutput.ts'
 import { getNotInstalledMessage } from '../GetNotInstalledMessage/GetNotInstalledMessage.ts'
@@ -34,7 +34,9 @@ import { assertPlanDecision, getPlanResponse } from '../GetPlanResponse/GetPlanR
 import { getPromptCacheInfo } from '../GetPromptCacheInfo/GetPromptCacheInfo.ts'
 import { getPromptInput } from '../GetPromptInput/GetPromptInput.ts'
 import { getQuestionResponse } from '../GetQuestionResponse/GetQuestionResponse.ts'
+import { getResumedSessionId } from '../GetResumedSessionId/GetResumedSessionId.ts'
 import { getRewindError } from '../GetRewindError/GetRewindError.ts'
+import { canReuseSession, getSessionConfig, maximumIdleSessions } from '../GetSessionConfig/GetSessionConfig.ts'
 import { getSessionEntries } from '../GetSessionEntries/GetSessionEntries.ts'
 import { getSessionTitle } from '../GetSessionTitle/GetSessionTitle.ts'
 import { handleClaudeEvent } from '../HandleClaudeEvent/HandleClaudeEvent.ts'
@@ -60,7 +62,27 @@ interface MockPlan {
   readonly respond: (response: string) => void
 }
 
+/**
+Like a CLI process of ClaudeRunner, a mock session answers the prompts of a
+chat one after another until it ends.
+*/
+interface MockSession {
+  readonly args: readonly string[]
+  closed: boolean
+  readonly config: string
+  // Like the stdout of a CLI process, the output of all turns.
+  readonly decoder: JsonLineDecoder
+  idleSince: number
+  playing: boolean
+  promptCount: number
+  readonly sessionId: string
+  // Turns that did not end yet, oldest first.
+  turns: MockRun[]
+}
+
 interface MockRun {
+  // Resolved when the run is no longer running.
+  readonly ended: PromiseWithResolvers<void>
   error: string
   errorDetail: string
   errorKind: ErrorKind
@@ -68,6 +90,8 @@ interface MockRun {
   // Plans of the ExitPlanMode tool that wait for the approval.
   plans: readonly MockPlan[]
   readonly promptId: string
+  // The stream-json line of the prompt.
+  readonly promptInput: string
   // Questions of the AskUserQuestion tool that wait for the user.
   questions: readonly MockQuestion[]
   status: RunStatus
@@ -88,8 +112,10 @@ const delay = async (ms: number): Promise<void> => {
 
 export class MockClaudeRunner {
   private data: Readonly<MockClaudeData>
+  private newSessionCount = 0
   private nextRunId = 1
   private readonly runs = new Map<string, MockRun>()
+  private readonly sessions = new Set<MockSession>()
 
   constructor(data: Readonly<MockClaudeData> = {}) {
     this.data = data
@@ -143,6 +169,7 @@ export class MockClaudeRunner {
     }
     run.plans = []
     run.questions = []
+    run.ended.resolve()
     this.notify(run)
     this.pruneRuns()
   }
@@ -166,17 +193,113 @@ export class MockClaudeRunner {
     return run
   }
 
-  private async play(run: MockRun, output: Readonly<MockRunOutput>): Promise<void> {
+  /**
+  The session of a prompt: the running session that it continues, or a new
+  one, like a new CLI process.
+  */
+  private getSession(options: Readonly<StartRunOptions>): MockSession {
+    const config = getSessionConfig(options, options.cwd || '')
+    if (canReuseSession(options)) {
+      for (const session of this.sessions) {
+        if (session.sessionId !== options.sessionId) {
+          continue
+        }
+        if (session.config === config) {
+          return session
+        }
+        this.closeSession(session)
+      }
+    }
+    const args = getClaudeArgs(options)
+    let newSessionId = ''
+    if (!getResumedSessionId(args)) {
+      this.newSessionCount++
+      if (this.newSessionCount > 1) {
+        newSessionId = `${this.data.sessionId || 'mock-session'}-${this.newSessionCount}`
+      }
+    }
+    const session: MockSession = {
+      args,
+      closed: false,
+      config,
+      decoder: new JsonLineDecoder(),
+      idleSince: Date.now(),
+      playing: false,
+      promptCount: 0,
+      sessionId: getMockSessionId(this.data, args, newSessionId),
+      turns: [],
+    }
+    this.sessions.add(session)
+    return session
+  }
+
+  // Ends the session; its turns that did not end are stopped.
+  private closeSession(session: MockSession): void {
+    session.closed = true
+    this.sessions.delete(session)
+    for (const turn of session.turns.splice(0)) {
+      this.finish(turn, 'stopped')
+    }
+  }
+
+  private pruneSessions(): void {
+    const idle = this.sessions
+      .values()
+      .filter((session) => session.turns.length === 0)
+      .toArray()
+      .toSorted((a, b) => a.idleSince - b.idleSince)
+    const excess = idle.slice(0, Math.max(0, idle.length - maximumIdleSessions))
+    for (const session of excess) {
+      this.closeSession(session)
+    }
+  }
+
+  // Answers the prompts of a session one after another, like the mock CLI.
+  private async playSession(session: MockSession): Promise<void> {
+    if (session.playing) {
+      return
+    }
+    session.playing = true
     // Like the output of a child process, the output arrives after start
     // returns.
     await delay(0)
-    const decoder = new JsonLineDecoder()
+    while (!session.closed && session.turns.length > 0) {
+      const [run] = session.turns
+      if (run.status === 'running') {
+        session.promptCount++
+        const output = getMockRunOutput(this.data, session.args, run.promptInput, {
+          promptNumber: session.promptCount,
+          sessionId: session.sessionId,
+        })
+        const exited = await this.playTurn(run, session.decoder, output)
+        if (exited) {
+          this.exitSession(session, output)
+          break
+        }
+      }
+      session.turns = session.turns.filter((turn) => turn !== run)
+    }
+    session.playing = false
+    if (session.turns.length > 0) {
+      return
+    }
+
+    session.idleSince = Date.now()
+    this.pruneSessions()
+  }
+
+  /**
+  Plays the output of a prompt. Returns whether the mock CLI exits after it,
+  because it failed or wrote no result.
+  */
+  private async playTurn(run: MockRun, decoder: JsonLineDecoder, output: Readonly<MockRunOutput>): Promise<boolean> {
     for (const { delayMs, line } of output.lines) {
       if (delayMs) {
         await delay(delayMs)
       }
+      // A stopped turn is interrupted; the session waits for the next prompt.
       if (run.status !== 'running') {
-        return
+        return false
       }
       if (!line) {
         continue
@@ -187,20 +310,50 @@ export class MockClaudeRunner {
       }
       this.notify(run)
     }
-    if (output.hang || run.status !== 'running') {
-      return
+    if (output.hang) {
+      await run.ended.promise
+    }
+    if (run.status !== 'running') {
+      return false
+    }
+    if (output.exitCode || !output.hasResult) {
+      return true
     }
     const error = classifyRunError(run.stream, {
-      code: output.exitCode,
+      code: 0,
       invalidLineCount: decoder.invalidLineCount,
       signal: null,
-      stderr: output.stderr,
+      stderr: '',
     })
     if (error) {
       this.finish(run, 'failed', error.message, error.kind, error.detail)
-      return
+    } else {
+      this.finish(run, 'completed')
     }
-    this.finish(run, 'completed')
+    return false
+  }
+
+  // Like a CLI process that exits, the turns that did not end fail with the
+  // output they have so far. The next prompt resumes the session.
+  private exitSession(session: MockSession, output: Readonly<MockRunOutput>): void {
+    session.closed = true
+    this.sessions.delete(session)
+    for (const turn of session.turns.splice(0)) {
+      if (turn.status !== 'running') {
+        continue
+      }
+      const error = classifyRunError(turn.stream, {
+        code: output.exitCode,
+        invalidLineCount: session.decoder.invalidLineCount,
+        signal: null,
+        stderr: output.stderr,
+      })
+      if (error) {
+        this.finish(turn, 'failed', error.message, error.kind, error.detail)
+      } else {
+        this.finish(turn, 'completed')
+      }
+    }
   }
 
   /**
@@ -271,28 +424,48 @@ export class MockClaudeRunner {
       throw new Error('Enter a prompt for Claude.')
     }
     const runNumber = this.nextRunId++
+    // The uuid that the CLI would keep for the prompt in the session.
+    const promptId = `mock-prompt-${runNumber}`
     const run: MockRun = {
+      ended: Promise.withResolvers<void>(),
       error: '',
       errorDetail: '',
       errorKind: '',
       id: `run-${runNumber}`,
-      // The uuid that the CLI would keep for the prompt in the session.
       plans: [],
-      promptId: `mock-prompt-${runNumber}`,
+      promptId,
+      promptInput: getPromptInput(prompt, promptId),
       questions: [],
       status: 'running',
       stream: createStreamState(),
       version: 0,
       waiters: new Set(),
     }
-    this.runs.set(run.id, run)
     if (this.data.notInstalled) {
+      this.runs.set(run.id, run)
       void this.failNotInstalled(run)
-    } else {
-      const output = getMockRunOutput(this.data, getClaudeArgs(options), getPromptInput(prompt, run.promptId))
-      void this.play(run, output)
+      return this.snapshot(run)
     }
+    const session = this.getSession(options)
+    this.runs.set(run.id, run)
+    if (session.promptCount > 0) {
+      run.stream = { ...run.stream, sessionId: session.sessionId }
+    }
+    session.turns.push(run)
+    void this.playSession(session)
     return this.snapshot(run)
+  }
+
+  /**
+  Ends the session, like the CLI process of a chat that ends. A later prompt
+  resumes it.
+  */
+  endSession(sessionId: string): void {
+    for (const session of this.sessions) {
+      if (session.sessionId === sessionId) {
+        this.closeSession(session)
+      }
+    }
   }
 
   async getAccount(): Promise<AccountStatus> {
@@ -400,6 +573,9 @@ export class MockClaudeRunner {
       if (run.status === 'running') {
         this.stop(run.id)
       }
+    }
+    for (const session of this.sessions) {
+      this.closeSession(session)
     }
   }
 }
