@@ -2137,8 +2137,6 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       if (state.rewinding) {
         return
       }
-      // The chip of the active file can be outdated by up to one poll.
-      await refreshActiveFile()
       if (isBusy(state)) {
         if (prompt) {
           queueComposerPrompt(prompt)
@@ -2150,6 +2148,8 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       if (isPromptBlank(prompt)) {
         return
       }
+      // The file of the chip that the user sees is sent, also when the active
+      // editor changed since the last poll.
       await startPrompt(prompt, addAttachment(state.attachments, getActiveContextFile(state)), true)
     },
     async submitPlan(): Promise<void> {
