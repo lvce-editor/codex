@@ -500,7 +500,7 @@ export const renderEntry = (
     ...renderEntryAttachments(entry.attachments || []),
     ...renderTimeline(entry, state.expandedTools, highlighter),
     ...renderRunStatus(entry, now),
-    ...renderEntryError(entry, state.account),
+    ...renderEntryError(entry, state.account, isBusy(state)),
   ])
 }
 

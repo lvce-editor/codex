@@ -456,6 +456,12 @@ export interface MockClaudeData {
   Behave as if the claude executable does not exist.
   */
   readonly notInstalled?: boolean
+  /**
+  Stream-json events of the nth prompt of a CLI process, instead of events. The
+  prompts after the list use events. A retry of a failed prompt is the next
+  prompt of its process, so the list can fail first and then succeed.
+  */
+  readonly promptEvents?: readonly (readonly unknown[])[]
   readonly resultText?: string
   /**
   Why rewinding code fails, like `No file checkpoint found for this message.`
