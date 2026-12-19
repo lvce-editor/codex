@@ -213,6 +213,8 @@ export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
   readonly togglePermissionMenu: () => void
   // Shows or hides the subagent activity of an Agent tool call.
   readonly toggleTool: (toolId: string) => void
+  // Clamps or expands a long prompt, see isLongPrompt.
+  readonly toggleUserMessage: (entryId: string) => void
 }
 
 export const closedPermissionMenu = {
@@ -1280,10 +1282,15 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
   }
 
   // Clicks on the header of an Agent tool call or on Show more of a Write
-  // preview, such as `toggleTool:tool-1`, and on items of lists.
+  // preview, such as `toggleTool:tool-1`, on the toggle of a long prompt, such
+  // as `toggleUserMessage:entry-1`, and on items of lists.
   const handleClickWithArgument = async (name: string): Promise<void> => {
     if (name.startsWith('toggleTool:')) {
       instance.toggleTool(name.slice('toggleTool:'.length))
+      return
+    }
+    if (name.startsWith('toggleUserMessage:')) {
+      instance.toggleUserMessage(name.slice('toggleUserMessage:'.length))
       return
     }
     if (name.startsWith('dismissError:')) {
@@ -2558,6 +2565,15 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       state.expandedTools = state.expandedTools.includes(toolId)
         ? state.expandedTools.filter((id) => id !== toolId)
         : [...state.expandedTools, toolId]
+      requestRerender()
+    },
+    toggleUserMessage(entryId: string): void {
+      if (!entryId) {
+        return
+      }
+      state.expandedUserMessages = state.expandedUserMessages.includes(entryId)
+        ? state.expandedUserMessages.filter((id) => id !== entryId)
+        : [...state.expandedUserMessages, entryId]
       requestRerender()
     },
   }

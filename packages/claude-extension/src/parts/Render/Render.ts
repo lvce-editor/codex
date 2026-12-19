@@ -133,6 +133,9 @@ export interface ClaudeViewState {
   // Ids of the Agent tool calls whose subagent activity is shown. They are
   // collapsed by default.
   expandedTools: readonly string[]
+  // Ids of the long prompts whose toggle shows all of the prompt. The others
+  // are clamped; see isLongPrompt.
+  expandedUserMessages: readonly string[]
   // Where the next prompt continues after a fork; see ForkSource. Unused once
   // the chat has a session of its own.
   forkSource: ForkSource | null
@@ -571,7 +574,7 @@ export const renderEntry = (
   // entries without a valid time show none.
   const time = state.settings.showMessageTimestamps ? formatEntryTime(entry.createdAt) : ''
   return div(getEntryClassName(entry), [
-    renderUserMessage(state.entries, index, state.messageMenu, isMessageActionBusy(state)),
+    renderUserMessage(state.entries, index, state.messageMenu, isMessageActionBusy(state), state.expandedUserMessages),
     ...(time ? [span('ClaudeMessageTime ClaudeMessageTimePrompt', time)] : []),
     ...renderEntryAttachments(entry.attachments || []),
     ...renderTimeline(entry, state.expandedTools, highlighter),

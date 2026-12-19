@@ -24,6 +24,7 @@ export const createInitialState = (): ClaudeViewState => ({
   entries: [],
   error: '',
   expandedTools: [],
+  expandedUserMessages: [],
   forkSource: null,
   history: [],
   historyFilter: '',
