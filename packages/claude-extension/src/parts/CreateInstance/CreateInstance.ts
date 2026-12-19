@@ -8,7 +8,6 @@ import {
   openUri,
   setSettingsSearchValue,
   showQuickPick,
-  writeClipboardText,
   writeFile,
   type ViewContext,
   type ViewEvent,
@@ -128,6 +127,7 @@ import { tokenizeCodeBlock } from '../TokenizeCodeBlock/TokenizeCodeBlock.ts'
 import { toSavedSession } from '../ToSavedSession/ToSavedSession.ts'
 import { truncate } from '../Truncate/Truncate.ts'
 import { closedUsagePanel, usagePanelContextKey, usagePanelFocusSelector, type UsagePeriodId } from '../UsagePanel/UsagePanel.ts'
+import { writeClipboardText } from '../WriteClipboardText/WriteClipboardText.ts'
 
 export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
   readonly acceptAddMenu: () => Promise<void>
