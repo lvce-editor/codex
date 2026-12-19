@@ -343,3 +343,46 @@ test('a closing ** inside inline code does not end bold text', () => {
   expect(types('**a `b** c`')).toEqual([VirtualDomElements.P, VirtualDomElements.Code])
   expect(texts('**a `b** c`')).toEqual(['**a ', 'b** c'])
 })
+
+test('keeps an ordered list open across a nested bullet list', () => {
+  const markdown = ['1. a', '   - x', '2. b', '3. c'].join('\n')
+  expect(types(markdown)).toEqual([
+    VirtualDomElements.Ol,
+    VirtualDomElements.Li,
+    VirtualDomElements.Ul,
+    VirtualDomElements.Li,
+    VirtualDomElements.Li,
+    VirtualDomElements.Li,
+  ])
+  expect(texts(markdown)).toEqual(['a', 'x', 'b', 'c'])
+})
+
+test('nests an item indented by two spaces under the item above', () => {
+  const markdown = ['- a', '  - b', '- c'].join('\n')
+  expect(types(markdown)).toEqual([VirtualDomElements.Ul, VirtualDomElements.Li, VirtualDomElements.Ul, VirtualDomElements.Li, VirtualDomElements.Li])
+})
+
+test('starts an ordered list at its first number', () => {
+  const lists = nodes(['3. a', '4. b'].join('\n')).filter((node: Readonly<Record<string, unknown>>) => node.type === VirtualDomElements.Ol)
+  expect(lists).toHaveLength(1)
+  expect(lists[0].start).toBe(3)
+  const defaultList = nodes('1. a').find((node: Readonly<Record<string, unknown>>) => node.type === VirtualDomElements.Ol)
+  expect(defaultList?.start).toBeUndefined()
+})
+
+test('keeps items separated by blank lines in one ordered list', () => {
+  const markdown = ['1. a', '', '2. b'].join('\n')
+  expect(types(markdown)).toEqual([VirtualDomElements.Ol, VirtualDomElements.Li, VirtualDomElements.Li])
+})
+
+test('a paragraph after a blank line closes the list', () => {
+  expect(types(['- a', '', 'after'].join('\n'))).toEqual([VirtualDomElements.Ul, VirtualDomElements.Li, VirtualDomElements.P])
+})
+
+test('a list of another type at the same indent starts a new list', () => {
+  expect(types(['1. a', '- b'].join('\n'))).toEqual([VirtualDomElements.Ol, VirtualDomElements.Li, VirtualDomElements.Ul, VirtualDomElements.Li])
+})
+
+test('a blank line still separates paragraphs', () => {
+  expect(types(['a', '', 'b'].join('\n'))).toEqual([VirtualDomElements.P, VirtualDomElements.P])
+})
