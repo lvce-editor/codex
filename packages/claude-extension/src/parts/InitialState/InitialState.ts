@@ -30,6 +30,7 @@ export const createInitialState = (): ClaudeViewState => ({
   modelMenu: closedModelMenu,
   permissionMenu: { selectedIndex: 0, visible: false },
   pickingFile: false,
+  plan: null,
   prompt: '',
   promptCacheExpiresAt: 0,
   promptCacheTtlSeconds: 0,

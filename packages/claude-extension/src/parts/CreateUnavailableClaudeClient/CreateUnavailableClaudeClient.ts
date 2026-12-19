@@ -9,6 +9,7 @@ export const createUnavailableClaudeClient = (reason: string): ClaudeClient => {
     throw new Error(reason)
   }
   return {
+    answerPlan: fail,
     answerQuestion: fail,
     dispose: async (): Promise<void> => {},
     getAccount: fail,

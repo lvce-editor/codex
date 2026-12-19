@@ -7,6 +7,7 @@ import type { AccountStatus, ClaudeEntry, CliCommand, OutputBlock, RateLimitInfo
 import type { TimelineNode } from '../GroupBlocks/GroupBlocks.ts'
 import type { ForkSource, MessageMenuState } from '../MessageActions/MessageActions.ts'
 import type { Notice } from '../Notices/Notices.ts'
+import type { PlanCardState } from '../PlanCard/PlanCard.ts'
 import type { QuestionFormState } from '../QuestionForm/QuestionForm.ts'
 import type { QueuedPrompt } from '../QueuedPrompts/QueuedPrompts.ts'
 import type { SlashMenuState } from '../SlashCommands/SlashCommands.ts'
@@ -66,6 +67,7 @@ import { renderNotice } from '../RenderNotice/RenderNotice.ts'
 import { renderPermissionIcon } from '../RenderPermissionIcon/RenderPermissionIcon.ts'
 import { renderPermissionItem } from '../RenderPermissionItem/RenderPermissionItem.ts'
 import { renderPermissionMenuHint } from '../RenderPermissionMenuHint/RenderPermissionMenuHint.ts'
+import { renderPlan } from '../RenderPlan/RenderPlan.ts'
 import { renderQuestion } from '../RenderQuestion/RenderQuestion.ts'
 import { renderSlashMenu } from '../RenderSlashMenu/RenderSlashMenu.ts'
 import { renderUnavailable } from '../RenderUnavailable/RenderUnavailable.ts'
@@ -118,6 +120,9 @@ export interface ClaudeViewState {
   permissionMenu: PermissionMenuState
   // Whether the file picker of the + button is open.
   pickingFile: boolean
+  // The plan of the ExitPlanMode tool that Claude waits for the approval of,
+  // or null.
+  plan: PlanCardState | null
   prompt: string
   // When the prompt cache expires in milliseconds, or 0 when it is cold.
   promptCacheExpiresAt: number
@@ -722,6 +727,7 @@ export const render = (state: Readonly<ClaudeViewState>, now: number = Date.now(
       renderTranscript(state),
       ...renderJumpToLatest(state),
       ...renderUsageWarning(state),
+      ...renderPlan(state.plan),
       ...renderQuestion(state.question),
       renderComposer(state, now),
       renderUsagePanel(state.usagePanel, state.account),

@@ -225,6 +225,54 @@ export const answeredQuestionsText = (answers: Readonly<Record<string, string>>)
   return `Your questions have been answered: ${parts.join(', ')}. You can now continue with these answers in mind.`
 }
 
+/**
+Claude calls the ExitPlanMode tool with its plan, and the CLI asks for the
+approval with a can_use_tool control request, like `claude -p
+--permission-prompt-tool stdio --permission-mode plan` 2.1.353. The mock CLI
+then waits for the decision.
+*/
+export const exitPlanModeEvents = (id: string, plan: string, requestId = 'mock-plan-request-1'): readonly unknown[] => {
+  const input = { plan }
+  return [
+    ...toolUseEvents(id, 'ExitPlanMode', input),
+    {
+      request: {
+        display_name: 'ExitPlanMode',
+        input,
+        subtype: 'can_use_tool',
+        tool_name: 'ExitPlanMode',
+        tool_use_id: id,
+      },
+      request_id: requestId,
+      type: 'control_request',
+    },
+  ]
+}
+
+/**
+A tool call that needs a permission in manual mode, such as Edit: the CLI asks
+for it with a can_use_tool control request.
+*/
+export const permissionRequestEvents = (
+  id: string,
+  name: string,
+  input: Readonly<Record<string, unknown>>,
+  requestId = 'mock-permission-request-1',
+): readonly unknown[] => [
+  ...toolUseEvents(id, name, input),
+  {
+    request: { display_name: name, input, subtype: 'can_use_tool', tool_name: name, tool_use_id: id },
+    request_id: requestId,
+    type: 'control_request',
+  },
+]
+
+/**
+The tool result of the CLI after the plan was approved, in the wording of
+claude 2.1.353.
+*/
+export const planApprovedText = 'User has approved your plan. You can now start coding. Start with updating your todo list if applicable'
+
 export const toolResultEvent = (id: string, content: string, isError = false, parent: string | null = null): unknown => ({
   message: {
     content: [
@@ -361,8 +409,23 @@ export const setQuestionOtherText = async (Command: Command, questionIndex: numb
   await Command.execute('Viewlet.executeViewletCommand', await getViewUid(Command), 'handleInput', `questionOther:${questionIndex}`, value)
 }
 
+/**
+Types into "Tell Claude what to do instead" of the plan card.
+*/
+export const setPlanFeedback = async (Command: Command, value: string): Promise<void> => {
+  await Command.execute('Viewlet.executeViewletCommand', await getViewUid(Command), 'handleInput', 'planFeedback', value)
+}
+
 export const clickButton = async (Command: Command, name: string): Promise<void> => {
   await Command.execute('Viewlet.executeViewletCommand', await getViewUid(Command), 'handleClick', name)
+}
+
+/**
+Chooses a mode in the Mode menu, such as plan or manual.
+*/
+export const selectPermissionMode = async (Command: Command, id: string): Promise<void> => {
+  await clickButton(Command, 'togglePermissionMenu')
+  await clickButton(Command, `permission:${id}`)
 }
 
 export const useMockDataAndShowClaude = async (Command: Command, data: Readonly<MockClaudeData> = {}): Promise<void> => {

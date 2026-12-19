@@ -92,6 +92,26 @@ The answer of each question, by its text.
 */
 export type QuestionAnswers = Readonly<Record<string, string>>
 
+/**
+The plan of the ExitPlanMode tool that Claude waits for the approval of; see
+the node package.
+*/
+export interface PendingPlan {
+  readonly plan: string
+  readonly planFilePath: string
+  readonly requestId: string
+  readonly toolUseId: string
+}
+
+/**
+What the user decided about a plan: approve it and continue in a permission
+mode of the Claude CLI, keep planning, or tell Claude what to do instead.
+*/
+export type PlanDecision =
+  | { readonly feedback: string; readonly kind: 'feedback' }
+  | { readonly kind: 'accept'; readonly permissionMode: string }
+  | { readonly kind: 'keepPlanning' }
+
 export interface RunSnapshot {
   readonly blocks: readonly OutputBlock[]
   readonly error: string
@@ -104,6 +124,11 @@ export interface RunSnapshot {
   */
   readonly messageId?: string
   readonly output: string
+  /**
+  The plan that Claude waits for the approval of. Missing from a node process
+  older than the plan card.
+  */
+  readonly plan?: PendingPlan | null
   /**
   Missing from a node process older than the prompt cache indicator.
   */

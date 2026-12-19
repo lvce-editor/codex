@@ -1,10 +1,13 @@
-import type { PendingQuestion } from '../ClaudeTypes/ClaudeTypes.ts'
+import type { PendingPlan, PendingQuestion } from '../ClaudeTypes/ClaudeTypes.ts'
 import type { JsonRecord } from '../StreamJsonParser/StreamJsonParser.ts'
 import { getControlErrorResponse, getControlResponse } from '../GetControlResponse/GetControlResponse.ts'
 import { parseControlRequest } from '../ParseControlRequest/ParseControlRequest.ts'
+import { parsePlan } from '../ParsePlan/ParsePlan.ts'
 import { parseQuestions } from '../ParseQuestions/ParseQuestions.ts'
 
 export const askUserQuestionTool = 'AskUserQuestion'
+
+export const exitPlanModeTool = 'ExitPlanMode'
 
 /**
 Questions that wait for the user, with the tool input that the answers are
@@ -15,7 +18,17 @@ export interface QuestionRequest {
   readonly question: PendingQuestion
 }
 
+/**
+A plan that waits for the approval of the user, with the tool input that an
+approval sends back.
+*/
+export interface PlanRequest {
+  readonly input: JsonRecord
+  readonly plan: PendingPlan
+}
+
 export type ControlRequestAction =
+  | { readonly kind: 'plan'; readonly request: PlanRequest }
   | { readonly kind: 'question'; readonly request: QuestionRequest }
   | { readonly kind: 'respond'; readonly response: string }
 
@@ -31,7 +44,8 @@ export const invalidQuestionsMessage = 'The questions could not be shown.'
 
 /**
 What to do about a control request of the Claude CLI: ask the user the
-questions of the AskUserQuestion tool, or answer the request right away.
+questions of the AskUserQuestion tool, ask the user to approve the plan of the
+ExitPlanMode tool, or answer the request right away.
 Returns undefined for other events.
 */
 export const handleControlRequest = (event: unknown): ControlRequestAction | undefined => {
@@ -42,6 +56,9 @@ export const handleControlRequest = (event: unknown): ControlRequestAction | und
   const { input, requestId, subtype, toolName, toolUseId } = request
   if (subtype !== 'can_use_tool') {
     return { kind: 'respond', response: getControlErrorResponse(requestId, `Unsupported control request: ${subtype || 'unknown'}`) }
+  }
+  if (toolName === exitPlanModeTool) {
+    return { kind: 'plan', request: { input, plan: parsePlan(input, requestId, toolUseId) } }
   }
   if (toolName !== askUserQuestionTool) {
     return {

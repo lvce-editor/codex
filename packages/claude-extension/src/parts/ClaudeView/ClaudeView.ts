@@ -84,6 +84,22 @@ export const view: InstanceView<ActiveClaudeViewInstance, Readonly<ClaudeViewSta
       instance.cyclePermissionMode()
       return instance
     },
+    'claude.plan.keepPlanning': async (instance) => {
+      await instance.keepPlanning()
+      return instance
+    },
+    'claude.plan.selectNext': (instance) => {
+      instance.movePlanFocus(1)
+      return instance
+    },
+    'claude.plan.selectPrevious': (instance) => {
+      instance.movePlanFocus(-1)
+      return instance
+    },
+    'claude.plan.submit': async (instance) => {
+      await instance.submitPlan()
+      return instance
+    },
     'claude.question.cancel': async (instance) => {
       await instance.cancelQuestion()
       return instance
