@@ -402,10 +402,14 @@
   flex: 1 1 auto;
   flex-direction: column;
   gap: 12px;
+  /* The space above the transcript is outside of its scroll area: a pinned
+  prompt sticks to the top edge of the scroll area, so that, like in the Claude
+  Code VS Code extension, no earlier output shows above the prompt. */
+  margin-top: 4px;
   min-height: 0;
   overflow: auto;
   /* The bottom padding is in .ClaudeTranscriptEnd. */
-  padding: 4px 10px 0;
+  padding: 0 10px;
 }
 
 /* Like the Claude Code VS Code extension, the transcript follows new output

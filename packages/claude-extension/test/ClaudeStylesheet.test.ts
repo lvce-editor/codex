@@ -29,6 +29,20 @@ test('keeps each prompt sticky at the top of its turn with an opaque background'
   expect(css).not.toMatch(entryRulePattern)
 })
 
+test('shows no earlier output above a pinned prompt', async () => {
+  const stylesheetUrl = new URL('../media/claude.css', import.meta.url)
+  const css = await readFile(stylesheetUrl, 'utf8')
+  const transcript = getRuleBody(css, '.ClaudeTranscript')
+
+  // A sticky prompt with top: 0 sticks below the top padding of its scroll
+  // container, where the output that scrolled past it would show. The space
+  // above the first prompt is a margin outside of the scroll area instead.
+  expect(transcript).toContain('overflow: auto;')
+  expect(transcript).toContain('margin-top: 4px;')
+  expect(transcript).toContain('padding: 0 10px;')
+  expect(getRuleBody(css, '.ClaudeUserMessage')).toContain('top: 0;')
+})
+
 test('clamps a long prompt to three lines without a horizontal scrollbar', async () => {
   const stylesheetUrl = new URL('../media/claude.css', import.meta.url)
   const css = await readFile(stylesheetUrl, 'utf8')
