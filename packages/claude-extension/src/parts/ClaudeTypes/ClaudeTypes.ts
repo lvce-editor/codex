@@ -293,6 +293,35 @@ export interface UsageOptions {
   readonly environmentVariables?: Readonly<Record<string, string>>
 }
 
+// What the Status panel of the /status command shows about the Claude CLI;
+// see the node package.
+
+export interface McpServerStatus {
+  readonly name: string
+  // Such as "connected", "pending", "failed", "needs-auth" or "disabled".
+  readonly status: string
+}
+
+export interface StatusModel {
+  // The model that the CLI uses for the choice, such as `claude-opus-5-5`.
+  readonly resolvedModel: string
+  // The model choice of the CLI, such as "default" or "opus".
+  readonly value: string
+}
+
+export interface StatusReport {
+  readonly error: string
+  readonly mcpServers: readonly McpServerStatus[]
+  readonly models: readonly StatusModel[]
+  readonly version: string
+}
+
+export interface StatusOptions {
+  readonly cwd: string
+  // Environment variables of the Claude CLI, such as CLAUDE_CONFIG_DIR.
+  readonly environmentVariables?: Readonly<Record<string, string>>
+}
+
 export interface StartRunOptions {
   readonly cwd: string
   // Continue in a new session instead of adding to the resumed one.
@@ -436,6 +465,8 @@ export interface MockClaudeData {
   readonly isError?: boolean
   // How `claude auth login` ends, see MockLogin.
   readonly login?: MockLogin
+  // The MCP servers of the /status command.
+  readonly mcpServers?: readonly McpServerStatus[]
   readonly notInstalled?: boolean
   readonly resultText?: string
   readonly rewindError?: string
@@ -455,6 +486,8 @@ export interface MockClaudeData {
   readonly usageError?: string
   // The output of the /usage command.
   readonly usageText?: string
+  // The version of the Claude CLI of the /status command, such as "2.1.353".
+  readonly version?: string
 }
 
 export interface ClaudeEntry {

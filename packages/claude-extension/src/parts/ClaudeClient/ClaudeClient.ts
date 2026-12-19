@@ -14,6 +14,8 @@ import type {
   SessionOptions,
   SessionSummary,
   StartRunOptions,
+  StatusOptions,
+  StatusReport,
   UsageOptions,
   UsageReport,
 } from '../ClaudeTypes/ClaudeTypes.ts'
@@ -36,6 +38,9 @@ export interface ClaudeClient {
   // The title that the Claude CLI gave a session, or an empty string when it
   // has none yet.
   readonly getSessionTitle: (cwd: string, sessionId: string, options?: Readonly<SessionOptions>) => Promise<string>
+  // The version, models and MCP servers of the Claude CLI, for the /status
+  // command.
+  readonly getStatus: (options: Readonly<StatusOptions>) => Promise<StatusReport>
   // The plan usage, from the /usage command of the Claude CLI.
   readonly getUsage: (options: Readonly<UsageOptions>) => Promise<UsageReport>
   // The commands, skills and custom commands of the Claude CLI.

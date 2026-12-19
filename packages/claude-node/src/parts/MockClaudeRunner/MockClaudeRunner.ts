@@ -17,6 +17,7 @@ import type {
   SessionEntry,
   SessionSummary,
   StartRunOptions,
+  StatusReport,
   UsageReport,
 } from '../ClaudeTypes/ClaudeTypes.ts'
 import type { PermissionRequest, PlanRequest, QuestionRequest } from '../HandleControlRequest/HandleControlRequest.ts'
@@ -29,8 +30,9 @@ import { getAllowedRules, isAllowResponse } from '../GetAllowedRules/GetAllowedR
 import { getCommandsErrorList, getCommandsResponse } from '../GetCommandsResponse/GetCommandsResponse.ts'
 import { getControlResponse } from '../GetControlResponse/GetControlResponse.ts'
 import { commandsRequestId, getInitializeRequest } from '../GetInitializeRequest/GetInitializeRequest.ts'
+import { getMcpStatusRequest, mcpStatusRequestId, statusInitializeRequestId } from '../GetMcpStatusRequest/GetMcpStatusRequest.ts'
 import { getMockAuthStatus } from '../GetMockAuthStatus/GetMockAuthStatus.ts'
-import { getMockCommandsOutput } from '../GetMockCommandsOutput/GetMockCommandsOutput.ts'
+import { getMockCommandsOutput, getMockMcpStatusOutput } from '../GetMockCommandsOutput/GetMockCommandsOutput.ts'
 import { getMockControlResult } from '../GetMockControlResult/GetMockControlResult.ts'
 import { getMockRewindOutput, getMockRunOutput, getMockSessionId } from '../GetMockRunOutput/GetMockRunOutput.ts'
 import { getMockTranscript } from '../GetMockTranscript/GetMockTranscript.ts'
@@ -47,6 +49,7 @@ import { getRewindError } from '../GetRewindError/GetRewindError.ts'
 import { canReuseSession, getSessionConfig, maximumIdleSessions } from '../GetSessionConfig/GetSessionConfig.ts'
 import { getSessionEntries } from '../GetSessionEntries/GetSessionEntries.ts'
 import { getGeneratedSessionTitle, getSessionTitle } from '../GetSessionTitle/GetSessionTitle.ts'
+import { getControlResult, getStatusErrorReport, parseInitializeStatus, parseMcpStatus } from '../GetStatusResponse/GetStatusResponse.ts'
 import { getToolResultIds, hasOnlyToolResultsOf } from '../GetToolResultIds/GetToolResultIds.ts'
 import { handleClaudeEvent } from '../HandleClaudeEvent/HandleClaudeEvent.ts'
 import { handleControlRequest } from '../HandleControlRequest/HandleControlRequest.ts'
@@ -654,6 +657,33 @@ export class MockClaudeRunner {
       }
     }
     return getCommandsErrorList('The Claude CLI did not list its commands.')
+  }
+
+  // Like getStatus of ClaudeRunner, the status is read from the control
+  // responses of the mock CLI.
+  async getStatus(): Promise<StatusReport> {
+    if (this.data.notInstalled) {
+      return getStatusErrorReport(getNotInstalledMessage(mockExecutable))
+    }
+    const decoder = new JsonLineDecoder()
+    const initializeOutput = getMockCommandsOutput(this.data, getInitializeRequest(statusInitializeRequestId)) || ''
+    const initializeResult = decoder
+      .push(initializeOutput)
+      .map((event) => getControlResult(event, statusInitializeRequestId))
+      .find((result) => result !== undefined)
+    if (!initializeResult || initializeResult.error) {
+      return getStatusErrorReport(initializeResult?.error || 'The Claude CLI did not report its status.')
+    }
+    const mcpOutput = getMockMcpStatusOutput(this.data, getMcpStatusRequest(mcpStatusRequestId)) || ''
+    const mcpResult = decoder
+      .push(mcpOutput)
+      .map((event) => getControlResult(event, mcpStatusRequestId))
+      .find((result) => result !== undefined)
+    return {
+      error: '',
+      mcpServers: mcpResult ? parseMcpStatus(mcpResult.response).servers : [],
+      ...parseInitializeStatus(initializeResult.response),
+    }
   }
 
   async rewindFiles(options: Readonly<RewindFilesOptions>): Promise<void> {

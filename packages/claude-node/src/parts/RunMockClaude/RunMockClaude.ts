@@ -5,7 +5,7 @@ import type { ControlRequest } from '../ParseControlRequest/ParseControlRequest.
 import { decodeMockData } from '../DecodeMockData/DecodeMockData.ts'
 import { getAllowedRules, isAllowResponse } from '../GetAllowedRules/GetAllowedRules.ts'
 import { getMockAuthStatus } from '../GetMockAuthStatus/GetMockAuthStatus.ts'
-import { getMockCommandsOutput } from '../GetMockCommandsOutput/GetMockCommandsOutput.ts'
+import { getMockControlRequestOutput } from '../GetMockCommandsOutput/GetMockCommandsOutput.ts'
 import { getMockControlResult } from '../GetMockControlResult/GetMockControlResult.ts'
 import { getMockInterruptedEvents } from '../GetMockInterruptedEvents/GetMockInterruptedEvents.ts'
 import { getMockRewindOutput, getMockRunOutput, getMockSessionId } from '../GetMockRunOutput/GetMockRunOutput.ts'
@@ -46,10 +46,11 @@ const getCommandOutput = (data: Readonly<MockClaudeData>, cliArgs: readonly stri
 }
 
 /**
-Reads stdin up to the prompt. Without a prompt, such as for the initialize
-request that lists the commands, it reads until stdin ends.
+Reads stdin up to the prompt. Like the Claude CLI, control requests before
+it, such as the initialize request that lists the commands, are answered
+right away. Without a prompt, it reads until stdin ends.
 */
-const readInput = async (stdin: StdinLines): Promise<string> => {
+const readInput = async (stdin: StdinLines, data: Readonly<MockClaudeData>): Promise<string> => {
   let input = ''
   let line = await stdin.next()
   while (line !== undefined) {
@@ -57,6 +58,7 @@ const readInput = async (stdin: StdinLines): Promise<string> => {
     if (isPromptLine(line)) {
       break
     }
+    process.stdout.write(getMockControlRequestOutput(data, line) || '')
     line = await stdin.next()
   }
   return input
@@ -183,11 +185,11 @@ export const runMockClaude = async (args: readonly string[]): Promise<void> => {
     return
   }
   const stdin = new StdinLines()
-  const firstInput = await readInput(stdin)
-  // An initialize control request without a prompt lists the commands.
+  const firstInput = await readInput(stdin, data)
+  // Control requests without a prompt, such as the initialize request that
+  // lists the commands, were answered while stdin was read.
   const firstPrompt = firstInput.trim().split('\n').at(-1) || ''
   if (!isPromptLine(firstPrompt)) {
-    process.stdout.write(getMockCommandsOutput(data, firstInput) || '')
     stdin.close()
     return
   }

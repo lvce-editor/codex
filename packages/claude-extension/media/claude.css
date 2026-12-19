@@ -3029,7 +3029,8 @@ Claude CLI gets. */
 
 /* The Account & Usage panel of the /usage command, over the chat like the
 panel of the Claude Code VS Code extension. */
-.ClaudeUsageOverlay {
+.ClaudeUsageOverlay,
+.ClaudeStatusOverlay {
   align-items: flex-start;
   background: rgb(0 0 0 / 0.4);
   box-sizing: border-box;
@@ -3041,11 +3042,13 @@ panel of the Claude Code VS Code extension. */
   z-index: 30;
 }
 
-.ClaudeUsageOverlayHidden {
+.ClaudeUsageOverlayHidden,
+.ClaudeStatusOverlayHidden {
   display: none;
 }
 
-.ClaudeUsagePanel {
+.ClaudeUsagePanel,
+.ClaudeStatusPanel {
   background: var(--MenuBackground, #252526);
   border: 1px solid var(--MenuBorder, #454545);
   border-radius: 6px;
@@ -3060,7 +3063,8 @@ panel of the Claude Code VS Code extension. */
   width: 420px;
 }
 
-.ClaudeUsagePanelHeader {
+.ClaudeUsagePanelHeader,
+.ClaudeStatusPanelHeader {
   align-items: center;
   display: flex;
   flex: 0 0 auto;
@@ -3068,13 +3072,15 @@ panel of the Claude Code VS Code extension. */
   padding: 12px 12px 4px 16px;
 }
 
-.ClaudeUsagePanelTitle {
+.ClaudeUsagePanelTitle,
+.ClaudeStatusPanelTitle {
   font-size: 15px;
   font-weight: 600;
   margin: 0;
 }
 
-.ClaudeUsagePanelClose {
+.ClaudeUsagePanelClose,
+.ClaudeStatusPanelClose {
   align-items: center;
   background: transparent;
   border: none;
@@ -3089,17 +3095,20 @@ panel of the Claude Code VS Code extension. */
   width: 22px;
 }
 
-.ClaudeUsagePanelClose::before {
+.ClaudeUsagePanelClose::before,
+.ClaudeStatusPanelClose::before {
   content: '×';
   line-height: 1;
 }
 
-.ClaudeUsagePanelClose:hover {
+.ClaudeUsagePanelClose:hover,
+.ClaudeStatusPanelClose:hover {
   background: var(--ToolbarHoverBackground, rgb(90 93 94 / 0.31));
   color: inherit;
 }
 
-.ClaudeUsagePanelBody {
+.ClaudeUsagePanelBody,
+.ClaudeStatusPanelBody {
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -3108,13 +3117,15 @@ panel of the Claude Code VS Code extension. */
   padding: 4px 16px 16px;
 }
 
-.ClaudeUsageSection {
+.ClaudeUsageSection,
+.ClaudeStatusSection {
   display: flex;
   flex-direction: column;
   gap: 8px;
 }
 
-.ClaudeUsageSectionTitle {
+.ClaudeUsageSectionTitle,
+.ClaudeStatusSectionTitle {
   color: var(--DescriptionForeground, #9d9d9d);
   font-size: 11px;
   font-weight: 600;
@@ -3380,4 +3391,32 @@ panel of the Claude Code VS Code extension. */
   flex: 1 1 auto;
   min-width: 0;
   overflow-wrap: anywhere;
+}
+
+/* The Status panel of the /status command shares the look of the Account &
+Usage panel, with the labels in a column like the panel of the Claude Code
+VS Code extension. */
+.ClaudeStatusRow {
+  column-gap: 16px;
+  display: grid;
+  grid-template-columns: minmax(96px, 2fr) 3fr;
+}
+
+.ClaudeStatusRowLabel {
+  color: var(--DescriptionForeground, #9d9d9d);
+}
+
+.ClaudeStatusRowValue {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.ClaudeStatusError {
+  color: var(--ErrorForeground, #f48771);
+}
+
+.ClaudeStatusLoading {
+  color: var(--DescriptionForeground, #9d9d9d);
+  font-size: 11px;
+  margin: 0;
 }

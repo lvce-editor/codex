@@ -43,6 +43,7 @@ test('lists some actions only for a typed query', () => {
 
 test('runs an action for a prompt of a command of the CLI that it replaces', () => {
   expect(findPromptCommand('/usage')?.id).toBe('accountUsage')
+  expect(findPromptCommand('/status')?.id).toBe('status')
   expect(findPromptCommand('/clear')?.id).toBe('clear')
   expect(findPromptCommand('/export')?.id).toBe('exportSession')
   expect(findPromptCommand('/help')?.id).toBe('help')

@@ -62,6 +62,7 @@ test('lists every command for a bare slash and filters by the query', () => {
     'modes',
     'instructions',
     'browseCommands',
+    'status',
     'generalConfig',
     'helpDocs',
     'reportProblem',
@@ -69,6 +70,7 @@ test('lists every command for a bare slash and filters by the query', () => {
   expect(getSlashMenuItems(withPrompt('/mod')).map((item) => item.id)).toEqual(['switchModel', 'modes'])
   expect(getSlashMenuItems(withPrompt('/file')).map((item) => item.id)).toEqual(['attachFile', 'mentionFile'])
   expect(getSlashMenuItems(withPrompt('/usage')).map((item) => item.id)).toEqual(['accountUsage'])
+  expect(getSlashMenuItems(withPrompt('/status')).map((item) => item.id)).toEqual(['status'])
   expect(getSlashMenuItems(withPrompt('/clear')).map((item) => item.id)).toEqual(['clear'])
   expect(getSlashMenuItems(withPrompt('/zzz'))).toEqual([])
   expect(getSlashMenuItems(withPrompt('hello'))).toEqual([])
@@ -124,6 +126,7 @@ test('lists the commands of the Claude CLI after the actions of the extension', 
     'Modes',
     'Instructions',
     'Slash commands',
+    'Status',
     'General config',
     'View help docs',
     'Report a problem',
@@ -179,6 +182,7 @@ test('shows only the actions of the extension without commands of the CLI', () =
     'modes',
     'instructions',
     'browseCommands',
+    'status',
     'generalConfig',
     'helpDocs',
     'reportProblem',

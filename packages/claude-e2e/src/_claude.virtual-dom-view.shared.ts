@@ -58,6 +58,11 @@ export interface MockLogin {
   readonly stderr?: string
 }
 
+export interface MockMcpServer {
+  readonly name: string
+  readonly status: string
+}
+
 export interface MockClaudeData {
   /**
   Reported by the mock `claude auth status --json`. Defaults to Pro.
@@ -104,6 +109,10 @@ export interface MockClaudeData {
   readonly hang?: boolean
   readonly isError?: boolean
   readonly login?: MockLogin
+  /**
+  The MCP servers of the mock /status command.
+  */
+  readonly mcpServers?: readonly MockMcpServer[]
   readonly notInstalled?: boolean
   readonly resultText?: string
   /**
@@ -139,6 +148,10 @@ export interface MockClaudeData {
   The output of the mock /usage command.
   */
   readonly usageText?: string
+  /**
+  The version of the Claude CLI of the mock /status command.
+  */
+  readonly version?: string
 }
 
 /**

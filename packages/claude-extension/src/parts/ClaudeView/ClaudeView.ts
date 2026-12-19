@@ -192,6 +192,12 @@ export const view: InstanceView<ActiveClaudeViewInstance, Readonly<ClaudeViewSta
       await instance.refreshAccount()
       return instance
     },
+    'claude.showStatus': (instance) => {
+      // The status is read in the background, so do not hold up other
+      // commands of this view meanwhile.
+      void instance.showStatus()
+      return instance
+    },
     'claude.showUsage': (instance) => {
       // The usage is read in the background, so do not hold up other
       // commands of this view meanwhile.
@@ -214,6 +220,10 @@ export const view: InstanceView<ActiveClaudeViewInstance, Readonly<ClaudeViewSta
     },
     'claude.slashMenu.selectPrevious': (instance) => {
       instance.moveSlashSelection(-1)
+      return instance
+    },
+    'claude.statusPanel.close': (instance) => {
+      instance.closeStatusPanel()
       return instance
     },
     'claude.stop': async (instance) => {

@@ -20,6 +20,7 @@ export type SlashCommandId =
   | 'reportProblem'
   | 'resumeSession'
   | 'rewind'
+  | 'status'
   | 'switchModel'
 
 export interface SlashCommand {
@@ -153,6 +154,13 @@ export const slashCommands: readonly SlashCommand[] = [
     id: 'browseCommands',
     label: 'Slash commands',
     section: 'Customize',
+  },
+  {
+    cliName: 'status',
+    description: 'Show the version, account, model and MCP servers',
+    id: 'status',
+    label: 'Status',
+    section: 'Settings',
   },
   {
     description: 'Open the Claude Code extension settings',

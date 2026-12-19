@@ -23,6 +23,7 @@ import type { PlanCardState } from '../PlanCard/PlanCard.ts'
 import type { QuestionFormState } from '../QuestionForm/QuestionForm.ts'
 import type { QueuedPrompt } from '../QueuedPrompts/QueuedPrompts.ts'
 import type { SlashMenuState } from '../SlashCommands/SlashCommands.ts'
+import type { StatusPanelState } from '../StatusPanel/StatusPanel.ts'
 import type { UsagePanelState } from '../UsagePanel/UsagePanel.ts'
 import type { TreeNode } from '../VirtualDom/VirtualDom.ts'
 import { addMenuItems, addMenuTitle, type AddMenuState } from '../Attachments/Attachments.ts'
@@ -108,6 +109,7 @@ import { renderPlan } from '../RenderPlan/RenderPlan.ts'
 import { renderQuestion } from '../RenderQuestion/RenderQuestion.ts'
 import { renderResponseFooter } from '../RenderResponseFooter/RenderResponseFooter.ts'
 import { renderSlashMenu } from '../RenderSlashMenu/RenderSlashMenu.ts'
+import { renderStatusPanel } from '../RenderStatusPanel/RenderStatusPanel.ts'
 import { renderThinkingBlock } from '../RenderThinkingBlock/RenderThinkingBlock.ts'
 import { renderTodoCard } from '../RenderTodoCard/RenderTodoCard.ts'
 import { renderToolResult, getToggleToolResultName, getToolResultKey } from '../RenderToolResult/RenderToolResult.ts'
@@ -235,6 +237,8 @@ export interface ClaudeViewState {
   signIn: SignInState
   slashMenu: SlashMenuState
   starting: boolean
+  // The Status panel of the /status command.
+  statusPanel: StatusPanelState
   stopping: boolean
   // The title that the Claude CLI gave the session of the open chat, such as
   // its generated title or the name given with /rename. Empty until the CLI
@@ -1014,6 +1018,15 @@ export const render = (
       ...renderMenuBackdrop(state),
       renderComposer(state, now),
       renderUsagePanel(state.usagePanel, state.account),
+      renderStatusPanel({
+        account: state.account,
+        cwd: state.cwd,
+        panel: state.statusPanel,
+        resolvedModels: state.resolvedModels,
+        selectedModel: state.selectedModel,
+        selectedPermissionMode: state.selectedPermissionMode,
+        sessionId: state.sessionId,
+      }),
     ]),
   )
 }

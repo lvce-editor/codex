@@ -179,6 +179,14 @@
       "label": "Claude Code: Clear Session Search or Close History"
     },
     {
+      "id": "claude.showStatus",
+      "label": "Claude Code: Show Status"
+    },
+    {
+      "id": "claude.statusPanel.close",
+      "label": "Claude Code: Close Status"
+    },
+    {
       "id": "claude.showUsage",
       "label": "Claude Code: Show Account & Usage"
     },
@@ -543,6 +551,11 @@
       "key": "Escape",
       "command": "claude.usagePanel.close",
       "when": "claude.usagePanelFocus"
+    },
+    {
+      "key": "Escape",
+      "command": "claude.statusPanel.close",
+      "when": "claude.statusPanelFocus"
     },
     {
       "key": "DownArrow",

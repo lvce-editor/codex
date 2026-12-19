@@ -147,6 +147,7 @@ import {
   slashMenuContextKey,
   type SlashCommandId,
 } from '../SlashCommands/SlashCommands.ts'
+import { closedStatusPanel, statusPanelContextKey, statusPanelFocusSelector } from '../StatusPanel/StatusPanel.ts'
 import { toggleQuestionOption } from '../ToggleQuestionOption/ToggleQuestionOption.ts'
 import { tokenizeCodeBlock } from '../TokenizeCodeBlock/TokenizeCodeBlock.ts'
 import { toSavedSession } from '../ToSavedSession/ToSavedSession.ts'
@@ -185,6 +186,7 @@ export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
   readonly closeModelMenu: () => void
   readonly closePermissionMenu: () => void
   readonly closeSlashMenu: () => void
+  readonly closeStatusPanel: () => void
   readonly closeUsagePanel: () => void
   // Copies the code of one code block of an answer, named by its copy button.
   readonly copyCodeBlock: (name: string) => Promise<void>
@@ -243,6 +245,7 @@ export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
   // Arrow Down and Arrow Up in the composer, see the prompt history.
   readonly showNewerPrompt: () => void
   readonly showOlderPrompt: () => void
+  readonly showStatus: () => Promise<void>
   readonly showUsage: () => Promise<void>
   // Runs `claude auth login` in an integrated terminal and refreshes the
   // account once it is logged in.
@@ -354,6 +357,12 @@ export const focusTargets: readonly FocusTarget[] = [
   {
     contextKey: usagePanelContextKey,
     menuSelector: usagePanelFocusSelector,
+    triggerSelector: inputSelector,
+  },
+  // The Status panel of the /status command, in the same way.
+  {
+    contextKey: statusPanelContextKey,
+    menuSelector: statusPanelFocusSelector,
     triggerSelector: inputSelector,
   },
   // Like the Claude Code VS Code extension, the question card takes the focus
@@ -508,6 +517,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
   // Whether the commands of the Claude CLI were read, or are being read. They
   // are read again for a new chat, for example after skills were added.
   let commandsLoad: 'idle' | 'loaded' | 'loading' = 'idle'
+  let statusRequest = 0
   let usageRequest = 0
   // Where focus goes when the message actions menu closes: back to its button,
   // or to the prompt input after a fork.
@@ -1095,6 +1105,30 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       state.signIn = { error: getErrorMessage(error), status: 'failed' }
       requestRerender()
     }
+  }
+
+  /**
+  Reads the version, models and MCP servers of the Claude CLI for the Status
+  panel. The previous report stays visible meanwhile.
+  */
+  const loadStatus = async (): Promise<void> => {
+    const request = ++statusRequest
+    try {
+      const client = await getClient()
+      await loadSettings()
+      const report = await client.getStatus({ cwd: state.cwd, ...getEnvironmentOption(state) })
+      if (disposed || request !== statusRequest) {
+        return
+      }
+      state.statusPanel = { ...state.statusPanel, error: report.error, loading: false, report }
+    } catch (error) {
+      if (disposed || request !== statusRequest) {
+        return
+      }
+      // The node process cannot start, or is from a version without /status.
+      state.statusPanel = { ...state.statusPanel, error: getErrorMessage(error), loading: false }
+    }
+    requestRerender()
   }
 
   /**
@@ -1805,6 +1839,10 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         await rewind()
         return
       }
+      case 'status': {
+        await instance.showStatus()
+        return
+      }
       case 'switchModel': {
         instance.openModelMenu()
         return
@@ -2121,6 +2159,16 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       requestRerender()
     },
     // The report stays for the next time the panel opens, while it reads the
+    // status again.
+    closeStatusPanel(): void {
+      if (!state.statusPanel.visible) {
+        return
+      }
+      statusRequest++
+      state.statusPanel = { ...state.statusPanel, loading: false, visible: false }
+      requestRerender()
+    },
+    // The report stays for the next time the panel opens, while it reads the
     // usage again.
     closeUsagePanel(): void {
       if (!state.usagePanel.visible) {
@@ -2230,6 +2278,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         [questionInputFocusContextKey]: questionInputFocusToggle,
         // The keys of the / menu work while the prompt has the focus.
         [slashMenuContextKey]: isSlashMenuOpen(state) && state.composerFocused,
+        [statusPanelContextKey]: state.statusPanel.visible,
         [usagePanelContextKey]: state.usagePanel.visible,
         ...getHistoryKeyContext(state),
         ...getSettingsKeyContext(state),
@@ -2279,6 +2328,9 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
           return
         case closeMenusName:
           instance.closeMenus()
+          return
+        case 'closeStatusPanel':
+          instance.closeStatusPanel()
           return
         case 'closeUsagePanel':
           instance.closeUsagePanel()
@@ -2799,10 +2851,12 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         // Saved settings can be stale; they are read again below.
         settings: state.settings,
         slashMenu: closedSlashMenu,
+        // The status and usage can be outdated, so the panels read them again
+        // when they open.
+        statusPanel: closedStatusPanel,
         // A restored chat opens at its latest output.
         transcriptScrolledUp: false,
         unavailable: state.unavailable,
-        // The usage can be outdated, so the panel reads it again when it opens.
         usagePanel: closedUsagePanel,
       }
       transcriptScroller.scrollToBottom()
@@ -2827,12 +2881,27 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     // Opens the Account & Usage panel, like the /usage command of the Claude
     // Code VS Code extension, and reads the login and plan usage again. The
     // files attached in the composer stay attached for the next prompt.
+    // Opens the Status panel, like the /status command of the Claude Code VS
+    // Code extension, and reads the login and the status of the Claude CLI
+    // again. The files attached in the composer stay attached.
+    async showStatus(): Promise<void> {
+      state.addMenu = closedAddMenu
+      state.historyVisible = false
+      state.messageMenu = closedMessageMenu
+      state.modelMenu = closedModelMenu
+      state.permissionMenu = closedPermissionMenu
+      instance.closeUsagePanel()
+      state.statusPanel = { ...state.statusPanel, error: '', loading: true, visible: true }
+      requestRerender()
+      await Promise.all([loadAccount(), loadStatus()])
+    },
     async showUsage(): Promise<void> {
       state.addMenu = closedAddMenu
       state.historyVisible = false
       state.messageMenu = closedMessageMenu
       state.modelMenu = closedModelMenu
       state.permissionMenu = closedPermissionMenu
+      instance.closeStatusPanel()
       state.usagePanel = { ...state.usagePanel, error: '', loading: true, visible: true }
       requestRerender()
       await Promise.all([loadAccount(), loadUsage()])
