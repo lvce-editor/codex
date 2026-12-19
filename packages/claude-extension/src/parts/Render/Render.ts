@@ -65,7 +65,9 @@ import { getRecentSessions } from '../GetRecentSessions/GetRecentSessions.ts'
 import { getRunElapsedLabel } from '../GetRunElapsedLabel/GetRunElapsedLabel.ts'
 import { getThinkingKey } from '../GetThinkingKey/GetThinkingKey.ts'
 import { getTodoList, todoWriteToolName } from '../GetTodoList/GetTodoList.ts'
+import { getToolDetail } from '../GetToolDetail/GetToolDetail.ts'
 import { getToolFileTarget } from '../GetToolFileTarget/GetToolFileTarget.ts'
+import { getToolPathSummary } from '../GetToolPathSummary/GetToolPathSummary.ts'
 import { getToolSummary } from '../GetToolSummary/GetToolSummary.ts'
 import { getUnavailableNotice } from '../GetUnavailableNotice/GetUnavailableNotice.ts'
 import { getUsageBanner } from '../GetUsageBanner/GetUsageBanner.ts'
@@ -443,7 +445,7 @@ export const replaceAllNote = 'Replaced all occurrences'
 An Edit call. While its input is still streaming, the card shows the file
 once its path has arrived; the diff follows when the input is complete.
 */
-const renderEditCard = (block: Readonly<ToolBlock>, status: ToolBlock['status'], summary: string): TreeNode | undefined => {
+const renderEditCard = (block: Readonly<ToolBlock>, status: ToolBlock['status'], summary: string, cwd: string): TreeNode | undefined => {
   const diff = getEditDiff(block.input)
   if (diff) {
     return renderDiffCard(block, status, summary, { ...diff, note: diff.replaceAll ? replaceAllNote : '' })
@@ -452,7 +454,7 @@ const renderEditCard = (block: Readonly<ToolBlock>, status: ToolBlock['status'],
     return undefined
   }
   const toolName = element(VirtualDomElements.Strong, 'ClaudeToolName', [textNode(block.name)])
-  const streamingSummary = summary || truncate(getPartialInputString(block.input, 'file_path'))
+  const streamingSummary = summary || truncate(getToolPathSummary(getPartialInputString(block.input, 'file_path'), cwd))
   return div(`ClaudeTimelineItem ClaudeToolCall ClaudeToolCall${status} ${toolDotClasses[status]}`, [
     div('ClaudeToolHeader', [toolName, ...renderToolSummary(block, streamingSummary)]),
   ])
@@ -463,14 +465,14 @@ export const getToggleToolName = (id: string): string => `toggleTool:${id}`
 const renderToolResultOf = (block: Readonly<ToolBlock>, expandedTools: readonly string[]): TreeNode[] =>
   block.result ? renderToolResult(block.result, getToggleToolResultName(block.id), expandedTools.includes(getToolResultKey(block.id))) : []
 
-export const renderToolCall = (block: Readonly<ToolBlock>, entryStatus: RunStatus, expandedTools: readonly string[] = []): TreeNode => {
+export const renderToolCall = (block: Readonly<ToolBlock>, entryStatus: RunStatus, expandedTools: readonly string[] = [], cwd = ''): TreeNode => {
   const status = getToolStatus(block, entryStatus)
-  const summary = getToolSummary(block.input)
+  const summary = getToolSummary(block.name, block.input, cwd)
   if (status !== 'error' && block.name === multiEditToolName) {
     return renderDiffCard(block, status, summary, getMultiEditDiff(block.input))
   }
   // A failed Edit keeps its error text, like a denied one.
-  const editCard = status !== 'error' && block.name === editToolName ? renderEditCard(block, status, summary) : undefined
+  const editCard = status !== 'error' && block.name === editToolName ? renderEditCard(block, status, summary, cwd) : undefined
   if (editCard) {
     return editCard
   }
@@ -497,7 +499,13 @@ export const renderToolCall = (block: Readonly<ToolBlock>, entryStatus: RunStatu
     const lineCount = getReadResultSummary(block.input, block.result)
     return div(className, [div('ClaudeToolHeader', [toolName, ...renderToolSummary(block, summary), span('ClaudeToolLineCount', lineCount)])])
   }
-  return div(className, [div('ClaudeToolHeader', [toolName, ...renderToolSummary(block, summary)]), ...renderToolResultOf(block, expandedTools)])
+  // A Bash call with a description shows its command below the header.
+  const detail = getToolDetail(block.name, block.input)
+  return div(className, [
+    div('ClaudeToolHeader', [toolName, ...renderToolSummary(block, summary)]),
+    ...(detail ? [div('ClaudeToolDetail', [textNode(detail)])] : []),
+    ...renderToolResultOf(block, expandedTools),
+  ])
 }
 
 /**
@@ -522,10 +530,11 @@ export const renderAgentCard = (
   highlighter: CodeHighlighter = noHighlighter,
   copyNames: BlockCopyNames = noCopyNames,
   thinkingKeys: ThinkingKeys = noThinkingKeys,
+  cwd = '',
 ): TreeNode => {
   const status = getToolStatus(block, entryStatus)
   const expanded = expandedTools.includes(block.id)
-  const summary = getToolSummary(block.input)
+  const summary = getToolSummary(block.name, block.input, cwd)
   const duration = block.durationMs === undefined ? '' : formatDuration(block.durationMs)
   const subject = summary ? `${block.name} ${summary}` : block.name
   const toggleLabel = `${expanded ? 'Hide' : 'Show'} the activity of ${subject}`
@@ -554,7 +563,7 @@ export const renderAgentCard = (
               div(
                 'ClaudeAgentChildren',
                 children.map((child, index) =>
-                  renderTimelineNode(child, index === children.length - 1, entryStatus, expandedTools, highlighter, copyNames, thinkingKeys),
+                  renderTimelineNode(child, index === children.length - 1, entryStatus, expandedTools, highlighter, copyNames, thinkingKeys, cwd),
                 ),
               ),
             ]
@@ -591,9 +600,10 @@ export const renderBlock = (
   highlighter: CodeHighlighter = noHighlighter,
   copyNames: BlockCopyNames = noCopyNames,
   thinkingKeys: ThinkingKeys = noThinkingKeys,
+  cwd = '',
 ): TreeNode => {
   if (block.type === 'tool') {
-    return renderToolCall(block, entryStatus, expandedTools)
+    return renderToolCall(block, entryStatus, expandedTools, cwd)
   }
   if (block.type === 'thinking') {
     const key = thinkingKeys(block)
@@ -611,17 +621,19 @@ export const renderTimelineNode = (
   highlighter: CodeHighlighter = noHighlighter,
   copyNames: BlockCopyNames = noCopyNames,
   thinkingKeys: ThinkingKeys = noThinkingKeys,
+  cwd = '',
 ): TreeNode => {
   if (node.block.type === 'tool' && isAgentCard(node)) {
-    return renderAgentCard(node.block, node.children, entryStatus, expandedTools, highlighter, copyNames, thinkingKeys)
+    return renderAgentCard(node.block, node.children, entryStatus, expandedTools, highlighter, copyNames, thinkingKeys, cwd)
   }
-  return renderBlock(node.block, isLast, entryStatus, expandedTools, highlighter, copyNames, thinkingKeys)
+  return renderBlock(node.block, isLast, entryStatus, expandedTools, highlighter, copyNames, thinkingKeys, cwd)
 }
 
 export const renderTimeline = (
   entry: Readonly<ClaudeEntry>,
   expandedTools: readonly string[] = [],
   highlighter: CodeHighlighter = noHighlighter,
+  cwd = '',
 ): TreeNode[] => {
   // A turn with only internal tool calls shows no empty timeline.
   const blocks = getVisibleBlocks(entry.blocks)
@@ -641,7 +653,7 @@ export const renderTimeline = (
     div(
       'ClaudeTimeline',
       nodes.map((node, index) =>
-        renderTimelineNode(node, index === nodes.length - 1, entry.status, expandedTools, highlighter, copyNames, thinkingKeys),
+        renderTimelineNode(node, index === nodes.length - 1, entry.status, expandedTools, highlighter, copyNames, thinkingKeys, cwd),
       ),
     ),
   ]
@@ -678,7 +690,7 @@ export const renderEntry = (
     renderUserMessage(state.entries, index, state.messageMenu, isMessageActionBusy(state), state.expandedUserMessages),
     ...(time ? [span('ClaudeMessageTime ClaudeMessageTimePrompt', time)] : []),
     ...renderEntryAttachments(entry.attachments || []),
-    ...renderTimeline(entry, state.expandedTools, highlighter),
+    ...renderTimeline(entry, state.expandedTools, highlighter, state.cwd),
     ...renderRunStatus(entry, now),
     ...renderResponseFooter(entry, time),
     ...renderEntryError(entry, state.account, state.dismissedErrors),

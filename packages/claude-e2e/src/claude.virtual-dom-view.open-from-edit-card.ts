@@ -36,7 +36,8 @@ export const test: Test = async ({ Command, expect, FileSystem, Locator, Main, W
   await submitPrompt(Command, 'Fix sub')
 
   const link = Locator('.ClaudeToolFileLink')
-  await expect(link).toHaveText(`${dir}/math.js`)
+  // Inside the workspace folder, the link shows the path relative to it.
+  await expect(link).toHaveText('math.js')
 
   // The editor opens the file with the cursor on the edited line, the second
   // line, which is row 1 of the selection [startRow, startColumn, endRow,
