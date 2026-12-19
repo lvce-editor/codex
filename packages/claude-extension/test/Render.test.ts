@@ -249,6 +249,46 @@ test('hides the usage warning once it is dismissed', () => {
   expect(findByClass(nextWindow, 'ClaudeUsageWarning')).toHaveLength(1)
 })
 
+const usageLimitEntry: ClaudeEntry = {
+  blocks: [],
+  error: "You've hit your usage limit",
+  errorDetail: "You've hit your usage limit",
+  errorKind: 'usageLimit',
+  id: 'run-1',
+  output: '',
+  prompt: 'Hello',
+  rateLimit: { rateLimitType: 'five_hour', resetsAt: 0, status: 'rejected', utilization: -1 },
+  status: 'failed',
+}
+
+test('renders the usage limit in the warning banner with View usage and an upgrade by plan', () => {
+  const account = { authMethod: 'claude.ai', error: '', installed: true, loggedIn: true, subscriptionType: 'pro' }
+  const pro: ClaudeViewState = { ...createInitialState(), account, entries: [usageLimitEntry] }
+  const max: ClaudeViewState = { ...pro, account: { ...account, subscriptionType: 'max' } }
+
+  const banner = findByClass(pro, 'ClaudeUsageLimit')
+  expect(banner).toHaveLength(1)
+  expect(banner[0]).toEqual(expect.objectContaining({ className: 'ClaudeUsageWarning ClaudeUsageLimit', role: 'alert' }))
+  expect(findByClass(pro, 'ClaudeUsageWarningAction').map((node: Readonly<Record<string, unknown>>) => node.name)).toEqual([
+    'openUpgradePage',
+    'showUsage',
+  ])
+  expect(getTexts(pro)).toEqual(expect.arrayContaining(["You've hit your 5-hour limit", 'Upgrade to Max', 'View usage']))
+  expect(findByClass(pro, 'ClaudeUsageWarningSeparator')).toHaveLength(2)
+  expect(findByClass(max, 'ClaudeUsageWarningAction').map((node: Readonly<Record<string, unknown>>) => node.name)).toEqual(['showUsage'])
+  expect(findByClass(max, 'ClaudeUsageWarningSeparator')).toHaveLength(1)
+  expect(findByClass(max, 'ClaudeUsageWarningDismiss')[0]).toEqual(expect.objectContaining({ name: 'dismissUsageWarning' }))
+  // The inline message of the failed prompt stays.
+  expect(findByClass(max, 'ClaudeErrorMessage')).toHaveLength(1)
+})
+
+test('hides the usage limit banner once it is dismissed', () => {
+  const state: ClaudeViewState = { ...createInitialState(), dismissedUsageWarning: 'limit:run-1', entries: [usageLimitEntry] }
+  expect(findByClass(state, 'ClaudeUsageWarning')).toHaveLength(0)
+  const again: ClaudeViewState = { ...state, entries: [usageLimitEntry, { ...usageLimitEntry, id: 'run-2' }] }
+  expect(findByClass(again, 'ClaudeUsageLimit')).toHaveLength(1)
+})
+
 test('shows no usage warning when the limit is allowed or unknown', () => {
   expect(findByClass(createInitialState(), 'ClaudeUsageWarning')).toHaveLength(0)
   const allowed: ClaudeViewState = {

@@ -66,7 +66,7 @@ import { getSlashMenuItems } from '../GetSlashMenuItems/GetSlashMenuItems.ts'
 import { getSlashQuery } from '../GetSlashQuery/GetSlashQuery.ts'
 import { getSlashSelectedIndex } from '../GetSlashSelectedIndex/GetSlashSelectedIndex.ts'
 import { getToolFileTarget } from '../GetToolFileTarget/GetToolFileTarget.ts'
-import { getUsageWarning } from '../GetUsageWarning/GetUsageWarning.ts'
+import { getUsageBanner } from '../GetUsageBanner/GetUsageBanner.ts'
 import { getVisibleHistorySections } from '../GetVisibleHistorySections/GetVisibleHistorySections.ts'
 import { getWorkspaceRelativePath } from '../GetWorkspaceRelativePath/GetWorkspaceRelativePath.ts'
 import { createInitialState } from '../InitialState/InitialState.ts'
@@ -1931,7 +1931,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
           instance.dismissActiveFile()
           return
         case 'dismissUsageWarning':
-          state.dismissedUsageWarning = getUsageWarning(state.rateLimit)?.key || ''
+          state.dismissedUsageWarning = getUsageBanner(state.entries, state.rateLimit, state.account)?.key || ''
           requestRerender()
           return
         case 'jumpToLatest':
@@ -1951,6 +1951,9 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
           return
         case 'sendPlanFeedback':
           await sendPlanFeedback()
+          return
+        case 'showUsage':
+          await instance.showUsage()
           return
         case 'stop':
           await instance.stop()
