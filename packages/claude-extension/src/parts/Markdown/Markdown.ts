@@ -10,7 +10,8 @@ import { strongNode } from '../StrongNode/StrongNode.ts'
 import { textNode } from '../TextNode/TextNode.ts'
 
 // A small Markdown renderer for Claude's replies: paragraphs, headings, lists,
-// fenced code blocks, inline code and bold text. Anything else stays text.
+// fenced code blocks, inline code, bold text, images (rendered as alt-text chips,
+// never loaded) and footnotes. Anything else stays text.
 
 export interface ListItem {
   readonly ordered: boolean
@@ -72,13 +73,145 @@ export const getInlineSpan = (text: string, index: number): InlineSpan | undefin
   return { end: end + marker.length, inner, marker }
 }
 
-export const renderInline = (text: string): TreeNode[] => {
+export interface FootnoteDefinition {
+  readonly id: string
+  readonly text: string
+}
+
+const noFootnotes: readonly FootnoteDefinition[] = []
+
+// Matches a `[^id]: text` definition line (one line per definition).
+const footnoteDefinitionPattern = /^\[\^([^\]\s]+)\]:\s?(.*)$/
+const whitespacePattern = /\s+/
+const queryOrFragmentPattern = /[?#]/
+
+export const getFootnoteDefinition = (line: string): FootnoteDefinition | undefined => {
+  const match = footnoteDefinitionPattern.exec(line.trimStart())
+  if (!match) {
+    return undefined
+  }
+  return { id: match[1], text: match[2].trim() }
+}
+
+// Collects the definitions outside fenced code, in order. The first definition of an id wins.
+export const getFootnoteDefinitions = (lines: readonly string[]): readonly FootnoteDefinition[] => {
+  const definitions: FootnoteDefinition[] = []
+  const ids = new Set<string>()
+  let inCode = false
+  for (const line of lines) {
+    if (isFence(line)) {
+      inCode = !inCode
+      continue
+    }
+    if (inCode) {
+      continue
+    }
+    const definition = getFootnoteDefinition(line)
+    if (!definition || ids.has(definition.id)) {
+      continue
+    }
+    ids.add(definition.id)
+    definitions.push(definition)
+  }
+  return definitions
+}
+
+export interface ImageSpan {
+  readonly alt: string
+  readonly end: number
+  readonly url: string
+}
+
+// Returns the `![alt](url)` span starting at index, if any.
+export const getImageSpan = (text: string, index: number): ImageSpan | undefined => {
+  if (!text.startsWith('![', index)) {
+    return undefined
+  }
+  const altEnd = text.indexOf(']', index + 2)
+  if (altEnd === -1 || text[altEnd + 1] !== '(') {
+    return undefined
+  }
+  const urlEnd = text.indexOf(')', altEnd + 2)
+  if (urlEnd === -1) {
+    return undefined
+  }
+  const alt = text.slice(index + 2, altEnd)
+  // An optional title after the URL (`![alt](url "title")`) is ignored.
+  const url = text
+    .slice(altEnd + 2, urlEnd)
+    .trim()
+    .split(whitespacePattern, 1)[0]
+  if (!url || alt.includes('\n') || url.includes('\n')) {
+    return undefined
+  }
+  return { alt, end: urlEnd + 1, url }
+}
+
+// The chip label: the alt text, or the file name from the URL when there is no alt text.
+export const getImageLabel = (image: Readonly<ImageSpan>): string => {
+  const alt = image.alt.trim()
+  if (alt) {
+    return alt
+  }
+  const path = image.url.split(queryOrFragmentPattern, 1)[0]
+  const fileName = path.slice(path.lastIndexOf('/') + 1)
+  return fileName || image.url
+}
+
+const renderImageChip = (image: Readonly<ImageSpan>): TreeNode =>
+  element(VirtualDomElements.Span, 'ClaudeMarkdownImageChip', [textNode(getImageLabel(image))], { title: image.url })
+
+// Returns the `[^id]` reference span starting at index when the footnote is defined.
+const getFootnoteReference = (
+  text: string,
+  index: number,
+  footnotes: readonly FootnoteDefinition[],
+): { readonly end: number; readonly number: number } | undefined => {
+  if (!text.startsWith('[^', index)) {
+    return undefined
+  }
+  const idEnd = text.indexOf(']', index + 2)
+  if (idEnd === -1) {
+    return undefined
+  }
+  const id = text.slice(index + 2, idEnd)
+  const number = footnotes.findIndex((definition) => definition.id === id) + 1
+  if (number === 0) {
+    return undefined
+  }
+  return { end: idEnd + 1, number }
+}
+
+interface InlineNode {
+  readonly end: number
+  readonly node: TreeNode
+}
+
+// Code and bold win first, so an image or footnote inside them stays literal.
+const getInlineNode = (text: string, index: number, footnotes: readonly FootnoteDefinition[]): InlineNode | undefined => {
+  const inlineSpan = getInlineSpan(text, index)
+  if (inlineSpan) {
+    const { end, inner, marker } = inlineSpan
+    return { end, node: marker === '`' ? codeNode(inner) : strongNode(inner) }
+  }
+  const image = getImageSpan(text, index)
+  if (image) {
+    return { end: image.end, node: renderImageChip(image) }
+  }
+  const reference = getFootnoteReference(text, index, footnotes)
+  if (reference) {
+    return { end: reference.end, node: element(VirtualDomElements.Span, 'ClaudeFootnoteRef', [textNode(String(reference.number))]) }
+  }
+  return undefined
+}
+
+export const renderInline = (text: string, footnotes: readonly FootnoteDefinition[] = noFootnotes): TreeNode[] => {
   const nodes: TreeNode[] = []
   let plain = ''
   let index = 0
   while (index < text.length) {
-    const inlineSpan = getInlineSpan(text, index)
-    if (!inlineSpan) {
+    const inlineNode = getInlineNode(text, index, footnotes)
+    if (!inlineNode) {
       plain += text[index]
       index++
       continue
@@ -87,9 +220,8 @@ export const renderInline = (text: string): TreeNode[] => {
       nodes.push(textNode(plain))
       plain = ''
     }
-    const { inner, marker } = inlineSpan
-    nodes.push(marker === '`' ? codeNode(inner) : strongNode(inner))
-    index = inlineSpan.end
+    nodes.push(inlineNode.node)
+    index = inlineNode.end
   }
   if (plain) {
     nodes.push(textNode(plain))
@@ -97,35 +229,40 @@ export const renderInline = (text: string): TreeNode[] => {
   return nodes
 }
 
-export const renderParagraph = (lines: readonly string[]): TreeNode => {
-  const children = renderInline(lines.join('\n'))
+export const renderParagraph = (lines: readonly string[], footnotes: readonly FootnoteDefinition[] = noFootnotes): TreeNode => {
+  const children = renderInline(lines.join('\n'), footnotes)
   return element(VirtualDomElements.P, 'ClaudeMarkdownParagraph', children)
 }
 
-export const renderHeading = (heading: Readonly<Heading>): TreeNode => {
+export const renderHeading = (heading: Readonly<Heading>, footnotes: readonly FootnoteDefinition[] = noFootnotes): TreeNode => {
   const type = heading.level <= 2 ? VirtualDomElements.H3 : VirtualDomElements.H4
-  const children = renderInline(heading.text)
+  const children = renderInline(heading.text, footnotes)
   return element(type, 'ClaudeMarkdownHeading', children)
 }
 
-export const renderListItem = (text: string): TreeNode => {
-  const children = renderInline(text)
+export const renderListItem = (text: string, footnotes: readonly FootnoteDefinition[] = noFootnotes): TreeNode => {
+  const children = renderInline(text, footnotes)
   return element(VirtualDomElements.Li, '', children)
 }
 
-export const renderList = (ordered: boolean, items: readonly string[]): TreeNode => {
+export const renderList = (ordered: boolean, items: readonly string[], footnotes: readonly FootnoteDefinition[] = noFootnotes): TreeNode => {
   const type = ordered ? VirtualDomElements.Ol : VirtualDomElements.Ul
-  const children = items.map(renderListItem)
+  const children = items.map((item) => renderListItem(item, footnotes))
   return element(type, 'ClaudeMarkdownList', children)
 }
 
 export class MarkdownRenderer {
   private code: string[] | undefined
   private codeLanguage = ''
+  private readonly footnoteDefinitions: readonly FootnoteDefinition[]
   private listItems: string[] = []
   private listOrdered = false
   private paragraphLines: string[] = []
   readonly nodes: TreeNode[] = []
+
+  constructor(footnoteDefinitions: readonly FootnoteDefinition[] = []) {
+    this.footnoteDefinitions = footnoteDefinitions
+  }
 
   private addCodeLine(line: string): void {
     if (!this.code) {
@@ -157,7 +294,7 @@ export class MarkdownRenderer {
     if (this.listItems.length === 0) {
       return
     }
-    this.nodes.push(renderList(this.listOrdered, this.listItems))
+    this.nodes.push(renderList(this.listOrdered, this.listItems, this.footnoteDefinitions))
     this.listItems = []
   }
 
@@ -165,8 +302,18 @@ export class MarkdownRenderer {
     if (this.paragraphLines.length === 0) {
       return
     }
-    this.nodes.push(renderParagraph(this.paragraphLines))
+    this.nodes.push(renderParagraph(this.paragraphLines, this.footnoteDefinitions))
     this.paragraphLines = []
+  }
+
+  private renderFootnotes(): TreeNode {
+    const items = this.footnoteDefinitions.map((definition) =>
+      element(VirtualDomElements.Li, '', renderInline(definition.text, this.footnoteDefinitions)),
+    )
+    return element(VirtualDomElements.Section, 'ClaudeFootnotes', [
+      element(VirtualDomElements.Span, 'ClaudeFootnotesTitle', [textNode('Footnotes')]),
+      element(VirtualDomElements.Ol, 'ClaudeFootnotesList', items),
+    ])
   }
 
   addLine(line: string): void {
@@ -180,10 +327,15 @@ export class MarkdownRenderer {
       this.codeLanguage = getFenceLanguage(line)
       return
     }
+    const footnote = getFootnoteDefinition(line)
+    if (footnote && this.footnoteDefinitions.some((definition) => definition.id === footnote.id)) {
+      // Definitions are rendered in the footnotes section by finish().
+      return
+    }
     const heading = getHeading(line)
     if (heading) {
       this.flush()
-      this.nodes.push(renderHeading(heading))
+      this.nodes.push(renderHeading(heading, this.footnoteDefinitions))
       return
     }
     const item = getListItem(line)
@@ -206,6 +358,9 @@ export class MarkdownRenderer {
       this.code = undefined
     }
     this.flush()
+    if (this.footnoteDefinitions.length > 0) {
+      this.nodes.push(this.renderFootnotes())
+    }
     return this.nodes
   }
 }
