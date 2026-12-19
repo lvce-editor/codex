@@ -13,17 +13,17 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   const secondOutput = outputs.nth(1)
 
   await submitPrompt(Command, 'Hello')
-  await expect(statuses).toHaveText('Done')
+  await expect(statuses).toHaveText('')
   await expect(firstOutput).toHaveText('Mock Claude received: Hello')
 
   // A new chat starts a new session: no --resume, and a new session id.
   await Command.executeExtensionCommand('claude.newChat')
   await expect(outputs).toHaveCount(0)
   await submitPrompt(Command, 'Fresh start')
-  await expect(statuses).toHaveText('Done')
+  await expect(statuses).toHaveText('')
   await expect(firstOutput).toHaveText('Mock Claude received: Fresh start')
 
   await submitPrompt(Command, 'Again')
-  await expect(secondStatus).toHaveText('Done')
+  await expect(secondStatus).toHaveText('')
   await expect(secondOutput).toHaveText('[session mock-session-2, prompt 2] Mock Claude received: Again')
 }
