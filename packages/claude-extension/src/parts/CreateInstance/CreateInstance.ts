@@ -29,6 +29,8 @@ import { cyclePermissionMode } from '../CyclePermissionMode/CyclePermissionMode.
 import { delay } from '../Delay/Delay.ts'
 import { findPermissionMode } from '../FindPermissionMode/FindPermissionMode.ts'
 import { findPromptCommand } from '../FindPromptCommand/FindPromptCommand.ts'
+import { getActiveContextFile } from '../GetActiveContextFile/GetActiveContextFile.ts'
+import { getActiveEditorUri } from '../GetActiveEditorUri/GetActiveEditorUri.ts'
 import { getClaudeSettings } from '../GetClaudeSettings/GetClaudeSettings.ts'
 import { getErrorMessage } from '../GetErrorMessage/GetErrorMessage.ts'
 import { getExportFileName } from '../GetExportFileName/GetExportFileName.ts'
@@ -55,6 +57,7 @@ import { getSlashMenuItems } from '../GetSlashMenuItems/GetSlashMenuItems.ts'
 import { getSlashQuery } from '../GetSlashQuery/GetSlashQuery.ts'
 import { getSlashSelectedIndex } from '../GetSlashSelectedIndex/GetSlashSelectedIndex.ts'
 import { getUsageWarning } from '../GetUsageWarning/GetUsageWarning.ts'
+import { getWorkspaceRelativePath } from '../GetWorkspaceRelativePath/GetWorkspaceRelativePath.ts'
 import { createInitialState } from '../InitialState/InitialState.ts'
 import { insertMention } from '../InsertMention/InsertMention.ts'
 import { isAddMenuItemId } from '../IsAddMenuItemId/IsAddMenuItemId.ts'
@@ -119,6 +122,9 @@ export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
   readonly closeSlashMenu: () => void
   readonly closeUsagePanel: () => void
   readonly cyclePermissionMode: () => void
+  // Hides the chip of the active file, so that the next prompts are sent
+  // without it until another file becomes active.
+  readonly dismissActiveFile: () => void
   readonly getComponentState: () => ClaudeViewState
   readonly handleTranscriptScroll: (scrollTop: unknown, scrollHeight: unknown, clientHeight: unknown) => void
   readonly jumpToLatest: () => void
@@ -333,6 +339,12 @@ export const activeInstances = new Set<ActiveClaudeViewInstance>()
 
 export const initialAccountTimeout = 2000
 
+// There is no event for a changed active editor, so the view asks for it this
+// often while it exists, and more rarely when the editor cannot tell.
+export const activeFilePollDelay = 500
+
+export const activeFileRetryDelay = 5000
+
 export const createInstance = async (context?: ViewContext): Promise<ActiveClaudeViewInstance> => {
   let state: ClaudeViewState = createInitialState()
   let disposed = false
@@ -359,6 +371,8 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
   let messageMenuReturnFocus = ''
   let promptCacheTimer: ReturnType<typeof globalThis.setTimeout> | undefined
   let runElapsedTimer: ReturnType<typeof globalThis.setTimeout> | undefined
+  let activeFileTimer: ReturnType<typeof globalThis.setTimeout> | undefined
+  let activeFileRequest = 0
   // Whether saved state was restored, so that the view shows an earlier chat.
   let restored = false
   // Scrolls the transcript to its last line when the chat changed, while it
@@ -424,6 +438,47 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       requestRerender()
       scheduleRunElapsedRerender()
     }, 1000)
+  }
+
+  /**
+  Reads the file of the active editor for its chip in the composer. Returns
+  whether the editor could tell.
+  */
+  const refreshActiveFile = async (): Promise<boolean> => {
+    const request = ++activeFileRequest
+    let activeFile: string
+    try {
+      await workspacePromise
+      activeFile = getWorkspaceRelativePath(await getActiveEditorUri(), state.cwd)
+    } catch {
+      // The editor is from a version without the active editor, or is closing.
+      // The chip stays as it is.
+      return false
+    }
+    if (disposed || request !== activeFileRequest || activeFile === state.activeFile) {
+      return true
+    }
+    state.activeFile = activeFile
+    // Like the Claude Code VS Code extension, a dismissed chip comes back for
+    // the next file.
+    state.activeFileDismissed = false
+    requestRerender()
+    return true
+  }
+
+  // Reads the active file again after a delay, until the view is disposed.
+  const scheduleActiveFileRefresh = (delayMs: number): void => {
+    globalThis.clearTimeout(activeFileTimer)
+    activeFileTimer = undefined
+    if (disposed) {
+      return
+    }
+    activeFileTimer = globalThis.setTimeout(() => {
+      activeFileTimer = undefined
+      void refreshActiveFile().then((succeeded) => {
+        scheduleActiveFileRefresh(succeeded ? activeFilePollDelay : activeFileRetryDelay)
+      })
+    }, delayMs)
   }
 
   /**
@@ -926,6 +981,8 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       ...createInitialState(),
       ...chat,
       account: state.account,
+      activeFile: state.activeFile,
+      activeFileDismissed: state.activeFileDismissed,
       attachments: returned.attachments,
       cliCommands: state.cliCommands,
       cwd: state.cwd,
@@ -1440,7 +1497,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
   // A prompt sent while Claude works waits in the queue. The composer is
   // cleared, so that the next prompt can be typed.
   const queueComposerPrompt = (prompt: string): void => {
-    state.queuedPrompts = enqueuePrompt(state.queuedPrompts, prompt, state.attachments)
+    state.queuedPrompts = enqueuePrompt(state.queuedPrompts, prompt, addAttachment(state.attachments, getActiveContextFile(state)))
     state.prompt = ''
     state.attachments = []
     state.error = ''
@@ -1535,9 +1592,15 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       state.selectedPermissionMode = selectedPermissionMode
       requestRerender()
     },
+    dismissActiveFile(): void {
+      state.activeFileDismissed = true
+      requestRerender()
+    },
     async dispose(): Promise<void> {
       disposed = true
       followedRunId = ''
+      globalThis.clearTimeout(activeFileTimer)
+      activeFileTimer = undefined
       codeHighlighter.dispose()
       globalThis.clearTimeout(promptCacheTimer)
       promptCacheTimer = undefined
@@ -1618,6 +1681,9 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
           return
         case 'closeUsagePanel':
           instance.closeUsagePanel()
+          return
+        case 'dismissActiveFile':
+          instance.dismissActiveFile()
           return
         case 'dismissUsageWarning':
           state.dismissedUsageWarning = getUsageWarning(state.rateLimit)?.key || ''
@@ -1883,6 +1949,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       const returned = getReturnedComposerState(state.queuedPrompts)
       state = {
         ...createInitialState(),
+        activeFile: state.activeFile,
         attachments: returned.attachments,
         cwd: state.cwd,
         prompt: returned.prompt,
@@ -1990,6 +2057,9 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         ...createInitialState(),
         ...newState,
         account: state.account,
+        // The active editor can have changed; see refreshActiveFile.
+        activeFile: state.activeFile,
+        activeFileDismissed: false,
         addMenu: closedAddMenu,
         // The commands of the CLI can be stale, so the current ones are kept.
         cliCommands: state.cliCommands,
@@ -2085,7 +2155,9 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       if (isPromptBlank(prompt)) {
         return
       }
-      await startPrompt(prompt, state.attachments, true)
+      // The file of the chip that the user sees is sent, also when the active
+      // editor changed since the last poll.
+      await startPrompt(prompt, addAttachment(state.attachments, getActiveContextFile(state)), true)
     },
     async submitPlan(): Promise<void> {
       if (!state.plan) {
@@ -2192,6 +2264,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
   // Include the login state and settings in the first render when they are
   // quick to read. A rerender requested before the view is registered would be
   // lost.
-  await Promise.race([Promise.all([loadAccount(), loadInitialSettings()]), delay(initialAccountTimeout)])
+  await Promise.race([Promise.all([loadAccount(), loadInitialSettings(), refreshActiveFile()]), delay(initialAccountTimeout)])
+  scheduleActiveFileRefresh(activeFilePollDelay)
   return instance
 }

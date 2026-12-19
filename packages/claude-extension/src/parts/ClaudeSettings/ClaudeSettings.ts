@@ -4,6 +4,9 @@ Code VS Code extension, for example `claude.useCtrlEnterToSend` for
 `claudeCode.useCtrlEnterToSend`.
 */
 export interface ClaudeSettings {
+  // Whether the file of the active editor is sent with the prompt, see
+  // getActiveContextFile.
+  readonly attachOpenFile: boolean
   // Hide the notice that asks to log in, for example with a cloud provider.
   readonly disableLoginPrompt: boolean
   // Extra environment variables of the Claude CLI.
@@ -26,6 +29,7 @@ export interface ClaudeSettings {
 export const settingsPrefix = 'claude.'
 
 export const defaultSettings: ClaudeSettings = {
+  attachOpenFile: true,
   disableLoginPrompt: false,
   environmentVariables: {},
   escapeStopsClaude: true,

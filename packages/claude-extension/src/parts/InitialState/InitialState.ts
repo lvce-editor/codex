@@ -8,6 +8,8 @@ import { closedUsagePanel } from '../UsagePanel/UsagePanel.ts'
 
 export const createInitialState = (): ClaudeViewState => ({
   account: null,
+  activeFile: '',
+  activeFileDismissed: false,
   activeRunId: '',
   addMenu: closedAddMenu,
   attachments: [],
