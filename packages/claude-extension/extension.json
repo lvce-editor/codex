@@ -65,6 +65,11 @@
       },
       "description": "Environment variables for the Claude Code CLI, as a list of { \"name\", \"value\" } objects."
     },
+    "claude.attachOpenFile": {
+      "type": "boolean",
+      "default": true,
+      "description": "Send the file of the active editor with the prompt. Its chip in the prompt box removes it from the next prompt."
+    },
     "claude.disableLoginPrompt": {
       "type": "boolean",
       "default": false,
