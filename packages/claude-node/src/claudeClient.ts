@@ -5,6 +5,7 @@ import type {
   ConfigureOptions,
   ListFilesOptions,
   MockClaudeData,
+  PermissionDecision,
   PlanDecision,
   QuestionAnswers,
   RewindFilesOptions,
@@ -25,6 +26,8 @@ export { ClaudeRunner, getClaudeArgs, parseAccountStatus } from './parts/ClaudeR
 const runner = new ClaudeRunner()
 
 export const commandMap = {
+  'Claude.answerPermission': (runId: string, requestId: string, decision: PermissionDecision): RunSnapshot =>
+    runner.answerPermission(runId, requestId, decision),
   'Claude.answerPlan': (runId: string, requestId: string, decision: Readonly<PlanDecision>): RunSnapshot =>
     runner.answerPlan(runId, requestId, decision),
   'Claude.answerQuestion': (runId: string, requestId: string, answers: QuestionAnswers | null): RunSnapshot =>

@@ -414,7 +414,7 @@ void test('asks and answers questions like the mock CLI', async () => {
         type: 'control_request',
       },
       {
-        request: { input: {}, subtype: 'can_use_tool', tool_name: 'Write', tool_use_id: 'tool-2' },
+        request: { input: {}, subtype: 'can_use_tool', tool_name: 'Bash', tool_use_id: 'tool-2' },
         request_id: 'request-2',
         type: 'control_request',
       },

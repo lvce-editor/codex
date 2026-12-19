@@ -2753,3 +2753,120 @@ panel of the Claude Code VS Code extension. */
 .ClaudeUsageTipPercent {
   flex: 0 0 auto;
 }
+
+/* The "Make this edit?" card above the composer, like the plan card. */
+.ClaudePermission {
+  background: var(--InputBackground, #313131);
+  border: 1px solid var(--InputBorder, #3c3c3c);
+  border-radius: 10px;
+  box-sizing: border-box;
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0 10px 8px;
+  max-height: 60vh;
+  min-height: 0;
+  outline: none;
+  padding: 10px 12px;
+}
+
+.ClaudePermission:focus-within {
+  border-color: var(--ClaudeAccent, #c6613f);
+}
+
+.ClaudePermissionTitle {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 18px;
+  margin: 0;
+}
+
+.ClaudePermissionCount {
+  display: flex;
+  font-size: 12px;
+  gap: 8px;
+}
+
+.ClaudePermissionAdded {
+  color: var(--GitAddedColor, #81b88b);
+}
+
+.ClaudePermissionRemoved {
+  color: var(--GitDeletedColor, #c74e39);
+}
+
+.ClaudePermissionDiff {
+  font-family: var(--EditorFontFamily, monospace);
+  font-size: 12px;
+  overflow: auto;
+  white-space: pre;
+}
+
+.ClaudePermissionLine {
+  display: flex;
+  gap: 6px;
+}
+
+.ClaudePermissionLineAdded {
+  background: var(--DiffAddedBackground, rgba(129, 184, 139, 0.15));
+}
+
+.ClaudePermissionLineRemoved {
+  background: var(--DiffRemovedBackground, rgba(199, 78, 57, 0.15));
+}
+
+.ClaudePermissionSign {
+  flex: 0 0 auto;
+  user-select: none;
+}
+
+.ClaudePermissionText {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.ClaudePermissionOptions {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ClaudePermissionOption {
+  align-items: center;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  color: inherit;
+  cursor: pointer;
+  display: flex;
+  font: inherit;
+  gap: 8px;
+  padding: 5px 10px;
+  text-align: left;
+  width: 100%;
+}
+
+/* The highlight follows the arrow keys and the pointer. */
+.ClaudePermissionOption:hover,
+.ClaudePermission:focus .ClaudePermissionOptionFocused {
+  background: var(--ListInactiveSelectionBackground, #37373d);
+}
+
+.ClaudePermission:focus .ClaudePermissionOptionFocused {
+  border-color: var(--ClaudeAccent, #c6613f);
+}
+
+.ClaudePermissionOptionHint {
+  color: var(--DescriptionForeground, #9d9d9d);
+  flex: 0 0 auto;
+  font-size: 11px;
+}
+
+.ClaudePermissionOptionLabel {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

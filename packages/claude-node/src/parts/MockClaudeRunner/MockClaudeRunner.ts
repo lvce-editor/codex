@@ -5,6 +5,7 @@ import type {
   CommandList,
   ErrorKind,
   MockClaudeData,
+  PermissionDecision,
   PlanDecision,
   QuestionAnswers,
   RewindFilesOptions,
@@ -15,7 +16,7 @@ import type {
   StartRunOptions,
   UsageReport,
 } from '../ClaudeTypes/ClaudeTypes.ts'
-import type { PlanRequest, QuestionRequest } from '../HandleControlRequest/HandleControlRequest.ts'
+import type { PermissionRequest, PlanRequest, QuestionRequest } from '../HandleControlRequest/HandleControlRequest.ts'
 import type { MockRunOutput } from '../MockClaudeOutput/MockClaudeOutput.ts'
 import type { StreamState } from '../StreamJsonParser/StreamJsonParser.ts'
 import { classifyRunError } from '../ClassifyRunError/ClassifyRunError.ts'
@@ -30,6 +31,7 @@ import { getMockRewindOutput, getMockRunOutput, getMockSessionId } from '../GetM
 import { getMockTranscript } from '../GetMockTranscript/GetMockTranscript.ts'
 import { getMockUsageOutput } from '../GetMockUsageOutput/GetMockUsageOutput.ts'
 import { getNotInstalledMessage } from '../GetNotInstalledMessage/GetNotInstalledMessage.ts'
+import { assertPermissionDecision, getPermissionResponse } from '../GetPermissionResponse/GetPermissionResponse.ts'
 import { assertPlanDecision, getPlanResponse } from '../GetPlanResponse/GetPlanResponse.ts'
 import { getPromptCacheInfo } from '../GetPromptCacheInfo/GetPromptCacheInfo.ts'
 import { getPromptInput } from '../GetPromptInput/GetPromptInput.ts'
@@ -63,6 +65,12 @@ interface MockPlan {
   readonly respond: (response: string) => void
 }
 
+interface MockPermission {
+  readonly request: PermissionRequest
+  // Receives the control response line with the decision.
+  readonly respond: (response: string) => void
+}
+
 /**
 Like a CLI process of ClaudeRunner, a mock session answers the prompts of a
 chat one after another until it ends.
@@ -88,6 +96,8 @@ interface MockRun {
   errorDetail: string
   errorKind: ErrorKind
   readonly id: string
+  // Tool calls that wait for the permission of the user.
+  permissions: readonly MockPermission[]
   // Plans of the ExitPlanMode tool that wait for the approval.
   plans: readonly MockPlan[]
   readonly prompt: string
@@ -144,6 +154,7 @@ export class MockClaudeRunner {
       messageId: run.stream.lastMessageId,
       model: run.stream.model,
       output: run.stream.output,
+      permission: run.permissions.at(0)?.request.permission || null,
       plan: run.plans.at(0)?.request.plan || null,
       promptCache: getPromptCacheInfo(run.stream, Date.now()),
       promptId: run.promptId,
@@ -173,9 +184,10 @@ export class MockClaudeRunner {
     run.errorKind = error ? errorKind || 'unknown' : ''
     run.errorDetail = errorDetail
     // The play loop ends once the run stopped.
-    for (const pending of [...run.questions, ...run.plans]) {
+    for (const pending of [...run.questions, ...run.plans, ...run.permissions]) {
       pending.respond('')
     }
+    run.permissions = []
     run.plans = []
     run.questions = []
     run.ended.resolve()
@@ -380,18 +392,30 @@ export class MockClaudeRunner {
       return
     }
     let response: string
-    if (action.kind === 'question') {
-      const { promise, resolve } = Promise.withResolvers<string>()
-      run.questions = [...run.questions, { request: action.request, respond: resolve }]
-      this.notify(run)
-      response = await promise
-    } else if (action.kind === 'plan') {
-      const { promise, resolve } = Promise.withResolvers<string>()
-      run.plans = [...run.plans, { request: action.request, respond: resolve }]
-      this.notify(run)
-      response = await promise
-    } else {
-      ;({ response } = action)
+    switch (action.kind) {
+      case 'permission': {
+        const { promise, resolve } = Promise.withResolvers<string>()
+        run.permissions = [...run.permissions, { request: action.request, respond: resolve }]
+        this.notify(run)
+        response = await promise
+        break
+      }
+      case 'plan': {
+        const { promise, resolve } = Promise.withResolvers<string>()
+        run.plans = [...run.plans, { request: action.request, respond: resolve }]
+        this.notify(run)
+        response = await promise
+        break
+      }
+      case 'question': {
+        const { promise, resolve } = Promise.withResolvers<string>()
+        run.questions = [...run.questions, { request: action.request, respond: resolve }]
+        this.notify(run)
+        response = await promise
+        break
+      }
+      default:
+        ;({ response } = action)
     }
     if (run.status !== 'running') {
       return
@@ -410,6 +434,19 @@ export class MockClaudeRunner {
     }
     run.questions = run.questions.filter((item) => item !== pending)
     pending.respond(getQuestionResponse(requestId, pending.request.input, answers))
+    this.notify(run)
+    return this.snapshot(run)
+  }
+
+  answerPermission(runId: string, requestId: string, decision: PermissionDecision): RunSnapshot {
+    const checked = assertPermissionDecision(decision)
+    const run = this.getRun(runId)
+    const pending = run.permissions.find((item) => item.request.permission.requestId === requestId)
+    if (!pending) {
+      throw new Error('The permission was already answered.')
+    }
+    run.permissions = run.permissions.filter((item) => item !== pending)
+    pending.respond(getPermissionResponse(requestId, pending.request.input, checked))
     this.notify(run)
     return this.snapshot(run)
   }
@@ -446,6 +483,7 @@ export class MockClaudeRunner {
       errorDetail: '',
       errorKind: '',
       id: `run-${runNumber}`,
+      permissions: [],
       plans: [],
       prompt,
       promptId,

@@ -289,6 +289,9 @@ export const exitPlanModeEvents = (id: string, plan: string, requestId = 'mock-p
   ]
 }
 
+// The tool result of an edit that the user denied; see permissionRequestEvents.
+export const permissionDeniedText = 'The user declined to allow this edit.'
+
 /**
 A tool call that needs a permission in manual mode, such as Edit: the CLI asks
 for it with a can_use_tool control request.

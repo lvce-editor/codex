@@ -7,6 +7,7 @@ import type { AccountStatus, ClaudeEntry, CliCommand, OutputBlock, RateLimitInfo
 import type { TimelineNode } from '../GroupBlocks/GroupBlocks.ts'
 import type { ForkSource, MessageMenuState } from '../MessageActions/MessageActions.ts'
 import type { Notice } from '../Notices/Notices.ts'
+import type { PermissionCardState } from '../PermissionCard/PermissionCard.ts'
 import type { PlanCardState } from '../PlanCard/PlanCard.ts'
 import type { QuestionFormState } from '../QuestionForm/QuestionForm.ts'
 import type { QueuedPrompt } from '../QueuedPrompts/QueuedPrompts.ts'
@@ -78,6 +79,7 @@ import { renderHistorySection } from '../RenderHistorySection/RenderHistorySecti
 import { renderMarkdown } from '../RenderMarkdown/RenderMarkdown.ts'
 import { renderModelItem } from '../RenderModelItem/RenderModelItem.ts'
 import { renderNotice } from '../RenderNotice/RenderNotice.ts'
+import { renderPermission } from '../RenderPermission/RenderPermission.ts'
 import { renderPermissionIcon } from '../RenderPermissionIcon/RenderPermissionIcon.ts'
 import { renderPermissionItem } from '../RenderPermissionItem/RenderPermissionItem.ts'
 import { renderPermissionMenuHint } from '../RenderPermissionMenuHint/RenderPermissionMenuHint.ts'
@@ -148,6 +150,8 @@ export interface ClaudeViewState {
   messageMenu: MessageMenuState
   // The Model menu, which lists the models and then the effort levels.
   modelMenu: ModelMenuState
+  // The tool call that Claude waits for the permission of, such as an Edit.
+  permission: PermissionCardState | null
   permissionMenu: PermissionMenuState
   // Whether the file picker of the + button is open.
   pickingFile: boolean
@@ -892,6 +896,7 @@ export const render = (
       renderTranscript(state, now, highlighter),
       ...renderJumpToLatest(state),
       ...renderUsageWarning(state),
+      ...renderPermission(state.permission),
       ...renderPlan(state.plan, highlighter),
       ...renderQuestion(state.question),
       renderComposer(state, now),

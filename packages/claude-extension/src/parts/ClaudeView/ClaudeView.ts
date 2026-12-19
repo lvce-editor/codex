@@ -80,6 +80,34 @@ export const view: InstanceView<ActiveClaudeViewInstance, Readonly<ClaudeViewSta
       await instance.newChat()
       return instance
     },
+    'claude.permission.cancel': async (instance) => {
+      await instance.cancelPermission()
+      return instance
+    },
+    'claude.permission.choose1': async (instance) => {
+      await instance.choosePermissionNumber(1)
+      return instance
+    },
+    'claude.permission.choose2': async (instance) => {
+      await instance.choosePermissionNumber(2)
+      return instance
+    },
+    'claude.permission.choose3': async (instance) => {
+      await instance.choosePermissionNumber(3)
+      return instance
+    },
+    'claude.permission.selectNext': (instance) => {
+      instance.movePermissionFocus(1)
+      return instance
+    },
+    'claude.permission.selectPrevious': (instance) => {
+      instance.movePermissionFocus(-1)
+      return instance
+    },
+    'claude.permission.submit': async (instance) => {
+      await instance.submitPermission()
+      return instance
+    },
     'claude.permissionMenu.accept': (instance) => {
       instance.acceptPermissionMode()
       return instance
