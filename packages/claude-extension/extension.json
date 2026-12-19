@@ -144,6 +144,22 @@
       "label": "Claude Code: Toggle Session History"
     },
     {
+      "id": "claude.historyMenu.selectNext",
+      "label": "Claude Code: Highlight Next Session"
+    },
+    {
+      "id": "claude.historyMenu.selectPrevious",
+      "label": "Claude Code: Highlight Previous Session"
+    },
+    {
+      "id": "claude.historyMenu.accept",
+      "label": "Claude Code: Resume Highlighted Session"
+    },
+    {
+      "id": "claude.historyMenu.close",
+      "label": "Claude Code: Clear Session Search or Close History"
+    },
+    {
       "id": "claude.showUsage",
       "label": "Claude Code: Show Account & Usage"
     },
@@ -396,6 +412,26 @@
       "key": "Escape",
       "command": "claude.messageMenu.close",
       "when": "claude.messageMenuFocus"
+    },
+    {
+      "key": "DownArrow",
+      "command": "claude.historyMenu.selectNext",
+      "when": "claude.historyMenuFocus"
+    },
+    {
+      "key": "UpArrow",
+      "command": "claude.historyMenu.selectPrevious",
+      "when": "claude.historyMenuFocus"
+    },
+    {
+      "key": "Enter",
+      "command": "claude.historyMenu.accept",
+      "when": "claude.historyMenuFocus"
+    },
+    {
+      "key": "Escape",
+      "command": "claude.historyMenu.close",
+      "when": "claude.historyMenuFocus"
     },
     {
       "key": "Escape",

@@ -28,6 +28,22 @@ export const view: InstanceView<ActiveClaudeViewInstance, Readonly<ClaudeViewSta
       void instance.attachFile()
       return instance
     },
+    'claude.historyMenu.accept': async (instance) => {
+      await instance.acceptHistory()
+      return instance
+    },
+    'claude.historyMenu.close': (instance) => {
+      instance.closeHistory()
+      return instance
+    },
+    'claude.historyMenu.selectNext': (instance) => {
+      instance.moveHistorySelection(1)
+      return instance
+    },
+    'claude.historyMenu.selectPrevious': (instance) => {
+      instance.moveHistorySelection(-1)
+      return instance
+    },
     'claude.messageMenu.accept': async (instance) => {
       await instance.acceptMessageMenu()
       return instance

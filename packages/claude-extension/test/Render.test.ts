@@ -632,7 +632,7 @@ test('renders saved sessions of the Claude CLI in the session history', () => {
   const nodes = render(state, now)
   expect(nodes).toContainEqual(
     expect.objectContaining({
-      className: 'ClaudeHistoryItem',
+      className: 'ClaudeHistoryItem ClaudeHistoryItemSelected',
       name: 'history:session:remote-1',
     }),
   )
@@ -679,7 +679,7 @@ test('renders bookmarked and recent chats in the session history', () => {
   const items = nodes.filter((node) => typeof node.className === 'string' && node.className.split(' ').includes('ClaudeHistoryItem'))
   expect(items).toEqual([
     expect.objectContaining({
-      className: 'ClaudeHistoryItem ClaudeHistoryItemBookmarked',
+      className: 'ClaudeHistoryItem ClaudeHistoryItemBookmarked ClaudeHistoryItemSelected',
       name: 'history:chat-2',
       role: 'menuitem',
     }),
@@ -695,6 +695,87 @@ test('renders bookmarked and recent chats in the session history', () => {
   ])
   const texts = nodes.map((node) => (node as { readonly text?: unknown }).text).filter((text): text is string => typeof text === 'string')
   expect(texts).toEqual(expect.arrayContaining(['Bookmarks', 'Saved chat', '2d', 'Recent', 'Open chat', 'just now', 'Older chat', '3h']))
+})
+
+const historyChat = (id: string, prompt: string, updatedAt: number): ClaudeViewState['history'][number] => ({
+  bookmarked: false,
+  entries: [
+    {
+      blocks: [],
+      error: '',
+      errorDetail: '',
+      errorKind: '',
+      id: `run-${id}`,
+      output: '',
+      prompt,
+      rateLimit: null,
+      status: 'completed',
+    },
+  ],
+  id,
+  sessionId: `session-${id}`,
+  updatedAt,
+})
+
+const searchableHistory = (now: number): ClaudeViewState['history'] => [
+  historyChat('login', 'Fix flaky login', now - 60_000),
+  historyChat('outline', 'README outline', now - 2 * 60_000),
+  historyChat('sum', 'Sum an array', now - 3 * 60_000),
+]
+
+test('renders a search field above the session history', () => {
+  const state: ClaudeViewState = { ...createInitialState(), historyFilter: 'fla', historyVisible: true }
+
+  expect(findByClass(state, 'ClaudeHistorySearch')).toEqual([
+    expect.objectContaining({
+      ariaLabel: 'Search sessions',
+      name: 'historyFilter',
+      placeholder: 'Search sessions…',
+      value: 'fla',
+    }),
+  ])
+})
+
+test('filters the session history by title, ignoring case and surrounding spaces', () => {
+  const now = 1_800_000_000_000
+  const state: ClaudeViewState = { ...createInitialState(), history: searchableHistory(now), historyFilter: '  FLAKY ', historyVisible: true }
+
+  expect(findByClass(state, 'ClaudeHistoryItem')).toHaveLength(1)
+  expect(getTexts(state)).toContain('Fix flaky login')
+  expect(getTexts(state)).not.toContain('README outline')
+  expect(getTexts(state)).not.toContain('No sessions found')
+})
+
+test('says when no session title matches the filter', () => {
+  const now = 1_800_000_000_000
+  const state: ClaudeViewState = { ...createInitialState(), history: searchableHistory(now), historyFilter: 'zzz', historyVisible: true }
+
+  expect(findByClass(state, 'ClaudeHistoryItem')).toHaveLength(0)
+  expect(findByClass(state, 'ClaudeHistoryEmpty')).toHaveLength(1)
+  expect(getTexts(state)).toContain('No sessions found')
+  expect(getTexts(state)).not.toContain('No previous chats')
+})
+
+test('keeps the empty text of an empty session history when no filter is typed', () => {
+  const state: ClaudeViewState = { ...createInitialState(), historyFilter: '  ', historyVisible: true }
+
+  expect(getTexts(state)).toContain('No previous chats')
+  expect(getTexts(state)).not.toContain('No sessions found')
+})
+
+test('highlights the session that Enter resumes, clamped to the sessions shown', () => {
+  const now = 1_800_000_000_000
+  const highlighted = (state: Readonly<ClaudeViewState>): readonly string[] =>
+    findByClass(state, 'ClaudeHistoryItemSelected').map((node: Readonly<Record<string, unknown>>) => String(node.name))
+
+  const first: ClaudeViewState = { ...createInitialState(), history: searchableHistory(now), historyVisible: true }
+  expect(highlighted(first)).toEqual(['history:login'])
+
+  const second: ClaudeViewState = { ...first, historySelectedIndex: 1 }
+  expect(highlighted(second)).toEqual(['history:outline'])
+
+  const pastEnd: ClaudeViewState = { ...first, historySelectedIndex: 99 }
+  expect(highlighted(pastEnd)).toEqual(['history:sum'])
 })
 
 const createTurn = (id: string, prompt: string): ClaudeEntry => ({
