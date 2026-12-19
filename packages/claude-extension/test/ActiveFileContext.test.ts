@@ -19,6 +19,10 @@ test('gets the workspace relative path of an editor uri', () => {
   expect(getWorkspaceRelativePath('/home/user/project/a.ts', 'file:///home/user/project')).toBe('a.ts')
   expect(getWorkspaceRelativePath('file:///home/user/project/My%20Notes.md', 'file:///home/user/project')).toBe('My Notes.md')
   expect(getWorkspaceRelativePath(String.raw`C:\project\src\a.ts`, String.raw`C:\project`)).toBe('src/a.ts')
+  // Lvce Editor turns file:///C:/project into the workspace path C:/project.
+  expect(getWorkspaceRelativePath('file:///C:/Users/runner/test-1/math.js', 'C:/Users/runner/test-1')).toBe('math.js')
+  expect(getWorkspaceRelativePath('file:///c%3A/project/src/a.ts', String.raw`C:\project`)).toBe('src/a.ts')
+  expect(getWorkspaceRelativePath(String.raw`C:\project\a.ts`, 'file:///C:/project')).toBe('a.ts')
 })
 
 test('gets no path for untitled editors and files outside of the workspace', () => {
@@ -29,6 +33,7 @@ test('gets no path for untitled editors and files outside of the workspace', () 
   expect(getWorkspaceRelativePath('memfs:///workspace', 'memfs:///workspace')).toBe('')
   expect(getWorkspaceRelativePath('memfs:///workspace/src/', 'memfs:///workspace')).toBe('')
   expect(getWorkspaceRelativePath('/tmp/other/a.ts', '/home/user/project')).toBe('')
+  expect(getWorkspaceRelativePath('file:///D:/project/a.ts', 'C:/project')).toBe('')
 })
 
 test('sends the active file unless it was dismissed or the setting is off', () => {
