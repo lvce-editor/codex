@@ -136,5 +136,7 @@ test('starts with the Model menu closed', () => {
 
 test('describes the Mode button tooltip with the mode and the switch hint', () => {
   expect(getPermissionButtonTitle('plan')).toBe('Explores and presents a plan before editing. Click to change, or press Shift+Tab to switch.')
-  expect(getPermissionButtonTitle('')).toBe('Asks before edits and most commands. Click to change, or press Shift+Tab to switch.')
+  expect(getPermissionButtonTitle('')).toBe(
+    'Runs what it judges lower-risk, blocks the rest, rarely asks. Click to change, or press Shift+Tab to switch.',
+  )
 })

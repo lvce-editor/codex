@@ -15,7 +15,7 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   const title = Locator('.ClaudePermissionMenuTitle')
   const hint = Locator('.ClaudePermissionMenuHint')
   const acceptEdits = Locator('#ClaudePermissionItem-acceptEdits .ClaudePermissionItemLabel')
-  await expect(button).toHaveText('Manual')
+  await expect(button).toHaveText('Auto')
 
   await clickButton(Command, 'togglePermissionMenu')
   await expect(menu).toBeVisible()
@@ -28,8 +28,8 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   await expect(hint).toHaveText('⇧ + tab to switch')
   await expect(acceptEdits).toHaveText('Accept edits')
   // The current mode is highlighted and checked when the menu opens.
-  await expect(selected).toHaveText('Manual')
-  await expect(checked).toHaveText('Manual')
+  await expect(selected).toHaveText('Auto')
+  await expect(checked).toHaveText('Auto')
 
   // Choosing a mode closes the menu and updates the button.
   await clickButton(Command, 'permission:plan')

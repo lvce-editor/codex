@@ -13,21 +13,25 @@ export const test: Test = async ({ Command, expect, KeyBoard, Locator }) => {
   try {
     await clickButton(Command, 'togglePermissionMenu')
     await expect(menu).toBeVisible()
-    await expect(selected).toHaveText('Manual')
+    await expect(selected).toHaveText('Auto')
 
     // With the Mode menu open, Shift+Tab switches the mode once and the menu
     // highlights the new mode.
     await KeyBoard.press('Shift+Tab')
-    await expect(button).toHaveText('Accept edits')
+    await expect(button).toHaveText('Manual')
     await expect(menu).toBeVisible()
-    await expect(checked).toHaveText('Accept edits')
-    await expect(selected).toHaveText('Accept edits')
+    await expect(checked).toHaveText('Manual')
+    await expect(selected).toHaveText('Manual')
 
     // The arrow keys of the menu move the highlight without changing the mode.
     await KeyBoard.press('ArrowDown')
+    await expect(selected).toHaveText('Accept edits')
+    await expect(checked).toHaveText('Manual')
+    await expect(button).toHaveText('Manual')
+    await KeyBoard.press('ArrowDown')
     await expect(selected).toHaveText('Plan')
-    await expect(checked).toHaveText('Accept edits')
-    await expect(button).toHaveText('Accept edits')
+    await expect(checked).toHaveText('Manual')
+    await expect(button).toHaveText('Manual')
 
     // Enter chooses the highlighted mode and closes the menu.
     await KeyBoard.press('Enter')
