@@ -47,6 +47,7 @@ export const createInitialState = (): ClaudeViewState => ({
   slashMenu: closedSlashMenu,
   starting: false,
   stopping: false,
+  title: '',
   transcriptScrolledUp: false,
   unavailable: '',
   usagePanel: closedUsagePanel,

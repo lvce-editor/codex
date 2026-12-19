@@ -9,9 +9,10 @@ import { pathToFileURL } from 'node:url'
 import { getActiveUuids } from '../src/parts/GetActiveUuids/GetActiveUuids.ts'
 import { getProjectFolderName, isProjectFolder } from '../src/parts/GetProjectFolderName/GetProjectFolderName.ts'
 import { getPromptText } from '../src/parts/GetPromptText/GetPromptText.ts'
+import { getRenameTitle } from '../src/parts/GetRenameTitle/GetRenameTitle.ts'
 import { getSessionEntries } from '../src/parts/GetSessionEntries/GetSessionEntries.ts'
-import { getSessionTitle } from '../src/parts/GetSessionTitle/GetSessionTitle.ts'
-import { listSessions, maximumSummaryBytes, readSession } from '../src/parts/ListSessions/ListSessions.ts'
+import { getGeneratedSessionTitle, getSessionTitle } from '../src/parts/GetSessionTitle/GetSessionTitle.ts'
+import { listSessions, maximumSummaryBytes, readSession, readSessionTitle } from '../src/parts/ListSessions/ListSessions.ts'
 import { MockClaudeRunner } from '../src/parts/MockClaudeRunner/MockClaudeRunner.ts'
 import { parseTranscript } from '../src/parts/ParseTranscript/ParseTranscript.ts'
 
@@ -320,4 +321,103 @@ void test('mock runner lists and reads mock sessions', async () => {
   const entries = await runner.readSession('mock-older')
   assert.equal(entries[0].output, 'Mock reply')
   await assert.rejects(runner.readSession('unknown'), mockNotFoundRegex)
+})
+
+void test('the generated title of a session leaves out the first prompt', () => {
+  const records = [prompt('p1', null, 'First prompt')]
+  assert.equal(getGeneratedSessionTitle(records), '')
+  assert.equal(getGeneratedSessionTitle([...records, { summary: 'Old summary', type: 'summary' }]), 'Old summary')
+  assert.equal(
+    getGeneratedSessionTitle([
+      ...records,
+      { aiTitle: 'First title', type: 'ai-title' },
+      { aiTitle: 'Second title', type: 'ai-title' },
+      { aiTitle: '  ', type: 'ai-title' },
+    ]),
+    'Second title',
+  )
+  assert.equal(
+    getGeneratedSessionTitle([...records, { customTitle: 'Renamed', type: 'custom-title' }, { aiTitle: 'Generated', type: 'ai-title' }]),
+    'Renamed',
+  )
+})
+
+void test('reads the title that the CLI gave a session of the workspace folder', async () => {
+  const { configFolder, root, workspace } = await createSessions()
+  const options = { environmentVariables: { CLAUDE_CONFIG_DIR: configFolder } }
+  try {
+    assert.equal(await readSessionTitle(workspace, 'newer-session', options), 'Newer title')
+    assert.equal(await readSessionTitle(pathToFileURL(workspace).href, 'newer-session', options), 'Newer title')
+    // Without a generated title, the extension shows the first prompt.
+    assert.equal(await readSessionTitle(workspace, 'older-session', options), '')
+    // A new session may not be written yet.
+    assert.equal(await readSessionTitle(workspace, 'missing-session', options), '')
+    assert.equal(await readSessionTitle(join(root, 'missing'), 'newer-session', options), '')
+    await assert.rejects(readSessionTitle(workspace, '../other-session', options), invalidIdRegex)
+  } finally {
+    await rm(root, { force: true, recursive: true })
+  }
+})
+
+void test('mock runner reads the titles of mock sessions and of sessions it ran', async () => {
+  const runner = new MockClaudeRunner({
+    aiTitle: 'Add multiply',
+    sessionId: 'mock-run-session',
+    sessions: [
+      {
+        lines: [prompt('p1', null, 'Saved prompt'), { aiTitle: 'Saved title', type: 'ai-title' }],
+        sessionId: 'mock-titled',
+      },
+      { lines: [prompt('p1', null, 'Untitled prompt')], sessionId: 'mock-untitled' },
+    ],
+  })
+  assert.equal(await runner.getSessionTitle('mock-titled'), 'Saved title')
+  // Saved sessions that the mock CLI did not run keep their own transcript.
+  assert.equal(await runner.getSessionTitle('mock-untitled'), '')
+  // The CLI has not named a session before its first prompt.
+  assert.equal(await runner.getSessionTitle('mock-run-session'), '')
+  const started = runner.start({ cwd: '', prompt: 'Add a multiply function', sessionId: '' })
+  let snapshot = await runner.read(started.id, started.version)
+  while (snapshot.status === 'running') {
+    snapshot = await runner.read(started.id, snapshot.version)
+  }
+  assert.equal(snapshot.status, 'completed')
+  assert.equal(snapshot.sessionId, 'mock-run-session')
+  assert.equal(await runner.getSessionTitle('mock-run-session'), 'Add multiply')
+  assert.equal(await runner.getSessionTitle('unknown'), '')
+  runner.stopAll()
+  // Without an aiTitle, sessions of the mock CLI have no title.
+  const untitled = new MockClaudeRunner({ sessionId: 'mock-plain' })
+  const run = untitled.start({ cwd: '', prompt: 'Hello', sessionId: '' })
+  let result = await untitled.read(run.id, run.version)
+  while (result.status === 'running') {
+    result = await untitled.read(run.id, result.version)
+  }
+  assert.equal(await untitled.getSessionTitle('mock-plain'), '')
+  untitled.stopAll()
+})
+
+void test('reads the name of a /rename prompt', () => {
+  assert.equal(getRenameTitle('/rename Multiply helper'), 'Multiply helper')
+  assert.equal(getRenameTitle('  /rename   Multiply helper  \nmore'), 'Multiply helper')
+  assert.equal(getRenameTitle('/rename'), '')
+  assert.equal(getRenameTitle('/rename   '), '')
+  assert.equal(getRenameTitle('/renamed chat'), '')
+  assert.equal(getRenameTitle('Please /rename this'), '')
+})
+
+void test('mock runner uses the name of /rename as the session title', async () => {
+  const runner = new MockClaudeRunner({ aiTitle: 'Add multiply', sessionId: 'mock-renamed' })
+  const runPrompt = async (prompt: string, sessionId: string): Promise<void> => {
+    const started = runner.start({ cwd: '', prompt, sessionId })
+    let snapshot = await runner.read(started.id, started.version)
+    while (snapshot.status === 'running') {
+      snapshot = await runner.read(started.id, snapshot.version)
+    }
+  }
+  await runPrompt('Add a multiply function', '')
+  assert.equal(await runner.getSessionTitle('mock-renamed'), 'Add multiply')
+  await runPrompt('/rename Multiply helper', 'mock-renamed')
+  assert.equal(await runner.getSessionTitle('mock-renamed'), 'Multiply helper')
+  runner.stopAll()
 })

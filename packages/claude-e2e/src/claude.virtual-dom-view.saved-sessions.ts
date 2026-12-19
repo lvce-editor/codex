@@ -102,9 +102,10 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   await expect(outputs).toHaveCount(2)
   await expect(followUpOutput).toHaveText('[resumed remote-session-1] Mock Claude received: Show it')
 
-  // The opened session is listed once, as a chat of the view.
+  // The opened session is listed once, as a chat of the view, with the title
+  // that the Claude CLI gave it.
   await clickButton(Command, 'toggleHistory')
   await expect(historyItems).toHaveCount(2)
-  await expect(firstTitle).toHaveText('List the files')
+  await expect(firstTitle).toHaveText('Remote files')
   await expect(secondTitle).toHaveText('Explain the build')
 }

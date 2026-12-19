@@ -345,6 +345,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
   // Plans approved or denied in the view, see answeredQuestions.
   const answeredPlans = new Set<string>()
   let sessionsRequest = 0
+  let titleRequest = 0
   let commandsRequest = 0
   // Whether the commands of the Claude CLI were read, or are being read. They
   // are read again for a new chat, for example after skills were added.
@@ -669,6 +670,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         scrollToBottomPending = true
         requestRerender()
         if (snapshot.status !== 'running') {
+          void loadSessionTitle()
           return
         }
       }
@@ -806,6 +808,35 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
   }
 
   /**
+  Reads the title that the Claude CLI gave the session of the open chat, like
+  the title that the Claude Code VS Code extension shows below its tab. The CLI
+  generates it from the first prompt, and /rename changes it. Until then, the
+  header shows the first prompt.
+  */
+  async function loadSessionTitle(): Promise<void> {
+    const { sessionId } = state
+    if (!sessionId) {
+      return
+    }
+    const request = ++titleRequest
+    let title: string
+    try {
+      const client = await getClient()
+      await loadSettings()
+      title = await client.getSessionTitle(state.cwd, sessionId, getEnvironmentOption(state))
+    } catch {
+      // The node process is from a version without session titles, or the
+      // session was deleted. The header keeps the current title.
+      return
+    }
+    if (!title || disposed || request !== titleRequest || state.sessionId !== sessionId || title === state.title) {
+      return
+    }
+    state.title = title
+    requestRerender()
+  }
+
+  /**
   Lets the user pick a workspace file. Returns an empty string when the
   picker was cancelled.
   */
@@ -875,7 +906,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
   // Shows a chat, keeping the history, workspace, login, usage limit and
   // chosen mode. Those belong to the account rather than to a chat.
   const showChat = (
-    chat: Readonly<Pick<ClaudeViewState, 'bookmarked' | 'chatId' | 'chatUpdatedAt' | 'entries' | 'forkSource' | 'sessionId'>>,
+    chat: Readonly<Pick<ClaudeViewState, 'bookmarked' | 'chatId' | 'chatUpdatedAt' | 'entries' | 'forkSource' | 'sessionId' | 'title'>>,
     history: ClaudeViewState['history'],
   ): void => {
     followedRunId = ''
@@ -959,6 +990,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         entries,
         forkSource,
         sessionId: '',
+        title: '',
       },
       archiveCurrentChat(),
     )
@@ -999,6 +1031,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         entries,
         forkSource: null,
         sessionId: session.sessionId,
+        title: session.title || '',
       },
       archiveCurrentChat(),
     )
@@ -1732,6 +1765,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
           entries: [],
           forkSource: null,
           sessionId: '',
+          title: '',
         },
         archiveCurrentChat(),
       )
@@ -1763,6 +1797,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
           entries: chat.entries,
           forkSource: chat.forkSource || null,
           sessionId: chat.sessionId,
+          title: chat.title || '',
         },
         removeChat(archiveCurrentChat(), chat.id),
       )
@@ -1973,6 +2008,10 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       schedulePromptCacheRerender()
       void loadAccount()
       void loadSettings()
+      // Saved state from before session titles has no title.
+      if (!state.title && state.sessionId && !state.activeRunId) {
+        void loadSessionTitle()
+      }
     },
     // Opens the Account & Usage panel, like the /usage command of the Claude
     // Code VS Code extension, and reads the login and plan usage again. The
