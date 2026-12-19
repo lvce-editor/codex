@@ -295,7 +295,8 @@ void test('reports stderr when the CLI exits with an error', async () => {
   const snapshot = await waitForEnd(runner, started.id)
 
   assert.equal(snapshot.status, 'failed')
-  assert.equal(snapshot.error, 'Invalid API key')
+  assert.equal(snapshot.error, 'Claude Code process exited with code 2.')
+  assert.equal(snapshot.errorDetail, 'Invalid API key')
 })
 
 void test('reports error results from the CLI', async () => {

@@ -76,6 +76,12 @@
       "description": "Never ask to log in. Use this when you log in another way, such as through a cloud provider."
     }
   },
+  "outputChannels": [
+    {
+      "id": "claude-code",
+      "label": "Claude Code"
+    }
+  ],
   "rpc": [
     {
       "id": "builtin.claude.cli",

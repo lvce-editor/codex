@@ -55,7 +55,8 @@ test('reports a failed mock CLI run', async () => {
   }
 
   expect(snapshot.status).toBe('failed')
-  expect(snapshot.error).toBe('Invalid API key')
+  expect(snapshot.error).toBe('Claude Code process exited with code 1.')
+  expect(snapshot.errorDetail).toBe('Invalid API key')
   expect(snapshot.errorKind).toBe('exitCode')
 })
 

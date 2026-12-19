@@ -12,6 +12,12 @@ const getArgument = (args: readonly string[], name: string): string => {
   return index === -1 ? '' : args[index + 1] || ''
 }
 
+/**
+The stderr that the mock CLI writes. Without stderrCharacters, it writes
+stderr as given.
+*/
+const getMockStderr = (data: Readonly<MockClaudeData>): string => data.stderr || (data.stderrCharacters ? 'x'.repeat(data.stderrCharacters) : '')
+
 const getResumeLabel = (resumed: string, resumeSessionAt: string, forked: boolean): string => {
   if (!resumed) {
     return ''
@@ -129,7 +135,7 @@ export const getMockRunOutput = (
     hang,
     hasResult,
     lines,
-    stderr: failed ? data.stderr || 'The mock CLI failed.' : data.stderr || '',
+    stderr: failed ? getMockStderr(data) || 'The mock CLI failed.' : getMockStderr(data),
   }
 }
 

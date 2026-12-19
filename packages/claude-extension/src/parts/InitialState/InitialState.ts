@@ -19,6 +19,7 @@ export const createInitialState = (): ClaudeViewState => ({
   cliCommands: [],
   composerFocused: false,
   cwd: '',
+  dismissedErrors: [],
   dismissedUsageWarning: '',
   entries: [],
   error: '',
