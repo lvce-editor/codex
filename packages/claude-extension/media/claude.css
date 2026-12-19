@@ -769,6 +769,36 @@ Jump to latest button floats over the bottom of the transcript. */
   white-space: nowrap;
 }
 
+/* Like the Claude Code VS Code extension, a centered button above the latest
+turns of a long chat shows older turns. */
+.ClaudeShowOlderMessagesRow {
+  display: flex;
+  flex: 0 0 auto;
+  justify-content: center;
+  padding: 8px 0;
+}
+
+.ClaudeShowOlderMessages {
+  background: var(--ButtonSecondaryBackground, #313131);
+  border: 1px solid var(--InputBorder, #3c3c3c);
+  border-radius: 2px;
+  color: var(--ButtonSecondaryForeground, #cccccc);
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  line-height: 18px;
+  padding: 3px 8px;
+}
+
+.ClaudeShowOlderMessages:hover {
+  background: var(--ButtonSecondaryHoverBackground, #3c3c3c);
+}
+
+.ClaudeShowOlderMessages:focus-visible {
+  outline: 1px solid var(--FocusBorder, #0078d4);
+  outline-offset: 1px;
+}
+
 /* The time of a prompt and of its answer, muted and right-aligned. */
 .ClaudeMessageTime {
   color: var(--DescriptionForeground, #9d9d9d);
