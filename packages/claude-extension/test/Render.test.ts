@@ -773,7 +773,8 @@ test('renders the date between wavy lines before the first prompt of each day', 
   expect(nodes[separatorIndexes[0] + 8]).toEqual(expect.objectContaining({ text: 'First' }))
   expect(nodes[separatorIndexes[1] + 8]).toEqual(expect.objectContaining({ text: 'Third' }))
   const transcript = findByClass(state, 'ClaudeTranscript')[0]
-  expect(transcript).toEqual(expect.objectContaining({ childCount: 5 }))
+  // Two separators, three turns and the end of the transcript.
+  expect(transcript).toEqual(expect.objectContaining({ childCount: 6 }))
 })
 
 test('renders no date for an empty chat or prompts saved without a time', () => {

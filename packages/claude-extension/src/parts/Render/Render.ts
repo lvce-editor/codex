@@ -551,6 +551,14 @@ export const renderQueuedPrompts = (state: Readonly<ClaudeViewState>): TreeNode[
   return [...items, paragraph('ClaudeQueuedHint', 'Queued messages run after your next prompt.')]
 }
 
+/**
+The last line of the transcript, and the only element that the browser can
+keep in place when the content above it changes (scroll anchoring, see
+claude.css). While the transcript is at its last line, it stays there when an
+answer grows or the side bar gets narrower, also without a render.
+*/
+export const renderTranscriptEnd = (): TreeNode => div('ClaudeTranscriptEnd', [])
+
 export const renderTranscriptContent = (
   state: Readonly<ClaudeViewState>,
   now: number = Date.now(),
@@ -558,7 +566,7 @@ export const renderTranscriptContent = (
 ): TreeNode[] => {
   const queued = renderQueuedPrompts(state)
   if (state.entries.length > 0 || queued.length > 0) {
-    return [...renderEntries(state, now, highlighter), ...queued]
+    return [...renderEntries(state, now, highlighter), ...queued, renderTranscriptEnd()]
   }
   const unavailable = getUnavailableNotice(state.unavailable, state.cwd)
   if (unavailable) {
