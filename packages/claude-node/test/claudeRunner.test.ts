@@ -567,7 +567,7 @@ process.stdin.on('data', (chunk) => {
     buffer = buffer.slice(index + 1)
     if (event.type === 'user') {
       write({ type: 'system', subtype: 'init', session_id: 'session-1' })
-      write({ type: 'control_request', request_id: 'request-1', request: { subtype: 'can_use_tool', tool_name: 'Bash', input: {}, tool_use_id: 'tool-1' } })
+      write({ type: 'control_request', request_id: 'request-1', request: { subtype: 'can_use_tool', input: {}, tool_use_id: 'tool-1' } })
       write({ type: 'control_request', request_id: 'request-2', request: { subtype: 'mcp_message' } })
     } else if (event.type === 'control_response') {
       lines.push(event.response)
@@ -596,7 +596,7 @@ process.stdin.on('end', () => process.exit(0))
   assert.deepEqual(JSON.parse(snapshot.output), [
     {
       request_id: 'request-1',
-      response: { behavior: 'deny', message: "Claude requested permissions to use Bash, but you haven't granted it yet." },
+      response: { behavior: 'deny', message: "Claude requested permissions to use this tool, but you haven't granted it yet." },
       subtype: 'success',
     },
     { error: 'Unsupported control request: mcp_message', request_id: 'request-2', subtype: 'error' },

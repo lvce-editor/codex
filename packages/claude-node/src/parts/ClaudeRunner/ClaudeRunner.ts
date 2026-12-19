@@ -38,7 +38,7 @@ import { getControlErrorResponse, getControlResponse } from '../GetControlRespon
 import { getExecutableEnvironment } from '../GetExecutableEnvironment/GetExecutableEnvironment.ts'
 import { commandsRequestId, getInitializeRequest } from '../GetInitializeRequest/GetInitializeRequest.ts'
 import { getInterruptRequest } from '../GetInterruptRequest/GetInterruptRequest.ts'
-import { assertPermissionDecision, getPermissionResponse } from '../GetPermissionResponse/GetPermissionResponse.ts'
+import { assertPermissionAnswer, assertPermissionDecision, getPermissionResponse } from '../GetPermissionResponse/GetPermissionResponse.ts'
 import { assertPlanDecision, getPlanResponse } from '../GetPlanResponse/GetPlanResponse.ts'
 import { getPromptCacheInfo } from '../GetPromptCacheInfo/GetPromptCacheInfo.ts'
 import { getPromptInput } from '../GetPromptInput/GetPromptInput.ts'
@@ -580,19 +580,22 @@ export class ClaudeRunner {
 
   /**
   Sends the decision about a tool call that needs a permission, such as an
-  Edit, to the Claude CLI. Allowing all edits also switches the session to the
-  accept edits mode, so that later edits need no permission.
+  Edit or a Bash command, to the Claude CLI. Allowing all edits also switches
+  the session to the accept edits mode, so that later edits need no permission,
+  and "don't ask again" saves the rules that the CLI suggested. A denied call
+  can say what Claude should do instead.
   */
-  answerPermission(runId: string, requestId: string, decision: PermissionDecision): RunSnapshot {
-    const checked = assertPermissionDecision(decision)
+  answerPermission(runId: string, requestId: string, decision: PermissionDecision, feedback = ''): RunSnapshot {
+    assertPermissionDecision(decision)
     const run = this.getRun(runId)
     const request = run.permissions.find((item) => item.permission.requestId === requestId)
     if (!request) {
       throw new Error('The permission was already answered.')
     }
+    const answer = assertPermissionAnswer(request, decision, feedback)
     run.permissions = run.permissions.filter((item) => item !== request)
     if (run.session) {
-      this.write(run.session, getPermissionResponse(requestId, request.input, checked))
+      this.write(run.session, getPermissionResponse(requestId, request, answer))
     }
     this.notify(run)
     return this.snapshot(run)

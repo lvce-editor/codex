@@ -108,16 +108,40 @@ What the user decided about a plan: approve it and continue in a permission
 mode of the Claude CLI, keep planning, or tell Claude what to do instead.
 */
 /**
+A rule of a permission suggestion, such as `npm init *` of Bash; see the node
+package.
+*/
+export interface PermissionRule {
+  readonly ruleContent: string
+  readonly toolName: string
+}
+
+/**
+A permission update that the Claude CLI suggests, such as an allow rule for the
+local settings of the project; see the node package.
+*/
+export interface PermissionSuggestion {
+  readonly destination: string
+  readonly rules: readonly PermissionRule[]
+  readonly type: string
+}
+
+/**
 A tool call that needs the permission of the user before it runs, such as an
-Edit in manual mode; see the node package.
+Edit or a Bash command in manual mode; see the node package.
 */
 export interface PendingPermission {
+  // What the tool call does, such as the description of a Bash command or the
+  // URL of WebFetch, or an empty string.
+  readonly description: string
   // The file that the tool changes, or an empty string.
   readonly filePath: string
   // The tool input, such as file_path, old_string and new_string of Edit.
   readonly input: Readonly<Record<string, unknown>>
   // The id of the control request, which the decision refers to.
   readonly requestId: string
+  // The permission updates that the CLI suggests, or an empty array.
+  readonly suggestions: readonly PermissionSuggestion[]
   readonly toolName: string
   readonly toolUseId: string
 }
@@ -125,7 +149,7 @@ export interface PendingPermission {
 /**
 What the user decided about a tool call that needs a permission.
 */
-export type PermissionDecision = 'allow' | 'allowAll' | 'deny'
+export type PermissionDecision = 'allow' | 'allowAll' | 'allowAlways' | 'deny'
 
 export type PlanDecision =
   | { readonly feedback: string; readonly kind: 'feedback' }

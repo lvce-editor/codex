@@ -1905,14 +1905,16 @@ like the Claude Code VS Code extension. */
   font-size: 11px;
 }
 
-.ClaudePlanFeedbackRow {
+.ClaudePlanFeedbackRow,
+.ClaudePermissionFeedbackRow {
   align-items: center;
   display: flex;
   flex: 0 0 auto;
   gap: 6px;
 }
 
-.ClaudePlanFeedback {
+.ClaudePlanFeedback,
+.ClaudePermissionFeedback {
   background: var(--SideBarBackground, #252526);
   border: 1px solid transparent;
   border-radius: 5px;
@@ -1924,12 +1926,14 @@ like the Claude Code VS Code extension. */
   padding: 5px 10px;
 }
 
-.ClaudePlanFeedback:focus {
+.ClaudePlanFeedback:focus,
+.ClaudePermissionFeedback:focus {
   border-color: var(--ClaudeAccent, #c6613f);
   outline: none;
 }
 
-.ClaudePlanFeedbackSend {
+.ClaudePlanFeedbackSend,
+.ClaudePermissionFeedbackSend {
   align-items: center;
   background: var(--ClaudeAccent, #c6613f);
   border: none;
@@ -1944,7 +1948,8 @@ like the Claude Code VS Code extension. */
   width: 26px;
 }
 
-.ClaudePlanFeedbackSend::before {
+.ClaudePlanFeedbackSend::before,
+.ClaudePermissionFeedbackSend::before {
   content: '↑';
   font-size: 14px;
   line-height: 1;
@@ -2962,6 +2967,44 @@ panel of the Claude Code VS Code extension. */
   font-size: 12px;
   overflow: auto;
   white-space: pre;
+}
+
+/* The command of Bash, or what another tool works on, such as the URL of
+   WebFetch. A long command wraps and scrolls inside the card, so that the
+   choices stay visible. */
+.ClaudePermissionCommand,
+.ClaudePermissionDetail {
+  background: var(--SideBarBackground, #252526);
+  border-radius: 5px;
+  display: flex;
+  flex: 0 1 auto;
+  font-family: var(--EditorFontFamily, monospace);
+  font-size: 12px;
+  gap: 6px;
+  line-height: 18px;
+  min-height: 0;
+  overflow: auto;
+  padding: 6px 8px;
+}
+
+.ClaudePermissionPrompt {
+  color: var(--DescriptionForeground, #9d9d9d);
+  flex: 0 0 auto;
+  user-select: none;
+}
+
+.ClaudePermissionCommandText {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.ClaudePermissionDescription {
+  color: var(--DescriptionForeground, #9d9d9d);
+  flex: 0 0 auto;
+  font-size: 12px;
+  margin: 0;
+  overflow-wrap: anywhere;
 }
 
 .ClaudePermissionLine {

@@ -91,8 +91,9 @@ import { openToolFile } from '../OpenToolFile/OpenToolFile.ts'
 import {
   createPermissionCard,
   findPermissionOption,
+  getPermissionOptions,
   permissionCardSelector,
-  permissionOptions,
+  permissionFeedbackName,
   type PermissionOption,
 } from '../PermissionCard/PermissionCard.ts'
 import {
@@ -139,7 +140,7 @@ export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
   readonly cancelQuestion: () => Promise<void>
   // Chooses an option of the permission card by its number, from 1 to 3.
   readonly choosePermissionNumber: (number: number) => Promise<void>
-  // Chooses an option of the permission card by its id, such as allowAll.
+  // Chooses an option of the permission card by its id, such as allowAlways.
   readonly choosePermissionOption: (id: string) => Promise<void>
   // Chooses a choice of the "Accept this plan?" card.
   readonly choosePlanOption: (id: string) => Promise<void>
@@ -199,7 +200,8 @@ export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
   readonly showUsage: () => Promise<void>
   readonly stop: () => Promise<void>
   readonly submit: () => Promise<void>
-  // Chooses the highlighted option of the permission card.
+  // Chooses the highlighted option of the permission card, or sends the
+  // feedback from its field.
   readonly submitPermission: () => Promise<void>
   // Chooses the highlighted plan choice, or sends the feedback from its field.
   readonly submitPlan: () => Promise<void>
@@ -709,10 +711,11 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
   const isPermissionShown = (requestId: string): boolean => state.permission?.pending.requestId === requestId
 
   /**
-  Sends the decision about the tool call. Allowing all edits also switches the
-  view to the accept edits mode, like the CLI does for the session.
+  Sends the decision about the tool call, with what the user told Claude to do
+  instead of a denied call. Allowing all edits also switches the view to the
+  accept edits mode, like the CLI does for the session.
   */
-  const answerPermission = async (decision: PermissionDecision, permissionModeId = ''): Promise<void> => {
+  const answerPermission = async (decision: PermissionDecision, permissionModeId = '', feedback = ''): Promise<void> => {
     const card = state.permission
     if (!card || card.submitting) {
       return
@@ -722,7 +725,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     requestRerender()
     try {
       const client = await getClient()
-      await client.answerPermission(card.runId, card.pending.requestId, decision)
+      await client.answerPermission(card.runId, card.pending.requestId, decision, feedback)
       if (permissionModeId) {
         state.selectedPermissionMode = permissionModeId
       }
@@ -738,6 +741,35 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
 
   const choosePermission = async (option: Readonly<PermissionOption>): Promise<void> => {
     await answerPermission(option.decision, option.id === 'allowAll' ? 'acceptEdits' : '')
+  }
+
+  // The choices of the shown permission card, which depend on the tool.
+  const getShownPermissionOptions = (): readonly PermissionOption[] => (state.permission ? getPermissionOptions(state.permission.pending) : [])
+
+  // Input, focus and blur of "Tell Claude what to do instead" of the
+  // permission card.
+  const handlePermissionFeedbackEvent = (event: Readonly<ViewEvent>): void => {
+    if (!state.permission) {
+      return
+    }
+    if (event.type === 'input') {
+      const hadFeedback = Boolean(state.permission.feedback.trim())
+      state.permission = { ...state.permission, feedback: getEventValue(event) }
+      // The field keeps its own value; only the send button changes.
+      if (hadFeedback !== Boolean(state.permission.feedback.trim())) {
+        requestRerender()
+      }
+    } else if (event.type === 'focus' || event.type === 'blur') {
+      state.permission = { ...state.permission, feedbackFocused: event.type === 'focus' }
+    }
+  }
+
+  // Denies the tool call and tells Claude what to do instead.
+  const sendPermissionFeedback = async (): Promise<void> => {
+    const feedback = state.permission?.feedback.trim() || ''
+    if (feedback) {
+      await answerPermission('deny', '', feedback)
+    }
   }
 
   /**
@@ -1704,6 +1736,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
   // Text fields that handle their own events, by name.
   const fieldEventHandlers = new Map<string, (event: Readonly<ViewEvent>) => void>([
     [planFeedbackName, handlePlanFeedbackEvent],
+    [permissionFeedbackName, handlePermissionFeedbackEvent],
     [historyFilterName, handleHistoryFilterEvent],
   ])
 
@@ -1756,8 +1789,8 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       })
     },
     async cancelPermission(): Promise<void> {
-      const option = findPermissionOption('deny')
-      if (option && state.permission) {
+      const option = state.permission ? findPermissionOption(state.permission.pending, 'deny') : undefined
+      if (option) {
         await choosePermission(option)
       }
     },
@@ -1765,13 +1798,13 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       await answerQuestion(true)
     },
     async choosePermissionNumber(number: number): Promise<void> {
-      const option = getItemAt(permissionOptions, number - 1)
+      const option = getItemAt(getShownPermissionOptions(), number - 1)
       if (option) {
         await choosePermission(option)
       }
     },
     async choosePermissionOption(id: string): Promise<void> {
-      const option = findPermissionOption(id)
+      const option = state.permission ? findPermissionOption(state.permission.pending, id) : undefined
       if (option) {
         await choosePermission(option)
       }
@@ -1958,6 +1991,9 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         case 'refreshAccount':
           await instance.refreshAccount()
           return
+        case 'sendPermissionFeedback':
+          await sendPermissionFeedback()
+          return
         case 'sendPlanFeedback':
           await sendPlanFeedback()
           return
@@ -2072,7 +2108,10 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       if (!state.permission) {
         return
       }
-      state.permission = { ...state.permission, focusIndex: moveQuestionFocus(state.permission.focusIndex, delta, permissionOptions.length) }
+      state.permission = {
+        ...state.permission,
+        focusIndex: moveQuestionFocus(state.permission.focusIndex, delta, getShownPermissionOptions().length),
+      }
       requestRerender()
     },
     movePermissionSelection(delta: number): void {
@@ -2475,7 +2514,11 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       if (!state.permission) {
         return
       }
-      const option = getItemAt(permissionOptions, state.permission.focusIndex)
+      if (state.permission.feedbackFocused) {
+        await sendPermissionFeedback()
+        return
+      }
+      const option = getItemAt(getShownPermissionOptions(), state.permission.focusIndex)
       if (option) {
         await choosePermission(option)
       }

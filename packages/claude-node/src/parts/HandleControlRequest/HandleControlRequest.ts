@@ -11,9 +11,12 @@ export const askUserQuestionTool = 'AskUserQuestion'
 export const exitPlanModeTool = 'ExitPlanMode'
 
 /**
-The tools that change files and need the permission of the user in manual mode.
+The tools that change files. In manual mode they need the permission of the
+user, and allowing all edits switches the session to accept edits mode.
 */
-export const permissionTools: readonly string[] = ['Edit', 'Write', 'MultiEdit', 'NotebookEdit']
+export const editTools: readonly string[] = ['Edit', 'Write', 'MultiEdit', 'NotebookEdit']
+
+export const isEditTool = (toolName: string): boolean => editTools.includes(toolName)
 
 /**
 Questions that wait for the user, with the tool input that the answers are
@@ -35,11 +38,13 @@ export interface PlanRequest {
 
 /**
 A tool call that waits for the permission of the user, with the tool input that
-an allowed call keeps.
+an allowed call keeps and the permission updates, as the CLI suggested them,
+that "Yes, and don't ask again" sends back.
 */
 export interface PermissionRequest {
   readonly input: JsonRecord
   readonly permission: PendingPermission
+  readonly suggestions: readonly JsonRecord[]
 }
 
 export type ControlRequestAction =
@@ -50,8 +55,9 @@ export type ControlRequestAction =
 
 /**
 Without --permission-prompt-tool, the Claude CLI denies tools that need a
-permission with this message. The extension does not ask for permissions yet,
-so it denies them in the same way.
+permission with this message. The extension denies tools that the user does
+not allow, such as a Bash command, in the same way, and a request without a
+tool name right away.
 */
 export const getPermissionDeniedMessage = (toolName: string): string =>
   `Claude requested permissions to use ${toolName}, but you haven't granted it yet.`
@@ -61,8 +67,8 @@ export const invalidQuestionsMessage = 'The questions could not be shown.'
 /**
 What to do about a control request of the Claude CLI: ask the user the
 questions of the AskUserQuestion tool, ask the user to approve the plan of the
-ExitPlanMode tool, ask the user to allow an edit of the Edit, Write, MultiEdit
-or NotebookEdit tools, or answer the request right away.
+ExitPlanMode tool, ask the user to allow any other tool call, such as an edit or
+a Bash command, or answer the request right away.
 Returns undefined for other events.
 */
 export const handleControlRequest = (event: unknown): ControlRequestAction | undefined => {
@@ -70,21 +76,21 @@ export const handleControlRequest = (event: unknown): ControlRequestAction | und
   if (!request) {
     return undefined
   }
-  const { input, requestId, subtype, toolName, toolUseId } = request
+  const { input, permissionSuggestions, requestId, subtype, toolName, toolUseId } = request
   if (subtype !== 'can_use_tool') {
     return { kind: 'respond', response: getControlErrorResponse(requestId, `Unsupported control request: ${subtype || 'unknown'}`) }
   }
   if (toolName === exitPlanModeTool) {
     return { kind: 'plan', request: { input, plan: parsePlan(input, requestId, toolUseId) } }
   }
-  if (toolName && permissionTools.includes(toolName)) {
-    return { kind: 'permission', request: { input, permission: parsePermission(input, toolName, requestId, toolUseId) } }
-  }
-  if (toolName !== askUserQuestionTool) {
+  if (!toolName) {
     return {
       kind: 'respond',
-      response: getControlResponse(requestId, { behavior: 'deny', message: getPermissionDeniedMessage(toolName || 'this tool') }),
+      response: getControlResponse(requestId, { behavior: 'deny', message: getPermissionDeniedMessage('this tool') }),
     }
+  }
+  if (toolName !== askUserQuestionTool) {
+    return { kind: 'permission', request: { input, permission: parsePermission(request), suggestions: permissionSuggestions } }
   }
   const questions = parseQuestions(input)
   if (questions.length === 0) {
