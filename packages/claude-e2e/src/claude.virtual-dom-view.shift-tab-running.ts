@@ -20,12 +20,12 @@ export const test: Test = async ({ Command, expect, KeyBoard, Locator }) => {
     // While Claude works, Shift+Tab switches the mode for the next prompt.
     await focusPrompt(Command)
     await KeyBoard.press('Shift+Tab')
-    await expect(button).toHaveText('Accept edits')
+    await expect(button).toHaveText('Manual')
 
     // The running turn finishes as it started.
     await expect(firstStatus).toHaveText('')
     await expect(firstOutput).toHaveText('Mock Claude received: First')
-    await expect(button).toHaveText('Accept edits')
+    await expect(button).toHaveText('Manual')
 
     // The next prompt runs in the new mode. The CLI process of the session was
     // started with the old mode, so the session continues in a new process

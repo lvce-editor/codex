@@ -9,27 +9,28 @@ export const test: Test = async ({ Command, expect, KeyBoard, Locator }) => {
   const button = Locator('.ClaudePermissionButton')
   const input = Locator('.ClaudeInput')
   try {
-    await expect(button).toHaveText('Manual')
+    await expect(button).toHaveText('Auto')
     // A new chat focuses the prompt.
     await Command.executeExtensionCommand('claude.newChat')
     await expect(input).toBeFocused()
 
     // Like the Claude Code VS Code extension, Shift+Tab in the prompt switches
     // to the next mode, and the button takes the accent of the mode.
+    // Auto is the default mode, so the first mode is Manual.
+    await KeyBoard.press('Shift+Tab')
+    await expect(button).toHaveText('Manual')
+    await expect(button).toHaveClass('ClaudePermissionButton-manual')
     await KeyBoard.press('Shift+Tab')
     await expect(button).toHaveText('Accept edits')
     await expect(button).toHaveClass('ClaudePermissionButton-acceptEdits')
     await KeyBoard.press('Shift+Tab')
     await expect(button).toHaveText('Plan')
     await expect(button).toHaveClass('ClaudePermissionButton-plan')
-    await KeyBoard.press('Shift+Tab')
-    await expect(button).toHaveText('Auto')
-    await expect(button).toHaveClass('ClaudePermissionButton-auto')
 
     // After the last mode, it starts again with the first one.
     await KeyBoard.press('Shift+Tab')
-    await expect(button).toHaveText('Manual')
-    await expect(button).toHaveClass('ClaudePermissionButton-manual')
+    await expect(button).toHaveText('Auto')
+    await expect(button).toHaveClass('ClaudePermissionButton-auto')
 
     // The prompt keeps the focus.
     await expect(input).toBeFocused()

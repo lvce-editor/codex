@@ -6,7 +6,7 @@ const closedMenu = { selectedIndex: 0, visible: false }
 test('switches to the next mode and leaves a closed menu closed', () => {
   expect(cyclePermissionMode({ permissionMenu: closedMenu, selectedPermissionMode: '' })).toEqual({
     permissionMenu: closedMenu,
-    selectedPermissionMode: 'acceptEdits',
+    selectedPermissionMode: 'manual',
   })
   expect(cyclePermissionMode({ permissionMenu: closedMenu, selectedPermissionMode: 'acceptEdits' }).selectedPermissionMode).toBe('plan')
   expect(cyclePermissionMode({ permissionMenu: closedMenu, selectedPermissionMode: 'plan' }).selectedPermissionMode).toBe('auto')
