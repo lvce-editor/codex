@@ -298,6 +298,8 @@ export interface MockTurn {
 
 export interface MockClaudeData {
   readonly account?: MockAccount
+  // The title that the CLI generates for the sessions of the mock CLI.
+  readonly aiTitle?: string
   readonly chunks?: readonly string[]
   // The commands of the initialize control response of the CLI.
   readonly commands?: readonly unknown[]

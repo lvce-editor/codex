@@ -34,11 +34,12 @@ import { assertPlanDecision, getPlanResponse } from '../GetPlanResponse/GetPlanR
 import { getPromptCacheInfo } from '../GetPromptCacheInfo/GetPromptCacheInfo.ts'
 import { getPromptInput } from '../GetPromptInput/GetPromptInput.ts'
 import { getQuestionResponse } from '../GetQuestionResponse/GetQuestionResponse.ts'
+import { getRenameTitle } from '../GetRenameTitle/GetRenameTitle.ts'
 import { getResumedSessionId } from '../GetResumedSessionId/GetResumedSessionId.ts'
 import { getRewindError } from '../GetRewindError/GetRewindError.ts'
 import { canReuseSession, getSessionConfig, maximumIdleSessions } from '../GetSessionConfig/GetSessionConfig.ts'
 import { getSessionEntries } from '../GetSessionEntries/GetSessionEntries.ts'
-import { getSessionTitle } from '../GetSessionTitle/GetSessionTitle.ts'
+import { getGeneratedSessionTitle, getSessionTitle } from '../GetSessionTitle/GetSessionTitle.ts'
 import { handleClaudeEvent } from '../HandleClaudeEvent/HandleClaudeEvent.ts'
 import { handleControlRequest } from '../HandleControlRequest/HandleControlRequest.ts'
 import { JsonLineDecoder } from '../JsonLineDecoder/JsonLineDecoder.ts'
@@ -89,6 +90,7 @@ interface MockRun {
   readonly id: string
   // Plans of the ExitPlanMode tool that wait for the approval.
   plans: readonly MockPlan[]
+  readonly prompt: string
   readonly promptId: string
   // The stream-json line of the prompt.
   readonly promptInput: string
@@ -114,6 +116,10 @@ export class MockClaudeRunner {
   private data: Readonly<MockClaudeData>
   private newSessionCount = 0
   private nextRunId = 1
+  // Sessions that received a prompt, which the CLI gives a title.
+  private readonly promptedSessionIds = new Set<string>()
+  // The names that /rename gave sessions, by session id.
+  private readonly renamedSessions = new Map<string, string>()
   private readonly runs = new Map<string, MockRun>()
   private readonly sessions = new Set<MockSession>()
 
@@ -123,6 +129,8 @@ export class MockClaudeRunner {
 
   useMockData(data: Readonly<MockClaudeData> = {}): void {
     this.stopAll()
+    this.promptedSessionIds.clear()
+    this.renamedSessions.clear()
     this.data = data
   }
 
@@ -267,6 +275,11 @@ export class MockClaudeRunner {
       const [run] = session.turns
       if (run.status === 'running') {
         session.promptCount++
+        this.promptedSessionIds.add(session.sessionId)
+        const renameTitle = getRenameTitle(run.prompt)
+        if (renameTitle) {
+          this.renamedSessions.set(session.sessionId, renameTitle)
+        }
         const output = getMockRunOutput(this.data, session.args, run.promptInput, {
           promptNumber: session.promptCount,
           sessionId: session.sessionId,
@@ -433,6 +446,7 @@ export class MockClaudeRunner {
       errorKind: '',
       id: `run-${runNumber}`,
       plans: [],
+      prompt,
       promptId,
       promptInput: getPromptInput(prompt, promptId),
       questions: [],
@@ -538,6 +552,22 @@ export class MockClaudeRunner {
       }
     }
     return sessions.toSorted((a, b) => a.ageMs - b.ageMs)
+  }
+
+  // Like readSessionTitle, the title of a saved session is read from its
+  // transcript. A session that the mock CLI ran has the aiTitle of the mock
+  // data. Like the custom title of the CLI, a name given with /rename wins.
+  async getSessionTitle(sessionId: string): Promise<string> {
+    const renamed = this.renamedSessions.get(sessionId)
+    if (renamed) {
+      return renamed
+    }
+    const session = this.data.sessions?.find((candidate) => candidate.sessionId === sessionId)
+    const savedTitle = session ? getGeneratedSessionTitle(getMockTranscript(session)) : ''
+    if (savedTitle) {
+      return savedTitle
+    }
+    return this.promptedSessionIds.has(sessionId) ? this.data.aiTitle?.trim() || '' : ''
   }
 
   async readSession(sessionId: string): Promise<readonly SessionEntry[]> {

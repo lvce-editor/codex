@@ -26,6 +26,9 @@ export interface ClaudeClient {
   // starts. A later prompt of the session resumes it in a new process.
   readonly endSession: (sessionId: string) => Promise<void>
   readonly getAccount: () => Promise<AccountStatus>
+  // The title that the Claude CLI gave a session, or an empty string when it
+  // has none yet.
+  readonly getSessionTitle: (cwd: string, sessionId: string, options?: Readonly<SessionOptions>) => Promise<string>
   // The plan usage, from the /usage command of the Claude CLI.
   readonly getUsage: (options: Readonly<UsageOptions>) => Promise<UsageReport>
   // The commands, skills and custom commands of the Claude CLI.
