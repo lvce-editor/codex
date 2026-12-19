@@ -4,6 +4,7 @@ import { getString } from '../GetString/GetString.ts'
 import { handleDelta } from '../HandleDelta/HandleDelta.ts'
 import { handleUsage } from '../HandleUsage/HandleUsage.ts'
 import { isRecord } from '../StreamJsonParser/StreamJsonParser.ts'
+import { updateBlock } from '../UpdateBlock/UpdateBlock.ts'
 
 /**
 Handles a partial message of the main agent, or of the subagent of the Agent
@@ -29,6 +30,14 @@ export const handleStreamEvent = (state: StreamState, event: JsonRecord, now: nu
   if (type === 'content_block_start' && isRecord(event.content_block)) {
     const index = typeof event.index === 'number' ? event.index : undefined
     return appendBlockStart(state, event.content_block, parentToolUseId, now, index)
+  }
+  if (type === 'content_block_stop') {
+    // The end of a thinking block gives its duration. Other blocks have none.
+    const index = typeof event.index === 'number' ? event.index : undefined
+    const position = index === undefined ? undefined : state.streamBlocks[parentToolUseId]?.[index]
+    return updateBlock(state, position, (block) =>
+      block.type === 'thinking' ? { ...block, durationMs: Math.max(0, now - block.startedAt), streaming: false } : block,
+    )
   }
   if (type === 'content_block_delta' && isRecord(event.delta)) {
     return handleDelta(state, event.delta, event.index, parentToolUseId)

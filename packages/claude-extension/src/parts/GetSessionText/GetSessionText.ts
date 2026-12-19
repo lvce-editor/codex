@@ -21,6 +21,10 @@ const getTurnText = (entry: Readonly<ClaudeEntry>): string => {
       }
       continue
     }
+    // Thinking is not part of the answer, so the session text leaves it out.
+    if (block.type === 'thinking') {
+      continue
+    }
     const summary = getToolSummary(block.input)
     lines.push(summary ? `⏺ ${block.name}(${summary})` : `⏺ ${block.name}`)
   }
