@@ -2,6 +2,7 @@ import { expect, test } from '@jest/globals'
 import { VirtualDomElements } from '@lvce-editor/virtual-dom-worker'
 import type { TreeNode } from '../src/parts/VirtualDom/VirtualDom.ts'
 import { flatten } from '../src/parts/Flatten/Flatten.ts'
+import { getTableAlignments, splitTableRow } from '../src/parts/Markdown/Markdown.ts'
 import { renderMarkdown } from '../src/parts/RenderMarkdown/RenderMarkdown.ts'
 
 const nodes = (markdown: string): readonly Readonly<Record<string, unknown>>[] =>
@@ -385,4 +386,108 @@ test('a list of another type at the same indent starts a new list', () => {
 
 test('a blank line still separates paragraphs', () => {
   expect(types(['a', '', 'b'].join('\n'))).toEqual([VirtualDomElements.P, VirtualDomElements.P])
+})
+
+const classNamesOf = (markdown: string, type: number): readonly unknown[] =>
+  nodes(markdown)
+    .filter((node: Readonly<Record<string, unknown>>) => node.type === type)
+    .map((node: Readonly<Record<string, unknown>>) => node.className)
+
+test('renders a GFM table with a header row and body rows', () => {
+  const markdown = ['| a | b | c |', '|---|---|---|', '| 1 | 2 | 3 |', '| 4 | 5 | 6 |'].join('\n')
+  expect(types(markdown)).toEqual([
+    VirtualDomElements.Div,
+    VirtualDomElements.Table,
+    VirtualDomElements.THead,
+    VirtualDomElements.Tr,
+    VirtualDomElements.Th,
+    VirtualDomElements.Th,
+    VirtualDomElements.Th,
+    VirtualDomElements.TBody,
+    VirtualDomElements.Tr,
+    VirtualDomElements.Td,
+    VirtualDomElements.Td,
+    VirtualDomElements.Td,
+    VirtualDomElements.Tr,
+    VirtualDomElements.Td,
+    VirtualDomElements.Td,
+    VirtualDomElements.Td,
+  ])
+  expect(texts(markdown)).toEqual(['a', 'b', 'c', '1', '2', '3', '4', '5', '6'])
+})
+
+test('reads the alignment of each column from the delimiter row', () => {
+  const markdown = ['| left | center | right | none |', '|:--|:-:|--:|---|', '| 1 | 2 | 3 | 4 |'].join('\n')
+  expect(classNamesOf(markdown, VirtualDomElements.Th)).toEqual([
+    'ClaudeMarkdownTableHeaderCell ClaudeMarkdownTableAlignLeft',
+    'ClaudeMarkdownTableHeaderCell ClaudeMarkdownTableAlignCenter',
+    'ClaudeMarkdownTableHeaderCell ClaudeMarkdownTableAlignRight',
+    'ClaudeMarkdownTableHeaderCell',
+  ])
+  expect(classNamesOf(markdown, VirtualDomElements.Td)).toEqual([
+    'ClaudeMarkdownTableCell ClaudeMarkdownTableAlignLeft',
+    'ClaudeMarkdownTableCell ClaudeMarkdownTableAlignCenter',
+    'ClaudeMarkdownTableCell ClaudeMarkdownTableAlignRight',
+    'ClaudeMarkdownTableCell',
+  ])
+})
+
+test('renders inline code and bold text inside table cells', () => {
+  const markdown = ['| Function | Operation |', '|---|---|', '| `read` | **write** the file |'].join('\n')
+  expect(types(markdown)).toContain(VirtualDomElements.Code)
+  expect(types(markdown)).toContain(VirtualDomElements.Strong)
+  expect(texts(markdown)).toContain('read')
+  expect(texts(markdown)).toContain('write')
+})
+
+test('pads short rows and drops extra cells of long rows', () => {
+  const markdown = ['| a | b |', '|---|---|', '| only |', '| 1 | 2 | 3 |'].join('\n')
+  expect(classNamesOf(markdown, VirtualDomElements.Td)).toHaveLength(4)
+  expect(texts(markdown)).toEqual(['a', 'b', 'only', '1', '2'])
+  expect(texts(markdown)).not.toContain('3')
+})
+
+test('an escaped pipe stays inside its cell', () => {
+  const markdown = ['| a | b |', '|---|---|', '| x \\| y | z |'].join('\n')
+  expect(classNamesOf(markdown, VirtualDomElements.Td)).toHaveLength(2)
+  expect(texts(markdown)).toEqual(['a', 'b', 'x | y', 'z'])
+})
+
+test('a pipe line without a delimiter row stays a paragraph', () => {
+  expect(types('a | b')).toEqual([VirtualDomElements.P])
+  expect(types(['a | b', 'next line'].join('\n'))).toEqual([VirtualDomElements.P])
+})
+
+test('a table ends at a blank line and the text after it is a paragraph', () => {
+  const markdown = ['| a |', '|---|', '| 1 |', '', 'after'].join('\n')
+  expect(types(markdown)).toEqual([
+    VirtualDomElements.Div,
+    VirtualDomElements.Table,
+    VirtualDomElements.THead,
+    VirtualDomElements.Tr,
+    VirtualDomElements.Th,
+    VirtualDomElements.TBody,
+    VirtualDomElements.Tr,
+    VirtualDomElements.Td,
+    VirtualDomElements.P,
+  ])
+})
+
+test('a partial table while streaming renders as a table with the rows received so far', () => {
+  expect(types(['| a | b |', '|---|---|'].join('\n'))).toContain(VirtualDomElements.Table)
+  const partial = ['| a | b |', '|---|---|', '| 1 | 2 |', '| 3'].join('\n')
+  expect(types(partial)).toContain(VirtualDomElements.Table)
+  expect(types(partial)).not.toContain(VirtualDomElements.P)
+  expect(texts(partial)).toEqual(['a', 'b', '1', '2', '3'])
+})
+
+test('a thematic break line is not a delimiter row', () => {
+  expect(getTableAlignments('---')).toBeUndefined()
+  expect(getTableAlignments('|:--|:-:|--:|')).toEqual(['left', 'center', 'right'])
+})
+
+test('splits table rows with optional outer pipes and escaped pipes', () => {
+  expect(splitTableRow('| a | b |')).toEqual(['a', 'b'])
+  expect(splitTableRow('a | b')).toEqual(['a', 'b'])
+  expect(splitTableRow('| a \\| b | c |')).toEqual(['a | b', 'c'])
 })

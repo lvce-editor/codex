@@ -15,7 +15,7 @@ import { strongNode } from '../StrongNode/StrongNode.ts'
 import { textNode } from '../TextNode/TextNode.ts'
 
 // A small Markdown renderer for Claude's replies: paragraphs, headings, lists (with
-// read-only task checkboxes), quote blocks, fenced code blocks, inline code, bold and
+// read-only task checkboxes), quote blocks, fenced code blocks, tables (GFM), inline code, bold and
 // italic text, strike-through, images (rendered as alt-text chips, never loaded),
 // footnotes, and http(s) links (clicking one opens it externally). Anything else stays text.
 
@@ -460,6 +460,114 @@ export const renderLists = (items: readonly ListItem[], footnotes: readonly Foot
   return nodes
 }
 
+export type TableAlignment = 'center' | 'left' | 'none' | 'right'
+
+export interface Table {
+  readonly alignments: readonly TableAlignment[]
+  readonly header: readonly string[]
+  readonly rows: readonly (readonly string[])[]
+}
+
+// Splits a table row into its cells. A leading and a trailing pipe are optional, and `\|` is a literal pipe.
+export const splitTableRow = (line: string): string[] => {
+  let text = line.trim()
+  if (text.startsWith('|')) {
+    text = text.slice(1)
+  }
+  const cells: string[] = []
+  let cell = ''
+  let endsWithPipe = false
+  for (let index = 0; index < text.length; index++) {
+    const character = text[index]
+    if (character === '\\' && text[index + 1] === '|') {
+      cell += '|'
+      index++
+      endsWithPipe = false
+    } else if (character === '|') {
+      cells.push(cell.trim())
+      cell = ''
+      endsWithPipe = true
+    } else {
+      cell += character
+      endsWithPipe = false
+    }
+  }
+  // A trailing pipe closes the last cell; it does not start an empty one.
+  if (!endsWithPipe || cell.trim()) {
+    cells.push(cell.trim())
+  }
+  return cells
+}
+
+// A line that can continue a table: it has a pipe and is not a quote, fence, heading or list item.
+const isTableRowLine = (line: string): boolean =>
+  line.includes('|') && getQuoteText(line) === undefined && !isFence(line) && !getHeading(line) && !getListItem(line)
+
+const delimiterCellPattern = /^(:?)-+(:?)$/
+
+const getTableAlignment = (left: string, right: string): TableAlignment => {
+  if (left && right) {
+    return 'center'
+  }
+  if (right) {
+    return 'right'
+  }
+  return left ? 'left' : 'none'
+}
+
+// The alignments of a delimiter row such as `|:--|:-:|--:|`, or undefined when the line is not one.
+// A delimiter row needs a pipe, so that a `---` line stays a thematic break.
+export const getTableAlignments = (line: string): TableAlignment[] | undefined => {
+  if (!line.includes('|')) {
+    return undefined
+  }
+  const alignments: TableAlignment[] = []
+  for (const cell of splitTableRow(line)) {
+    const match = delimiterCellPattern.exec(cell)
+    if (!match) {
+      return undefined
+    }
+    alignments.push(getTableAlignment(match[1], match[2]))
+  }
+  return alignments.length > 0 ? alignments : undefined
+}
+
+const alignmentClassNames: Readonly<Record<TableAlignment, string>> = {
+  center: 'ClaudeMarkdownTableAlignCenter',
+  left: 'ClaudeMarkdownTableAlignLeft',
+  none: '',
+  right: 'ClaudeMarkdownTableAlignRight',
+}
+
+// Pads a row with empty cells, or drops its extra cells, so that it has one cell per column.
+const fitTableRow = (cells: readonly string[], columns: number): string[] => Array.from({ length: columns }, (_, index) => cells[index] ?? '')
+
+const renderTableRow = (
+  cells: readonly string[],
+  alignments: readonly TableAlignment[],
+  isHeader: boolean,
+  footnotes: readonly FootnoteDefinition[],
+): TreeNode => {
+  const cellClassName = isHeader ? 'ClaudeMarkdownTableHeaderCell' : 'ClaudeMarkdownTableCell'
+  const type = isHeader ? VirtualDomElements.Th : VirtualDomElements.Td
+  const children = fitTableRow(cells, alignments.length).map((text, index) => {
+    const className = [cellClassName, alignmentClassNames[alignments[index]]].filter(Boolean).join(' ')
+    return element(type, className, renderInline(text, footnotes))
+  })
+  return element(VirtualDomElements.Tr, '', children)
+}
+
+// The table scrolls horizontally inside its own wrapper, so a wide table does not widen the side bar.
+export const renderTable = (table: Readonly<Table>, footnotes: readonly FootnoteDefinition[] = noFootnotes): TreeNode => {
+  const head = element(VirtualDomElements.THead, '', [renderTableRow(table.header, table.alignments, true, footnotes)])
+  const body = element(
+    VirtualDomElements.TBody,
+    '',
+    table.rows.map((cells) => renderTableRow(cells, table.alignments, false, footnotes)),
+  )
+  return element(VirtualDomElements.Div, 'ClaudeMarkdownTableWrapper', [element(VirtualDomElements.Table, 'ClaudeMarkdownTable', [head, body])])
+}
+
 export class MarkdownRenderer {
   private code: string[] | undefined
   private codeLanguage = ''
@@ -468,6 +576,7 @@ export class MarkdownRenderer {
   private listItems: ListItem[] = []
   private paragraphLines: string[] = []
   private quoteLines: string[] = []
+  private table: Table | undefined
   readonly nodes: TreeNode[] = []
 
   constructor(footnoteDefinitions: readonly FootnoteDefinition[] = [], highlighter: CodeHighlighter = noHighlighter) {
@@ -508,6 +617,32 @@ export class MarkdownRenderer {
   private flush(): void {
     this.flushParagraph()
     this.flushList()
+    this.flushTable()
+  }
+
+  private flushTable(): void {
+    if (!this.table) {
+      return
+    }
+    this.nodes.push(renderTable(this.table, this.footnoteDefinitions))
+    this.table = undefined
+  }
+
+  // Starts a table when the delimiter row follows a pipe line of the same column count. That pipe line
+  // was added to the paragraph, so it is taken back out of the paragraph here. Returns false otherwise.
+  private startTable(alignments: readonly TableAlignment[]): boolean {
+    const header = this.paragraphLines.at(-1)
+    if (header === undefined || !isTableRowLine(header)) {
+      return false
+    }
+    const cells = splitTableRow(header)
+    if (cells.length !== alignments.length) {
+      return false
+    }
+    this.paragraphLines.pop()
+    this.flushParagraph()
+    this.table = { alignments, header: cells, rows: [] }
+    return true
   }
 
   private flushList(): void {
@@ -541,6 +676,14 @@ export class MarkdownRenderer {
       this.addCodeLine(line)
       return
     }
+    if (this.table) {
+      if (isTableRowLine(line)) {
+        this.table = { ...this.table, rows: [...this.table.rows, splitTableRow(line)] }
+        return
+      }
+      // A line that is not a row ends the table, and then it is handled like any other line.
+      this.flushTable()
+    }
     const quoteText = getQuoteText(line)
     if (quoteText !== undefined) {
       this.flushParagraph()
@@ -569,6 +712,10 @@ export class MarkdownRenderer {
     const item = getListItem(line)
     if (item) {
       this.addListItem(item)
+      return
+    }
+    const alignments = getTableAlignments(line)
+    if (alignments && this.startTable(alignments)) {
       return
     }
     if (line.trim()) {
