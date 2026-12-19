@@ -77,6 +77,7 @@ void test('passes the chosen model and effort to the Claude CLI', () => {
     '--resume',
     'session-1',
   ])
+  assert.deepEqual(getClaudeArgs({ model: 'haiku' }).slice(-2), ['--model', 'haiku'])
   assert.equal(getClaudeArgs({}).includes('--model'), false)
   assert.equal(getClaudeArgs({}).includes('--effort'), false)
   assert.throws(() => getClaudeArgs({ model: 'claude-opus-5-5' }), {

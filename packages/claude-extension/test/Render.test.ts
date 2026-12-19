@@ -1,4 +1,4 @@
-// cspell:ignore xhigh
+// cspell:ignore xhigh menuitemradio
 
 import { expect, test } from '@jest/globals'
 import { VirtualDomElements } from '@lvce-editor/virtual-dom-worker'
@@ -409,6 +409,17 @@ test('renders the Model button with the chosen model and effort', () => {
   expect(findByClass(state, 'ClaudeModelMenu')).toHaveLength(0)
 })
 
+test('renders the Model button with the model that the CLI resolved the choice to', () => {
+  const state: ClaudeViewState = {
+    ...createInitialState(),
+    resolvedModels: { '': 'claude-opus-5-5' },
+    selectedEffort: 'medium',
+  }
+
+  expect(findByClass(state, 'ClaudeModelButton')).toEqual([expect.objectContaining({ ariaLabel: 'Model: Opus 5.5 Medium' })])
+  expect(getTexts(state)).toContain('Opus 5.5 Medium')
+})
+
 test('renders the Model menu with the models, then the effort levels', () => {
   const state: ClaudeViewState = {
     ...createInitialState(),
@@ -416,12 +427,16 @@ test('renders the Model menu with the models, then the effort levels', () => {
     selectedModel: 'sonnet',
   }
 
+  const names = (className: string): unknown[] => findByClass(state, className).map((node: Readonly<Record<string, unknown>>) => node.name)
   expect(findByClass(state, 'ClaudeModelMenu')).toEqual([expect.objectContaining({ ariaLabel: 'Model', role: 'menu' })])
-  expect(findByClass(state, 'ClaudeModelItem').map((node: Readonly<Record<string, unknown>>) => node.name)).toEqual([
+  expect(names('ClaudeModelItem')).toEqual([
     'modelChoice:model:default',
-    'modelChoice:model:fable',
     'modelChoice:model:opus',
+    'modelChoice:model:fable',
     'modelChoice:model:sonnet',
+    'modelChoice:model:haiku',
+  ])
+  expect(names('ClaudeModelEffortStep')).toEqual([
     'modelChoice:effort:default',
     'modelChoice:effort:low',
     'modelChoice:effort:medium',
@@ -429,14 +444,35 @@ test('renders the Model menu with the models, then the effort levels', () => {
     'modelChoice:effort:xhigh',
     'modelChoice:effort:max',
   ])
-  expect(findByClass(state, 'ClaudeModelItemChecked').map((node: Readonly<Record<string, unknown>>) => node.name)).toEqual([
-    'modelChoice:model:sonnet',
-    'modelChoice:effort:default',
-  ])
-  expect(findByClass(state, 'ClaudeModelItemSelected').map((node: Readonly<Record<string, unknown>>) => node.name)).toEqual([
-    'modelChoice:model:opus',
-  ])
-  expect(getTexts(state)).toEqual(expect.arrayContaining(['Model', 'Effort', 'Extra high']))
+  expect(names('ClaudeModelItemChecked')).toEqual(['modelChoice:model:sonnet'])
+  expect(names('ClaudeModelEffortStepChecked')).toEqual(['modelChoice:effort:default'])
+  expect(names('ClaudeModelItemSelected')).toEqual(['modelChoice:model:fable'])
+  expect(names('ClaudeModelEffortStepSelected')).toEqual([])
+  expect(findByClass(state, 'ClaudeModelItemDescription')).toHaveLength(5)
+  expect(getTexts(state)).toEqual(
+    expect.arrayContaining(['Model', 'Default (recommended)', 'Haiku', 'Fastest for quick answers', 'Effort', '(Default)']),
+  )
+  expect(findByClass(state, 'ClaudeModelEffortStep')).toEqual(
+    expect.arrayContaining([expect.objectContaining({ ariaLabel: 'Extra high', role: 'menuitemradio', title: 'Extra high' })]),
+  )
+})
+
+test('renders the effort levels as one compact row filled up to the chosen level', () => {
+  const state: ClaudeViewState = {
+    ...createInitialState(),
+    // The third effort step, Medium, after the five models.
+    modelMenu: { selectedIndex: 7, visible: true },
+    selectedEffort: 'medium',
+  }
+  const names = (className: string): unknown[] => findByClass(state, className).map((node: Readonly<Record<string, unknown>>) => node.name)
+
+  expect(findByClass(state, 'ClaudeModelEffortSteps')).toEqual([expect.objectContaining({ ariaLabel: 'Effort', role: 'group' })])
+  expect(names('ClaudeModelEffortStepFilled')).toEqual(['modelChoice:effort:default', 'modelChoice:effort:low', 'modelChoice:effort:medium'])
+  expect(names('ClaudeModelEffortStepChecked')).toEqual(['modelChoice:effort:medium'])
+  expect(names('ClaudeModelEffortStepSelected')).toEqual(['modelChoice:effort:medium'])
+  expect(names('ClaudeModelItemSelected')).toEqual([])
+  expect(getTexts(state)).toContain('(Medium)')
+  expect(findByClass(state, 'ClaudeModelMenu')).toEqual([expect.objectContaining({ ariaActivedescendant: 'ClaudeModelItem-effort-medium' })])
 })
 
 test('describes the Mode button with the mode and how to change it', () => {

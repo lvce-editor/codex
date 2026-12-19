@@ -6,6 +6,9 @@ CLI, which always uses its latest model of that family. The empty value is the
 CLI's default model, which the extension leaves out of the arguments.
 */
 export interface ClaudeModel {
+  // What the model is good at, shown below its name, like in the Model menu
+  // of the Claude Code VS Code extension.
+  readonly description: string
   readonly label: string
   readonly value: string
 }
@@ -19,21 +22,33 @@ export type ModelMenuGroup = 'effort' | 'model'
 
 export interface ModelMenuItem {
   readonly checked: boolean
+  // Shown below the label of a model, or an empty string for effort levels.
+  readonly description: string
   readonly group: ModelMenuGroup
   readonly label: string
   readonly value: string
 }
+
+/**
+The models that the init events of the Claude CLI reported, such as
+`claude-opus-5-5`, by the model choice that the prompt was sent with. The
+empty key is the default model of the CLI.
+*/
+export type ResolvedModels = Readonly<Partial<Record<string, string>>>
 
 export interface ModelMenuState {
   readonly selectedIndex: number
   readonly visible: boolean
 }
 
+export const defaultModelLabel = 'Default (recommended)'
+
 export const claudeModels: readonly ClaudeModel[] = [
-  { label: 'Default', value: '' },
-  { label: 'Fable', value: 'fable' },
-  { label: 'Opus', value: 'opus' },
-  { label: 'Sonnet', value: 'sonnet' },
+  { description: 'The default model of the Claude CLI', label: 'Default', value: '' },
+  { description: 'For complex work and everyday tasks', label: 'Opus', value: 'opus' },
+  { description: 'For your toughest challenges', label: 'Fable', value: 'fable' },
+  { description: 'Most efficient for simpler tasks', label: 'Sonnet', value: 'sonnet' },
+  { description: 'Fastest for quick answers', label: 'Haiku', value: 'haiku' },
 ]
 
 export const claudeEfforts: readonly ClaudeEffort[] = [

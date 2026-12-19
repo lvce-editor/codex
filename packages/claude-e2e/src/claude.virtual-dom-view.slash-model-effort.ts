@@ -10,6 +10,7 @@ export const test: Test = async ({ Command, expect, KeyBoard, Locator }) => {
   const input = Locator('.ClaudeInput')
   const selected = Locator('.ClaudeSlashItemSelected .ClaudeSlashItemLabel')
   const modelMenu = Locator('.ClaudeModelMenu')
+  const highlightedEffort = Locator('.ClaudeModelEffortStepSelected')
   const highlighted = Locator('.ClaudeModelItemSelected .ClaudeModelItemLabel')
   const modelMenuWithActive = (key: string): ReturnType<typeof Locator> => Locator(`.ClaudeModelMenu[aria-activedescendant="ClaudeModelItem-${key}"]`)
 
@@ -21,7 +22,7 @@ export const test: Test = async ({ Command, expect, KeyBoard, Locator }) => {
   await expect(input).toHaveValue('')
   await expect(modelMenu).toBeVisible()
   await expect(modelMenuWithActive('model-default')).toBeVisible()
-  await expect(highlighted).toHaveText('Default')
+  await expect(highlighted).toHaveText('Default (recommended)')
   await clickButton(Command, 'toggleModelMenu')
   await expect(modelMenu).toHaveCount(0)
 
@@ -32,5 +33,5 @@ export const test: Test = async ({ Command, expect, KeyBoard, Locator }) => {
   await KeyBoard.press('Enter')
   await expect(modelMenu).toBeVisible()
   await expect(modelMenuWithActive('effort-default')).toBeVisible()
-  await expect(highlighted).toHaveText('Default')
+  await expect(highlightedEffort).toHaveAttribute('aria-label', 'Default')
 }

@@ -199,6 +199,7 @@ export class ClaudeRunner {
       errorKind: run.errorKind,
       id: run.id,
       messageId: run.stream.lastMessageId,
+      model: run.stream.model,
       output: run.stream.output,
       plan: run.plans.at(0)?.plan || null,
       promptCache: getPromptCacheInfo(run.stream, Date.now()),
