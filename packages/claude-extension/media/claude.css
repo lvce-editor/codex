@@ -361,7 +361,26 @@
   gap: 12px;
   min-height: 0;
   overflow: auto;
-  padding: 4px 10px 12px;
+  /* The bottom padding is in .ClaudeTranscriptEnd. */
+  padding: 4px 10px 0;
+}
+
+/* Like the Claude Code VS Code extension, the transcript follows new output
+while it is at its last line. The browser keeps the scroll anchor in place
+when the content changes, so only .ClaudeTranscriptEnd can be the anchor: while
+it is visible, the transcript stays at its last line as an answer grows or the
+side bar is resized. After the user scrolled up, it is not visible and the
+transcript keeps its position. */
+.ClaudeTranscript > * {
+  overflow-anchor: none;
+}
+
+/* The last pixel of the transcript, after the gap below the last entry. */
+.ClaudeTranscriptEnd {
+  flex: none;
+  height: 1px;
+  margin-top: -1px;
+  overflow-anchor: auto;
 }
 
 /* A zero height row between the transcript and the composer, so that the

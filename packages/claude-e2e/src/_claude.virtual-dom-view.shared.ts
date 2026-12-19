@@ -1,4 +1,4 @@
-// cspell:ignore backgrounded
+// cspell:ignore backgrounded Sidechain
 
 import type { TestApi } from '@lvce-editor/test-with-playwright'
 
@@ -495,3 +495,94 @@ Paragraphs of an answer that is taller than the view.
 */
 export const longAnswerChunks = (count: number): readonly string[] =>
   Array.from({ length: count }, (_, index) => `Paragraph ${index + 1} of the long answer.\n\n`)
+
+/**
+The default width of the side bar, see resizeSideBar.
+*/
+export const defaultSideBarWidth = 240
+
+// The layout of the test page: the activity bar is next to the side bar, which
+// is right of the editor by default.
+const activityBarWidth = 48
+const windowWidth = 1280
+const sideBarRight = 2
+
+/**
+Drags the sash of the side bar so that the side bar gets this width. Tests
+that resize the side bar restore defaultSideBarWidth, because the tests share
+one page.
+*/
+export const resizeSideBar = async (Command: Command, width: number): Promise<void> => {
+  // eslint-disable-next-line e2e/prefer-typed-api -- pinned @lvce-editor/test-with-playwright does not type this fixture call
+  const position = await Command.execute('Layout.getSideBarPosition')
+  const x = position === sideBarRight ? windowWidth - activityBarWidth - width : activityBarWidth + width
+  await Command.execute('Layout.handleSashSideBarPointerDown')
+  await Command.execute('Layout.handleSashPointerMove', x, 300)
+  await Command.execute('Layout.handleSashPointerUp')
+}
+
+/**
+The lines of a saved session of the Claude CLI with this many turns, each
+with a prompt and a reply of several paragraphs, in the transcript format of
+claude 2.1.
+*/
+export const longSessionLines = (turns: number): readonly unknown[] =>
+  Array.from({ length: turns }, (_, index) => {
+    const turn = index + 1
+    const parentUuid = index === 0 ? null : `reply-${index}`
+    return [
+      {
+        isSidechain: false,
+        message: { content: `Question ${turn}`, role: 'user' },
+        parentUuid,
+        timestamp: '2026-12-01T10:00:00.000Z',
+        type: 'user',
+        uuid: `prompt-${turn}`,
+      },
+      {
+        isSidechain: false,
+        message: {
+          content: [{ text: longAnswerChunks(4).join('') + `Answer ${turn}.`, type: 'text' }],
+          id: `message-${turn}`,
+          role: 'assistant',
+        },
+        parentUuid: `prompt-${turn}`,
+        timestamp: '2026-12-01T10:00:01.000Z',
+        type: 'assistant',
+        uuid: `reply-${turn}`,
+      },
+    ]
+  }).flat()
+
+/**
+Scrolls the transcript, like the user would with the mouse wheel or the
+scroll bar; Number.MAX_SAFE_INTEGER scrolls to its last line. Its scroll event
+then tells the view where the transcript is.
+*/
+export const scrollTranscript = async (Command: Command, scrollTop: number): Promise<void> => {
+  const uid = await getViewUid(Command)
+  await Command.execute('Viewlet.applyCommands', [['Viewlet.setProperty', uid, '.ClaudeTranscript', 'scrollTop', scrollTop]])
+}
+
+/**
+An answer in several messages, with this many paragraphs each. With a large
+delayMs, the transcript can be scrolled while Claude waits between them.
+*/
+export const longAnswerMessages = (messages: number, paragraphs: number): readonly unknown[] =>
+  Array.from({ length: messages }, (_, index) =>
+    textEvents(
+      Array.from({ length: paragraphs }, (_, paragraph) => `Paragraph ${paragraph + 1} of message ${index + 1}.`).join('\n\n'),
+      `mock-message-${index + 1}`,
+    ),
+  ).flat()
+
+/**
+Finds out whether the transcript is at its last line: reports a scroll up,
+which shows the Jump to latest button before the command returns, then fires
+a scroll event at the real position. Afterwards, the button is hidden only when
+the transcript is at its last line.
+*/
+export const checkTranscriptAtBottom = async (Command: Command, Locator: Locator): Promise<void> => {
+  await reportTranscriptScroll(Command, 0, 5000, 300)
+  await measureTranscriptScroll(Locator)
+}
