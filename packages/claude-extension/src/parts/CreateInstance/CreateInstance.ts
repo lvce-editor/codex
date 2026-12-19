@@ -104,6 +104,7 @@ import { moveQuestionFocus } from '../MoveQuestionFocus/MoveQuestionFocus.ts'
 import { moveSlashSelection } from '../MoveSlashSelection/MoveSlashSelection.ts'
 import { needsCommandArgument } from '../NeedsCommandArgument/NeedsCommandArgument.ts'
 import { idleSignIn, providerDocsUrl, signInRequiredMessage, upgradeUrl, usageUrl } from '../Notices/Notices.ts'
+import { getInitialFirstShownEntry, getOlderFirstShownEntry, showOlderMessagesName } from '../OlderMessages/OlderMessages.ts'
 import { openFileReference } from '../OpenFileReference/OpenFileReference.ts'
 import { openToolFile } from '../OpenToolFile/OpenToolFile.ts'
 import { openWebPage } from '../OpenWebPage/OpenWebPage.ts'
@@ -240,8 +241,11 @@ export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
   readonly selectSlashCommand: (id: string) => Promise<void>
   readonly selectUsagePeriod: (period: UsagePeriodId) => void
   readonly setComponentState: (state: Readonly<ClaudeViewState>) => void
-  // Arrow Down and Arrow Up in the composer, see the prompt history.
+  // Arrow Down in the composer, see the prompt history.
   readonly showNewerPrompt: () => void
+  // Shows the turns of the open chat before the shown ones, see OlderMessages.
+  readonly showOlderMessages: () => void
+  // Arrow Up in the composer, see the prompt history.
   readonly showOlderPrompt: () => void
   readonly showUsage: () => Promise<void>
   // Runs `claude auth login` in an integrated terminal and refreshes the
@@ -1310,6 +1314,9 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       cwd: state.cwd,
       dismissedErrors: state.dismissedErrors,
       dismissedUsageWarning: state.dismissedUsageWarning,
+      // Like the Claude Code VS Code extension, a long chat shows its latest
+      // turns; Show older messages shows the others.
+      firstShownEntry: getInitialFirstShownEntry(chat.entries.length),
       history,
       loadingSessions: state.loadingSessions,
       prompt: returned.prompt,
@@ -2314,6 +2321,9 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         case 'sendPlanFeedback':
           await sendPlanFeedback()
           return
+        case showOlderMessagesName:
+          instance.showOlderMessages()
+          return
         case 'showUsage':
           await instance.showUsage()
           return
@@ -2820,6 +2830,17 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     },
     showNewerPrompt(): void {
       showRecalledPrompt(recallPromptHistoryDown(promptHistory))
+    },
+    // The older turns are added above the shown ones. A transcript that was
+    // scrolled up keeps its position, so the oldest turns that were added
+    // are shown, below the button while there are more of them.
+    showOlderMessages(): void {
+      const firstShownEntry = getOlderFirstShownEntry(state.entries.length, state.firstShownEntry)
+      if (firstShownEntry === state.firstShownEntry) {
+        return
+      }
+      state.firstShownEntry = firstShownEntry
+      requestRerender()
     },
     showOlderPrompt(): void {
       showRecalledPrompt(recallPromptHistoryUp(promptHistory, state.prompt))

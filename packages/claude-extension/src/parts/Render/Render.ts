@@ -26,6 +26,7 @@ import type { SlashMenuState } from '../SlashCommands/SlashCommands.ts'
 import type { UsagePanelState } from '../UsagePanel/UsagePanel.ts'
 import type { TreeNode } from '../VirtualDom/VirtualDom.ts'
 import { addMenuItems, addMenuTitle, type AddMenuState } from '../Attachments/Attachments.ts'
+import { button } from '../Button/Button.ts'
 import { modelMenuTitle, type ModelMenuState, type ResolvedModels } from '../ClaudeModels/ClaudeModels.ts'
 import { div } from '../Div/Div.ts'
 import { element } from '../Element/Element.ts'
@@ -82,6 +83,7 @@ import { iconButton } from '../IconButton/IconButton.ts'
 import { isPromptBlank } from '../IsPromptBlank/IsPromptBlank.ts'
 import { moveHistorySelection } from '../MoveHistorySelection/MoveHistorySelection.ts'
 import { moveModelMenuSelection } from '../MoveModelMenuSelection/MoveModelMenuSelection.ts'
+import { getFirstShownEntry, showOlderMessagesLabel, showOlderMessagesName } from '../OlderMessages/OlderMessages.ts'
 import { paragraph } from '../Paragraph/Paragraph.ts'
 import { permissionMenuTitle, type PermissionMenuState } from '../PermissionModes/PermissionModes.ts'
 import { renderAccount } from '../RenderAccount/RenderAccount.ts'
@@ -161,6 +163,9 @@ export interface ClaudeViewState {
   // Ids of the long prompts whose toggle shows all of the prompt. The others
   // are clamped; see isLongPrompt.
   expandedUserMessages: readonly string[]
+  // The index of the first entry that the transcript shows; older entries are
+  // behind the Show older messages button, see OlderMessages.
+  firstShownEntry: number
   // Where the next prompt continues after a fork; see ForkSource. Unused once
   // the chat has a session of its own.
   forkSource: ForkSource | null
@@ -736,17 +741,32 @@ export const renderUsageWarning = (state: Readonly<ClaudeViewState>): TreeNode[]
   return [renderUsageBanner(banner)]
 }
 
+/**
+Like the Claude Code VS Code extension, the button above the latest turns of a
+long chat shows older turns.
+*/
+export const renderShowOlderMessages = (): TreeNode =>
+  div('ClaudeShowOlderMessagesRow', [button(showOlderMessagesName, showOlderMessagesLabel, 'ClaudeShowOlderMessages')])
+
+/**
+The shown turns, from firstShownEntry on. The first shown turn has its date
+line, like the turns below a Show older messages button in the Claude Code VS
+Code extension.
+*/
 export const renderEntries = (
   state: Readonly<ClaudeViewState>,
   now: number = Date.now(),
   highlighter: CodeHighlighter = noHighlighter,
 ): TreeNode[] => {
-  const dateLabels = state.settings.showMessageTimestamps ? getDateSeparatorLabels(state.entries) : []
-  return state.entries.flatMap((_entry, index) => {
-    const label = dateLabels[index]
-    const rendered = renderEntry(state, index, now, highlighter)
-    return label ? [renderDateSeparator(label), rendered] : [rendered]
+  const start = getFirstShownEntry(state.entries.length, state.firstShownEntry)
+  const shown = state.entries.slice(start)
+  const dateLabels = state.settings.showMessageTimestamps ? getDateSeparatorLabels(shown) : []
+  const rendered = shown.flatMap((_entry, offset) => {
+    const label = dateLabels[offset]
+    const entry = renderEntry(state, start + offset, now, highlighter)
+    return label ? [renderDateSeparator(label), entry] : [entry]
   })
+  return start > 0 ? [renderShowOlderMessages(), ...rendered] : rendered
 }
 
 /**
