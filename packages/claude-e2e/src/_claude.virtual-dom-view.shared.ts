@@ -669,6 +669,14 @@ export const setPermissionFeedback = async (Command: Command, value: string): Pr
 }
 
 /**
+Gives "Tell Claude what to do instead" of the permission card the focus, as a
+click on it does.
+*/
+export const focusPermissionFeedback = async (Command: Command): Promise<void> => {
+  await Command.execute('Viewlet.executeViewletCommand', await getViewUid(Command), 'handleFocus', 'permissionFeedback')
+}
+
+/**
 Types into the search field of the session history.
 */
 export const setHistoryFilter = async (Command: Command, value: string): Promise<void> => {
