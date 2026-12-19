@@ -2,7 +2,10 @@ import { VirtualDomElements } from '@lvce-editor/virtual-dom-worker'
 import type { TreeNode } from '../VirtualDom/VirtualDom.ts'
 import { codeNode } from '../CodeNode/CodeNode.ts'
 import { element } from '../Element/Element.ts'
+import { getEmphasisSpan } from '../GetEmphasisSpan/GetEmphasisSpan.ts'
 import { getFenceLanguage } from '../GetFenceLanguage/GetFenceLanguage.ts'
+import { getQuoteText } from '../GetQuoteText/GetQuoteText.ts'
+import { getTaskMarker } from '../GetTaskMarker/GetTaskMarker.ts'
 import { type CodeHighlighter, noHighlighter } from '../HighlightedCode/HighlightedCode.ts'
 import { isDigit } from '../IsDigit/IsDigit.ts'
 import { isFence } from '../IsFence/IsFence.ts'
@@ -11,12 +14,13 @@ import { renderCodeBlock } from '../RenderCodeBlock/RenderCodeBlock.ts'
 import { strongNode } from '../StrongNode/StrongNode.ts'
 import { textNode } from '../TextNode/TextNode.ts'
 
-// A small Markdown renderer for Claude's replies: paragraphs, headings, lists,
-// fenced code blocks, inline code, bold text, images (rendered as alt-text chips,
-// never loaded), footnotes, and http(s) links (clicking one opens it externally).
-// Anything else stays text.
+// A small Markdown renderer for Claude's replies: paragraphs, headings, lists (with
+// read-only task checkboxes), quote blocks, fenced code blocks, inline code, bold and
+// italic text, strike-through, images (rendered as alt-text chips, never loaded),
+// footnotes, and http(s) links (clicking one opens it externally). Anything else stays text.
 
 export interface ListItem {
+  readonly checked?: boolean
   readonly ordered: boolean
   readonly text: string
 }
@@ -37,10 +41,18 @@ export const getHeading = (line: string): Heading | undefined => {
   return { level, text: line.slice(level + 1).trim() }
 }
 
+const createListItem = (ordered: boolean, text: string): ListItem => {
+  const task = getTaskMarker(text)
+  if (task) {
+    return { checked: task.checked, ordered, text: task.text }
+  }
+  return { ordered, text }
+}
+
 export const getListItem = (line: string): ListItem | undefined => {
   const trimmed = line.trimStart()
   if ('-*+'.includes(trimmed[0] || 'x') && trimmed[1] === ' ') {
-    return { ordered: false, text: trimmed.slice(2) }
+    return createListItem(false, trimmed.slice(2))
   }
   let index = 0
   while (isDigit(trimmed[index])) {
@@ -48,7 +60,7 @@ export const getListItem = (line: string): ListItem | undefined => {
   }
   const marker = trimmed[index]
   if (index > 0 && (marker === '.' || marker === ')') && trimmed[index + 1] === ' ') {
-    return { ordered: true, text: trimmed.slice(index + 2) }
+    return createListItem(true, trimmed.slice(index + 2))
   }
   return undefined
 }
@@ -307,6 +319,11 @@ const getInlineNode = (text: string, index: number, footnotes: readonly Footnote
     const { end, inner, marker } = inlineSpan
     return { end, node: marker === '`' ? codeNode(inner) : strongNode(renderInline(inner, footnotes)) }
   }
+  const emphasis = getEmphasisSpan(text, index)
+  if (emphasis) {
+    const type = emphasis.marker === '~~' ? VirtualDomElements.Del : VirtualDomElements.Em
+    return { end: emphasis.end, node: element(type, '', renderInline(emphasis.inner, footnotes)) }
+  }
   const image = getImageSpan(text, index)
   if (image) {
     return { end: image.end, node: renderImageChip(image) }
@@ -361,12 +378,24 @@ export const renderHeading = (heading: Readonly<Heading>, footnotes: readonly Fo
   return element(type, 'ClaudeMarkdownHeading', children)
 }
 
-export const renderListItem = (text: string, footnotes: readonly FootnoteDefinition[] = noFootnotes): TreeNode => {
-  const children = renderInline(text, footnotes)
-  return element(VirtualDomElements.Li, '', children)
+// A read-only checkbox for a task list item. It is not an input, so it cannot be toggled.
+const renderTaskCheckbox = (checked: boolean): TreeNode =>
+  element(
+    VirtualDomElements.Span,
+    checked ? 'ClaudeMarkdownTaskCheckbox ClaudeMarkdownTaskCheckboxChecked' : 'ClaudeMarkdownTaskCheckbox',
+    checked ? [textNode('✓')] : [],
+    { ariaChecked: checked, role: 'checkbox' },
+  )
+
+export const renderListItem = (item: Readonly<ListItem>, footnotes: readonly FootnoteDefinition[] = noFootnotes): TreeNode => {
+  const children = renderInline(item.text, footnotes)
+  if (item.checked === undefined) {
+    return element(VirtualDomElements.Li, '', children)
+  }
+  return element(VirtualDomElements.Li, 'ClaudeMarkdownTaskItem', [renderTaskCheckbox(item.checked), ...children])
 }
 
-export const renderList = (ordered: boolean, items: readonly string[], footnotes: readonly FootnoteDefinition[] = noFootnotes): TreeNode => {
+export const renderList = (ordered: boolean, items: readonly ListItem[], footnotes: readonly FootnoteDefinition[] = noFootnotes): TreeNode => {
   const type = ordered ? VirtualDomElements.Ol : VirtualDomElements.Ul
   const children = items.map((item) => renderListItem(item, footnotes))
   return element(type, 'ClaudeMarkdownList', children)
@@ -377,9 +406,10 @@ export class MarkdownRenderer {
   private codeLanguage = ''
   private readonly footnoteDefinitions: readonly FootnoteDefinition[]
   private readonly highlighter: CodeHighlighter
-  private listItems: string[] = []
+  private listItems: ListItem[] = []
   private listOrdered = false
   private paragraphLines: string[] = []
+  private quoteLines: string[] = []
   readonly nodes: TreeNode[] = []
 
   constructor(footnoteDefinitions: readonly FootnoteDefinition[] = [], highlighter: CodeHighlighter = noHighlighter) {
@@ -405,7 +435,20 @@ export class MarkdownRenderer {
       this.flushList()
     }
     this.listOrdered = item.ordered
-    this.listItems.push(item.text)
+    this.listItems.push(item)
+  }
+
+  // A blockquote is rendered by a nested renderer, so `>>` nests and lists, code and bold work inside it.
+  private flushQuote(): void {
+    if (this.quoteLines.length === 0) {
+      return
+    }
+    const renderer = new MarkdownRenderer(this.footnoteDefinitions, this.highlighter)
+    for (const line of this.quoteLines) {
+      renderer.addLine(line)
+    }
+    this.nodes.push(element(VirtualDomElements.BlockQuote, 'ClaudeMarkdownBlockquote', renderer.renderBlocks()))
+    this.quoteLines = []
   }
 
   private flush(): void {
@@ -444,6 +487,14 @@ export class MarkdownRenderer {
       this.addCodeLine(line)
       return
     }
+    const quoteText = getQuoteText(line)
+    if (quoteText !== undefined) {
+      this.flushParagraph()
+      this.flushList()
+      this.quoteLines.push(quoteText)
+      return
+    }
+    this.flushQuote()
     if (isFence(line)) {
       this.flush()
       this.code = []
@@ -474,13 +525,20 @@ export class MarkdownRenderer {
     this.flush()
   }
 
-  finish(): readonly TreeNode[] {
+  // The blocks of this renderer, without the footnotes section. Quote blocks use it for their content.
+  renderBlocks(): readonly TreeNode[] {
     if (this.code) {
       // An unclosed fence while the reply is still streaming.
       this.nodes.push(renderCodeBlock(this.code, this.codeLanguage, this.highlighter))
       this.code = undefined
     }
+    this.flushQuote()
     this.flush()
+    return this.nodes
+  }
+
+  finish(): readonly TreeNode[] {
+    this.renderBlocks()
     if (this.footnoteDefinitions.length > 0) {
       this.nodes.push(this.renderFootnotes())
     }
