@@ -446,6 +446,43 @@ export interface MockSession {
   readonly sessionId: string
 }
 
+/**
+How `claude auth login` signs in: with a Claude subscription, or with an
+Anthropic Console account that pays for API usage.
+*/
+export type LoginMethod = 'console' | 'subscription'
+
+export interface LoginOptions {
+  /**
+  Where the terminal of `claude auth login` starts, the workspace folder.
+  */
+  readonly cwd: string
+  readonly method: LoginMethod
+}
+
+export interface LoginResult {
+  /**
+  Why the login failed, or an empty string.
+  */
+  readonly error: string
+  /**
+  Whether the login already ended. Otherwise it runs in an integrated terminal,
+  which does not report when it exits, so the account is read until it is
+  logged in.
+  */
+  readonly finished: boolean
+}
+
+/**
+How the mock `claude auth login` ends. Without an exitCode it succeeds and the
+mock account is logged in from then on.
+*/
+export interface MockLogin {
+  readonly delayMs?: number
+  readonly exitCode?: number
+  readonly stderr?: string
+}
+
 export interface MockAccount {
   readonly authMethod?: string
   readonly email?: string
@@ -523,6 +560,10 @@ export interface MockClaudeData {
   readonly files?: readonly string[]
   readonly hang?: boolean
   readonly isError?: boolean
+  /**
+  How `claude auth login` ends, see MockLogin. Defaults to a successful login.
+  */
+  readonly login?: MockLogin
   /**
   Behave as if the claude executable does not exist.
   */

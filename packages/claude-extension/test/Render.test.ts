@@ -1,4 +1,4 @@
-// cspell:ignore xhigh menuitemradio todos
+// cspell:ignore xhigh menuitemradio todos Noticeerror
 
 import { expect, test } from '@jest/globals'
 import { VirtualDomElements } from '@lvce-editor/virtual-dom-worker'
@@ -182,8 +182,18 @@ test('renders the account and login notices', () => {
   expect(getTexts(loggedIn)).toContain('Claude Max')
   expect(findByClass(loggedIn, 'ClaudeNotice')).toHaveLength(0)
   expect(findByClass(loggedOut, 'ClaudeNotice-notLoggedIn')).toHaveLength(1)
-  expect(findByClass(loggedOut, 'ClaudeNoticeAction')[0]).toEqual(expect.objectContaining({ name: 'refreshAccount' }))
+  expect(findByClass(loggedOut, 'ClaudeNoticeAction')).toEqual([
+    expect.objectContaining({ name: 'signIn' }),
+    expect.objectContaining({ name: 'signInConsole' }),
+    expect.objectContaining({ name: 'refreshAccount' }),
+  ])
+  expect(findByClass(loggedOut, 'ClaudeNoticeLink')).toEqual([expect.objectContaining({ name: 'openProviderDocs' })])
   expect(findByClass(loggedOut, 'ClaudeAccount')).toHaveLength(0)
+
+  const failed: ClaudeViewState = { ...loggedOut, signIn: { error: 'OAuth error: invalid code', status: 'failed' } }
+  expect(findByClass(failed, 'ClaudeNoticeerror')).toHaveLength(1)
+  expect(getTexts(failed)).toContain('OAuth error: invalid code')
+  expect(findByClass(failed, 'ClaudeNoticeAction')[0]).toEqual(expect.objectContaining({ name: 'signIn' }))
 })
 
 test('renders a usage warning above the composer with actions and dismiss', () => {

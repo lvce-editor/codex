@@ -14,7 +14,7 @@ import {
   type VirtualDomViewInstance,
 } from '@lvce-editor/api'
 import type { ClaudeClient } from '../ClaudeClient/ClaudeClient.ts'
-import type { ClaudeEntry, ErrorKind, PermissionDecision, PlanDecision, RunSnapshot, ToolBlock } from '../ClaudeTypes/ClaudeTypes.ts'
+import type { ClaudeEntry, ErrorKind, LoginMethod, PermissionDecision, PlanDecision, RunSnapshot, ToolBlock } from '../ClaudeTypes/ClaudeTypes.ts'
 import { addAttachment } from '../AddAttachment/AddAttachment.ts'
 import { addChat } from '../AddChat/AddChat.ts'
 import { applyMentionCompletion } from '../ApplyMentionCompletion/ApplyMentionCompletion.ts'
@@ -85,6 +85,7 @@ import { isMessageActionEnabled } from '../IsMessageActionEnabled/IsMessageActio
 import { isPromptBlank } from '../IsPromptBlank/IsPromptBlank.ts'
 import { isSafeLinkUrl } from '../IsSafeLinkUrl/IsSafeLinkUrl.ts'
 import { isScrolledToBottom } from '../IsScrolledToBottom/IsScrolledToBottom.ts'
+import { isSignInRequired } from '../IsSignInRequired/IsSignInRequired.ts'
 import { isSlashMenuOpen } from '../IsSlashMenuOpen/IsSlashMenuOpen.ts'
 import { closedMentionMenu, mentionMenuContextKey } from '../MentionMenu/MentionMenu.ts'
 import { closedMessageMenu, isMessageActionId, messageActions, type ForkSource, type MessageActionId } from '../MessageActions/MessageActions.ts'
@@ -97,7 +98,7 @@ import { movePermissionSelection } from '../MovePermissionSelection/MovePermissi
 import { moveQuestionFocus } from '../MoveQuestionFocus/MoveQuestionFocus.ts'
 import { moveSlashSelection } from '../MoveSlashSelection/MoveSlashSelection.ts'
 import { needsCommandArgument } from '../NeedsCommandArgument/NeedsCommandArgument.ts'
-import { upgradeUrl, usageUrl } from '../Notices/Notices.ts'
+import { idleSignIn, providerDocsUrl, signInRequiredMessage, upgradeUrl, usageUrl } from '../Notices/Notices.ts'
 import { openToolFile } from '../OpenToolFile/OpenToolFile.ts'
 import { parseCodeBlockCopyName } from '../ParseCodeBlockCopyName/ParseCodeBlockCopyName.ts'
 import {
@@ -140,6 +141,7 @@ import { tokenizeCodeBlock } from '../TokenizeCodeBlock/TokenizeCodeBlock.ts'
 import { toSavedSession } from '../ToSavedSession/ToSavedSession.ts'
 import { truncate } from '../Truncate/Truncate.ts'
 import { closedUsagePanel, usagePanelContextKey, usagePanelFocusSelector, type UsagePeriodId } from '../UsagePanel/UsagePanel.ts'
+import { waitForLogin } from '../WaitForLogin/WaitForLogin.ts'
 import { writeClipboardText } from '../WriteClipboardText/WriteClipboardText.ts'
 
 export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
@@ -223,6 +225,9 @@ export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
   readonly selectUsagePeriod: (period: UsagePeriodId) => void
   readonly setComponentState: (state: Readonly<ClaudeViewState>) => void
   readonly showUsage: () => Promise<void>
+  // Runs `claude auth login` in an integrated terminal and refreshes the
+  // account once it is logged in.
+  readonly signIn: (method: LoginMethod) => Promise<void>
   readonly stop: () => Promise<void>
   readonly submit: () => Promise<void>
   // Chooses the highlighted option of the permission card, or sends the
@@ -431,6 +436,16 @@ export const activeInstances = new Set<ActiveClaudeViewInstance>()
 
 export const initialAccountTimeout = 2000
 
+// How often the account is read while `claude auth login` runs in the
+// terminal, and how long until the Sign in button gives up waiting.
+export const signInPollInterval = 3000
+
+export const signInTimeout = 10 * 60 * 1000
+
+export const signInTimeoutMessage = 'Signing in did not finish within 10 minutes.'
+
+export const signInNotLoggedInMessage = '"claude auth status" still reports that Claude Code is not logged in.'
+
 // There is no event for a changed active editor, so the view asks for it this
 // often while it exists, and more rarely when the editor cannot tell.
 export const activeFilePollDelay = 500
@@ -442,6 +457,8 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
   let disposed = false
   let followedRunId = ''
   let accountRequest = 0
+  // Incremented for each sign-in, so that only the latest one waits.
+  let signInRequest = 0
   let newChatFocusToggle = false
   // The text field of an Other option that gets the focus when it is chosen.
   let questionInputFocusToggle = false
@@ -972,6 +989,12 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       }
       state.account = account
       state.unavailable = ''
+      if (account.loggedIn) {
+        state.signIn = idleSignIn
+        if (state.error === signInRequiredMessage) {
+          state.error = ''
+        }
+      }
     } catch (error) {
       if (disposed || request !== accountRequest) {
         return
@@ -980,6 +1003,77 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       state.unavailable = getErrorMessage(error)
     }
     requestRerender()
+  }
+
+  /**
+  Ends a sign-in: refreshes the account once the login is done, or shows why
+  it failed. The Sign in button stays, so that it can be tried again.
+  */
+  const finishSignIn = async (client: Readonly<ClaudeClient>, finished: boolean, isCancelled: () => boolean): Promise<void> => {
+    const fail = (error: string): void => {
+      if (isCancelled()) {
+        return
+      }
+      state.signIn = { error, status: 'failed' }
+      requestRerender()
+    }
+    try {
+      if (!finished) {
+        const outcome = await waitForLogin({
+          delay,
+          getAccount: () => client.getAccount(),
+          interval: signInPollInterval,
+          isCancelled,
+          now: Date.now,
+          timeout: signInTimeout,
+        })
+        if (outcome === 'cancelled') {
+          return
+        }
+        if (outcome === 'timeout') {
+          fail(signInTimeoutMessage)
+          return
+        }
+      }
+      await loadAccount()
+      if (state.account && !state.account.loggedIn) {
+        fail(state.account.error || signInNotLoggedInMessage)
+      }
+    } catch (error) {
+      fail(getErrorMessage(error))
+    }
+  }
+
+  // Starts `claude auth login`. The login can take minutes in the terminal,
+  // so the account is read in the background meanwhile.
+  const signIn = async (method: LoginMethod): Promise<void> => {
+    const request = ++signInRequest
+    const isCancelled = (): boolean => disposed || request !== signInRequest
+    state.signIn = { error: '', status: 'waiting' }
+    requestRerender()
+    try {
+      const client = await getClient()
+      const result = await client.login({ cwd: state.cwd, method })
+      if (isCancelled()) {
+        return
+      }
+      if (result.error) {
+        state.signIn = { error: result.error, status: 'failed' }
+        requestRerender()
+        return
+      }
+      if (result.finished) {
+        await finishSignIn(client, true, isCancelled)
+        return
+      }
+      void finishSignIn(client, false, isCancelled)
+    } catch (error) {
+      if (isCancelled()) {
+        return
+      }
+      state.signIn = { error: getErrorMessage(error), status: 'failed' }
+      requestRerender()
+    }
   }
 
   /**
@@ -2014,6 +2108,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     },
     async dispose(): Promise<void> {
       disposed = true
+      signInRequest++
       followedRunId = ''
       globalThis.clearTimeout(activeFileTimer)
       activeFileTimer = undefined
@@ -2124,6 +2219,9 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         case 'newChat':
           await instance.newChat()
           return
+        case 'openProviderDocs':
+          await openExternalUrl(providerDocsUrl)
+          return
         case 'openUpgradePage':
           await openExternalLink(upgradeUrl)
           return
@@ -2141,6 +2239,12 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
           return
         case 'showUsage':
           await instance.showUsage()
+          return
+        case 'signIn':
+          await instance.signIn('subscription')
+          return
+        case 'signInConsole':
+          await instance.signIn('console')
           return
         case 'stop':
           await instance.stop()
@@ -2444,6 +2548,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       // Sessions and commands read for the previous mock data are not shown.
       sessionsRequest++
       commandsRequest++
+      signInRequest++
       commandsLoad = 'idle'
       await loadSettings()
       // Starting a new chat keeps the chosen mode, like the Modes picker of
@@ -2629,6 +2734,9 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       requestRerender()
       await Promise.all([loadAccount(), loadUsage()])
     },
+    async signIn(method: LoginMethod): Promise<void> {
+      await signIn(method)
+    },
     async stop(): Promise<void> {
       const runId = state.activeRunId
       if (!runId || state.stopping) {
@@ -2672,6 +2780,18 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       // Send button is disabled for it too.
       if (isPromptBlank(prompt)) {
         return
+      }
+      if (isSignInRequired(state.account, state.settings)) {
+        // The login may have changed outside of the editor, so read it again
+        // before asking to sign in. The prompt stays in the composer.
+        await Promise.all([loadSettings(), loadAccount()])
+        if (isSignInRequired(state.account, state.settings)) {
+          showError(new Error(signInRequiredMessage))
+          return
+        }
+        if (isBusy(state)) {
+          return
+        }
       }
       // The file of the chip that the user sees is sent, also when the active
       // editor changed since the last poll.

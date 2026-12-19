@@ -18,8 +18,9 @@ test('declares an isolated Claude view and node cli rpc', async () => {
       contentSecurityPolicy: ["default-src 'none'", "script-src 'self'"],
       id: 'builtin.claude',
       isolated: true,
-      // The copy button under an answer writes to the clipboard.
-      permissions: ['clipboard.write'],
+      // The copy button under an answer writes to the clipboard, and Sign in
+      // runs `claude auth login` in an integrated terminal.
+      permissions: ['clipboard.write', 'terminal.execute'],
     }),
   )
   expect(manifest.configuration['claude.path'].default).toBe('claude')

@@ -1,8 +1,14 @@
+import type { SignInState } from '../ClaudeTypes/ClaudeTypes.ts'
+
 export type NoticeKind = 'error' | 'info' | 'warning'
 
 export interface NoticeAction {
   readonly label: string
   readonly name: string
+  /**
+  Whether the action is the main one of the notice, shown as a filled button.
+  */
+  readonly primary?: boolean
 }
 
 export interface Notice {
@@ -18,7 +24,15 @@ export interface Notice {
   readonly detail?: string
   readonly id: string
   readonly kind: NoticeKind
+  /**
+  A link after the buttons, for example to documentation.
+  */
+  readonly link?: NoticeAction
   readonly message: string
+  /**
+  More buttons after the action.
+  */
+  readonly secondaryActions?: readonly NoticeAction[]
   /**
   What the user can do about it, shown as a list.
   */
@@ -38,7 +52,24 @@ export const planNames: Readonly<Record<string, string>> = {
 
 export const apiKeyRegex = /api|key/i
 
-export const notLoggedInMessage = 'Run "claude auth login" in a terminal to log in with your Claude account or an API key, then click Retry.'
+export const notLoggedInMessage =
+  'Sign in with your Claude subscription or an Anthropic Console account. Sign in runs "claude auth login" in a terminal and refreshes the account once it is done.'
+
+export const signingInMessage = 'Finish signing in in the terminal. The account refreshes once "claude auth login" is done.'
+
+export const signInFailedMessage = 'Could not sign in to Claude Code. Try again, or run "claude auth login" in a terminal and click Retry.'
+
+export const signInRequiredMessage = 'Sign in to Claude Code before sending a prompt. Click Sign in above, or run "claude auth login" in a terminal.'
+
+export const idleSignIn: SignInState = { error: '', status: 'idle' }
+
+export const signIn: NoticeAction = { label: 'Sign in', name: 'signIn', primary: true }
+
+export const signInConsole: NoticeAction = { label: 'Anthropic Console', name: 'signInConsole' }
+
+export const providerDocs: NoticeAction = { label: 'Bedrock, Foundry or Vertex setup guide', name: 'openProviderDocs' }
+
+export const providerDocsUrl = 'https://code.claude.com/docs/en/third-party-integrations'
 
 export const nodeUnavailableCode = 'CLAUDE_NODE_UNAVAILABLE'
 

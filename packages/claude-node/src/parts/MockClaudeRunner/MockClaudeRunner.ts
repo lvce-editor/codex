@@ -4,6 +4,8 @@ import type {
   AccountStatus,
   CommandList,
   ErrorKind,
+  LoginOptions,
+  LoginResult,
   MockClaudeData,
   PermissionDecision,
   PermissionRule,
@@ -600,6 +602,30 @@ export class MockClaudeRunner {
       }
     }
     return parseAccountStatus(getMockAuthStatus(this.data).stdout)
+  }
+
+  /**
+  Signs in like `claude auth login`. After a successful login, the mock account
+  is logged in, with the plan and email of the mock data.
+  */
+  // Like the CLI, both login methods log in to the same mock account.
+  async login(_options: Readonly<LoginOptions>): Promise<LoginResult> {
+    if (this.data.notInstalled) {
+      return { error: getNotInstalledMessage(mockExecutable), finished: true }
+    }
+    const login = this.data.login || {}
+    if (login.delayMs) {
+      await delay(login.delayMs)
+    }
+    if (login.exitCode) {
+      return { error: login.stderr || `"claude auth login" exited with code ${login.exitCode}.`, finished: true }
+    }
+    const { authMethod, ...account } = this.data.account || {}
+    this.data = {
+      ...this.data,
+      account: { ...account, ...(authMethod && authMethod !== 'none' && { authMethod }), loggedIn: true },
+    }
+    return { error: '', finished: true }
   }
 
   async getUsage(): Promise<UsageReport> {

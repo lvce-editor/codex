@@ -309,6 +309,37 @@ void test('lists the same commands as the mock CLI', async () => {
   })
 })
 
+void test('logs the mock account in after a successful login', async () => {
+  const runner = createMemoryRunner({ account: { authMethod: 'none', loggedIn: false } })
+  const before = await runner.getAccount()
+  assert.equal(before.loggedIn, false)
+
+  assert.deepEqual(await runner.login({ cwd: '/workspace', method: 'subscription' }), { error: '', finished: true })
+
+  const account = await runner.getAccount()
+  assert.equal(account.loggedIn, true)
+  assert.equal(account.authMethod, 'claude.ai')
+  assert.equal(account.subscriptionType, 'pro')
+})
+
+void test('reports a failed login and keeps the mock account logged out', async () => {
+  const withStderr = createMemoryRunner({ account: { loggedIn: false }, login: { exitCode: 1, stderr: 'OAuth error: invalid code' } })
+  assert.deepEqual(await withStderr.login({ cwd: '/workspace', method: 'console' }), { error: 'OAuth error: invalid code', finished: true })
+  const after = await withStderr.getAccount()
+  assert.equal(after.loggedIn, false)
+
+  const withoutStderr = createMemoryRunner({ account: { loggedIn: false }, login: { exitCode: 2 } })
+  assert.deepEqual(await withoutStderr.login({ cwd: '/workspace', method: 'subscription' }), {
+    error: '"claude auth login" exited with code 2.',
+    finished: true,
+  })
+
+  const missing = createMemoryRunner({ notInstalled: true })
+  const result = await missing.login({ cwd: '/workspace', method: 'subscription' })
+  assert.equal(result.finished, true)
+  assert.match(result.error, missingCliRegex)
+})
+
 void test('reports a missing Claude CLI for runs and the account', async () => {
   const runner = createMemoryRunner({ notInstalled: true })
   const snapshot = await runToEnd(runner)

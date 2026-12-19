@@ -7,7 +7,7 @@
   "repository": "https://github.com/lvce-editor/codex",
   "browser": "dist/claudeMain.js",
   "isolated": true,
-  "permissions": ["clipboard.write"],
+  "permissions": ["clipboard.write", "terminal.execute"],
   "contentSecurityPolicy": ["default-src 'none'", "script-src 'self'"],
   "categories": ["AI", "Chat"],
   "configuration": {

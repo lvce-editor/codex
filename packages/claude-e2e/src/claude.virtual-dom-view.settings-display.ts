@@ -40,6 +40,8 @@ export const test: Test = async ({ Command, expect, Locator, Settings }) => {
     await Settings.update(defaults)
     await useMockDataAndShowClaude(Command, { account: { loggedIn: false } })
     await expect(notice).toBeVisible()
+    // A prompt needs a login while the notice asks for one.
+    await useMockDataAndShowClaude(Command)
     await submitPrompt(Command, 'First question')
     await expect(statuses).toHaveText('')
     await expect(separators).toHaveCount(1)
