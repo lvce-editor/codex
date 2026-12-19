@@ -36,3 +36,28 @@ test('the text of a block is exactly the source lines, without inserted newlines
 test('an empty block renders no lines', () => {
   expect(types([])).toEqual([VirtualDomElements.Pre, VirtualDomElements.Code])
 })
+
+const classNames = (lines: readonly string[], language: string): readonly unknown[] =>
+  flatten(renderCodeBlock(lines, language))
+    .filter((node: Readonly<Record<string, unknown>>) => node.type === VirtualDomElements.Span)
+    .map((node: Readonly<Record<string, unknown>>) => node.className)
+
+test('diff blocks mark added and removed lines and keep the text of each line', () => {
+  const lines = ['+added', '-removed', '+++ b/file.ts', '--- a/file.ts', '@@ -1 +1 @@', ' context', '']
+  expect(classNames(lines, 'diff')).toEqual([
+    'ClaudeCodeLine ClaudeCodeLineAdded',
+    'ClaudeCodeLine ClaudeCodeLineRemoved',
+    'ClaudeCodeLine',
+    'ClaudeCodeLine',
+    'ClaudeCodeLine',
+    'ClaudeCodeLine',
+    'ClaudeCodeLine',
+  ])
+  expect(text(lines)).toBe(lines.join(''))
+})
+
+test('other languages and blocks without a language do not mark lines', () => {
+  const lines = ['-const a = 1', '+const a = 2']
+  expect(classNames(lines, 'js')).toEqual(['ClaudeCodeLine', 'ClaudeCodeLine'])
+  expect(classNames(lines, '')).toEqual(['ClaudeCodeLine', 'ClaudeCodeLine'])
+})
