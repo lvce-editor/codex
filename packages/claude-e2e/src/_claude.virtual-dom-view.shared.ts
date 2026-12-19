@@ -311,6 +311,88 @@ export const permissionRequestEvents = (
 ]
 
 /**
+A permission update that the CLI suggests with a can_use_tool request, such as
+the allow rule `Bash(npm init *)` for the local settings of the project.
+*/
+export interface MockPermissionSuggestion {
+  readonly behavior: string
+  readonly destination: string
+  readonly rules: readonly { readonly ruleContent?: string; readonly toolName: string }[]
+  readonly type: string
+}
+
+/**
+The suggestion of `claude -p --permission-prompt-tool stdio` 2.1.353 for an
+`npm init` command.
+*/
+export const npmInitSuggestion: MockPermissionSuggestion = {
+  behavior: 'allow',
+  destination: 'localSettings',
+  rules: [{ ruleContent: 'npm init *', toolName: 'Bash' }],
+  type: 'addRules',
+}
+
+export interface ToolPermissionOptions {
+  readonly description?: string
+  readonly requestId?: string
+  // Without suggestions, the request has no permission_suggestions.
+  readonly suggestions?: readonly MockPermissionSuggestion[]
+}
+
+/**
+A tool call that is not an edit and needs a permission in manual mode, such as
+a Bash command or WebFetch: the CLI asks for it with a can_use_tool control
+request with the description of the call and the permission updates that it
+suggests, like `claude -p --permission-prompt-tool stdio` 2.1.353.
+*/
+export const toolPermissionEvents = (
+  id: string,
+  name: string,
+  input: Readonly<Record<string, unknown>>,
+  { description = '', requestId = 'mock-permission-request-1', suggestions }: ToolPermissionOptions = {},
+): readonly unknown[] => [
+  ...toolUseEvents(id, name, input),
+  {
+    request: {
+      ...(name === 'Bash' && { decision_reason: 'This command requires approval', decision_reason_type: 'other' }),
+      description,
+      display_name: name,
+      input,
+      ...(suggestions && { permission_suggestions: suggestions }),
+      subtype: 'can_use_tool',
+      tool_name: name,
+      tool_use_id: id,
+    },
+    request_id: requestId,
+    type: 'control_request',
+  },
+]
+
+/**
+A Bash command with its description that needs a permission; see
+toolPermissionEvents.
+*/
+export const bashPermissionEvents = (
+  id: string,
+  command: string,
+  description: string,
+  options: Readonly<ToolPermissionOptions> = {},
+): readonly unknown[] => toolPermissionEvents(id, 'Bash', { command, description }, { description, ...options })
+
+/**
+The tool result of a tool call that is not an edit and that the user denied,
+in the wording of the Claude CLI.
+*/
+export const toolPermissionDeniedText = (name: string): string => `Claude requested permissions to use ${name}, but you haven't granted it yet.`
+
+/**
+The tool result after the user told Claude what to do instead of a tool call,
+in the wording of the Claude CLI.
+*/
+export const permissionFeedbackText = (feedback: string): string =>
+  `The user doesn't want to proceed with this tool use. The tool use was rejected (eg. if it was a file edit, the new_string was NOT written to the file). To tell you how to proceed, the user said:\n${feedback}`
+
+/**
 The tool result of the CLI after the plan was approved, in the wording of
 claude 2.1.353.
 */
@@ -457,6 +539,13 @@ Types into "Tell Claude what to do instead" of the plan card.
 */
 export const setPlanFeedback = async (Command: Command, value: string): Promise<void> => {
   await Command.execute('Viewlet.executeViewletCommand', await getViewUid(Command), 'handleInput', 'planFeedback', value)
+}
+
+/**
+Types into "Tell Claude what to do instead" of the permission card.
+*/
+export const setPermissionFeedback = async (Command: Command, value: string): Promise<void> => {
+  await Command.execute('Viewlet.executeViewletCommand', await getViewUid(Command), 'handleInput', 'permissionFeedback', value)
 }
 
 /**

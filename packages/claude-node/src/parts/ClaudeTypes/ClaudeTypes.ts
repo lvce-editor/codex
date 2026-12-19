@@ -141,26 +141,57 @@ export type PlanDecision =
   | { readonly kind: 'keepPlanning' }
 
 /**
+A rule of a permission suggestion, such as `{ toolName: 'Bash', ruleContent:
+'npm init *' }` for `Bash(npm init *)`. The rule content is empty for a rule
+that allows every call of the tool.
+*/
+export interface PermissionRule {
+  readonly ruleContent: string
+  readonly toolName: string
+}
+
+/**
+A permission update that the Claude CLI suggests with a can_use_tool request,
+such as adding the allow rule `Bash(npm init *)` to the local settings of the
+project. "Yes, and don't ask again" sends the suggestions back.
+*/
+export interface PermissionSuggestion {
+  // Where the CLI saves the update: localSettings, projectSettings,
+  // userSettings or session.
+  readonly destination: string
+  // The rules of an addRules update, or an empty array.
+  readonly rules: readonly PermissionRule[]
+  // The kind of update, such as addRules.
+  readonly type: string
+}
+
+/**
 A tool call that needs the permission of the user before it runs, such as Edit
-or Write in manual mode. The Claude CLI asks for it with a can_use_tool control
+or Bash in manual mode. The Claude CLI asks for it with a can_use_tool control
 request.
 */
 export interface PendingPermission {
+  // What the tool call does, as the CLI describes it, such as the description
+  // of a Bash command or the URL of WebFetch, or an empty string.
+  readonly description: string
   // The file that the tool changes, or an empty string.
   readonly filePath: string
   // The tool input, such as file_path, old_string and new_string of Edit.
   readonly input: JsonRecord
   // The id of the control request, which the decision refers to.
   readonly requestId: string
+  // The permission updates that the CLI suggests, or an empty array.
+  readonly suggestions: readonly PermissionSuggestion[]
   readonly toolName: string
   readonly toolUseId: string
 }
 
 /**
 What the user decided about a tool call that needs a permission: allow it,
-allow it and all later edits of the session, or deny it.
+allow it and all later edits of the session, allow it and save the suggested
+rules so that the CLI does not ask again, or deny it.
 */
-export type PermissionDecision = 'allow' | 'allowAll' | 'deny'
+export type PermissionDecision = 'allow' | 'allowAll' | 'allowAlways' | 'deny'
 
 export interface RunSnapshot {
   readonly blocks: readonly OutputBlock[]

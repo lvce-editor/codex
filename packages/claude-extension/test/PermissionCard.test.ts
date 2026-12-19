@@ -1,23 +1,65 @@
 import { expect, test } from '@jest/globals'
-import type { PendingPermission } from '../src/parts/ClaudeTypes/ClaudeTypes.ts'
+import type { PendingPermission, PermissionRule, PermissionSuggestion } from '../src/parts/ClaudeTypes/ClaudeTypes.ts'
 import type { ClaudeViewState } from '../src/parts/Render/Render.ts'
 import { getPermissionDiff } from '../src/parts/GetPermissionDiff/GetPermissionDiff.ts'
 import {
   getPermissionKeyContext,
   permissionCancelContextKey,
+  permissionFocusContextKey,
   permissionOpenContextKey,
+  permissionSubmitContextKey,
 } from '../src/parts/GetPermissionKeyContext/GetPermissionKeyContext.ts'
 import { createInitialState } from '../src/parts/InitialState/InitialState.ts'
-import { createPermissionCard, findPermissionOption, getPermissionTitle, permissionOptions } from '../src/parts/PermissionCard/PermissionCard.ts'
+import {
+  createPermissionCard,
+  findPermissionOption,
+  getAllowAlwaysLabel,
+  getPermissionCardLabel,
+  getPermissionCardTitle,
+  getPermissionDescription,
+  getPermissionDetail,
+  getPermissionOptions,
+  getPermissionTitle,
+  permissionOptions,
+} from '../src/parts/PermissionCard/PermissionCard.ts'
 import { render } from '../src/parts/Render/Render.ts'
 
 const editPermission = (input: Readonly<Record<string, unknown>>, toolName = 'Edit'): PendingPermission => ({
+  description: '',
   filePath: typeof input.file_path === 'string' ? input.file_path : '',
   input,
   requestId: 'mock-permission-request-1',
+  suggestions: [],
   toolName,
   toolUseId: 'tool-2',
 })
+
+// The suggestion of claude 2.1.353 for `npm init -y --scope=@probe`.
+const npmInitSuggestion: PermissionSuggestion = {
+  destination: 'localSettings',
+  rules: [{ ruleContent: 'npm init *', toolName: 'Bash' }],
+  type: 'addRules',
+}
+
+const bashPermission = (suggestions: readonly PermissionSuggestion[] = [npmInitSuggestion]): PendingPermission => ({
+  description: 'Initialize package.json with scope',
+  filePath: '',
+  input: { command: 'npm init -y --scope=@comparison', description: 'Initialize package.json with scope' },
+  requestId: 'mock-permission-request-1',
+  suggestions,
+  toolName: 'Bash',
+  toolUseId: 'tool-1',
+})
+
+const webFetchPermission: PendingPermission = {
+  description: 'https://example.com',
+  filePath: '',
+  input: { prompt: 'Summarize', url: 'https://example.com' },
+  requestId: 'mock-permission-request-1',
+  suggestions: [{ destination: 'localSettings', rules: [{ ruleContent: 'domain:example.com', toolName: 'WebFetch' }], type: 'addRules' }],
+  toolName: 'WebFetch',
+  toolUseId: 'tool-1',
+}
 
 test('offers yes, yes for all edits of the session, and no', () => {
   expect(permissionOptions.map((option) => [option.id, option.decision, option.hint])).toEqual([
@@ -25,8 +67,59 @@ test('offers yes, yes for all edits of the session, and no', () => {
     ['allowAll', 'allowAll', '2'],
     ['deny', 'deny', '3'],
   ])
-  expect(findPermissionOption('deny')?.decision).toBe('deny')
-  expect(findPermissionOption('missing')).toBeUndefined()
+  expect(getPermissionOptions(editPermission({ file_path: '/a.js' }))).toBe(permissionOptions)
+  expect(findPermissionOption(editPermission({ file_path: '/a.js' }), 'deny')?.decision).toBe('deny')
+  expect(findPermissionOption(editPermission({ file_path: '/a.js' }), 'allowAlways')).toBeUndefined()
+  expect(findPermissionOption(editPermission({ file_path: '/a.js' }), 'missing')).toBeUndefined()
+})
+
+test('offers to save the suggested rule of a Bash command', () => {
+  expect(getPermissionOptions(bashPermission()).map((option) => [option.id, option.decision, option.hint, option.label])).toEqual([
+    ['allow', 'allow', '1', 'Yes'],
+    ['allowAlways', 'allowAlways', '2', 'Yes, allow npm init * for this project (just you)'],
+    ['deny', 'deny', '3', 'No'],
+  ])
+  expect(findPermissionOption(bashPermission(), 'allowAll')).toBeUndefined()
+})
+
+test('offers only yes and no without suggestions', () => {
+  expect(getPermissionOptions(bashPermission([])).map((option) => [option.id, option.hint, option.label])).toEqual([
+    ['allow', '1', 'Yes'],
+    ['deny', '2', 'No'],
+  ])
+  expect(findPermissionOption(bashPermission([]), 'allowAlways')).toBeUndefined()
+})
+
+const rule = (ruleContent: string, toolName = 'Bash'): PermissionRule => ({ ruleContent, toolName })
+
+test('labels "don\'t ask again" with the rules and where they are saved', () => {
+  expect(getAllowAlwaysLabel([])).toBe('')
+  expect(getAllowAlwaysLabel([{ destination: 'projectSettings', rules: [rule('git status *'), rule('ls')], type: 'addRules' }])).toBe(
+    'Yes, allow git status *, ls for this project',
+  )
+  expect(getAllowAlwaysLabel([{ destination: 'userSettings', rules: [rule('', 'WebSearch')], type: 'addRules' }])).toBe(
+    'Yes, allow WebSearch for all projects',
+  )
+  expect(getAllowAlwaysLabel([{ destination: 'session', rules: [], type: 'addDirectories' }])).toBe("Yes, and don't ask again for this session")
+  expect(getAllowAlwaysLabel([{ destination: 'cliArg', rules: [rule('ls')], type: 'addRules' }])).toBe('Yes, allow ls')
+})
+
+test('titles the card by the tool', () => {
+  expect(getPermissionCardTitle(editPermission({ file_path: '/test/math.js' }))).toBe('Make this edit to math.js?')
+  expect(getPermissionCardTitle(bashPermission())).toBe('Allow this bash command?')
+  expect(getPermissionCardTitle(webFetchPermission)).toBe('Allow this fetch?')
+  expect(getPermissionCardTitle({ ...webFetchPermission, toolName: 'WebSearch' })).toBe('Allow WebSearch?')
+  expect(getPermissionCardLabel(editPermission({ file_path: '/a.js' }))).toBe('Permission for the edit')
+  expect(getPermissionCardLabel(bashPermission())).toBe('Permission for the tool call')
+})
+
+test('shows the command and description of Bash, and the URL of WebFetch once', () => {
+  expect(getPermissionDetail(bashPermission())).toBe('npm init -y --scope=@comparison')
+  expect(getPermissionDescription(bashPermission())).toBe('Initialize package.json with scope')
+  expect(getPermissionDetail(webFetchPermission)).toBe('https://example.com')
+  expect(getPermissionDescription(webFetchPermission)).toBe('')
+  expect(getPermissionDetail({ ...webFetchPermission, input: { pattern: '*.ts' }, toolName: 'Glob' })).toBe('*.ts')
+  expect(getPermissionDetail({ ...webFetchPermission, input: {}, toolName: 'Other' })).toBe('')
 })
 
 test('titles the card with the file name', () => {
@@ -37,6 +130,8 @@ test('titles the card with the file name', () => {
 
 test('creates a card with the first option highlighted', () => {
   expect(createPermissionCard('run-1', editPermission({ file_path: '/a.js' }))).toEqual({
+    feedback: '',
+    feedbackFocused: false,
     focusIndex: 0,
     pending: editPermission({ file_path: '/a.js' }),
     runId: 'run-1',
@@ -96,6 +191,16 @@ test('keeps the key context to the shown card', () => {
   expect(getPermissionKeyContext(open)[permissionOpenContextKey]).toBe(true)
   expect(getPermissionKeyContext(open)[permissionCancelContextKey]).toBe(true)
   expect(getPermissionKeyContext({ ...open, composerFocused: true })[permissionCancelContextKey]).toBe(true)
+  expect(getPermissionKeyContext(open)[permissionFocusContextKey]).toBe(true)
+  expect(getPermissionKeyContext(open)[permissionSubmitContextKey]).toBe(true)
+})
+
+test('lets the feedback field take number keys but keeps Enter to send it', () => {
+  const closed = createInitialState()
+  const card = createPermissionCard('run-1', bashPermission())
+  const typing: ClaudeViewState = { ...closed, composerFocused: false, permission: { ...card, feedbackFocused: true } }
+  expect(getPermissionKeyContext(typing)[permissionFocusContextKey]).toBe(false)
+  expect(getPermissionKeyContext(typing)[permissionSubmitContextKey]).toBe(true)
 })
 
 test('renders the file, the counts and the choices of the card', () => {
@@ -108,4 +213,20 @@ test('renders the file, the counts and the choices of the card', () => {
   expect(html).toContain('ClaudePermissionOption')
   expect(html).toContain('Yes, allow all edits this session')
   expect(html).toContain('permissionOption:allowAll')
+  expect(html).toContain('Tell Claude what to do instead')
+})
+
+test('renders the command, the description and the choices of a Bash card', () => {
+  const card = createPermissionCard('run-1', bashPermission())
+  const html = JSON.stringify(render({ ...createInitialState(), permission: card }))
+  expect(html).toContain('Allow this bash command?')
+  expect(html).toContain('ClaudePermissionCommand')
+  expect(html).toContain('npm init -y --scope=@comparison')
+  expect(html).toContain('Initialize package.json with scope')
+  expect(html).toContain('permissionOption:allowAlways')
+  expect(html).not.toContain('permissionOption:allowAll"')
+  expect(html).not.toContain('ClaudePermissionDiff')
+  expect(html).not.toContain('sendPermissionFeedback')
+  const typed = JSON.stringify(render({ ...createInitialState(), permission: { ...card, feedback: 'Use pnpm' } }))
+  expect(typed).toContain('sendPermissionFeedback')
 })

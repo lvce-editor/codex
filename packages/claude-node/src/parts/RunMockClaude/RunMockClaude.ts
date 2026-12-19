@@ -1,16 +1,20 @@
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types */
-import type { MockClaudeData } from '../ClaudeTypes/ClaudeTypes.ts'
+import type { MockClaudeData, PermissionRule } from '../ClaudeTypes/ClaudeTypes.ts'
 import type { MockAuthStatusOutput, MockRunOutput } from '../MockClaudeOutput/MockClaudeOutput.ts'
+import type { ControlRequest } from '../ParseControlRequest/ParseControlRequest.ts'
 import { decodeMockData } from '../DecodeMockData/DecodeMockData.ts'
+import { getAllowedRules, isAllowResponse } from '../GetAllowedRules/GetAllowedRules.ts'
 import { getMockAuthStatus } from '../GetMockAuthStatus/GetMockAuthStatus.ts'
 import { getMockCommandsOutput } from '../GetMockCommandsOutput/GetMockCommandsOutput.ts'
 import { getMockControlResult } from '../GetMockControlResult/GetMockControlResult.ts'
 import { getMockInterruptedEvents } from '../GetMockInterruptedEvents/GetMockInterruptedEvents.ts'
 import { getMockRewindOutput, getMockRunOutput, getMockSessionId } from '../GetMockRunOutput/GetMockRunOutput.ts'
 import { getMockUsageOutput } from '../GetMockUsageOutput/GetMockUsageOutput.ts'
+import { getToolResultIds, hasOnlyToolResultsOf } from '../GetToolResultIds/GetToolResultIds.ts'
 import { isAuthStatus } from '../IsAuthStatus/IsAuthStatus.ts'
 import { isPromptLine } from '../IsPromptLine/IsPromptLine.ts'
 import { isUsageCommand } from '../IsUsageCommand/IsUsageCommand.ts'
+import { matchesPermissionRule } from '../MatchesPermissionRule/MatchesPermissionRule.ts'
 import { MockCliInput } from '../MockCliInput/MockCliInput.ts'
 import { parseControlRequest } from '../ParseControlRequest/ParseControlRequest.ts'
 import { parseJsonLine } from '../ParseJsonLine/ParseJsonLine.ts'
@@ -67,33 +71,91 @@ const writeEvent = (event: unknown): void => {
 }
 
 /**
-Writes the output of one prompt. Like the Claude CLI, it waits for the
-response to each control request and writes the tool result that follows from
-it. Returns whether the turn was interrupted.
+What the mock CLI keeps while it plays a turn: the allow rules saved during the
+session, the tool calls that the turn has a scripted tool result for, and the
+scripted results that a denied call replaces.
 */
+interface MockTurnContext {
+  readonly allowedRules: PermissionRule[]
+  readonly interrupts: number
+  readonly scriptedResultIds: ReadonlySet<string>
+  readonly sessionId: string
+  readonly skippedResultIds: Set<string>
+}
+
+const isAllowedByRules = (rules: readonly PermissionRule[], request: Readonly<ControlRequest>): boolean =>
+  request.subtype === 'can_use_tool' && rules.some((rule) => matchesPermissionRule(rule, request.toolName, request.input))
+
+const getAllowResponse = (request: Readonly<ControlRequest>): unknown => ({
+  response: { request_id: request.requestId, response: { behavior: 'allow', updatedInput: request.input }, subtype: 'success' },
+  type: 'control_response',
+})
+
+/**
+Writes the tool result that follows from the response to a control request.
+An allowed tool call with a scripted result, such as the output of a Bash
+command, keeps that result; a denied one gets the denial instead.
+*/
+const writeControlResult = (event: unknown, request: Readonly<ControlRequest>, response: unknown, context: Readonly<MockTurnContext>): void => {
+  const result = getMockControlResult(event, response, context.sessionId)
+  if (!result) {
+    return
+  }
+  if (context.scriptedResultIds.has(request.toolUseId)) {
+    if (isAllowResponse(response)) {
+      return
+    }
+    context.skippedResultIds.add(request.toolUseId)
+  }
+  writeEvent(result)
+}
+
 /**
 Writes a line of a turn. After a control request, it waits for the response
-and writes the tool result that follows from it.
+and writes the tool result that follows from it. Like the Claude CLI, it asks
+for no permission that a rule saved with "don't ask again" grants.
 */
-const playLine = async (input: MockCliInput, line: string, sessionId: string, interrupts: number): Promise<void> => {
-  writeLine(`${line}\n`)
+const playLine = async (input: MockCliInput, line: string, context: Readonly<MockTurnContext>): Promise<void> => {
   const event = parseJsonLine(line)
   const request = parseControlRequest(event)
+  if (request && isAllowedByRules(context.allowedRules, request)) {
+    writeControlResult(event, request, getAllowResponse(request), context)
+    return
+  }
+  // The scripted result of a denied tool call is replaced by the denial.
+  if (!request && hasOnlyToolResultsOf(event, [...context.skippedResultIds])) {
+    return
+  }
+  writeLine(`${line}\n`)
   if (!request) {
     return
   }
-  const response = await input.waitForResponse(request.requestId, interrupts)
-  if (input.interrupts > interrupts) {
+  const response = await input.waitForResponse(request.requestId, context.interrupts)
+  if (!response || input.interrupts > context.interrupts) {
     return
   }
-  const result = getMockControlResult(event, response, sessionId)
-  if (response && result) {
-    writeEvent(result)
-  }
+
+  context.allowedRules.push(...getAllowedRules(response))
+  writeControlResult(event, request, response, context)
 }
 
-const playTurn = async (input: MockCliInput, output: Readonly<MockRunOutput>, sessionId: string): Promise<boolean> => {
+/**
+Writes the output of one prompt. Returns whether the turn was interrupted.
+*/
+const playTurn = async (
+  input: MockCliInput,
+  output: Readonly<MockRunOutput>,
+  sessionId: string,
+  allowedRules: PermissionRule[],
+): Promise<boolean> => {
   const { interrupts } = input
+  const context: MockTurnContext = {
+    allowedRules,
+    interrupts,
+    scriptedResultIds: getToolResultIds(output.lines.map((item) => item.line)),
+    sessionId,
+    skippedResultIds: new Set(),
+  }
   const isInterrupted = (): boolean => input.interrupts > interrupts
   for (const { delayMs, line } of output.lines) {
     if (delayMs) {
@@ -103,7 +165,7 @@ const playTurn = async (input: MockCliInput, output: Readonly<MockRunOutput>, se
       return true
     }
     if (line) {
-      await playLine(input, line, sessionId, interrupts)
+      await playLine(input, line, context)
     }
   }
   if (output.hang) {
@@ -135,13 +197,15 @@ export const runMockClaude = async (args: readonly string[]): Promise<void> => {
   const sessionId = getMockSessionId(data, cliArgs)
   let promptLine: string | undefined = firstPrompt
   let promptNumber = 0
+  // Allow rules that "don't ask again" saved during the session.
+  const allowedRules: PermissionRule[] = []
   while (promptLine !== undefined) {
     promptNumber++
     const output = getMockRunOutput(data, cliArgs, `${promptLine}\n`, { promptNumber, sessionId })
     if (output.stderr) {
       process.stderr.write(output.stderr)
     }
-    const interrupted = await playTurn(input, output, sessionId)
+    const interrupted = await playTurn(input, output, sessionId, allowedRules)
     if (interrupted) {
       for (const event of getMockInterruptedEvents(sessionId)) {
         writeEvent(event)

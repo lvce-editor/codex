@@ -51,7 +51,9 @@ const askRequest = {
 
 void test('parses can_use_tool control requests', () => {
   assert.deepEqual(parseControlRequest(askRequest), {
+    description: '',
     input: questionsInput,
+    permissionSuggestions: [],
     requestId: 'request-1',
     subtype: 'can_use_tool',
     toolName: 'AskUserQuestion',
@@ -99,15 +101,15 @@ void test('asks the user the questions of the AskUserQuestion tool', () => {
   assert.deepEqual(action.request.input, questionsInput)
 })
 
-void test('denies permissions of other tools like the CLI without a permission prompt', () => {
+void test('denies a can_use_tool request without a tool name like the CLI without a permission prompt', () => {
   const action = handleControlRequest({
-    request: { input: { command: 'rm -rf /' }, subtype: 'can_use_tool', tool_name: 'Bash', tool_use_id: 'tool-2' },
+    request: { input: { command: 'rm -rf /' }, subtype: 'can_use_tool', tool_use_id: 'tool-2' },
     request_id: 'request-2',
     type: 'control_request',
   })
   assert.deepEqual(action, {
     kind: 'respond',
-    response: getControlResponse('request-2', { behavior: 'deny', message: getPermissionDeniedMessage('Bash') }),
+    response: getControlResponse('request-2', { behavior: 'deny', message: getPermissionDeniedMessage('this tool') }),
   })
   assert.equal(getPermissionDeniedMessage('Bash'), "Claude requested permissions to use Bash, but you haven't granted it yet.")
 })
