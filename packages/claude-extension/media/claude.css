@@ -2206,6 +2206,16 @@ the check mark. */
   white-space: nowrap;
 }
 
+.ClaudeActiveFile {
+  flex: 0 1 auto;
+}
+
+.ClaudeActiveFileLabel {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .ClaudeAttachmentRemove {
   align-items: center;
   background: transparent;

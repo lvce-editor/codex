@@ -9,6 +9,7 @@ Turns the values of the settings, by name without the `claude.` prefix, into
 settings. Missing or invalid values use the defaults.
 */
 export const parseClaudeSettings = (values: Readonly<Partial<Record<keyof ClaudeSettings, unknown>>>): ClaudeSettings => ({
+  attachOpenFile: toBoolean(values.attachOpenFile, defaultSettings.attachOpenFile),
   disableLoginPrompt: toBoolean(values.disableLoginPrompt, defaultSettings.disableLoginPrompt),
   environmentVariables: parseEnvironmentVariables(values.environmentVariables),
   escapeStopsClaude: toBoolean(values.escapeStopsClaude, defaultSettings.escapeStopsClaude),

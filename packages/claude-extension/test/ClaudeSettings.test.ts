@@ -6,6 +6,7 @@ import { parseEnvironmentVariables } from '../src/parts/ParseEnvironmentVariable
 
 test('uses the defaults of the Claude Code VS Code extension', () => {
   expect(parseClaudeSettings({})).toEqual({
+    attachOpenFile: true,
     disableLoginPrompt: false,
     environmentVariables: {},
     escapeStopsClaude: true,
@@ -21,6 +22,7 @@ test('uses the defaults of the Claude Code VS Code extension', () => {
 test('reads valid values and ignores invalid ones', () => {
   expect(
     parseClaudeSettings({
+      attachOpenFile: false,
       disableLoginPrompt: true,
       escapeStopsClaude: false,
       initialPermissionMode: 'plan',
@@ -31,6 +33,7 @@ test('reads valid values and ignores invalid ones', () => {
     }),
   ).toEqual({
     ...defaultSettings,
+    attachOpenFile: false,
     disableLoginPrompt: true,
     escapeStopsClaude: false,
     initialPermissionMode: 'plan',

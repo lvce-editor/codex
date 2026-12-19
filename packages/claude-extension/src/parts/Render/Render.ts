@@ -21,6 +21,7 @@ import { element } from '../Element/Element.ts'
 import { flatten } from '../Flatten/Flatten.ts'
 import { formatDuration } from '../FormatDuration/FormatDuration.ts'
 import { getAccountNotice } from '../GetAccountNotice/GetAccountNotice.ts'
+import { getActiveContextFile } from '../GetActiveContextFile/GetActiveContextFile.ts'
 import { getAddMenuItemId } from '../GetAddMenuItemId/GetAddMenuItemId.ts'
 import { getAddMenuSelectedIndex } from '../GetAddMenuSelectedIndex/GetAddMenuSelectedIndex.ts'
 import { getChatHistorySections } from '../GetChatHistorySections/GetChatHistorySections.ts'
@@ -57,6 +58,7 @@ import { moveModelMenuSelection } from '../MoveModelMenuSelection/MoveModelMenuS
 import { paragraph } from '../Paragraph/Paragraph.ts'
 import { permissionMenuTitle, type PermissionMenuState } from '../PermissionModes/PermissionModes.ts'
 import { renderAccount } from '../RenderAccount/RenderAccount.ts'
+import { renderActiveFileChip } from '../RenderActiveFileChip/RenderActiveFileChip.ts'
 import { renderAddMenuItem } from '../RenderAddMenuItem/RenderAddMenuItem.ts'
 import { renderComposerAttachments } from '../RenderComposerAttachments/RenderComposerAttachments.ts'
 import { renderContextPill } from '../RenderContextPill/RenderContextPill.ts'
@@ -85,6 +87,13 @@ import { textNode } from '../TextNode/TextNode.ts'
 
 export interface ClaudeViewState {
   account: AccountStatus | null
+  // The workspace relative path of the file in the active editor, or an empty
+  // string when no workspace file is open. It is sent with the next prompt,
+  // see getActiveContextFile.
+  activeFile: string
+  // Whether the user dismissed the chip of the active file. A different
+  // active file shows its chip again.
+  activeFileDismissed: boolean
   activeRunId: string
   addMenu: AddMenuState
   // Workspace relative paths attached to the next prompt.
@@ -726,6 +735,7 @@ export const renderComposer = (state: Readonly<ClaudeViewState>, now: number): T
   const stopLabel = state.stopping ? 'Stopping…' : 'Stop'
   const folder = getFolderName(state.cwd)
   const sendDisabled = isPromptBlank(state.prompt)
+  const activeFile = getActiveContextFile(state)
   return div(busy ? 'ClaudeComposer ClaudeComposerBusy' : 'ClaudeComposer', [
     ...renderComposerAttachments(state.attachments),
     element(VirtualDomElements.TextArea, 'ClaudeInput', [], {
@@ -746,6 +756,7 @@ export const renderComposer = (state: Readonly<ClaudeViewState>, now: number): T
     div('ClaudeComposerFooter', [
       renderAddButton(state),
       ...(folder ? [renderContextPill(folder, state.cwd)] : []),
+      ...renderActiveFileChip(activeFile),
       ...renderPromptCache(state, now),
       div('ClaudeComposerFooterSpacer', []),
       // Like the Claude Code VS Code extension, the Mode button sits next to
