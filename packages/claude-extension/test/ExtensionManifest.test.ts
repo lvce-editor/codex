@@ -60,6 +60,18 @@ test('declares an isolated Claude view and node cli rpc', async () => {
   )
 })
 
+test('declares the command of every keybinding', async () => {
+  // Lvce runs the command of an extension keybinding only when the extension
+  // declares it, otherwise keys such as Shift+Tab do nothing.
+  const manifest = JSON.parse(await readFile(new URL('../extension.json', import.meta.url), 'utf8'))
+  const declared = new Set(manifest.commands.map((command: { readonly id: string }) => command.id))
+  const undeclared = manifest.keybindings
+    .map((keybinding: { readonly command: string }) => keybinding.command)
+    .filter((command: string) => !declared.has(command))
+  expect(undeclared).toEqual([])
+  expect(declared.has('claude.permissionMode.cycle')).toBe(true)
+})
+
 test('declares the settings of the Claude view with their defaults', async () => {
   const manifestUrl = new URL('../extension.json', import.meta.url)
   const manifest = JSON.parse(await readFile(manifestUrl, 'utf8'))

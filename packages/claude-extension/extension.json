@@ -187,6 +187,74 @@
     {
       "id": "claude.slashMenu.selectPrevious",
       "label": "Claude Code: Select Previous Slash Command"
+    },
+    {
+      "id": "claude.addMenu.accept",
+      "label": "Claude Code: Choose Highlighted Attachment Action"
+    },
+    {
+      "id": "claude.addMenu.close",
+      "label": "Claude Code: Close Attachment Menu"
+    },
+    {
+      "id": "claude.addMenu.selectNext",
+      "label": "Claude Code: Highlight Next Attachment Action"
+    },
+    {
+      "id": "claude.addMenu.selectPrevious",
+      "label": "Claude Code: Highlight Previous Attachment Action"
+    },
+    {
+      "id": "claude.modelMenu.accept",
+      "label": "Claude Code: Choose Highlighted Model Option"
+    },
+    {
+      "id": "claude.modelMenu.close",
+      "label": "Claude Code: Close Model Menu"
+    },
+    {
+      "id": "claude.modelMenu.selectNext",
+      "label": "Claude Code: Highlight Next Model Option"
+    },
+    {
+      "id": "claude.modelMenu.selectPrevious",
+      "label": "Claude Code: Highlight Previous Model Option"
+    },
+    {
+      "id": "claude.permissionMenu.accept",
+      "label": "Claude Code: Choose Highlighted Mode"
+    },
+    {
+      "id": "claude.permissionMenu.close",
+      "label": "Claude Code: Close Mode Menu"
+    },
+    {
+      "id": "claude.permissionMenu.selectNext",
+      "label": "Claude Code: Highlight Next Mode"
+    },
+    {
+      "id": "claude.permissionMenu.selectPrevious",
+      "label": "Claude Code: Highlight Previous Mode"
+    },
+    {
+      "id": "claude.permissionMode.cycle",
+      "label": "Claude Code: Switch to Next Mode"
+    },
+    {
+      "id": "claude.messageMenu.accept",
+      "label": "Claude Code: Choose Highlighted Message Action"
+    },
+    {
+      "id": "claude.messageMenu.close",
+      "label": "Claude Code: Close Message Actions"
+    },
+    {
+      "id": "claude.messageMenu.selectNext",
+      "label": "Claude Code: Highlight Next Message Action"
+    },
+    {
+      "id": "claude.messageMenu.selectPrevious",
+      "label": "Claude Code: Highlight Previous Message Action"
     }
   ],
   "views": [
