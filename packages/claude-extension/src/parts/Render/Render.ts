@@ -46,6 +46,7 @@ import { getPermissionMenuItems } from '../GetPermissionMenuItems/GetPermissionM
 import { getPermissionMenuSelectedIndex } from '../GetPermissionMenuSelectedIndex/GetPermissionMenuSelectedIndex.ts'
 import { getPromptCacheStatus } from '../GetPromptCacheStatus/GetPromptCacheStatus.ts'
 import { getReadResultSummary } from '../GetReadResultSummary/GetReadResultSummary.ts'
+import { getRecentSessions } from '../GetRecentSessions/GetRecentSessions.ts'
 import { getRunElapsedLabel } from '../GetRunElapsedLabel/GetRunElapsedLabel.ts'
 import { getToolFileTarget } from '../GetToolFileTarget/GetToolFileTarget.ts'
 import { getToolSummary } from '../GetToolSummary/GetToolSummary.ts'
@@ -650,7 +651,9 @@ export const renderTranscriptContent = (
   if (unavailable) {
     return [renderUnavailable(unavailable)]
   }
-  return [renderEmpty(state.cwd)]
+  // The open session history lists all sessions already.
+  const recentSessions = state.historyVisible ? [] : getRecentSessions(state.history, getCurrentChat(state), now, state.savedSessions)
+  return [renderEmpty(state.cwd, recentSessions)]
 }
 
 export const transcriptSelector = '.ClaudeTranscript'
