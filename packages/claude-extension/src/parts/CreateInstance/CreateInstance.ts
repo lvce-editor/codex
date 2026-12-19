@@ -35,6 +35,13 @@ import { getClaudeSettings } from '../GetClaudeSettings/GetClaudeSettings.ts'
 import { getErrorMessage } from '../GetErrorMessage/GetErrorMessage.ts'
 import { getExportFileName } from '../GetExportFileName/GetExportFileName.ts'
 import { getForkSource } from '../GetForkSource/GetForkSource.ts'
+import { getHistoryItemIds } from '../GetHistoryItemIds/GetHistoryItemIds.ts'
+import {
+  getHistoryKeyContext,
+  historyFilterName,
+  historyFilterSelector,
+  historyOpenContextKey,
+} from '../GetHistoryKeyContext/GetHistoryKeyContext.ts'
 import { getInitialPermissionIndex } from '../GetInitialPermissionIndex/GetInitialPermissionIndex.ts'
 import { getItemAt } from '../GetItemAt/GetItemAt.ts'
 import { getModelChoice } from '../GetModelChoice/GetModelChoice.ts'
@@ -57,6 +64,7 @@ import { getSlashMenuItems } from '../GetSlashMenuItems/GetSlashMenuItems.ts'
 import { getSlashQuery } from '../GetSlashQuery/GetSlashQuery.ts'
 import { getSlashSelectedIndex } from '../GetSlashSelectedIndex/GetSlashSelectedIndex.ts'
 import { getUsageWarning } from '../GetUsageWarning/GetUsageWarning.ts'
+import { getVisibleHistorySections } from '../GetVisibleHistorySections/GetVisibleHistorySections.ts'
 import { getWorkspaceRelativePath } from '../GetWorkspaceRelativePath/GetWorkspaceRelativePath.ts'
 import { createInitialState } from '../InitialState/InitialState.ts'
 import { insertMention } from '../InsertMention/InsertMention.ts'
@@ -68,6 +76,7 @@ import { isScrolledToBottom } from '../IsScrolledToBottom/IsScrolledToBottom.ts'
 import { isSlashMenuOpen } from '../IsSlashMenuOpen/IsSlashMenuOpen.ts'
 import { closedMessageMenu, isMessageActionId, messageActions, type ForkSource, type MessageActionId } from '../MessageActions/MessageActions.ts'
 import { moveAddMenuSelection } from '../MoveAddMenuSelection/MoveAddMenuSelection.ts'
+import { moveHistorySelection } from '../MoveHistorySelection/MoveHistorySelection.ts'
 import { getMessageMenuSelectedIndex, moveMessageMenuSelection } from '../MoveMessageMenuSelection/MoveMessageMenuSelection.ts'
 import { moveModelMenuSelection } from '../MoveModelMenuSelection/MoveModelMenuSelection.ts'
 import { movePermissionSelection } from '../MovePermissionSelection/MovePermissionSelection.ts'
@@ -107,6 +116,7 @@ import { closedUsagePanel, usagePanelContextKey, usagePanelFocusSelector, type U
 
 export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
   readonly acceptAddMenu: () => Promise<void>
+  readonly acceptHistory: () => Promise<void>
   readonly acceptMessageMenu: () => Promise<void>
   readonly acceptModelMenu: () => void
   readonly acceptPermissionMode: () => void
@@ -116,6 +126,7 @@ export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
   // Chooses a choice of the "Accept this plan?" card.
   readonly choosePlanOption: (id: string) => Promise<void>
   readonly closeAddMenu: () => void
+  readonly closeHistory: () => void
   readonly closeMessageMenu: () => void
   readonly closeModelMenu: () => void
   readonly closePermissionMenu: () => void
@@ -136,6 +147,7 @@ export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
   readonly keepPlanning: () => Promise<void>
   readonly mentionFile: () => Promise<void>
   readonly moveAddMenuSelection: (delta: number) => void
+  readonly moveHistorySelection: (delta: number) => void
   readonly moveMessageMenuSelection: (delta: number) => void
   readonly moveModelMenuSelection: (delta: number) => void
   readonly movePermissionSelection: (delta: number) => void
@@ -268,6 +280,13 @@ export const focusTargets: readonly FocusTarget[] = [
   {
     contextKey: planOpenContextKey,
     menuSelector: planCardSelector,
+    triggerSelector: inputSelector,
+  },
+  // The session history starts with its search field focused, and the prompt
+  // gets the focus back when the history closes.
+  {
+    contextKey: historyOpenContextKey,
+    menuSelector: historyFilterSelector,
     triggerSelector: inputSelector,
   },
 ]
@@ -1508,10 +1527,45 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     requestRerender()
   }
 
+  // The ids of the sessions that the session history shows for its filter, in
+  // the order that the arrow keys move the highlight through.
+  const getVisibleHistoryIds = (): readonly string[] =>
+    getHistoryItemIds(getVisibleHistorySections(state.history, getCurrentChat(state), Date.now(), state.savedSessions, state.historyFilter))
+
+  // Typing narrows the session history. The highlight goes back to the first
+  // session that is shown.
+  const updateHistoryFilter = (value: string): void => {
+    state.historyFilter = value
+    state.historySelectedIndex = 0
+    requestRerender()
+  }
+
+  // The search field of the session history has the focus while it is open.
+  const handleHistoryFilterEvent = (event: Readonly<ViewEvent>): void => {
+    if (event.type === 'input') {
+      updateHistoryFilter(getEventValue(event))
+    } else if (event.type === 'focus') {
+      state.composerFocused = false
+    }
+  }
+
+  // Text fields that handle their own events, by name.
+  const fieldEventHandlers = new Map<string, (event: Readonly<ViewEvent>) => void>([
+    [planFeedbackName, handlePlanFeedbackEvent],
+    [historyFilterName, handleHistoryFilterEvent],
+  ])
+
   const instance: ActiveClaudeViewInstance = {
     async acceptAddMenu(): Promise<void> {
       if (state.addMenu.visible) {
         await instance.selectAddMenuItem(getSelectedAddMenuItemId(state.addMenu.selectedIndex))
+      }
+    },
+    // Enter resumes the highlighted session, like clicking it.
+    async acceptHistory(): Promise<void> {
+      const ids = getVisibleHistoryIds()
+      if (state.historyVisible && ids.length > 0) {
+        await instance.openChat(ids[moveHistorySelection(state.historySelectedIndex, 0, ids.length)])
       }
     },
     async acceptMessageMenu(): Promise<void> {
@@ -1560,6 +1614,17 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     },
     closeAddMenu(): void {
       state.addMenu = closedAddMenu
+      requestRerender()
+    },
+    // The first Escape clears the search, the next one closes the session
+    // history.
+    closeHistory(): void {
+      if (state.historyFilter) {
+        state.historyFilter = ''
+        state.historySelectedIndex = 0
+      } else {
+        state.historyVisible = false
+      }
       requestRerender()
     },
     closeMessageMenu(): void {
@@ -1642,6 +1707,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         // The keys of the / menu work while the prompt has the focus.
         [slashMenuContextKey]: isSlashMenuOpen(state) && state.composerFocused,
         [usagePanelContextKey]: state.usagePanel.visible,
+        ...getHistoryKeyContext(state),
         ...getSettingsKeyContext(state),
         ...getQuestionKeyContext(state),
         ...getPlanKeyContext(state),
@@ -1651,8 +1717,9 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       activeInstances.delete(instance)
       activeInstances.add(instance)
       const name = event.name || ''
-      if (name === planFeedbackName) {
-        handlePlanFeedbackEvent(event)
+      const fieldHandler = fieldEventHandlers.get(name)
+      if (fieldHandler) {
+        fieldHandler(event)
         return
       }
       if (name.startsWith('planOption:') && event.type === 'click') {
@@ -1787,6 +1854,13 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         ...state.addMenu,
         selectedIndex: moveAddMenuSelection(state.addMenu.selectedIndex, delta),
       }
+      requestRerender()
+    },
+    moveHistorySelection(delta: number): void {
+      if (!state.historyVisible) {
+        return
+      }
+      state.historySelectedIndex = moveHistorySelection(state.historySelectedIndex, delta, getVisibleHistoryIds().length)
       requestRerender()
     },
     moveMessageMenuSelection(delta: number): void {
@@ -2221,6 +2295,9 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     toggleHistory(): void {
       state.historyVisible = !state.historyVisible
       if (state.historyVisible) {
+        // Each opening starts with all sessions and the first one highlighted.
+        state.historyFilter = ''
+        state.historySelectedIndex = 0
         state.addMenu = closedAddMenu
         state.messageMenu = closedMessageMenu
         state.permissionMenu = closedPermissionMenu

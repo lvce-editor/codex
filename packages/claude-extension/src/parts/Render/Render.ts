@@ -25,7 +25,6 @@ import { getAccountNotice } from '../GetAccountNotice/GetAccountNotice.ts'
 import { getActiveContextFile } from '../GetActiveContextFile/GetActiveContextFile.ts'
 import { getAddMenuItemId } from '../GetAddMenuItemId/GetAddMenuItemId.ts'
 import { getAddMenuSelectedIndex } from '../GetAddMenuSelectedIndex/GetAddMenuSelectedIndex.ts'
-import { getChatHistorySections } from '../GetChatHistorySections/GetChatHistorySections.ts'
 import { getFullChatTitle } from '../GetChatTitle/GetChatTitle.ts'
 import { getContentLines } from '../GetContentLines/GetContentLines.ts'
 import { getCurrentPermissionModeId } from '../GetCurrentPermissionModeId/GetCurrentPermissionModeId.ts'
@@ -33,6 +32,8 @@ import { getDateSeparatorLabels } from '../GetDateSeparatorLabels/GetDateSeparat
 import { getEntryClassName } from '../GetEntryClassName/GetEntryClassName.ts'
 import { getFolderName } from '../GetFolderName/GetFolderName.ts'
 import { defaultHeaderTitle, getHeaderTitle } from '../GetHeaderTitle/GetHeaderTitle.ts'
+import { getHistoryItemIds } from '../GetHistoryItemIds/GetHistoryItemIds.ts'
+import { historyFilterName } from '../GetHistoryKeyContext/GetHistoryKeyContext.ts'
 import { getItemAt } from '../GetItemAt/GetItemAt.ts'
 import { getModelButtonLabel } from '../GetModelButtonLabel/GetModelButtonLabel.ts'
 import { getModelItemId, getModelItemKey } from '../GetModelItemKey/GetModelItemKey.ts'
@@ -49,6 +50,7 @@ import { getRunElapsedLabel } from '../GetRunElapsedLabel/GetRunElapsedLabel.ts'
 import { getToolSummary } from '../GetToolSummary/GetToolSummary.ts'
 import { getUnavailableNotice } from '../GetUnavailableNotice/GetUnavailableNotice.ts'
 import { getUsageWarning } from '../GetUsageWarning/GetUsageWarning.ts'
+import { getVisibleHistorySections } from '../GetVisibleHistorySections/GetVisibleHistorySections.ts'
 import { getWriteContent } from '../GetWriteContent/GetWriteContent.ts'
 import { groupBlocks } from '../GroupBlocks/GroupBlocks.ts'
 import { headerButton } from '../HeaderButton/HeaderButton.ts'
@@ -56,6 +58,7 @@ import { getVisibleBlocks } from '../HiddenTools/HiddenTools.ts'
 import { type CodeHighlighter, noHighlighter } from '../HighlightedCode/HighlightedCode.ts'
 import { iconButton } from '../IconButton/IconButton.ts'
 import { isPromptBlank } from '../IsPromptBlank/IsPromptBlank.ts'
+import { moveHistorySelection } from '../MoveHistorySelection/MoveHistorySelection.ts'
 import { moveModelMenuSelection } from '../MoveModelMenuSelection/MoveModelMenuSelection.ts'
 import { paragraph } from '../Paragraph/Paragraph.ts'
 import { permissionMenuTitle, type PermissionMenuState } from '../PermissionModes/PermissionModes.ts'
@@ -125,6 +128,12 @@ export interface ClaudeViewState {
   forkSource: ForkSource | null
   // Previous chats, without the open chat.
   history: readonly ClaudeChat[]
+  // The text that narrows the session history to the sessions whose titles
+  // contain it.
+  historyFilter: string
+  // The index of the highlighted session among the sessions shown. Enter
+  // resumes it.
+  historySelectedIndex: number
   historyVisible: boolean
   // A message about a finished action, such as rewinding code.
   info: string
@@ -253,6 +262,14 @@ export const getCurrentChat = (state: Readonly<ClaudeViewState>): ClaudeChat => 
   updatedAt: state.chatUpdatedAt,
 })
 
+// A filter that matches nothing says so, but an empty history keeps its text.
+const getHistoryEmptyText = (state: Readonly<ClaudeViewState>): string => {
+  if (state.historyFilter.trim()) {
+    return 'No sessions found'
+  }
+  return state.loadingSessions ? 'Loading sessions…' : 'No previous chats'
+}
+
 /**
 The session history menu below the header, like the past conversations of
 the Claude Code VS Code extension.
@@ -261,14 +278,26 @@ export const renderHistory = (state: Readonly<ClaudeViewState>, now: number): Tr
   if (!state.historyVisible) {
     return []
   }
-  const sections = getChatHistorySections(state.history, getCurrentChat(state), now, state.savedSessions)
-  const emptyText = state.loadingSessions ? 'Loading sessions…' : 'No previous chats'
+  const sections = getVisibleHistorySections(state.history, getCurrentChat(state), now, state.savedSessions, state.historyFilter)
+  const itemIds = getHistoryItemIds(sections)
+  const selectedId = itemIds[moveHistorySelection(state.historySelectedIndex, 0, itemIds.length)] || ''
+  const emptyText = getHistoryEmptyText(state)
   return [
     div(
       'ClaudeHistory',
       [
         div('ClaudeHistoryHeader', [span('ClaudeHistoryTitle', 'Session history')]),
-        ...(sections.length > 0 ? sections.map(renderHistorySection) : [paragraph('ClaudeHistoryEmpty', emptyText)]),
+        element(VirtualDomElements.Input, 'ClaudeHistorySearch', [], {
+          ariaLabel: 'Search sessions',
+          name: historyFilterName,
+          onFocus: 'handleFocus',
+          onInput: 'handleInput',
+          placeholder: 'Search sessions…',
+          value: state.historyFilter,
+        }),
+        ...(sections.length > 0
+          ? sections.map((section) => renderHistorySection(section, selectedId))
+          : [paragraph('ClaudeHistoryEmpty', emptyText)]),
       ],
       { ariaLabel: 'Session history', role: 'menu' },
     ),

@@ -25,6 +25,8 @@ export const createInitialState = (): ClaudeViewState => ({
   expandedTools: [],
   forkSource: null,
   history: [],
+  historyFilter: '',
+  historySelectedIndex: 0,
   historyVisible: false,
   info: '',
   loadingSessions: false,
