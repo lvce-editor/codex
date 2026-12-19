@@ -133,3 +133,69 @@ test('numbers footnotes by definition order', () => {
   const markdown = ['First[^b] then[^a].', '[^a]: alpha', '[^b]: beta'].join('\n')
   expect(texts(markdown)).toEqual(['First', '2', ' then', '1', '.', 'Footnotes', 'alpha', 'beta'])
 })
+
+const findLink = (markdown: string): Readonly<Record<string, unknown>> | undefined =>
+  nodes(markdown).find((node: Readonly<Record<string, unknown>>) => node.className === 'ClaudeMarkdownLink')
+
+test('renders a markdown link as a clickable element with its label', () => {
+  const markdown = 'Read [the docs](https://example.com/docs) first.'
+  expect(texts(markdown)).toEqual(['Read ', 'the docs', ' first.'])
+  expect(findLink(markdown)).toMatchObject({
+    name: 'link:https://example.com/docs',
+    onClick: 'handleClick',
+    title: 'https://example.com/docs',
+    type: VirtualDomElements.Span,
+  })
+})
+
+test('renders a bare https URL as a link without the sentence punctuation', () => {
+  const markdown = 'See https://example.com/a.'
+  expect(texts(markdown)).toEqual(['See ', 'https://example.com/a', '.'])
+  expect(findLink(markdown)).toMatchObject({ name: 'link:https://example.com/a' })
+})
+
+test('keeps a closing parenthesis that belongs to the URL', () => {
+  expect(texts('[wiki](https://en.wikipedia.org/wiki/Foo_(bar))')).toEqual(['wiki'])
+  expect(findLink('[wiki](https://en.wikipedia.org/wiki/Foo_(bar))')).toMatchObject({
+    name: 'link:https://en.wikipedia.org/wiki/Foo_(bar)',
+  })
+  expect(texts('(see https://x.y/a_(b))')).toEqual(['(see ', 'https://x.y/a_(b)', ')'])
+})
+
+test('renders links with other schemes as plain text, never as clickable links', () => {
+  expect(texts('[x](javascript:alert(1))')).toEqual(['x'])
+  expect(classNames('[x](javascript:alert(1))')).not.toContain('ClaudeMarkdownLink')
+  expect(texts('[file](file:///etc/passwd)')).toEqual(['file'])
+  expect(classNames('[file](file:///etc/passwd)')).not.toContain('ClaudeMarkdownLink')
+})
+
+test('keeps links inside inline code raw', () => {
+  expect(texts('Use `[a](https://a.b)` here.')).toEqual(['Use ', '[a](https://a.b)', ' here.'])
+  expect(texts('Run `curl https://a.b`')).toEqual(['Run ', 'curl https://a.b'])
+  expect(classNames('`https://a.b`')).not.toContain('ClaudeMarkdownLink')
+})
+
+test('does not throw on unbalanced link syntax and keeps it as text', () => {
+  expect(texts('[text](https://a.b/c_(d')).toEqual(['[text](https://a.b/c_(d'])
+  expect(texts('[x](https://a.b')).toEqual(['[x](https://a.b'])
+  expect(texts('[x](')).toEqual(['[x]('])
+  expect(classNames('[text](https://a.b/c_(d')).not.toContain('ClaudeMarkdownLink')
+})
+
+test('keeps a link without a label or URL as plain text', () => {
+  expect(texts('[x]()')).toEqual(['[x]()'])
+  expect(texts('[](https://a.b)')).toEqual(['[](https://a.b)'])
+  expect(classNames('[](https://a.b)')).not.toContain('ClaudeMarkdownLink')
+})
+
+test('links several URLs in a list item', () => {
+  const markdown = '- [a](https://a.b) and [b](https://b.c)'
+  expect(types(markdown)).toContain(VirtualDomElements.Li)
+  expect(texts(markdown)).toEqual(['a', ' and ', 'b'])
+  expect(classNames(markdown).filter((className) => className === 'ClaudeMarkdownLink')).toHaveLength(2)
+})
+
+test('does not start an autolink inside a word', () => {
+  expect(classNames('xhttps://a.b')).not.toContain('ClaudeMarkdownLink')
+  expect(texts('xhttps://a.b')).toEqual(['xhttps://a.b'])
+})
