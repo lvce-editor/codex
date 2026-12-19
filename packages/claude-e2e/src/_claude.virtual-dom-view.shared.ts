@@ -445,6 +445,60 @@ export const setPlanFeedback = async (Command: Command, value: string): Promise<
   await Command.execute('Viewlet.executeViewletCommand', await getViewUid(Command), 'handleInput', 'planFeedback', value)
 }
 
+/**
+Types into the search field of the session history.
+*/
+export const setHistoryFilter = async (Command: Command, value: string): Promise<void> => {
+  await Command.execute('Viewlet.executeViewletCommand', await getViewUid(Command), 'handleInput', 'historyFilter', value)
+}
+
+/**
+Gives the search field of the session history the focus, as a click on it does.
+*/
+export const focusHistorySearch = async (Command: Command): Promise<void> => {
+  await Command.execute('Viewlet.executeViewletCommand', await getViewUid(Command), 'handleFocus', 'historyFilter')
+}
+
+const searchSessionPrompt = (content: string): Readonly<Record<string, unknown>> => ({
+  isSidechain: false,
+  message: { content, role: 'user' },
+  parentUuid: null,
+  timestamp: '2026-12-01T10:00:00.000Z',
+  type: 'user',
+  uuid: 'p1',
+})
+
+const searchSessionReply = (text: string): Readonly<Record<string, unknown>> => ({
+  isSidechain: false,
+  message: { content: [{ text, type: 'text' }], id: 'message-a1', role: 'assistant' },
+  parentUuid: 'p1',
+  timestamp: '2026-12-01T10:00:01.000Z',
+  type: 'assistant',
+  uuid: 'a1',
+})
+
+/**
+Three saved sessions for the search of the session history, newest first: the
+titles are "Fix flaky login", "README outline" and "Sum an array".
+*/
+export const searchableSessions: readonly MockSession[] = [
+  {
+    ageMs: 5 * 60_000,
+    lines: [searchSessionPrompt('Fix flaky login'), searchSessionReply('It retries the flaky test.')],
+    sessionId: 'search-login',
+  },
+  {
+    ageMs: 2 * 3_600_000,
+    lines: [searchSessionPrompt('README outline'), searchSessionReply('It has an outline.')],
+    sessionId: 'search-outline',
+  },
+  {
+    ageMs: 24 * 3_600_000,
+    lines: [searchSessionPrompt('Sum an array'), searchSessionReply('It adds the numbers.')],
+    sessionId: 'search-sum',
+  },
+]
+
 export const clickButton = async (Command: Command, name: string): Promise<void> => {
   await Command.execute('Viewlet.executeViewletCommand', await getViewUid(Command), 'handleClick', name)
 }

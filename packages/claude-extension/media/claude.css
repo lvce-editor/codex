@@ -178,6 +178,27 @@
   background: var(--ListActiveSelectionBackground, #04395e);
 }
 
+.ClaudeHistoryItemSelected {
+  background: var(--ListHoverBackground, rgba(90, 93, 94, 0.31));
+}
+
+.ClaudeHistorySearch {
+  background: var(--InputBackground, #3c3c3c);
+  border: 1px solid var(--InputBorder, #3c3c3c);
+  border-radius: 4px;
+  box-sizing: border-box;
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+  margin: 2px 10px 6px;
+  outline: none;
+  padding: 4px 8px;
+}
+
+.ClaudeHistorySearch:focus {
+  border-color: var(--FocusBorder, #007fd4);
+}
+
 .ClaudeHistoryItemTitle {
   flex: 1 1 auto;
   min-width: 0;
