@@ -177,6 +177,16 @@ export const getPermissionDescription = (pending: Readonly<PendingPermission>): 
   return description === getPermissionDetail(pending).trim() ? '' : description
 }
 
+/**
+What Escape does on the permission card. While "Tell Claude what to do instead"
+has the focus, it clears the field and keeps the card open, so that typing
+there never denies the tool call by accident. Otherwise it chooses No.
+*/
+export type PermissionCancelAction = 'clearFeedback' | 'deny'
+
+export const getPermissionCancelAction = (card: Readonly<PermissionCardState>): PermissionCancelAction =>
+  card.feedbackFocused ? 'clearFeedback' : 'deny'
+
 export const getPermissionOptionElementId = (id: PermissionOptionId): string => `ClaudePermissionOption-${id}`
 
 export const findPermissionOption = (pending: Readonly<PendingPermission>, id: string): PermissionOption | undefined =>

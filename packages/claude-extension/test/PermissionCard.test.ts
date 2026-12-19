@@ -14,6 +14,7 @@ import {
   createPermissionCard,
   findPermissionOption,
   getAllowAlwaysLabel,
+  getPermissionCancelAction,
   getPermissionCardLabel,
   getPermissionCardTitle,
   getPermissionDescription,
@@ -229,4 +230,12 @@ test('renders the command, the description and the choices of a Bash card', () =
   expect(html).not.toContain('sendPermissionFeedback')
   const typed = JSON.stringify(render({ ...createInitialState(), permission: { ...card, feedback: 'Use pnpm' } }))
   expect(typed).toContain('sendPermissionFeedback')
+})
+
+test('makes Escape clear the feedback field while it has the focus, and deny otherwise', () => {
+  const card = createPermissionCard('run-1', bashPermission())
+  expect(getPermissionCancelAction(card)).toBe('deny')
+  expect(getPermissionCancelAction({ ...card, feedback: 'Use pnpm' })).toBe('deny')
+  expect(getPermissionCancelAction({ ...card, feedbackFocused: true })).toBe('clearFeedback')
+  expect(getPermissionCancelAction({ ...card, feedback: 'Use pnpm', feedbackFocused: true })).toBe('clearFeedback')
 })

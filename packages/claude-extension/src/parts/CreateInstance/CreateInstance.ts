@@ -115,6 +115,7 @@ import { parseFileReference } from '../ParseFileReference/ParseFileReference.ts'
 import {
   createPermissionCard,
   findPermissionOption,
+  getPermissionCancelAction,
   getPermissionOptions,
   permissionCardSelector,
   permissionFeedbackName,
@@ -2050,7 +2051,18 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       })
     },
     async cancelPermission(): Promise<void> {
-      const option = state.permission ? findPermissionOption(state.permission.pending, 'deny') : undefined
+      const card = state.permission
+      if (!card) {
+        return
+      }
+      // Escape in the feedback field clears it; the card stays open and no
+      // response is sent.
+      if (getPermissionCancelAction(card) === 'clearFeedback') {
+        state.permission = { ...card, feedback: '' }
+        requestRerender()
+        return
+      }
+      const option = findPermissionOption(card.pending, 'deny')
       if (option) {
         await choosePermission(option)
       }
