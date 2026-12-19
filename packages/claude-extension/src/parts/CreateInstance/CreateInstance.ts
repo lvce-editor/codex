@@ -246,6 +246,9 @@ export const getRewoundMessage = (prompt: string): string => `Rewound code to be
 // the prompt.
 export const newChatFocusContextKey = 'claude.newChatFocus'
 
+// The click names of items that open a chat.
+const openChatClickRegex = /^(?:history|recentSession):/
+
 // Flips when the text field of a chosen Other option should get the focus.
 export const questionInputFocusContextKey = 'claude.questionInputFocus'
 
@@ -1172,8 +1175,10 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       instance.selectPermissionMode(name.slice('permission:'.length))
     } else if (name.startsWith('removeAttachment:')) {
       instance.removeAttachment(Number(name.slice('removeAttachment:'.length)))
-    } else if (name.startsWith('history:')) {
-      await instance.openChat(name.slice('history:'.length))
+    } else if (openChatClickRegex.test(name)) {
+      // Items of the session history and recent sessions of the empty state,
+      // such as `history:chat-1` or `recentSession:session:abc`.
+      await instance.openChat(name.slice(name.indexOf(':') + 1))
     } else if (name.startsWith('messageActions:')) {
       instance.toggleMessageMenu(name.slice('messageActions:'.length))
     } else if (name.startsWith('messageAction:')) {
@@ -2001,6 +2006,9 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       )
       useInitialPermissionMode()
       await loadAccount()
+      // The empty state lists the recent sessions, which can include sessions
+      // started outside of the view meanwhile.
+      void loadSessions()
     },
     async openChat(id: string): Promise<void> {
       if (id === currentChatId || id === state.chatId) {
@@ -2134,7 +2142,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       useInitialPermissionMode()
       schedulePromptCacheRerender()
       requestRerender()
-      await loadAccount()
+      await Promise.all([loadAccount(), loadSessions()])
     },
     async runMessageAction(action: MessageActionId, entryId: string): Promise<void> {
       state.messageMenu = closedMessageMenu
@@ -2439,7 +2447,8 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
   // Include the login state and settings in the first render when they are
   // quick to read. A rerender requested before the view is registered would be
   // lost.
-  await Promise.race([Promise.all([loadAccount(), loadInitialSettings(), refreshActiveFile()]), delay(initialAccountTimeout)])
+  // The saved sessions are listed on the empty state.
+  await Promise.race([Promise.all([loadAccount(), loadInitialSettings(), refreshActiveFile(), loadSessions()]), delay(initialAccountTimeout)])
   scheduleActiveFileRefresh(activeFilePollDelay)
   return instance
 }

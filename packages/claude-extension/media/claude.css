@@ -475,6 +475,65 @@ Jump to latest button floats over the bottom of the transcript. */
 }
 
 /*
+ * The newest sessions below the welcome text, like the recent sessions of the
+ * Claude Code VS Code extension. A click resumes the session.
+ */
+.ClaudeRecentSessions {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  margin-top: 16px;
+  max-width: 340px;
+  text-align: left;
+  width: 100%;
+}
+
+.ClaudeRecentSessionsTitle {
+  color: var(--DescriptionForeground, #9d9d9d);
+  font-size: 12px;
+  padding: 0 8px 6px;
+}
+
+.ClaudeRecentSession {
+  align-items: center;
+  background: transparent;
+  border: none;
+  border-radius: 4px;
+  color: inherit;
+  cursor: pointer;
+  display: flex;
+  font: inherit;
+  font-size: 13px;
+  gap: 8px;
+  padding: 5px 8px;
+  text-align: left;
+  width: 100%;
+}
+
+.ClaudeRecentSession:hover {
+  background: var(--ListHoverBackground, rgba(90, 93, 94, 0.31));
+}
+
+.ClaudeRecentSession:focus-visible {
+  outline: 1px solid var(--FocusBorder, #007fd4);
+  outline-offset: -1px;
+}
+
+.ClaudeRecentSessionTitle {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ClaudeRecentSessionTime {
+  color: var(--DescriptionForeground, #9d9d9d);
+  flex: 0 0 auto;
+  font-size: 12px;
+}
+
+/*
  * Shown in place of the welcome text when the claude CLI cannot run at all:
  * the Claude mark with an error badge, what happened, what to do about it, a
  * Retry button and the technical details apart from the explanation.
