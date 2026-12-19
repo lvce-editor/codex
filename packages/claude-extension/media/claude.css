@@ -932,6 +932,15 @@ Jump to latest button floats over the bottom of the transcript. */
   text-indent: -2ch;
 }
 
+/* Added and removed lines of a diff block. */
+.ClaudeCodeLineAdded {
+  background: var(--DiffEditorInsertedLineBackground, rgba(155, 185, 85, 0.12));
+}
+
+.ClaudeCodeLineRemoved {
+  background: var(--DiffEditorRemovedLineBackground, rgba(255, 0, 0, 0.12));
+}
+
 .ClaudeToolHeader {
   display: flex;
   gap: 6px;
