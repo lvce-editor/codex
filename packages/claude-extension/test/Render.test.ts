@@ -1,4 +1,4 @@
-// cspell:ignore xhigh menuitemradio todos Noticeerror
+// cspell:ignore xhigh menuitemradio todos Noticeerror ultracode
 
 import { expect, test } from '@jest/globals'
 import { VirtualDomElements } from '@lvce-editor/virtual-dom-worker'
@@ -534,6 +534,38 @@ test('renders the Model menu with the models, then the effort levels', () => {
   expect(findByClass(state, 'ClaudeModelEffortStep')).toEqual(
     expect.arrayContaining([expect.objectContaining({ ariaLabel: 'Extra high', role: 'menuitemradio', title: 'Extra high' })]),
   )
+})
+
+test('renders the Ultracode switch below the effort levels, on when chosen', () => {
+  const state: ClaudeViewState = {
+    ...createInitialState(),
+    // The five models and six effort levels come before the Ultracode switch.
+    modelMenu: { selectedIndex: 11, visible: true },
+    selectedUltracode: true,
+  }
+  const names = (className: string): unknown[] => findByClass(state, className).map((node: Readonly<Record<string, unknown>>) => node.name)
+
+  expect(findByClass(state, 'ClaudeModelUltracode')).toEqual([
+    expect.objectContaining({ ariaChecked: true, id: 'ClaudeModelItem-ultracode-on', name: 'modelChoice:ultracode:on', role: 'menuitemcheckbox' }),
+  ])
+  expect(names('ClaudeModelUltracodeSelected')).toEqual(['modelChoice:ultracode:on'])
+  expect(names('ClaudeModelSwitchOn')).toEqual([])
+  expect(getTexts(state)).toContain('Ultracode')
+  expect(findByClass(state, 'ClaudeModelMenu')).toEqual([expect.objectContaining({ ariaActivedescendant: 'ClaudeModelItem-ultracode-on' })])
+  // The effort levels are not affected by the switch.
+  expect(names('ClaudeModelEffortStepChecked')).toEqual(['modelChoice:effort:default'])
+  expect(names('ClaudeModelItemChecked')).toEqual(['modelChoice:model:default'])
+})
+
+test('renders the Ultracode switch off by default', () => {
+  const state: ClaudeViewState = {
+    ...createInitialState(),
+    modelMenu: { selectedIndex: 0, visible: true },
+  }
+
+  expect(findByClass(state, 'ClaudeModelUltracode')).toEqual([expect.objectContaining({ ariaChecked: false })])
+  expect(findByClass(state, 'ClaudeModelSwitch')).toHaveLength(1)
+  expect(findByClass(state, 'ClaudeModelSwitchOn')).toEqual([])
 })
 
 test('renders the effort levels as one compact row filled up to the chosen level', () => {

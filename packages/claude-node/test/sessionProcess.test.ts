@@ -1,3 +1,5 @@
+// cspell:ignore ultracode
+
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types */
 import type { ChildProcessWithoutNullStreams } from 'node:child_process'
 import assert from 'node:assert/strict'
@@ -407,6 +409,8 @@ void test('reuses a session only for the same options', () => {
   assert.notEqual(getSessionConfig({ environmentVariables: { A: '1', B: '2' }, prompt: 'Hi' }, '/other'), config)
   assert.notEqual(getSessionConfig({ environmentVariables: { A: '1', B: '2' }, permissionMode: 'plan', prompt: 'Hi' }, '/repo'), config)
   assert.notEqual(getSessionConfig({ effort: 'high', environmentVariables: { A: '1', B: '2' }, prompt: 'Hi' }, '/repo'), config)
+  // Ultracode is a CLI setting, so a changed switch starts a new CLI process.
+  assert.notEqual(getSessionConfig({ environmentVariables: { A: '1', B: '2' }, prompt: 'Hi', ultracode: true }, '/repo'), config)
 })
 
 void test('uses the mock turn whose text the prompt contains', () => {

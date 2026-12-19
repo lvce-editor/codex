@@ -1,4 +1,4 @@
-// cspell:ignore menuitemradio multiedit
+// cspell:ignore menuitemradio multiedit ultracode
 
 import { VirtualDomElements } from '@lvce-editor/virtual-dom-worker'
 import type { ClaudeChat } from '../ChatHistory/ChatHistory.ts'
@@ -114,6 +114,7 @@ import { renderSlashMenu } from '../RenderSlashMenu/RenderSlashMenu.ts'
 import { renderThinkingBlock } from '../RenderThinkingBlock/RenderThinkingBlock.ts'
 import { renderTodoCard } from '../RenderTodoCard/RenderTodoCard.ts'
 import { renderToolResult, getToggleToolResultName, getToolResultKey } from '../RenderToolResult/RenderToolResult.ts'
+import { renderUltracodeItem } from '../RenderUltracodeItem/RenderUltracodeItem.ts'
 import { renderUnavailable } from '../RenderUnavailable/RenderUnavailable.ts'
 import { renderUsageBanner } from '../RenderUsageBanner/RenderUsageBanner.ts'
 import { renderUsagePanel } from '../RenderUsagePanel/RenderUsagePanel.ts'
@@ -187,7 +188,7 @@ export interface ClaudeViewState {
   mentionFiles: readonly string[] | undefined
   mentionMenu: MentionMenuState
   messageMenu: MessageMenuState
-  // The Model menu, which lists the models and then the effort levels.
+  // The Model menu, which lists the models, the effort levels and Ultracode.
   modelMenu: ModelMenuState
   // The tool call that Claude waits for the permission of, such as an Edit.
   permission: PermissionCardState | null
@@ -234,6 +235,8 @@ export interface ClaudeViewState {
   selectedModel: string
   // The mode chosen in the Modes picker, or an empty string for the CLI default.
   selectedPermissionMode: string
+  // Whether new prompts turn on Ultracode, the switch of the Model menu.
+  selectedUltracode: boolean
   sessionId: string
   // The claude.* settings, read again before they are used.
   settings: ClaudeSettings
@@ -943,13 +946,18 @@ export const renderModelMenu = (state: Readonly<ClaudeViewState>): TreeNode[] =>
   if (!state.modelMenu.visible) {
     return []
   }
-  const items = getModelMenuItems(state.selectedModel, state.selectedEffort, state.resolvedModels)
+  const items = getModelMenuItems(state.selectedModel, state.selectedEffort, state.resolvedModels, state.selectedUltracode)
   const selectedIndex = moveModelMenuSelection(state.modelMenu.selectedIndex, 0, items.length)
   const firstEffort = items.findIndex((item) => item.group === 'effort')
   const modelRows = items.slice(0, firstEffort).map((item, index) => renderModelItem(item, index === selectedIndex))
-  const effortControl = renderEffortControl(items.slice(firstEffort), selectedIndex - firstEffort)
+  const effortControl = renderEffortControl(
+    items.filter((item) => item.group === 'effort'),
+    selectedIndex - firstEffort,
+  )
+  const ultracodeIndex = items.findIndex((item) => item.group === 'ultracode')
+  const ultracodeRow = renderUltracodeItem(items[ultracodeIndex], selectedIndex === ultracodeIndex)
   return [
-    div('ClaudeModelMenu', [span('ClaudeModelMenuSection', modelMenuTitle), ...modelRows, effortControl], {
+    div('ClaudeModelMenu', [span('ClaudeModelMenuSection', modelMenuTitle), ...modelRows, effortControl, ultracodeRow], {
       ariaActivedescendant: getModelItemId(getModelItemKey(items[selectedIndex])),
       ariaLabel: modelMenuTitle,
       role: 'menu',

@@ -1,3 +1,5 @@
+// cspell:ignore ultracode
+
 export type RunStatus = 'completed' | 'failed' | 'running' | 'stopped'
 
 export type ErrorKind = '' | 'billing' | 'exitCode' | 'malformedOutput' | 'notInstalled' | 'notLoggedIn' | 'overloaded' | 'unknown' | 'usageLimit'
@@ -321,6 +323,8 @@ export interface StartRunOptions {
   // Resume the session only up to this assistant message.
   readonly resumeSessionAt?: string
   readonly sessionId: string
+  // Whether the prompt turns on Ultracode, the mode of the Claude CLI setting.
+  readonly ultracode?: boolean
 }
 
 export interface RewindFilesOptions {
