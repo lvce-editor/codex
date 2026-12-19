@@ -44,6 +44,7 @@ import {
 } from '../GetHistoryKeyContext/GetHistoryKeyContext.ts'
 import { getInitialPermissionIndex } from '../GetInitialPermissionIndex/GetInitialPermissionIndex.ts'
 import { getItemAt } from '../GetItemAt/GetItemAt.ts'
+import { getLineCount } from '../GetLineCount/GetLineCount.ts'
 import { getModelChoice } from '../GetModelChoice/GetModelChoice.ts'
 import { getModelMenuItems } from '../GetModelMenuItems/GetModelMenuItems.ts'
 import { getModelRunOptions } from '../GetModelRunOptions/GetModelRunOptions.ts'
@@ -1189,12 +1190,19 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     // The Send button is enabled only while the prompt has text, so it is
     // rendered again when the prompt changes between blank and not blank.
     const sendStateChanged = isPromptBlank(state.prompt) !== isPromptBlank(value)
+    // The prompt grows and shrinks with its lines, which changes the height of
+    // the transcript above it. While the transcript shows its last line, it
+    // keeps showing it.
+    const followLines = getLineCount(state.prompt) !== getLineCount(value) && !state.transcriptScrolledUp
     state.prompt = value
     state.slashMenu = { ...state.slashMenu, selectedIndex: 0 }
     if (getSlashQuery(value) !== undefined) {
       void loadCommands()
     }
-    if (sendStateChanged || wasOpen || isSlashMenuOpen(state)) {
+    if (followLines) {
+      transcriptScroller.scrollToBottom()
+    }
+    if (sendStateChanged || followLines || wasOpen || isSlashMenuOpen(state)) {
       requestRerender()
     }
   }

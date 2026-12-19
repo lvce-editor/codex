@@ -511,6 +511,13 @@ export const selectPermissionMode = async (Command: Command, id: string): Promis
   await clickButton(Command, `permission:${id}`)
 }
 
+/**
+A prompt with this many lines, such as the user types with Shift+Enter
+between them: "Line 1", "Line 2" and so on.
+*/
+export const promptLines = (count: number, prefix = 'Line'): string =>
+  Array.from({ length: count }, (_, index) => `${prefix} ${index + 1}`).join('\n')
+
 export const useMockDataAndShowClaude = async (Command: Command, data: Readonly<MockClaudeData> = {}): Promise<void> => {
   await Command.executeExtensionCommand('claude.show', data)
 }
