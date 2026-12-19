@@ -9,7 +9,9 @@ import { getQuoteText } from '../GetQuoteText/GetQuoteText.ts'
 import { getTaskMarker } from '../GetTaskMarker/GetTaskMarker.ts'
 import { isDigit } from '../IsDigit/IsDigit.ts'
 import { isFence } from '../IsFence/IsFence.ts'
+import { isFileReferenceCode } from '../IsFileReferenceCode/IsFileReferenceCode.ts'
 import { isSafeLinkUrl } from '../IsSafeLinkUrl/IsSafeLinkUrl.ts'
+import { parseFileReference } from '../ParseFileReference/ParseFileReference.ts'
 import { renderCodeBlock } from '../RenderCodeBlock/RenderCodeBlock.ts'
 import { strongNode } from '../StrongNode/StrongNode.ts'
 import { textNode } from '../TextNode/TextNode.ts'
@@ -17,7 +19,9 @@ import { textNode } from '../TextNode/TextNode.ts'
 // A small Markdown renderer for Claude's replies: paragraphs, headings, lists (with
 // read-only task checkboxes), quote blocks, fenced code blocks, tables (GFM), inline code, bold and
 // italic text, strike-through, images (rendered as alt-text chips, never loaded),
-// footnotes, and http(s) links (clicking one opens it externally). Anything else stays text.
+// footnotes, http(s) links (clicking one opens it externally) and file references in links and
+// inline code, such as [math.js](math.js#L3) or `src/a.ts:12:5` (clicking one opens the file in
+// the editor at its line). Anything else stays text.
 
 export interface ListItem {
   readonly checked?: boolean
@@ -300,10 +304,36 @@ export const getAutolinkSpan = (text: string, index: number): LinkSpan | undefin
   return { end: index + url.length, label: url, url }
 }
 
-// A safe link is clickable; any other scheme keeps only its label as text.
+/**
+The click name of a file reference, such as `fileLink:src/a.ts:12`. The click
+parses the reference again, so the name holds the text of the reference.
+*/
+export const getFileLinkName = (reference: string): string => `fileLink:${reference}`
+
+// A file reference in inline code, such as `src/a.ts:12:5`. It stays code and opens the file on click.
+const renderInlineCode = (code: string): TreeNode => {
+  if (!isFileReferenceCode(code)) {
+    return codeNode(code)
+  }
+  return element(VirtualDomElements.Code, 'ClaudeInlineCode ClaudeMarkdownFileLink', [textNode(code)], {
+    name: getFileLinkName(code),
+    onClick: 'handleClick',
+    title: code,
+  })
+}
+
+// A safe web link opens externally and a link to a file, such as [math.js](math.js#L3), opens the
+// file in the editor. Any other scheme keeps only its label as text.
 const renderLink = (link: Readonly<LinkSpan>): TreeNode => {
   if (!isSafeLinkUrl(link.url)) {
-    return textNode(link.label)
+    if (!parseFileReference(link.url)) {
+      return textNode(link.label)
+    }
+    return element(VirtualDomElements.Span, 'ClaudeMarkdownLink ClaudeMarkdownFileLink', [textNode(link.label)], {
+      name: getFileLinkName(link.url),
+      onClick: 'handleClick',
+      title: link.url,
+    })
   }
   return element(VirtualDomElements.Span, 'ClaudeMarkdownLink', [textNode(link.label)], {
     name: `link:${link.url}`,
@@ -322,7 +352,7 @@ const getInlineNode = (text: string, index: number, footnotes: readonly Footnote
   const inlineSpan = getInlineSpan(text, index)
   if (inlineSpan) {
     const { end, inner, marker } = inlineSpan
-    return { end, node: marker === '`' ? codeNode(inner) : strongNode(renderInline(inner, footnotes)) }
+    return { end, node: marker === '`' ? renderInlineCode(inner) : strongNode(renderInline(inner, footnotes)) }
   }
   const emphasis = getEmphasisSpan(text, index)
   if (emphasis) {

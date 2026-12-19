@@ -101,9 +101,11 @@ import { moveQuestionFocus } from '../MoveQuestionFocus/MoveQuestionFocus.ts'
 import { moveSlashSelection } from '../MoveSlashSelection/MoveSlashSelection.ts'
 import { needsCommandArgument } from '../NeedsCommandArgument/NeedsCommandArgument.ts'
 import { idleSignIn, providerDocsUrl, signInRequiredMessage, upgradeUrl, usageUrl } from '../Notices/Notices.ts'
+import { openFileReference } from '../OpenFileReference/OpenFileReference.ts'
 import { openToolFile } from '../OpenToolFile/OpenToolFile.ts'
 import { openWebPage } from '../OpenWebPage/OpenWebPage.ts'
 import { parseCodeBlockCopyName } from '../ParseCodeBlockCopyName/ParseCodeBlockCopyName.ts'
+import { parseFileReference } from '../ParseFileReference/ParseFileReference.ts'
 import {
   createPermissionCard,
   findPermissionOption,
@@ -212,6 +214,8 @@ export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
   readonly openChat: (id: string) => Promise<void>
   // Writes the failure of an entry to the Claude output channel and shows it.
   readonly openErrorLogs: (entryId: string) => Promise<void>
+  // Opens the file of a file reference in a reply, such as src/a.ts:12:5.
+  readonly openFileLink: (target: string) => Promise<void>
   readonly openModelMenu: (group?: ModelMenuGroup) => void
   readonly openPermissionMenu: () => void
   readonly openToolCallFile: (blockId: string) => Promise<void>
@@ -1480,6 +1484,10 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       await instance.copyCodeBlock(name)
       return
     }
+    if (name.startsWith('fileLink:')) {
+      await instance.openFileLink(name.slice('fileLink:'.length))
+      return
+    }
     if (name.startsWith('link:')) {
       // A link in a reply, such as `link:https://example.com`. The scheme is
       // checked again here, so a crafted name cannot open another scheme.
@@ -2479,6 +2487,23 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       const entry = state.entries.find((item) => item.id === entryId)
       if (entry) {
         await showErrorLogs(entry)
+      }
+    },
+    // Opens the file of a file reference in a reply, such as src/a.ts:12:5 or
+    // math.js#L3, at its line. A missing file or a file outside of the
+    // workspace folder is shown as an error in the view.
+    async openFileLink(target: string): Promise<void> {
+      const reference = parseFileReference(target)
+      if (!reference) {
+        return
+      }
+      try {
+        const problem = await openFileReference(reference)
+        if (problem) {
+          showError(new Error(problem))
+        }
+      } catch (error) {
+        showError(error)
       }
     },
     openModelMenu(group: ModelMenuGroup = 'model'): void {
