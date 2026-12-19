@@ -1,6 +1,7 @@
 import type { ToolStatus } from '../ClaudeTypes/ClaudeTypes.ts'
 import type { StreamState, JsonRecord } from '../StreamJsonParser/StreamJsonParser.ts'
 import { getString } from '../GetString/GetString.ts'
+import { getToolFailure } from '../GetToolFailure/GetToolFailure.ts'
 import { getToolResultText } from '../GetToolResultText/GetToolResultText.ts'
 import { maximumToolResultCharacters } from '../StreamJsonParser/StreamJsonParser.ts'
 import { updateBlock } from '../UpdateBlock/UpdateBlock.ts'
@@ -20,14 +21,17 @@ export const handleToolResult = (state: StreamState, result: JsonRecord, now: nu
   } else if (inBackground) {
     status = 'running'
   }
-  return updateBlock(state, position === -1 ? undefined : position, (block) =>
-    block.type === 'tool'
-      ? {
-          ...block,
-          ...(startedAt !== undefined && !inBackground && { durationMs: Math.max(0, now - startedAt) }),
-          result: text.slice(0, maximumToolResultCharacters),
-          status,
-        }
-      : block,
-  )
+  return updateBlock(state, position === -1 ? undefined : position, (block) => {
+    if (block.type !== 'tool') {
+      return block
+    }
+    const failure = getToolFailure(block.name, text, isError)
+    return {
+      ...block,
+      ...(startedAt !== undefined && !inBackground && { durationMs: Math.max(0, now - startedAt) }),
+      ...(failure && { failure }),
+      result: text.slice(0, maximumToolResultCharacters),
+      status,
+    }
+  })
 }
