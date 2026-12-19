@@ -134,6 +134,11 @@ export interface ClaudeViewState {
   promptCacheExpiresAt: number
   // The last reported prompt cache lifetime in seconds, or 0 when unknown.
   promptCacheTtlSeconds: number
+  // Counts the times that the view replaced the text of the prompt field, for
+  // example to add an @ mention. Lvce Editor keeps the text of a focused field
+  // when a render changes only its value, so the field also gets a new
+  // data-prompt-revision attribute.
+  promptRevision: number
   // Questions of the AskUserQuestion tool that Claude waits for, with the
   // answers being chosen, or null.
   question: QuestionFormState | null
@@ -768,6 +773,7 @@ export const renderComposer = (state: Readonly<ClaudeViewState>, now: number): T
       onFocus: 'handleFocus',
       onInput: 'handleInput',
       placeholder: busy ? 'Queue another message…' : 'Ask Claude to do something…',
+      ...(state.promptRevision > 0 && { 'data-prompt-revision': String(state.promptRevision) }),
       value: state.prompt,
     }),
     ...(state.error ? [paragraph('ClaudeErrorMessage', state.error)] : []),

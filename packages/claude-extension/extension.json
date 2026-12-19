@@ -83,6 +83,8 @@
   "activation": [
     "onView:claude.views.chat",
     "onCommand:claude.attachFile",
+    "onCommand:claude.focusInput",
+    "onCommand:claude.insertMention",
     "onCommand:claude.newChat",
     "onCommand:claude.refreshAccount",
     "onCommand:claude.show",
@@ -107,6 +109,14 @@
     {
       "id": "claude.attachFile",
       "label": "Claude Code: Attach File"
+    },
+    {
+      "id": "claude.focusInput",
+      "label": "Claude Code: Focus Input"
+    },
+    {
+      "id": "claude.insertMention",
+      "label": "Claude Code: Insert @-Mention of Current File"
     },
     {
       "id": "claude.refreshAccount",
@@ -269,6 +279,14 @@
     }
   ],
   "keybindings": [
+    {
+      "key": "Ctrl+Escape",
+      "command": "claude.focusInput"
+    },
+    {
+      "key": "Alt+K",
+      "command": "claude.insertMention"
+    },
     {
       "key": "DownArrow",
       "command": "claude.addMenu.selectNext",
