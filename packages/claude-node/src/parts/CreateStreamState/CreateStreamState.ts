@@ -8,6 +8,7 @@ export const createStreamState = (): StreamState => ({
   hasResult: false,
   isError: false,
   lastMessageId: '',
+  model: '',
   output: '',
   promptCacheTtlSeconds: 0,
   promptCacheUsedAt: 0,

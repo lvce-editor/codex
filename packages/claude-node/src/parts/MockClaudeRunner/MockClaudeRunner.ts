@@ -142,6 +142,7 @@ export class MockClaudeRunner {
       errorKind: run.errorKind,
       id: run.id,
       messageId: run.stream.lastMessageId,
+      model: run.stream.model,
       output: run.stream.output,
       plan: run.plans.at(0)?.request.plan || null,
       promptCache: getPromptCacheInfo(run.stream, Date.now()),
