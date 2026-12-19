@@ -12,7 +12,7 @@ export const permissionFocusContextKey = 'claude.permissionFocus'
 // Enter chooses the highlighted option, or sends the feedback from its field.
 export const permissionSubmitContextKey = 'claude.permissionSubmit'
 
-// Escape denies the tool call.
+// Escape denies the tool call, or clears the feedback field while it has the focus.
 export const permissionCancelContextKey = 'claude.permissionCancel'
 
 /**
