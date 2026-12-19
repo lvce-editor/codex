@@ -16,10 +16,12 @@ import {
 import type { ClaudeClient } from '../ClaudeClient/ClaudeClient.ts'
 import type { ClaudeEntry, ErrorKind, LoginMethod, PermissionDecision, PlanDecision, RunSnapshot, ToolBlock } from '../ClaudeTypes/ClaudeTypes.ts'
 import { addAttachment } from '../AddAttachment/AddAttachment.ts'
+import { addAttachments } from '../AddAttachments/AddAttachments.ts'
 import { addChat } from '../AddChat/AddChat.ts'
 import { applyMentionCompletion } from '../ApplyMentionCompletion/ApplyMentionCompletion.ts'
 import { closedAddMenu, openedAddMenu, type AddMenuItemId } from '../Attachments/Attachments.ts'
 import { canSubmitQuestion } from '../CanSubmitQuestion/CanSubmitQuestion.ts'
+import { carryAttachments, takeCarriedAttachments } from '../CarriedAttachments/CarriedAttachments.ts'
 import { currentChatId, savedSessionIdPrefix } from '../ChatHistory/ChatHistory.ts'
 import { closedModelMenu, findClaudeEffort, findClaudeModel, type ModelMenuGroup } from '../ClaudeModels/ClaudeModels.ts'
 import { createChatId } from '../CreateChatId/CreateChatId.ts'
@@ -153,6 +155,9 @@ export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
   readonly acceptModelMenu: () => void
   readonly acceptPermissionMode: () => void
   readonly acceptSlashMenu: () => Promise<void>
+  // Attaches files and folders to the prompt, such as from Add to Claude in
+  // the Explorer, and focuses the prompt. Each path is attached once.
+  readonly addAttachments: (paths: readonly string[]) => void
   readonly attachFile: () => Promise<void>
   // Denies the edit, like the Escape key.
   readonly cancelPermission: () => Promise<void>
@@ -455,6 +460,9 @@ export const activeFileRetryDelay = 5000
 
 export const createInstance = async (context?: ViewContext): Promise<ActiveClaudeViewInstance> => {
   let state: ClaudeViewState = createInitialState()
+  // A new Claude view starts without the attachments of a closed one, see
+  // CarriedAttachments.
+  takeCarriedAttachments()
   let disposed = false
   let followedRunId = ''
   let accountRequest = 0
@@ -1952,6 +1960,11 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       const index = getSlashSelectedIndex(state.slashMenu.selectedIndex, items.length)
       await instance.selectSlashCommand(items[index].id)
     },
+    addAttachments(paths: readonly string[]): void {
+      state.attachments = addAttachments(state.attachments, paths)
+      state.error = ''
+      instance.focusInput()
+    },
     async attachFile(): Promise<void> {
       await pickFile('Attach a file', (path) => {
         state.attachments = addAttachment(state.attachments, path)
@@ -2110,6 +2123,11 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       globalThis.clearTimeout(runElapsedTimer)
       runElapsedTimer = undefined
       activeInstances.delete(instance)
+      // Keep the attachments for Add to Claude, unless another Claude view
+      // was created meanwhile.
+      if (activeInstances.size === 0) {
+        carryAttachments(state.attachments)
+      }
       if (state.activeRunId) {
         try {
           const client = await getClient()
@@ -2675,6 +2693,9 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         activeFile: state.activeFile,
         activeFileDismissed: false,
         addMenu: closedAddMenu,
+        // Files added with Add to Claude before the saved state arrived stay
+        // attached. Saved state from before attachments lacks them.
+        attachments: addAttachments({ ...createInitialState(), ...newState }.attachments, state.attachments),
         // The commands of the CLI can be stale, so the current ones are kept.
         cliCommands: state.cliCommands,
         composerFocused: false,
