@@ -24,11 +24,13 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   await expect(jump).toBeVisible()
   await expect(jump).toHaveText('Jump to latest')
 
-  // More output does not take the user back down, so the button stays.
-  await expect(output).toContainText('Paragraph 20 of the long answer.')
-  await expect(jump).toHaveCount(1)
-  await expect(output).toContainText('Paragraph 40 of the long answer.')
-  await expect(jump).toHaveCount(1)
+  // More output does not take the user back down, so the button stays. Each
+  // expectation waits for only ten more paragraphs, because slow machines
+  // stream them slower than every 50ms.
+  for (const paragraph of [10, 20, 30, 40]) {
+    await expect(output).toContainText(`Paragraph ${paragraph} of the long answer.`)
+    await expect(jump).toHaveCount(1)
+  }
 
   await Command.executeExtensionCommand('claude.stop')
   await expect(status).toHaveText('Stopped')

@@ -6,6 +6,7 @@ import { getEntryErrorMessage } from '../src/parts/GetEntryErrorMessage/GetEntry
 import { getUnavailableNotice } from '../src/parts/GetUnavailableNotice/GetUnavailableNotice.ts'
 import { getUsageLimitMessage } from '../src/parts/GetUsageLimitMessage/GetUsageLimitMessage.ts'
 import { getUsageWarning } from '../src/parts/GetUsageWarning/GetUsageWarning.ts'
+import { notLoggedInMessage, retry, signIn, signInFailedMessage, signingInMessage } from '../src/parts/Notices/Notices.ts'
 
 const resetsRegex = /^You've hit your 5-hour limit\. It resets .+\. Upgrade/
 
@@ -45,11 +46,47 @@ test('shows a notice for a missing CLI, a missing login and the free plan', () =
       message: 'Could not find the Claude CLI',
     }),
   )
-  expect(getAccountNotice(account({ loggedIn: false }))).toEqual(expect.objectContaining({ id: 'notLoggedIn', kind: 'warning' }))
+  expect(getAccountNotice(account({ loggedIn: false }))).toEqual(
+    expect.objectContaining({
+      action: { label: 'Sign in', name: 'signIn', primary: true },
+      id: 'notLoggedIn',
+      kind: 'warning',
+      link: { label: 'Bedrock, Foundry or Vertex setup guide', name: 'openProviderDocs' },
+      message: notLoggedInMessage,
+      secondaryActions: [
+        { label: 'Anthropic Console', name: 'signInConsole' },
+        { label: 'Retry', name: 'refreshAccount' },
+      ],
+    }),
+  )
   // claude.disableLoginPrompt hides only the login notice.
-  expect(getAccountNotice(account({ loggedIn: false }), true)).toBeUndefined()
-  expect(getAccountNotice(account({ installed: false, loggedIn: false }), true)).toEqual(expect.objectContaining({ id: 'notInstalled' }))
+  expect(getAccountNotice(account({ loggedIn: false }), { disableLoginPrompt: true })).toBeUndefined()
+  expect(getAccountNotice(account({ installed: false, loggedIn: false }), { disableLoginPrompt: true })).toEqual(
+    expect.objectContaining({ id: 'notInstalled' }),
+  )
   expect(getAccountNotice(account({ subscriptionType: 'free' }))).toEqual(expect.objectContaining({ id: 'freePlan' }))
+})
+
+test('shows the state of a sign-in in the not logged in notice', () => {
+  const loggedOut = account({ loggedIn: false })
+  expect(getAccountNotice(loggedOut, { signIn: { error: '', status: 'waiting' } })).toEqual(
+    expect.objectContaining({ action: expect.objectContaining({ name: 'signIn' }), kind: 'warning', message: signingInMessage }),
+  )
+  // A failed sign-in keeps its buttons, so that it can be tried again.
+  const failed = getAccountNotice(loggedOut, { signIn: { error: 'OAuth error: invalid code', status: 'failed' } })
+  expect(failed).toEqual(
+    expect.objectContaining({
+      action: signIn,
+      detail: 'OAuth error: invalid code',
+      kind: 'error',
+      message: signInFailedMessage,
+      title: 'Sign-in failed',
+    }),
+  )
+  expect(failed?.secondaryActions).toContainEqual(retry)
+  // Once logged in, a stale sign-in shows no notice.
+  expect(getAccountNotice(account(), { signIn: { error: 'Boom', status: 'failed' } })).toBeUndefined()
+  expect(getAccountNotice(loggedOut, { disableLoginPrompt: true, signIn: { error: 'Boom', status: 'failed' } })).toBeUndefined()
 })
 
 test('describes usage limits for each plan', () => {

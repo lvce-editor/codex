@@ -1,5 +1,5 @@
 import type { ClaudeViewState } from '../Render/Render.ts'
-import { isMenuOpen } from '../GetSettingsKeyContext/GetSettingsKeyContext.ts'
+import { isMenuOpen } from '../IsMenuOpen/IsMenuOpen.ts'
 
 // Questions of the AskUserQuestion tool are shown.
 export const questionOpenContextKey = 'claude.questionOpen'

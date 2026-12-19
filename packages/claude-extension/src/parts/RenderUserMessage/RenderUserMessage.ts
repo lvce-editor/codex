@@ -6,11 +6,27 @@ import { div } from '../Div/Div.ts'
 import { element } from '../Element/Element.ts'
 import { getItemAt } from '../GetItemAt/GetItemAt.ts'
 import { getMessageActionItemId } from '../GetMessageActionItemId/GetMessageActionItemId.ts'
+import { isLongPrompt } from '../IsLongPrompt/IsLongPrompt.ts'
 import { isMessageActionEnabled } from '../IsMessageActionEnabled/IsMessageActionEnabled.ts'
 import { messageActions, messageActionsTitle } from '../MessageActions/MessageActions.ts'
 import { getMessageMenuSelectedIndex } from '../MoveMessageMenuSelection/MoveMessageMenuSelection.ts'
 import { paragraph } from '../Paragraph/Paragraph.ts'
 import { span } from '../Span/Span.ts'
+import { textNode } from '../TextNode/TextNode.ts'
+
+export const getToggleUserMessageName = (entryId: string): string => `toggleUserMessage:${entryId}`
+
+/**
+The button under a long prompt that clamps it or shows all of it.
+*/
+const renderUserMessageToggle = (entryId: string, expanded: boolean): TreeNode =>
+  element(VirtualDomElements.Button, 'ClaudeUserMessageToggle', [textNode(expanded ? 'Show less' : 'Show more')], {
+    ariaExpanded: expanded,
+    ariaLabel: expanded ? 'Collapse message' : 'Expand message',
+    name: getToggleUserMessageName(entryId),
+    onClick: 'handleClick',
+    title: expanded ? 'Collapse message' : 'Expand message',
+  })
 
 export const renderMessageActionsMenu = (entries: readonly ClaudeEntry[], index: number, selectedIndex: number, busy: boolean): TreeNode => {
   const selected = getMessageMenuSelectedIndex(selectedIndex)
@@ -45,20 +61,27 @@ export const renderMessageActionsMenu = (entries: readonly ClaudeEntry[], index:
 
 /**
 The prompt of a turn with its message actions button. The menu of the button
-opens below it.
+opens below it. A long prompt is clamped to its first lines until the user
+expands it with its toggle; expandedUserMessages holds the ids of the expanded
+prompts.
 */
 export const renderUserMessage = (
   entries: readonly ClaudeEntry[],
   index: number,
   messageMenu: Readonly<MessageMenuState>,
   busy: boolean,
+  expandedUserMessages: readonly string[] = [],
 ): TreeNode => {
   const entry = getItemAt(entries, index)
   const prompt = entry?.prompt || ''
   const entryId = entry?.id || ''
   const open = Boolean(entryId) && messageMenu.entryId === entryId
+  const long = Boolean(entryId) && isLongPrompt(prompt)
+  const expanded = long && expandedUserMessages.includes(entryId)
+  const textClassName = long && !expanded ? 'ClaudeUserMessageText ClaudeUserMessageClamped' : 'ClaudeUserMessageText'
   return div(open ? 'ClaudeUserMessage ClaudeUserMessageMenuOpen' : 'ClaudeUserMessage', [
-    paragraph('ClaudeUserMessageText', prompt),
+    paragraph(textClassName, prompt),
+    ...(long ? [renderUserMessageToggle(entryId, expanded)] : []),
     element(VirtualDomElements.Button, open ? 'ClaudeMessageActionsButton ClaudeMessageActionsButtonActive' : 'ClaudeMessageActionsButton', [], {
       ariaExpanded: open,
       ariaHasPopup: 'menu',

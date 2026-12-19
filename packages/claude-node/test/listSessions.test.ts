@@ -206,6 +206,11 @@ const createSessions = async (): Promise<{
   await write('older-session', [prompt('p1', null, 'Older prompt'), assistant('a1', 'p1', 'msg-1', [text('Older reply')])], 600)
   await write('newer-session', [prompt('p1', null, 'Newer prompt'), { aiTitle: 'Newer title', type: 'ai-title' }], 60)
   await write('empty-session', [{ type: 'file-history-snapshot' }], 0)
+  // A corrupt transcript, newer than the others, is skipped.
+  const corruptPath = join(folder, 'corrupt-session.jsonl')
+  await writeFile(corruptPath, '{"type":"user","message":\nnot json\n]]]\n')
+  const corruptTime = new Date(Date.now() - 30 * 1000)
+  await utimes(corruptPath, corruptTime, corruptTime)
   await writeFile(join(folder, 'notes.txt'), '')
   // Sessions of another folder.
   const other = join(configFolder, 'projects', '-other-project')

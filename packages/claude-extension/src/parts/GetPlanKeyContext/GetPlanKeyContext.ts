@@ -1,5 +1,5 @@
 import type { ClaudeViewState } from '../Render/Render.ts'
-import { isMenuOpen } from '../GetSettingsKeyContext/GetSettingsKeyContext.ts'
+import { isMenuOpen } from '../IsMenuOpen/IsMenuOpen.ts'
 
 // The "Accept this plan?" card is shown.
 export const planOpenContextKey = 'claude.planOpen'

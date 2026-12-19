@@ -1,19 +1,34 @@
-import type { ModelMenuItem } from '../ClaudeModels/ClaudeModels.ts'
-import { claudeEfforts, claudeModels } from '../ClaudeModels/ClaudeModels.ts'
+import type { ModelMenuItem, ResolvedModels } from '../ClaudeModels/ClaudeModels.ts'
+import { claudeEfforts, claudeModels, defaultModelLabel } from '../ClaudeModels/ClaudeModels.ts'
+import { getModelDisplayName } from '../GetModelDisplayName/GetModelDisplayName.ts'
+
+const getModelLabel = (value: string, label: string, resolvedModels: ResolvedModels): string => {
+  if (!value) {
+    return defaultModelLabel
+  }
+  const resolved = resolvedModels[value]
+  return resolved ? getModelDisplayName(resolved) : label
+}
 
 /**
 The rows of the Model menu: the models, then the effort levels. Arrow keys move
-through both groups in this order.
+through both groups in this order. Like in the Claude Code VS Code extension,
+the default model is described with the model that it resolved to.
 */
-export const getModelMenuItems = (selectedModel: string, selectedEffort: string): readonly ModelMenuItem[] => [
-  ...claudeModels.map((model) => ({
-    checked: model.value === selectedModel,
-    group: 'model' as const,
-    label: model.label,
-    value: model.value,
-  })),
+export const getModelMenuItems = (selectedModel: string, selectedEffort: string, resolvedModels: ResolvedModels = {}): readonly ModelMenuItem[] => [
+  ...claudeModels.map((model) => {
+    const resolvedDefault = model.value ? '' : resolvedModels['']
+    return {
+      checked: model.value === selectedModel,
+      description: resolvedDefault ? getModelDisplayName(resolvedDefault) : model.description,
+      group: 'model' as const,
+      label: getModelLabel(model.value, model.label, resolvedModels),
+      value: model.value,
+    }
+  }),
   ...claudeEfforts.map((effort) => ({
     checked: effort.value === selectedEffort,
+    description: '',
     group: 'effort' as const,
     label: effort.label,
     value: effort.value,
