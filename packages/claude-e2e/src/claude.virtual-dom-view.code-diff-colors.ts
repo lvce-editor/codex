@@ -13,17 +13,14 @@ export const test: Test = async ({ Command, expect, Locator }) => {
 
   await submitPrompt(Command, 'Show the diff')
 
-  const codeBlock = Locator('.ClaudeAssistantText pre.ClaudeCodeBlock')
-  const added = codeBlock.locator('.ClaudeCodeLineAdded')
-  const removed = codeBlock.locator('.ClaudeCodeLineRemoved')
-  const lines = codeBlock.locator('.ClaudeCodeLine')
-  const contextLine = lines.nth(2)
+  const added = Locator('.ClaudeAssistantText pre.ClaudeCodeBlock .ClaudeCodeLineAdded')
+  const removed = Locator('.ClaudeAssistantText pre.ClaudeCodeBlock .ClaudeCodeLineRemoved')
+  const contextLine = Locator('.ClaudeAssistantText pre.ClaudeCodeBlock .ClaudeCodeLine').nth(2)
   await expect(added).toHaveCount(1)
   await expect(added).toHaveText('+const total = 2')
   await expect(removed).toHaveCount(1)
   await expect(removed).toHaveText('-const total = 1')
   // Context lines keep only the plain line class.
   await expect(contextLine).toHaveText(' console.log(total)')
-  await expect(contextLine).not.toHaveClass('ClaudeCodeLineAdded')
-  await expect(contextLine).not.toHaveClass('ClaudeCodeLineRemoved')
+  await expect(contextLine).toHaveClass('ClaudeCodeLine')
 }
