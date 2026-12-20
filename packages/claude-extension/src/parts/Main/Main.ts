@@ -9,6 +9,7 @@ import {
 import type { MockClaudeData } from '../ClaudeTypes/ClaudeTypes.ts'
 import { addToClaude } from '../AddToClaude/AddToClaude.ts'
 import * as ClaudeView from '../ClaudeView/ClaudeView.ts'
+import { activeInstances } from '../CreateInstance/CreateInstance.ts'
 import { rememberExplorerResource } from '../ExplorerResources/ExplorerResources.ts'
 import { focusInput } from '../FocusInput/FocusInput.ts'
 import { addToClaudeCommandId, getExplorerMenuEntries } from '../GetExplorerMenuEntries/GetExplorerMenuEntries.ts'
@@ -36,7 +37,11 @@ export const activate = async (): Promise<void> => {
   registerCommand({
     execute: () => {
       const trace = ((globalThis as any).__claudeTrace ||= []) as unknown[]
-      return trace.splice(0)
+      const instances = Array.from(activeInstances, (instance) => {
+        const context = instance.getContext()
+        return Object.keys(context).filter((key) => context[key])
+      })
+      return [...trace.splice(0), ['instances', activeInstances.size, instances]]
     },
     id: 'claude.debugTrace',
   })
