@@ -23,6 +23,8 @@ const noSuggestedRule = /suggested no permission rule/
 
 const invalidFeedback = /Invalid permission feedback/
 
+const invalidScope = /Invalid permission scope/
+
 const editInput: Readonly<Record<string, unknown>> = { file_path: '/test/math.js', new_string: 'export const multiply = 1', old_string: '' }
 
 const bashInput: Readonly<Record<string, unknown>> = { command: 'npm init -y --scope=@probe', description: 'Run npm init with @probe scope' }
@@ -184,6 +186,29 @@ void test('allowing a Bash command always sends the suggested rules back', () =>
   })
 })
 
+void test('allowing a Bash command always saves its rules to the chosen scope', () => {
+  const request = getRequest(bashRequest)
+  assert.deepEqual(getPermissionResult(request, assertPermissionAnswer(request, 'allowAlways', '', 'userSettings')), {
+    behavior: 'allow',
+    updatedInput: bashInput,
+    updatedPermissions: [{ ...npmInitSuggestion, destination: 'userSettings' }],
+  })
+  assert.deepEqual(getPermissionResult(request, assertPermissionAnswer(request, 'allowAlways', '', 'projectSettings')), {
+    behavior: 'allow',
+    updatedInput: bashInput,
+    updatedPermissions: [{ ...npmInitSuggestion, destination: 'projectSettings' }],
+  })
+})
+
+void test('the scope is sent with the response line of "don\'t ask again" only', () => {
+  const request = getRequest(bashRequest)
+  const line = getPermissionResponse('request-1', request, assertPermissionAnswer(request, 'allowAlways', '', 'userSettings'))
+  assert.deepEqual(JSON.parse(line).response.response.updatedPermissions, [{ ...npmInitSuggestion, destination: 'userSettings' }])
+  assert.throws(() => assertPermissionAnswer(request, 'allow', '', 'userSettings'), invalidScope)
+  assert.throws(() => assertPermissionAnswer(request, 'allowAlways', '', 'session'), invalidScope)
+  assert.throws(() => assertPermissionAnswer(request, 'allowAlways', '', 42), invalidScope)
+})
+
 void test('denying an edit gives Claude a message', () => {
   assert.deepEqual(getPermissionResult(editRequest, assertPermissionAnswer(editRequest, 'deny')), {
     behavior: 'deny',
@@ -202,7 +227,7 @@ void test('denying another tool gives Claude the message of the CLI', () => {
 void test('telling Claude what to do instead denies the call with the feedback', () => {
   const request = getRequest(bashRequest)
   const answer = assertPermissionAnswer(request, 'deny', '  Use pnpm instead.  ')
-  assert.deepEqual(answer, { decision: 'deny', feedback: 'Use pnpm instead.' })
+  assert.deepEqual(answer, { decision: 'deny', feedback: 'Use pnpm instead.', scope: '' })
   assert.deepEqual(getPermissionResult(request, answer), { behavior: 'deny', message: getPermissionFeedbackMessage('Use pnpm instead.') })
   assert.equal(getPermissionFeedbackMessage('x').endsWith('To tell you how to proceed, the user said:\nx'), true)
   assert.deepEqual(getPermissionResult(editRequest, assertPermissionAnswer(editRequest, 'deny', ' ')), {
