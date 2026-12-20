@@ -2017,6 +2017,7 @@ H4 (H4 to H6 are the size of body text) and are brighter than body text. */
   height: 5px;
   margin: 0 3px 3px 2px;
   transform: rotate(-45deg);
+  transition: transform 0.2s;
   width: 5px;
 }
 
@@ -3688,6 +3689,7 @@ panel of the Claude Code VS Code extension. */
 .ClaudeUsageBarFill {
   background: var(--FocusBorder, #0078d4);
   height: 100%;
+  transition: width 0.3s ease-out;
 }
 
 .ClaudeUsageLimitReset,
@@ -4155,4 +4157,63 @@ wraps below them. */
 .ClaudeFeedbackSend[disabled] {
   cursor: default;
   opacity: 0.5;
+}
+
+/* Hover backgrounds fade instead of switching instantly, in both directions.
+   The transition is on the base rules, so the fade also applies when the
+   pointer leaves. */
+.ClaudeHeaderButton,
+.ClaudeResponseAction,
+.ClaudeMessageActionsButton,
+.ClaudeHistoryItem,
+.ClaudeModelItem,
+.ClaudeSlashItem,
+.ClaudeMentionItem,
+.ClaudePermissionItem,
+.ClaudeButton,
+.ClaudeButtonSecondary {
+  transition: background-color 0.15s;
+}
+
+.ClaudeIconButton {
+  transition: filter 0.15s;
+}
+
+/* Expanded thinking text and tool details fade and slide in. Collapsing
+   removes them from the DOM, so only the expand direction can animate. */
+.ClaudeThinkingText,
+.ClaudeAgentChildren,
+.ClaudeToolResult {
+  animation: ClaudeExpandIn 0.2s ease-out;
+}
+
+@keyframes ClaudeExpandIn {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ClaudeHeaderButton,
+  .ClaudeResponseAction,
+  .ClaudeMessageActionsButton,
+  .ClaudeHistoryItem,
+  .ClaudeModelItem,
+  .ClaudeSlashItem,
+  .ClaudeMentionItem,
+  .ClaudePermissionItem,
+  .ClaudeButton,
+  .ClaudeButtonSecondary,
+  .ClaudeIconButton,
+  .ClaudeAgentChevron,
+  .ClaudeUsageBarFill {
+    transition: none;
+  }
+
+  .ClaudeThinkingText,
+  .ClaudeAgentChildren,
+  .ClaudeToolResult {
+    animation: none;
+  }
 }
