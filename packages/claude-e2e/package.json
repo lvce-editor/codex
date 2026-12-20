@@ -6,7 +6,7 @@
   "scripts": {
     "build:extension": "node ../build/src/build-extension.ts",
     "e2e": "npm run build:extension && test-with-playwright --only-extension=../claude-extension --test-path=. --reuse-page",
-    "e2e:headless": "npm run build:extension && test-with-playwright --only-extension=../claude-extension --test-path=. --headless --reuse-page"
+    "e2e:headless": "npm run build:extension && test-with-playwright --only-extension=../claude-extension --test-path=. --headless --reuse-page --trace-renderer-worker"
   },
   "type": "module",
   "author": "Lvce Editor",
