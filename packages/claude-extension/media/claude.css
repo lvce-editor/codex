@@ -2390,8 +2390,24 @@ in a narrow side bar. */
   white-space: nowrap;
 }
 
+/* Like the Claude Code VS Code extension, the outline of the focused prompt
+takes the color of the mode: the Claude accent in Manual mode, the foreground
+in Accept edits mode, the focus color in Plan mode and the error color in Auto
+mode. */
 .ClaudeComposer:focus-within {
-  border-color: var(--ContrastBorder, var(--ClaudeAccent, #c6613f));
+  border-color: var(--ContrastBorder, var(--ClaudeComposerFocusBorder, var(--ClaudeAccent, #c6613f)));
+}
+
+.ClaudeComposer-acceptEdits {
+  --ClaudeComposerFocusBorder: var(--WorkbenchForeground, #cccccc);
+}
+
+.ClaudeComposer-plan {
+  --ClaudeComposerFocusBorder: var(--FocusBorder, #0078d4);
+}
+
+.ClaudeComposer-auto {
+  --ClaudeComposerFocusBorder: var(--ErrorForeground, #f48771);
 }
 
 .ClaudeInfoMessage {
