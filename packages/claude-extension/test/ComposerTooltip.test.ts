@@ -4,11 +4,12 @@ import { getComposerTooltipKeyContext } from '../src/parts/GetComposerTooltipKey
 import { getSettingsKeyContext } from '../src/parts/GetSettingsKeyContext/GetSettingsKeyContext.ts'
 import { createInitialState } from '../src/parts/InitialState/InitialState.ts'
 import { isComposerButtonName } from '../src/parts/IsComposerButtonName/IsComposerButtonName.ts'
+import { isComposerTooltipShown } from '../src/parts/IsComposerTooltipShown/IsComposerTooltipShown.ts'
 import { isComposerTooltipVisible } from '../src/parts/IsComposerTooltipVisible/IsComposerTooltipVisible.ts'
 
 const focusedState = (overrides: Readonly<Partial<ClaudeViewState>> = {}): ClaudeViewState => ({
   ...createInitialState(),
-  composerButtonFocused: true,
+  composerButtonFocus: 'toggleAddMenu',
   ...overrides,
 })
 
@@ -29,6 +30,12 @@ test('Escape hides the tooltip, and it stays hidden until another button gets th
   expect(getComposerTooltipKeyContext(focusedState({ composerTooltipDismissed: true }))).toEqual({ 'claude.composerTooltip': false })
 })
 
+test('only the focused button shows its tooltip', () => {
+  const state = focusedState({ composerButtonFocus: 'toggleModelMenu' })
+  expect(isComposerTooltipShown(state, 'toggleModelMenu')).toBe(true)
+  expect(isComposerTooltipShown(state, 'toggleAddMenu')).toBe(false)
+})
+
 test('the open menus hide the tooltip', () => {
   expect(isComposerTooltipVisible(focusedState({ addMenu: { selectedIndex: 0, visible: true } }))).toBe(false)
   const modelMenu = { ...createInitialState().modelMenu, visible: true }
@@ -44,8 +51,8 @@ test('the keybinding context follows the visible tooltip', () => {
 test('Escape stops Claude only when no composer tooltip is visible', () => {
   expect(getSettingsKeyContext(busyState())['claude.escapeStops']).toBe(true)
   // Escape hides the focused button's tooltip first, so it does not stop Claude.
-  expect(getSettingsKeyContext(busyState({ composerButtonFocused: true }))['claude.escapeStops']).toBe(false)
-  const dismissed = busyState({ composerButtonFocused: true, composerTooltipDismissed: true })
+  expect(getSettingsKeyContext(busyState({ composerButtonFocus: 'toggleAddMenu' }))['claude.escapeStops']).toBe(false)
+  const dismissed = busyState({ composerButtonFocus: 'toggleAddMenu', composerTooltipDismissed: true })
   expect(getSettingsKeyContext(dismissed)['claude.escapeStops']).toBe(true)
 })
 

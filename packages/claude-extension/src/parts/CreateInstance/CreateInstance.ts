@@ -1788,10 +1788,17 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
 
   // A button of the composer has the focus or lost it. Another button shows its
   // tooltip again, even after Escape hid the previous one.
-  const setComposerButtonFocused = (focused: boolean): void => {
-    state.composerButtonFocused = focused
+  const setComposerButtonFocus = (buttonName: string): void => {
+    state.composerButtonFocus = buttonName
     state.composerTooltipDismissed = false
     requestRerender()
+  }
+
+  // Reports the focus of the composer buttons, and ignores the other events.
+  const handleComposerButtonFocus = (name: string, type: string): void => {
+    if (isComposerButtonName(name) && (type === 'focus' || type === 'blur')) {
+      setComposerButtonFocus(type === 'focus' ? name : '')
+    }
   }
 
   // The prompt has the focus or lost it. Focus keeps the keys of the composer
@@ -2713,10 +2720,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         await setComposerFocused(event.type === 'focus')
         return
       }
-      if (isComposerButtonName(name) && (event.type === 'focus' || event.type === 'blur')) {
-        setComposerButtonFocused(event.type === 'focus')
-        return
-      }
+      handleComposerButtonFocus(name, event.type)
       if (event.type !== 'click') {
         return
       }
@@ -3274,7 +3278,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         attachments: addAttachments({ ...createInitialState(), ...newState }.attachments, state.attachments),
         // The commands of the CLI can be stale, so the current ones are kept.
         cliCommands: state.cliCommands,
-        composerButtonFocused: false,
+        composerButtonFocus: '',
         composerFocused: false,
         composerTooltipDismissed: false,
         historyVisible: false,

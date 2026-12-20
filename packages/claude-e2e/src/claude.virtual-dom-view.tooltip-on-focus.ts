@@ -1,18 +1,23 @@
 import type { Test } from '@lvce-editor/test-with-playwright'
 // eslint-disable-next-line e2e/no-imports
-import { focusPrompt, useMockDataAndShowClaude } from './_claude.virtual-dom-view.shared.ts'
+import { clickButton, focusComposerButton, useMockDataAndShowClaude } from './_claude.virtual-dom-view.shared.ts'
 
 export const name = 'claude.virtual-dom-view.tooltip-on-focus'
 
-export const test: Test = async ({ Command, expect, KeyBoard, Locator }) => {
+export const test: Test = async ({ Command, expect, Locator }) => {
   await useMockDataAndShowClaude(Command)
-  const addTooltip = Locator('.ClaudeAddButton .ClaudeComposerTooltip')
+  // The tooltip that is shown: only the focused button has one.
+  const shownTooltip = Locator('.ClaudeComposerTooltipShown')
+  const modelMenu = Locator('.ClaudeModelMenu')
 
-  await focusPrompt(Command)
-  await expect(addTooltip).toBeHidden()
+  // Focusing the Model button shows its tooltip.
+  await focusComposerButton(Command, 'toggleModelMenu')
+  await expect(shownTooltip).toHaveCount(1)
+  await expect(shownTooltip).toHaveAttribute('data-tooltip', 'Switch model or effort')
+  await expect(shownTooltip).toBeVisible()
 
-  // Tab moves the focus from the prompt to the + button, which shows its tooltip.
-  await KeyBoard.press('Tab')
-  await expect(addTooltip).toBeVisible()
-  await expect(addTooltip).toHaveText('Add')
+  // Opening its menu hides the tooltip while the menu is open.
+  await clickButton(Command, 'toggleModelMenu')
+  await expect(modelMenu).toBeVisible()
+  await expect(shownTooltip).toHaveCount(0)
 }

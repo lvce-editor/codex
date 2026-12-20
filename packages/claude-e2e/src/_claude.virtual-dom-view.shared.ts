@@ -846,6 +846,18 @@ export const focusPrompt = async (Command: Command): Promise<void> => {
 }
 
 /**
+Reports the focus of a composer button, like the focus of the keyboard: its
+tooltip is shown until the focus moves or Escape hides it.
+*/
+export const focusComposerButton = async (Command: Command, name: string): Promise<void> => {
+  await Command.execute('Viewlet.executeViewletCommand', await getViewUid(Command), 'handleFocus', name)
+}
+
+export const blurComposerButton = async (Command: Command, name: string): Promise<void> => {
+  await Command.execute('Viewlet.executeViewletCommand', await getViewUid(Command), 'handleBlur', name)
+}
+
+/**
 Reports a scroll of the transcript to the view, as its scroll event would,
 for example after the user scrolled up. The transcript itself does not move.
 */

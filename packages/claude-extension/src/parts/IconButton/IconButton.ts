@@ -4,7 +4,6 @@ import { VirtualDomElements } from '@lvce-editor/virtual-dom-worker'
 import type { TreeNode } from '../VirtualDom/VirtualDom.ts'
 import { element } from '../Element/Element.ts'
 import { span } from '../Span/Span.ts'
-import { textNode } from '../TextNode/TextNode.ts'
 
 export const iconButton = (name: string, label: string, className: string, disabled = false): TreeNode =>
   element(VirtualDomElements.Button, className, [span('ClaudeVisuallyHidden', label)], {
@@ -17,12 +16,22 @@ export const iconButton = (name: string, label: string, className: string, disab
   })
 
 /**
-A button of the composer. It shows its label as a tooltip on hover and on
-keyboard focus, like the Claude Code VS Code extension, instead of the native
-title tooltip. Focus and blur are reported so that Escape can hide the tooltip.
+The tooltip of a composer button. Its text is in the data-tooltip attribute and
+is drawn by the stylesheet, so the text of the button does not change. It is
+shown while the button is focused or hovered, see isComposerTooltipShown.
 */
-export const composerIconButton = (name: string, label: string, className: string, disabled = false): TreeNode =>
-  element(VirtualDomElements.Button, className, [span('ClaudeVisuallyHidden', label), composerTooltip(label)], {
+export const composerTooltip = (label: string, shown: boolean): TreeNode =>
+  element(VirtualDomElements.Span, shown ? 'ClaudeComposerTooltip ClaudeComposerTooltipShown' : 'ClaudeComposerTooltip', [], {
+    'data-tooltip': label,
+    role: 'tooltip',
+  })
+
+/**
+A button of the composer. Focus and blur are reported so that the tooltip
+follows the focus and Escape can hide it.
+*/
+export const composerIconButton = (name: string, label: string, className: string, tooltipShown: boolean, disabled = false): TreeNode =>
+  element(VirtualDomElements.Button, className, [span('ClaudeVisuallyHidden', label), composerTooltip(label, tooltipShown)], {
     ariaLabel: label,
     name,
     onBlur: 'handleBlur',
@@ -30,6 +39,3 @@ export const composerIconButton = (name: string, label: string, className: strin
     onFocus: 'handleFocus',
     ...(disabled && { ariaDisabled: true, disabled: true }),
   })
-
-export const composerTooltip = (label: string): TreeNode =>
-  element(VirtualDomElements.Span, 'ClaudeComposerTooltip', [textNode(label)], { role: 'tooltip' })

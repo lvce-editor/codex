@@ -1,24 +1,20 @@
 import type { Test } from '@lvce-editor/test-with-playwright'
 // eslint-disable-next-line e2e/no-imports
-import { focusPrompt, useMockDataAndShowClaude } from './_claude.virtual-dom-view.shared.ts'
+import { focusComposerButton, useMockDataAndShowClaude } from './_claude.virtual-dom-view.shared.ts'
 
 export const name = 'claude.virtual-dom-view.tooltip-escape'
 
 export const test: Test = async ({ Command, expect, KeyBoard, Locator }) => {
   await useMockDataAndShowClaude(Command)
-  const addTooltip = Locator('.ClaudeAddButton .ClaudeComposerTooltip')
-  const modelTooltip = Locator('.ClaudeModelButton .ClaudeComposerTooltip')
+  const shownTooltip = Locator('.ClaudeComposerTooltipShown')
 
-  await focusPrompt(Command)
-  await KeyBoard.press('Tab')
-  await expect(addTooltip).toBeVisible()
+  await focusComposerButton(Command, 'toggleModelMenu')
+  await expect(shownTooltip).toHaveCount(1)
 
-  // Escape hides the tooltip but leaves the focus on the + button.
+  // With the tooltip visible, Escape hides it. The button keeps the focus, so a
+  // later Escape does not show it again.
   await KeyBoard.press('Escape')
-  await expect(addTooltip).toBeHidden()
-
-  // The focus is still on the + button, so Tab moves on to the Model button.
-  await KeyBoard.press('Tab')
-  await expect(modelTooltip).toBeVisible()
-  await expect(addTooltip).toBeHidden()
+  await expect(shownTooltip).toHaveCount(0)
+  await KeyBoard.press('Escape')
+  await expect(shownTooltip).toHaveCount(0)
 }

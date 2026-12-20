@@ -83,6 +83,7 @@ import { headerButton } from '../HeaderButton/HeaderButton.ts'
 import { getVisibleBlocks } from '../HiddenTools/HiddenTools.ts'
 import { type CodeHighlighter, noHighlighter } from '../HighlightedCode/HighlightedCode.ts'
 import { composerIconButton, composerTooltip, iconButton } from '../IconButton/IconButton.ts'
+import { isComposerTooltipShown } from '../IsComposerTooltipShown/IsComposerTooltipShown.ts'
 import { isCurrentPrompt } from '../IsCurrentPrompt/IsCurrentPrompt.ts'
 import { isMenuOpen } from '../IsMenuOpen/IsMenuOpen.ts'
 import { isPromptBlank } from '../IsPromptBlank/IsPromptBlank.ts'
@@ -161,9 +162,9 @@ export interface ClaudeViewState {
   // The commands, skills and custom commands of the Claude CLI for the / menu.
   // They are read when the menu opens.
   cliCommands: readonly CliCommand[]
-  // Whether a button of the composer has the keyboard focus. Its tooltip is
-  // shown then, see isComposerTooltipVisible.
-  composerButtonFocused: boolean
+  // The name of the composer button that has the focus, or an empty string.
+  // Its tooltip is shown, see isComposerTooltipShown.
+  composerButtonFocus: string
   // Whether the prompt has the focus. The keys of the / menu only work then.
   composerFocused: boolean
   // Whether Escape hid the tooltip of the focused composer button. Focusing
@@ -988,7 +989,11 @@ export const renderPermissionButton = (state: Readonly<ClaudeViewState>): TreeNo
   return element(
     VirtualDomElements.Button,
     className,
-    [renderPermissionIcon(modeId), span('ClaudePermissionButtonLabel', label), composerTooltip(title)],
+    [
+      renderPermissionIcon(modeId),
+      span('ClaudePermissionButtonLabel', label),
+      composerTooltip(title, isComposerTooltipShown(state, 'togglePermissionMenu')),
+    ],
     {
       ariaExpanded: state.permissionMenu.visible,
       ariaHasPopup: 'menu',
@@ -1010,7 +1015,7 @@ export const renderModelButton = (state: Readonly<ClaudeViewState>): TreeNode =>
   return element(
     VirtualDomElements.Button,
     state.modelMenu.visible ? 'ClaudeModelButton ClaudeModelButtonActive' : 'ClaudeModelButton',
-    [span('ClaudeModelButtonLabel', label), composerTooltip('Switch model or effort')],
+    [span('ClaudeModelButtonLabel', label), composerTooltip('Switch model or effort', isComposerTooltipShown(state, 'toggleModelMenu'))],
     {
       ariaExpanded: state.modelMenu.visible,
       ariaHasPopup: 'menu',
@@ -1079,7 +1084,7 @@ export const renderAddButton = (state: Readonly<ClaudeViewState>): TreeNode =>
   element(
     VirtualDomElements.Button,
     state.addMenu.visible || state.pickingFile ? 'ClaudeAddButton ClaudeAddButtonActive' : 'ClaudeAddButton',
-    [span('ClaudeVisuallyHidden', addMenuTitle), composerTooltip('Add')],
+    [span('ClaudeVisuallyHidden', addMenuTitle), composerTooltip('Add', isComposerTooltipShown(state, 'toggleAddMenu'))],
     {
       ariaExpanded: state.addMenu.visible,
       ariaHasPopup: 'menu',
@@ -1102,7 +1107,10 @@ export const renderComposer = (state: Readonly<ClaudeViewState>, now: number): T
   // takes the color of the mode, see the stylesheet.
   const modeId = getCurrentPermissionModeId(state.selectedPermissionMode)
   const className = ['ClaudeComposer', `ClaudeComposer-${modeId}`, ...(busy ? ['ClaudeComposerBusy'] : [])].join(' ')
+  const submitTooltipShown = isComposerTooltipShown(state, 'submit')
+  const stopTooltipShown = isComposerTooltipShown(state, 'stop')
   // Escape hides the tooltips, and so do the open menus, which cover them.
+  // The stylesheet hides the tooltips shown by hover too.
   const tooltipsHidden = state.composerTooltipDismissed || isMenuOpen(state)
   return div(className, [
     ...renderComposerAttachments(state.attachments),
@@ -1137,10 +1145,10 @@ export const renderComposer = (state: Readonly<ClaudeViewState>, now: number): T
       ...(busy
         ? [
             // A message sent while Claude works waits in the queue.
-            composerIconButton('submit', 'Queue message', 'ClaudeIconButton ClaudeQueueButton'),
-            composerIconButton('stop', stopLabel, 'ClaudeIconButton ClaudeStopButton'),
+            composerIconButton('submit', 'Queue message', 'ClaudeIconButton ClaudeQueueButton', submitTooltipShown),
+            composerIconButton('stop', stopLabel, 'ClaudeIconButton ClaudeStopButton', stopTooltipShown),
           ]
-        : [composerIconButton('submit', 'Send', 'ClaudeIconButton ClaudeSendButton ClaudeSubmitButton', sendDisabled)]),
+        : [composerIconButton('submit', 'Send', 'ClaudeIconButton ClaudeSendButton ClaudeSubmitButton', submitTooltipShown, sendDisabled)]),
     ]),
   ])
 }
