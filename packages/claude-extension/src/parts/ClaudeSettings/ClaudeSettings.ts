@@ -7,6 +7,9 @@ export interface ClaudeSettings {
   // Whether the file of the active editor is sent with the prompt, see
   // getActiveContextFile.
   readonly attachOpenFile: boolean
+  // The percentage of the context window from which the context usage
+  // indicator is shown, see getContextUsage.
+  readonly contextUsageThreshold: number
   // Hide the notice that asks to log in, for example with a cloud provider.
   readonly disableLoginPrompt: boolean
   // Extra environment variables of the Claude CLI.
@@ -30,6 +33,7 @@ export const settingsPrefix = 'claude.'
 
 export const defaultSettings: ClaudeSettings = {
   attachOpenFile: true,
+  contextUsageThreshold: 50,
   disableLoginPrompt: false,
   environmentVariables: {},
   escapeStopsClaude: true,

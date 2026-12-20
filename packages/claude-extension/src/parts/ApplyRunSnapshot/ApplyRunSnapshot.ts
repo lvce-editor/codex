@@ -4,6 +4,7 @@ import type { ClaudeEntry, RunSnapshot } from '../ClaudeTypes/ClaudeTypes.ts'
 export const applyRunSnapshot = (entry: Readonly<ClaudeEntry>, snapshot: Readonly<RunSnapshot>): ClaudeEntry => ({
   ...entry,
   blocks: snapshot.blocks,
+  ...(snapshot.contextUsage && { contextUsage: snapshot.contextUsage }),
   error: snapshot.error,
   errorDetail: snapshot.errorDetail,
   errorKind: snapshot.errorKind,

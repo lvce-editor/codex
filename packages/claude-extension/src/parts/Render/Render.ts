@@ -92,6 +92,7 @@ import { renderActiveFileChip } from '../RenderActiveFileChip/RenderActiveFileCh
 import { renderAddMenuItem } from '../RenderAddMenuItem/RenderAddMenuItem.ts'
 import { renderComposerAttachments } from '../RenderComposerAttachments/RenderComposerAttachments.ts'
 import { renderContextPill } from '../RenderContextPill/RenderContextPill.ts'
+import { renderContextUsage } from '../RenderContextUsage/RenderContextUsage.ts'
 import { renderDateSeparator } from '../RenderDateSeparator/RenderDateSeparator.ts'
 import { renderEffortControl } from '../RenderEffortControl/RenderEffortControl.ts'
 import { renderEmpty } from '../RenderEmpty/RenderEmpty.ts'
@@ -1063,6 +1064,7 @@ export const renderComposer = (state: Readonly<ClaudeViewState>, now: number): T
       ...(folder ? [renderContextPill(folder, state.cwd)] : []),
       ...renderActiveFileChip(activeFile, state.activeSelectionStart, state.activeSelectionEnd),
       ...renderPromptCache(state, now),
+      ...renderContextUsage(state.entries, state.settings.contextUsageThreshold),
       div('ClaudeComposerFooterSpacer', []),
       // Like the Claude Code VS Code extension, the Mode button sits next to
       // the send button.

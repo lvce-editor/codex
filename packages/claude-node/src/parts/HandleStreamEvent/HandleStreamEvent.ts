@@ -1,10 +1,27 @@
 import type { StreamState, JsonRecord } from '../StreamJsonParser/StreamJsonParser.ts'
 import { appendBlockStart } from '../AppendBlockStart/AppendBlockStart.ts'
 import { getString } from '../GetString/GetString.ts'
+import { handleContextTokens } from '../HandleContextTokens/HandleContextTokens.ts'
 import { handleDelta } from '../HandleDelta/HandleDelta.ts'
 import { handleUsage } from '../HandleUsage/HandleUsage.ts'
 import { isRecord } from '../StreamJsonParser/StreamJsonParser.ts'
 import { updateBlock } from '../UpdateBlock/UpdateBlock.ts'
+
+// The API reports the usage of a request when its response starts.
+const handleMessageStart = (state: StreamState, message: JsonRecord, now: number, parentToolUseId: string): StreamState => {
+  const withTokens = parentToolUseId ? state : handleContextTokens(state, message.usage)
+  const withUsage = handleUsage(withTokens, message.usage, now)
+  const id = getString(message, 'id')
+  const streamBlocks = { ...withUsage.streamBlocks, [parentToolUseId]: {} }
+  if (!id) {
+    return { ...withUsage, streamBlocks }
+  }
+  return {
+    ...withUsage,
+    streamBlocks,
+    streamedMessageIds: [...withUsage.streamedMessageIds, id],
+  }
+}
 
 /**
 Handles a partial message of the main agent, or of the subagent of the Agent
@@ -14,18 +31,7 @@ messages from 0, so a new message only resets the positions of its own agent.
 export const handleStreamEvent = (state: StreamState, event: JsonRecord, now: number, parentToolUseId = ''): StreamState => {
   const type = getString(event, 'type')
   if (type === 'message_start' && isRecord(event.message)) {
-    // The API reports the cache usage of a request when its response starts.
-    const withUsage = handleUsage(state, event.message.usage, now)
-    const id = getString(event.message, 'id')
-    const streamBlocks = { ...withUsage.streamBlocks, [parentToolUseId]: {} }
-    if (!id) {
-      return { ...withUsage, streamBlocks }
-    }
-    return {
-      ...withUsage,
-      streamBlocks,
-      streamedMessageIds: [...withUsage.streamedMessageIds, id],
-    }
+    return handleMessageStart(state, event.message, now, parentToolUseId)
   }
   if (type === 'content_block_start' && isRecord(event.content_block)) {
     const index = typeof event.index === 'number' ? event.index : undefined

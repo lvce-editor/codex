@@ -11,6 +11,16 @@ export interface StreamState {
   */
   readonly backgroundAgentIds: readonly string[]
   readonly blocks: readonly OutputBlock[]
+  /**
+  The input, cache and output tokens of the latest request of the main agent,
+  0 after a compaction, or -1 while no request reported them.
+  */
+  readonly contextTokens: number
+  /**
+  The context window of the model that answers, as the result reports it, or
+  0 while it is unknown.
+  */
+  readonly contextWindow: number
   readonly error: string
   readonly hasResult: boolean
   readonly isError: boolean
@@ -18,6 +28,11 @@ export interface StreamState {
   The uuid of the latest assistant message in the session transcript.
   */
   readonly lastMessageId: string
+  /**
+  The maximum output tokens of the model that answers, as the result reports
+  it, or 0 while it is unknown.
+  */
+  readonly maxOutputTokens: number
   /**
   The model that the CLI answers with, as its init event reports it, such as
   `claude-opus-5-5`, or an empty string while it is unknown.

@@ -40,7 +40,15 @@ export const handleClaudeEvent = (state: StreamState, event: unknown, now: numbe
     case 'stream_event':
       return isRecord(event.event) ? handleStreamEvent(withSession, event.event, now, parentToolUseId) : withSession
     case 'system':
-      return getString(event, 'subtype') === 'init' ? handleInitEvent(withSession, event) : handleTaskEvent(withSession, event, now)
+      switch (getString(event, 'subtype')) {
+        case 'compact_boundary':
+          // A compacted conversation starts with an empty context again.
+          return { ...withSession, contextTokens: 0 }
+        case 'init':
+          return handleInitEvent(withSession, event)
+        default:
+          return handleTaskEvent(withSession, event, now)
+      }
     case 'user':
       return isRecord(event.message) ? handleUserMessage(withSession, event.message, now) : withSession
     default:

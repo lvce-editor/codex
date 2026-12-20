@@ -222,6 +222,29 @@ export const textEventsWithUsage = (text: string, usage: Readonly<Record<string,
   ...textEvents(text).slice(1),
 ]
 
+// The usage of a request with `usedTokens` input, cache and output tokens.
+// With the context window of contextResult, 100,200 tokens use 60 % of the
+// context before auto-compact: 200,000 tokens without 20,000 output tokens and
+// a 13,000 token buffer.
+export const contextUsage = (usedTokens: number): Readonly<Record<string, unknown>> => ({
+  cache_creation_input_tokens: 0,
+  cache_read_input_tokens: usedTokens - 200,
+  input_tokens: 200,
+  output_tokens: 0,
+})
+
+// A successful result with the context window of the model, as the CLI
+// reports it in modelUsage.
+export const contextResult = (text: string, model = 'claude-opus-5-5'): unknown => ({
+  is_error: false,
+  modelUsage: {
+    [model]: { contextWindow: 200_000, maxOutputTokens: 32_000 },
+  },
+  result: text,
+  subtype: 'success',
+  type: 'result',
+})
+
 // The start of a message, which the CLI streams before its content blocks.
 export const messageStartEvent = (messageId = 'mock-message-1'): unknown => ({
   event: { message: { id: messageId }, type: 'message_start' },

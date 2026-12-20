@@ -34,6 +34,7 @@ import { getClaudeArgs, getCommandsArgs, getRewindFilesArgs, getUsageArgs } from
 import { createResolveEnvironment } from '../CreateResolveEnvironment/CreateResolveEnvironment.ts'
 import { createStreamState } from '../CreateStreamState/CreateStreamState.ts'
 import { getCommandsErrorList, getCommandsResponse } from '../GetCommandsResponse/GetCommandsResponse.ts'
+import { getContextUsageInfo } from '../GetContextUsageInfo/GetContextUsageInfo.ts'
 import { getControlErrorResponse, getControlResponse } from '../GetControlResponse/GetControlResponse.ts'
 import { getExecutableEnvironment } from '../GetExecutableEnvironment/GetExecutableEnvironment.ts'
 import { commandsRequestId, getInitializeRequest } from '../GetInitializeRequest/GetInitializeRequest.ts'
@@ -198,6 +199,7 @@ export class ClaudeRunner {
   private snapshot(run: Readonly<Run>): RunSnapshot {
     return {
       blocks: run.stream.blocks,
+      contextUsage: getContextUsageInfo(run.stream),
       error: run.error,
       errorDetail: run.errorDetail,
       errorKind: run.errorKind,

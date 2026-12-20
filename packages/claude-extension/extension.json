@@ -75,6 +75,13 @@
       "type": "boolean",
       "default": false,
       "description": "Never ask to log in. Use this when you log in another way, such as through a cloud provider."
+    },
+    "claude.contextUsageThreshold": {
+      "type": "number",
+      "default": 50,
+      "minimum": 0,
+      "maximum": 100,
+      "description": "Show context usage in the prompt box once more than this percentage of the context is used. Set to 0 to show it from the first reply."
     }
   },
   "outputChannels": [
