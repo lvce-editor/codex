@@ -20,7 +20,7 @@ export const renderSlashItem = (command: Readonly<SlashMenuItem>, selected: bool
     selected ? 'ClaudeSlashItem ClaudeSlashItemSelected' : 'ClaudeSlashItem',
     [
       span('ClaudeSlashItemLabel', command.label),
-      span('ClaudeSlashItemDescription', command.description),
+      ...(command.description ? [span('ClaudeSlashItemDescription', command.description)] : []),
       ...(command.source ? [span('ClaudeSlashItemSource', `(${command.source})`)] : []),
       ...(command.checked === undefined ? [] : [renderSwitch(command.checked)]),
     ],

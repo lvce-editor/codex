@@ -35,7 +35,7 @@ export const test: Test = async ({ Command, expect, KeyBoard, Locator }) => {
   await setPrompt(Command, '/')
   await expect(menu).toBeVisible()
   await KeyBoard.press('ArrowDown')
-  await expect(selected).toHaveText('Mention file from this project…')
+  await expect(selected).toHaveText('Mention file from this project')
   await expect(input).toBeFocused()
 
   // Escape closes the menu and the prompt keeps the focus.

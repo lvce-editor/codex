@@ -86,17 +86,17 @@ test('lists every command for a bare slash and filters by the query', () => {
     'attachFile',
     'mentionFile',
     'rewind',
-    'exportSession',
     'bookmarks',
+    'exportSession',
     'clear',
     'switchModel',
     'effort',
     'fastMode',
-    'accountUsage',
     'modes',
-    'instructions',
     'browseCommands',
+    'instructions',
     'generalConfig',
+    'accountUsage',
     'helpDocs',
     'reportProblem',
   ])
@@ -146,20 +146,20 @@ test('keeps the highlight inside the items after the query changed', () => {
 test('lists the commands of the Claude CLI after the actions of the extension', () => {
   const items = getSlashMenuItems(withPrompt('/', cliCommands))
   expect(items.map((item) => item.label)).toEqual([
-    'Attach file…',
-    'Mention file from this project…',
+    'Attach file',
+    'Mention file from this project',
     'Rewind',
-    'Export session',
     'Bookmarks',
+    'Export session',
     'Clear session',
     'Switch model',
     'Effort',
     'Toggle fast mode',
-    'Account & usage',
     'Modes',
-    'Instructions',
     'Slash commands',
-    'General config',
+    'Instructions',
+    'Extension settings',
+    'Account and usage',
     'View help docs',
     'Report a problem',
     '/compact',
@@ -214,17 +214,17 @@ test('shows only the actions of the extension without commands of the CLI', () =
     'attachFile',
     'mentionFile',
     'rewind',
-    'exportSession',
     'bookmarks',
+    'exportSession',
     'clear',
     'switchModel',
     'effort',
     'fastMode',
-    'accountUsage',
     'modes',
-    'instructions',
     'browseCommands',
+    'instructions',
     'generalConfig',
+    'accountUsage',
     'helpDocs',
     'reportProblem',
   ])
@@ -244,7 +244,18 @@ test('renders where a command of the CLI comes from', () => {
   const rendered = renderSlashItem(item, true)
   expect(getText(rendered)).toBe('/review-pr|Review a pull request|(user)')
   const [builtin] = getSlashMenuItems(withPrompt('/attach'))
-  expect(getText(renderSlashItem(builtin, false))).toBe('Attach file…|Attach a workspace file to the next prompt')
+  expect(getText(renderSlashItem(builtin, false))).toBe('Attach file')
+  const [rewind] = getSlashMenuItems(withPrompt('/rewind'))
+  expect(getText(renderSlashItem(rewind, false))).toBe('Rewind|Code and conversation')
+})
+
+test('shows the section of an exact match once, before the other sections', () => {
+  const items = getSlashMenuItems(withPrompt('/help', [command('help-me', 'Get help with a task')]))
+  expect(items.map((item) => [item.id, item.section])).toEqual([
+    ['help', 'Slash commands'],
+    ['cli:help-me', 'Slash commands'],
+    ['helpDocs', 'Support'],
+  ])
 })
 
 test('renders the switch of the fast mode action', () => {
