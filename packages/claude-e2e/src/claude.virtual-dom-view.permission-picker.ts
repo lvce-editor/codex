@@ -15,13 +15,17 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   const title = Locator('.ClaudePermissionMenuTitle')
   const hint = Locator('.ClaudePermissionMenuHint')
   const acceptEdits = Locator('#ClaudePermissionItem-acceptEdits .ClaudePermissionItemLabel')
+  const popup = Locator('.ClaudeComposerPopup')
+  const menuInPopup = Locator('.ClaudeComposerPopup .ClaudePermissionMenu')
   await expect(button).toHaveText('Auto')
 
   await clickButton(Command, 'togglePermissionMenu')
   await expect(menu).toBeVisible()
   // Like the Mode menu of the Claude Code VS Code extension, the menu floats
-  // over the prompt instead of growing the composer.
-  await expect(menu).toHaveCSS('position', 'absolute')
+  // above the composer, in the layer of the menus, instead of growing the
+  // composer or covering the prompt.
+  await expect(popup).toHaveCSS('position', 'absolute')
+  await expect(menuInPopup).toBeVisible()
   await expect(composer).toHaveCSS('position', 'relative')
   await expect(composer).toHaveCSS('overflow', 'visible')
   await expect(title).toHaveText('Mode')
