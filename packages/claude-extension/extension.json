@@ -498,16 +498,6 @@
     },
     {
       "key": "DownArrow",
-      "command": "claude.promptHistory.down",
-      "when": "claude.promptHistoryDown"
-    },
-    {
-      "key": "UpArrow",
-      "command": "claude.promptHistory.up",
-      "when": "claude.promptHistoryUp"
-    },
-    {
-      "key": "DownArrow",
       "command": "claude.modelMenu.selectNext",
       "when": "claude.modelMenuFocus"
     },
@@ -665,6 +655,16 @@
       "key": "UpArrow",
       "command": "claude.question.selectPrevious",
       "when": "claude.questionFocus"
+    },
+    {
+      "key": "DownArrow",
+      "command": "claude.promptHistory.down",
+      "when": "claude.promptHistoryDown"
+    },
+    {
+      "key": "UpArrow",
+      "command": "claude.promptHistory.up",
+      "when": "claude.promptHistoryUp"
     },
     {
       "key": "Space",
