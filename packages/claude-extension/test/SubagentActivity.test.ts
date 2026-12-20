@@ -140,7 +140,7 @@ test('renders an Agent tool call collapsed with its description and duration', (
   const nodes = render(stateWith(subagentBlocks))
 
   const timeline = getDescendants(nodes, 'ClaudeTimeline')
-  const topLevel = timeline.filter((node) => hasClass(node, 'ClaudeTimelineItem'))
+  const topLevel = timeline.filter((node) => hasClass(node, 'ClaudeTimelineItem') || hasClass(node, 'ClaudeAssistantText'))
   expect(topLevel).toHaveLength(2)
   const card = getDescendants(nodes, 'ClaudeAgentCall')
   expect(getText(card)).toBe('Agent|Count lines in math.js|9s')
@@ -156,7 +156,7 @@ test('renders the activity of an expanded Agent tool call inside it', () => {
   const nodes = render(stateWith(subagentBlocks, ['agent-1']))
 
   const children = getDescendants(nodes, 'ClaudeAgentChildren')
-  const items = children.filter((node) => hasClass(node, 'ClaudeTimelineItem'))
+  const items = children.filter((node) => hasClass(node, 'ClaudeTimelineItem') || hasClass(node, 'ClaudeAssistantText'))
   expect(items).toHaveLength(3)
   expect(getText(children)).toBe('Bash|Failed|wc -l math.js|Permission denied|Bash is denied.|Read|math.js|1 line')
   // The failed tool call of the subagent shows as failed with a badge, the Agent
@@ -186,6 +186,6 @@ test('renders blocks of an unknown Agent tool call at the top level', () => {
   )
 
   expect(nodes.filter((node) => hasClass(node, 'ClaudeAgentCall'))).toHaveLength(0)
-  expect(nodes.filter((node) => hasClass(node, 'ClaudeTimelineItem'))).toHaveLength(2)
+  expect(nodes.filter((node) => hasClass(node, 'ClaudeTimelineItem') || hasClass(node, 'ClaudeAssistantText'))).toHaveLength(2)
   expect(getText(nodes)).toContain('Orphan text')
 })

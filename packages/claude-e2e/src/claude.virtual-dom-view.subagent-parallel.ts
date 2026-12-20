@@ -62,7 +62,8 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   const status = Locator('.ClaudeRunStatus')
   const firstSummary = first.locator('.ClaudeAgentHeader .ClaudeToolSummary')
   const secondSummary = second.locator('.ClaudeAgentHeader .ClaudeToolSummary')
-  const topLevelItems = Locator('.ClaudeTimeline > .ClaudeTimelineItem')
+  // The top-level blocks: tool calls, agent cards and plain text.
+  const topLevelItems = Locator('.ClaudeTimeline > *')
   await expect(status).toHaveText('')
   await expect(agents).toHaveCount(2)
   await expect(firstSummary).toHaveText('Read a.js')

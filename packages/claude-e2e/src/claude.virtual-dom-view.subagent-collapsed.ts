@@ -36,7 +36,8 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   const agent = Locator('.ClaudeAgentCall')
   const header = agent.locator('.ClaudeAgentHeader')
   const children = agent.locator('.ClaudeAgentChildren')
-  const childItems = agent.locator('.ClaudeAgentChildren > .ClaudeTimelineItem')
+  // The blocks of the subagent: its tool calls and its plain text.
+  const childItems = agent.locator('.ClaudeAgentChildren > *')
   const result = agent.locator('.ClaudeAgentCall > .ClaudeToolResult')
   const status = Locator('.ClaudeRunStatus')
   const summary = header.locator('.ClaudeToolSummary')
