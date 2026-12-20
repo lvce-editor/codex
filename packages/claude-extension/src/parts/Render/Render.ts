@@ -37,6 +37,7 @@ import { getAccountNotice } from '../GetAccountNotice/GetAccountNotice.ts'
 import { getActiveContextFile } from '../GetActiveContextFile/GetActiveContextFile.ts'
 import { getAddMenuItemId } from '../GetAddMenuItemId/GetAddMenuItemId.ts'
 import { getAddMenuSelectedIndex } from '../GetAddMenuSelectedIndex/GetAddMenuSelectedIndex.ts'
+import { getChangedLines, getChangedLinesTitle, type ChangedLines } from '../GetChangedLines/GetChangedLines.ts'
 import { getFullChatTitle } from '../GetChatTitle/GetChatTitle.ts'
 import { getCodeBlockCopyName } from '../GetCodeBlockCopyName/GetCodeBlockCopyName.ts'
 import { getContentLines } from '../GetContentLines/GetContentLines.ts'
@@ -275,13 +276,37 @@ Message actions cannot run while Claude works or code is being rewound.
 export const isMessageActionBusy = (state: Readonly<ClaudeViewState>): boolean => isBusy(state) || state.rewinding
 
 /**
-The buttons of the Claude Code VS Code extension header: bookmark, session
-history and new chat.
+The changed lines of the chat, like the counter of the Claude Code VS Code
+extension header: the added lines, and the removed lines in a second value
+when there are any. Hidden when the edits changed no lines.
+*/
+const renderChangedLines = (entries: readonly ClaudeEntry[]): TreeNode[] => {
+  const changes: ChangedLines = getChangedLines(entries)
+  if (changes.added === 0 && changes.removed === 0) {
+    return []
+  }
+  const title = getChangedLinesTitle(changes)
+  return [
+    div(
+      'ClaudeChangedLines',
+      [
+        span('ClaudeChangedLinesAdded', `+${changes.added}`),
+        ...(changes.removed > 0 ? [span('ClaudeChangedLinesRemoved', `-${changes.removed}`)] : []),
+      ],
+      { ariaLabel: title, title },
+    ),
+  ]
+}
+
+/**
+The buttons of the Claude Code VS Code extension header: the changed lines of
+the chat, bookmark, session history and new chat.
 */
 export const renderHeaderActions = (state: Readonly<ClaudeViewState>): TreeNode =>
   div(
     'ClaudeHeaderActions',
     [
+      ...renderChangedLines(state.entries),
       headerButton(
         'toggleBookmark',
         state.bookmarked ? 'Remove bookmark' : 'Bookmark chat',

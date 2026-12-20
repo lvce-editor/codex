@@ -1536,3 +1536,41 @@ test('renders the copy button and the time of the answer in one row', () => {
     nodes.slice(footerIndex).find((node) => typeof node.className === 'string' && node.className.includes('ClaudeMessageTimeAnswer')),
   ).toBeDefined()
 })
+
+const getTextAfterClass = (state: Readonly<ClaudeViewState>, className: string): unknown => {
+  const nodes = render(state, 0)
+  const index = nodes.findIndex((node) => node.className === className)
+  return index === -1 ? undefined : (nodes[index + 1] as { readonly text?: unknown }).text
+}
+
+const createChangedLinesState = (input: Readonly<Record<string, unknown>>): ClaudeViewState => ({
+  ...createInitialState(),
+  entries: [
+    {
+      blocks: [{ id: 'tool-1', input: JSON.stringify(input), name: 'Edit', result: 'ok', status: 'done', type: 'tool' }],
+      error: '',
+      errorDetail: '',
+      errorKind: '',
+      id: 'run-1',
+      output: '',
+      prompt: 'Edit',
+      rateLimit: null,
+      status: 'completed',
+    } as unknown as ClaudeEntry,
+  ],
+})
+
+test('shows the changed lines before the header buttons when the chat has edits', () => {
+  const state = createChangedLinesState({ file_path: '/src/a.ts', new_string: 'b\nc', old_string: 'a' })
+  const [pill] = findByClass(state, 'ClaudeChangedLines')
+
+  expect(pill).toEqual(expect.objectContaining({ ariaLabel: expect.stringContaining('Review changes: 1 file, 2 lines added') }))
+  expect(getTextAfterClass(state, 'ClaudeChangedLinesAdded')).toBe('+2')
+  expect(getTextAfterClass(state, 'ClaudeChangedLinesRemoved')).toBe('-1')
+  expect(findByClass(state, 'ClaudeHeaderActions')[0]).toEqual(expect.objectContaining({ childCount: 4 }))
+})
+
+test('hides the changed lines without edits', () => {
+  expect(findByClass(createInitialState(), 'ClaudeChangedLines')).toHaveLength(0)
+  expect(findByClass(createChangedLinesState({ file_path: '/src/a.ts', new_string: 'a', old_string: 'a' }), 'ClaudeChangedLines')).toHaveLength(0)
+})
