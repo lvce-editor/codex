@@ -107,7 +107,7 @@ import { getSelectedAddMenuItemId } from '../GetSelectedAddMenuItemId/GetSelecte
 import { getSelectedPermissionModeId } from '../GetSelectedPermissionModeId/GetSelectedPermissionModeId.ts'
 import { getSelectionLines } from '../GetSelectionLines/GetSelectionLines.ts'
 import { getSessionText } from '../GetSessionText/GetSessionText.ts'
-import { getSettingsKeyContext } from '../GetSettingsKeyContext/GetSettingsKeyContext.ts'
+import { getPermissionModeCycleKeyContext, getSettingsKeyContext } from '../GetSettingsKeyContext/GetSettingsKeyContext.ts'
 import { getSlashMenuItems } from '../GetSlashMenuItems/GetSlashMenuItems.ts'
 import { getSlashQuery } from '../GetSlashQuery/GetSlashQuery.ts'
 import { getSlashSelectedIndex } from '../GetSlashSelectedIndex/GetSlashSelectedIndex.ts'
@@ -1893,6 +1893,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
   // enabled, so the keybindings are updated when they change.
   const setComposerFocused = async (focused: boolean): Promise<void> => {
     const historyKeysBefore = JSON.stringify(getPromptHistoryKeyContext(state, promptHistory))
+    const cycleKeysBefore = JSON.stringify(getPermissionModeCycleKeyContext(state))
     state.composerFocused = focused
     // Typing goes to the prompt once it has the focus, so a session history
     // that covers the prompt closes.
@@ -1904,7 +1905,12 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       // For example whether Enter sends the prompt.
       await loadSettings()
     }
-    if (closesHistory || historyKeysBefore !== JSON.stringify(getPromptHistoryKeyContext(state, promptHistory))) {
+    // Shift+Tab cycles the mode only while the prompt has the focus, so its key
+    // is updated when the focus moves.
+    const keysChanged =
+      historyKeysBefore !== JSON.stringify(getPromptHistoryKeyContext(state, promptHistory)) ||
+      cycleKeysBefore !== JSON.stringify(getPermissionModeCycleKeyContext(state))
+    if (closesHistory || keysChanged) {
       requestRerender()
     }
   }
@@ -2782,6 +2788,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         [usagePanelContextKey]: state.usagePanel.visible,
         ...getHistoryKeyContext(state),
         ...getSettingsKeyContext(state),
+        ...getPermissionModeCycleKeyContext(state),
         ...getQuestionKeyContext(state),
         ...getPlanKeyContext(state),
         ...getPromptHistoryKeyContext(state, promptHistory),

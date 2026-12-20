@@ -667,7 +667,7 @@
     {
       "key": "Shift+Tab",
       "command": "claude.permissionMode.cycle",
-      "when": "claude.chatFocus"
+      "when": "claude.permissionModeCycle"
     },
     {
       "key": "Enter",
