@@ -2575,7 +2575,7 @@ mode. */
 
 .ClaudeContextUsage {
   align-items: center;
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   cursor: default;
   display: flex;
   flex: 0 0 auto;
