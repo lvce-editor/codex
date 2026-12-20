@@ -155,6 +155,7 @@
 }
 
 .ClaudeHistory {
+  animation: ClaudePopupIn 150ms ease-out;
   background: var(--MenuBackground, #252526);
   border: 1px solid var(--InputBorder, #3c3c3c);
   border-radius: 6px;
@@ -1170,6 +1171,7 @@ prompt or an answer. */
 }
 
 .ClaudeMessageActionsMenu {
+  animation: ClaudeContextMenuIn 100ms ease-out;
   background: var(--MenuBackground, #252526);
   border: 1px solid var(--InputBorder, #3c3c3c);
   border-radius: 6px;
@@ -2678,6 +2680,7 @@ extension. */
 
 /* Floats over the prompt, above the model pill, like the Mode menu. */
 .ClaudeModelMenu {
+  animation: ClaudePopupIn 150ms ease-out;
   background: var(--MenuBackground, #252526);
   border: 1px solid var(--MenuBorder, #454545);
   border-radius: 6px;
@@ -2869,6 +2872,7 @@ extension. */
 }
 
 .ClaudeSlashMenu {
+  animation: ClaudePopupIn 150ms ease-out;
   background: var(--MenuBackground, #252526);
   border: 1px solid var(--InputBorder, #3c3c3c);
   border-radius: 6px;
@@ -2932,6 +2936,7 @@ extension. */
 }
 
 .ClaudeMentionMenu {
+  animation: ClaudePopupIn 150ms ease-out;
   background: var(--MenuBackground, #252526);
   border: 1px solid var(--InputBorder, #3c3c3c);
   border-radius: 6px;
@@ -2994,6 +2999,7 @@ extension. */
 }
 
 .ClaudePermissionMenu {
+  animation: ClaudePopupIn 150ms ease-out;
   background: var(--MenuBackground, #252526);
   border: 1px solid var(--MenuBorder, #454545);
   border-radius: 6px;
@@ -3246,6 +3252,7 @@ the check mark. */
 }
 
 .ClaudeAddMenu {
+  animation: ClaudePopupIn 150ms ease-out;
   background: var(--MenuBackground, #252526);
   border: 1px solid var(--InputBorder, #3c3c3c);
   border-radius: 6px;
@@ -3773,6 +3780,7 @@ wraps below them. */
 }
 
 .ClaudePermissionScopeMenu {
+  animation: ClaudeContextMenuIn 100ms ease-out;
   display: flex;
   flex: 0 0 100%;
   flex-direction: column;
@@ -3795,4 +3803,42 @@ wraps below them. */
 .ClaudePermissionScopeItem:hover,
 .ClaudePermissionScopeItemSelected {
   background: var(--ListInactiveSelectionBackground, #37373d);
+}
+
+/* Popups fade in and rise 10px over 150ms; context menus scale in from 95% over 100ms. */
+@keyframes ClaudePopupIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes ClaudeContextMenuIn {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ClaudeHistory,
+  .ClaudeModelMenu,
+  .ClaudeSlashMenu,
+  .ClaudeMentionMenu,
+  .ClaudePermissionMenu,
+  .ClaudeAddMenu,
+  .ClaudeMessageActionsMenu,
+  .ClaudePermissionScopeMenu {
+    animation: none;
+  }
 }

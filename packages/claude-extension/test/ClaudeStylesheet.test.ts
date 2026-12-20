@@ -171,3 +171,56 @@ test('takes a hierarchy of text colors from the theme instead of one grey', asyn
   // The secondary text color no longer falls back to a fixed grey.
   expect(css).not.toContain('var(--DescriptionForeground, #9d9d9d)')
 })
+
+test('fades popups in and rises them 10px over 150ms with one shared keyframe', async () => {
+  const stylesheetUrl = new URL('../media/claude.css', import.meta.url)
+  const css = await readFile(stylesheetUrl, 'utf8')
+
+  expect(css).toContain('@keyframes ClaudePopupIn {')
+  for (const selector of [
+    '.ClaudeHistory',
+    '.ClaudeModelMenu',
+    '.ClaudeSlashMenu',
+    '.ClaudeMentionMenu',
+    '.ClaudePermissionMenu',
+    '.ClaudeAddMenu',
+  ]) {
+    expect(getRuleBody(css, selector)).toContain('animation: ClaudePopupIn 150ms ease-out;')
+  }
+  const keyframe = css.slice(css.indexOf('@keyframes ClaudePopupIn {'), css.indexOf('@keyframes ClaudeContextMenuIn {'))
+  expect(keyframe).toContain('opacity: 0;')
+  expect(keyframe).toContain('transform: translateY(10px);')
+})
+
+test('scales context menus in from 95% over 100ms', async () => {
+  const stylesheetUrl = new URL('../media/claude.css', import.meta.url)
+  const css = await readFile(stylesheetUrl, 'utf8')
+  const keyframe = css.slice(css.indexOf('@keyframes ClaudeContextMenuIn {'))
+
+  expect(keyframe).toContain('transform: scale(0.95);')
+  for (const selector of ['.ClaudeMessageActionsMenu', '.ClaudePermissionScopeMenu']) {
+    expect(getRuleBody(css, selector)).toContain('animation: ClaudeContextMenuIn 100ms ease-out;')
+  }
+})
+
+test('turns off the popup and context menu animations under prefers-reduced-motion', async () => {
+  const stylesheetUrl = new URL('../media/claude.css', import.meta.url)
+  const css = await readFile(stylesheetUrl, 'utf8')
+  const start = css.indexOf('@media (prefers-reduced-motion: reduce) {\n  .ClaudeHistory,')
+  expect(start).not.toBe(-1)
+  const block = css.slice(start, css.indexOf('\n}', start))
+
+  for (const selector of [
+    '.ClaudeHistory',
+    '.ClaudeModelMenu',
+    '.ClaudeSlashMenu',
+    '.ClaudeMentionMenu',
+    '.ClaudePermissionMenu',
+    '.ClaudeAddMenu',
+    '.ClaudeMessageActionsMenu',
+    '.ClaudePermissionScopeMenu',
+  ]) {
+    expect(block).toContain(`  ${selector}`)
+  }
+  expect(block).toContain('animation: none;')
+})
