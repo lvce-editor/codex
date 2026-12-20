@@ -1006,6 +1006,15 @@ export const scrollTranscript = async (Command: Command, scrollTop: number): Pro
 }
 
 /**
+Scrolls the output of the first tool call in the transcript, like the user
+would with the mouse wheel over it. The browser stops at the end of the output.
+*/
+export const scrollToolResult = async (Command: Command, scrollTop: number): Promise<void> => {
+  const uid = await getViewUid(Command)
+  await Command.execute('Viewlet.applyCommands', [['Viewlet.setProperty', uid, '.ClaudeToolResult', 'scrollTop', scrollTop]])
+}
+
+/**
 An answer in several messages, with this many paragraphs each. Each message
 takes three events, so with a delayMs of a few hundred milliseconds, the
 transcript can be scrolled while Claude waits between them, and each message
@@ -1018,6 +1027,18 @@ export const longAnswerMessages = (messages: number, paragraphs: number): readon
       `mock-message-${index + 1}`,
     ),
   ).flat()
+
+/**
+The output of a Bash call with this many lines, in a transcript with long text
+before and after it, so that the transcript scrolls well beyond one screen.
+*/
+export const longToolOutputEvents = (lineCount: number): readonly unknown[] => [
+  ...longAnswerMessages(1, 30),
+  ...toolUseEvents('tool-1', 'Bash', { command: `seq ${lineCount}` }),
+  toolResultEvent('tool-1', Array.from({ length: lineCount }, (_, index) => `line ${index + 1}`).join('\n')),
+  ...textEvents(Array.from({ length: 30 }, (_, paragraph) => `Paragraph ${paragraph + 1} after the output.`).join('\n\n'), 'mock-message-2'),
+  successResult('Done.'),
+]
 
 /**
 Finds out whether the transcript is at its last line: reports a scroll up,
