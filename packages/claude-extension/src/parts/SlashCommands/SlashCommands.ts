@@ -123,6 +123,10 @@ export const slashCommands: readonly SlashCommand[] = [
     section: 'Model',
   },
   {
+    // Like in the Claude Code VS Code extension, /effort without a level opens
+    // the effort picker instead of asking the CLI. /effort with a level is
+    // still sent to the CLI.
+    cliName: 'effort',
     description: 'Set how hard the model tries',
     id: 'effort',
     label: 'Effort',
