@@ -136,6 +136,11 @@ export interface ClaudeViewState {
   // active file shows its chip again.
   activeFileDismissed: boolean
   activeRunId: string
+  // The first and last line of the first selection in the active editor,
+  // counted from one, or zero for both when nothing is selected. Their range
+  // is sent with the active file, see getActiveContextFile.
+  activeSelectionEnd: number
+  activeSelectionStart: number
   addMenu: AddMenuState
   // Workspace relative paths attached to the next prompt.
   attachments: readonly string[]
@@ -1033,7 +1038,8 @@ export const renderComposer = (state: Readonly<ClaudeViewState>, now: number): T
   const stopLabel = state.stopping ? 'Stopping…' : 'Stop'
   const folder = getFolderName(state.cwd)
   const sendDisabled = isPromptBlank(state.prompt)
-  const activeFile = getActiveContextFile(state)
+  // The chip shows the file in the active editor, or its selected lines.
+  const activeFile = getActiveContextFile(state) ? state.activeFile : ''
   // Like the Claude Code VS Code extension, the outline of the focused prompt
   // takes the color of the mode, see the stylesheet.
   const modeId = getCurrentPermissionModeId(state.selectedPermissionMode)
@@ -1061,7 +1067,7 @@ export const renderComposer = (state: Readonly<ClaudeViewState>, now: number): T
     div('ClaudeComposerFooter', [
       renderAddButton(state),
       ...(folder ? [renderContextPill(folder, state.cwd)] : []),
-      ...renderActiveFileChip(activeFile),
+      ...renderActiveFileChip(activeFile, state.activeSelectionStart, state.activeSelectionEnd),
       ...renderPromptCache(state, now),
       div('ClaudeComposerFooterSpacer', []),
       // Like the Claude Code VS Code extension, the Mode button sits next to

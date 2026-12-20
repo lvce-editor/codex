@@ -15,6 +15,8 @@ export const createInitialState = (): ClaudeViewState => ({
   activeFile: '',
   activeFileDismissed: false,
   activeRunId: '',
+  activeSelectionEnd: 0,
+  activeSelectionStart: 0,
   addMenu: closedAddMenu,
   attachments: [],
   bookmarked: false,

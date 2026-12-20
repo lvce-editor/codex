@@ -37,7 +37,7 @@ test('gets no path for untitled editors and files outside of the workspace', () 
 })
 
 test('sends the active file unless it was dismissed or the setting is off', () => {
-  const state = { activeFile: 'src/math.js', activeFileDismissed: false, settings: defaultSettings }
+  const state = { activeFile: 'src/math.js', activeFileDismissed: false, activeSelectionEnd: 0, activeSelectionStart: 0, settings: defaultSettings }
   expect(getActiveContextFile(state)).toBe('src/math.js')
   expect(getActiveContextFile({ ...state, activeFileDismissed: true })).toBe('')
   expect(getActiveContextFile({ ...state, settings: { ...defaultSettings, attachOpenFile: false } })).toBe('')
@@ -47,12 +47,24 @@ test('sends the active file unless it was dismissed or the setting is off', () =
 test('adds the active file to the attachments of the prompt once', () => {
   const attachments = addAttachment(
     ['README.md'],
-    getActiveContextFile({ activeFile: 'math.js', activeFileDismissed: false, settings: defaultSettings }),
+    getActiveContextFile({
+      activeFile: 'math.js',
+      activeFileDismissed: false,
+      activeSelectionEnd: 0,
+      activeSelectionStart: 0,
+      settings: defaultSettings,
+    }),
   )
   expect(attachments).toEqual(['README.md', 'math.js'])
   expect(addAttachment(attachments, 'math.js')).toBe(attachments)
   expect(getPromptWithAttachments('Explain', attachments)).toBe('Explain\n\n@README.md @math.js')
-  const dismissed = getActiveContextFile({ activeFile: 'math.js', activeFileDismissed: true, settings: defaultSettings })
+  const dismissed = getActiveContextFile({
+    activeFile: 'math.js',
+    activeFileDismissed: true,
+    activeSelectionEnd: 0,
+    activeSelectionStart: 0,
+    settings: defaultSettings,
+  })
   expect(getPromptWithAttachments('Explain', addAttachment([], dismissed))).toBe('Explain')
 })
 
