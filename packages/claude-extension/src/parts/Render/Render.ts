@@ -20,6 +20,7 @@ import type { ForkSource, MessageMenuState } from '../MessageActions/MessageActi
 import type { Notice } from '../Notices/Notices.ts'
 import type { PermissionCardState } from '../PermissionCard/PermissionCard.ts'
 import type { PlanCardState } from '../PlanCard/PlanCard.ts'
+import type { PromptNavigation } from '../PromptNavigation/PromptNavigation.ts'
 import type { QuestionFormState } from '../QuestionForm/QuestionForm.ts'
 import type { QueuedPrompt } from '../QueuedPrompts/QueuedPrompts.ts'
 import type { SlashMenuState } from '../SlashCommands/SlashCommands.ts'
@@ -37,6 +38,7 @@ import { getAccountNotice } from '../GetAccountNotice/GetAccountNotice.ts'
 import { getActiveContextFile } from '../GetActiveContextFile/GetActiveContextFile.ts'
 import { getAddMenuItemId } from '../GetAddMenuItemId/GetAddMenuItemId.ts'
 import { getAddMenuSelectedIndex } from '../GetAddMenuSelectedIndex/GetAddMenuSelectedIndex.ts'
+import { getAnswerElementId } from '../GetAnswerElementId/GetAnswerElementId.ts'
 import { getChangedLines, getChangedLinesTitle, type ChangedLines } from '../GetChangedLines/GetChangedLines.ts'
 import { getFullChatTitle } from '../GetChatTitle/GetChatTitle.ts'
 import { getCodeBlockCopyName } from '../GetCodeBlockCopyName/GetCodeBlockCopyName.ts'
@@ -81,6 +83,7 @@ import { headerButton } from '../HeaderButton/HeaderButton.ts'
 import { getVisibleBlocks } from '../HiddenTools/HiddenTools.ts'
 import { type CodeHighlighter, noHighlighter } from '../HighlightedCode/HighlightedCode.ts'
 import { iconButton } from '../IconButton/IconButton.ts'
+import { isCurrentPrompt } from '../IsCurrentPrompt/IsCurrentPrompt.ts'
 import { isPromptBlank } from '../IsPromptBlank/IsPromptBlank.ts'
 import { moveHistorySelection } from '../MoveHistorySelection/MoveHistorySelection.ts'
 import { moveModelMenuSelection } from '../MoveModelMenuSelection/MoveModelMenuSelection.ts'
@@ -216,6 +219,9 @@ export interface ClaudeViewState {
   promptCacheTtlSeconds: number
   // The tooltip of the prompt field while a prompt of the history is shown.
   promptHistoryTitle: string
+  // The prompt that Go to Previous Prompt or Go to Next Prompt moved to, or
+  // null while the transcript was not moved to a prompt.
+  promptNavigation: PromptNavigation | null
   // Counts the times that the view replaced the text of the prompt field, for
   // example to add an @ mention. Lvce Editor keeps the text of a focused field
   // when a render changes only its value, so the field also gets a new
@@ -712,6 +718,7 @@ export const renderTimeline = (
   expandedTools: readonly string[] = [],
   highlighter: CodeHighlighter = noHighlighter,
   cwd = '',
+  id = '',
 ): TreeNode[] => {
   // A turn with only internal tool calls shows no empty timeline.
   const blocks = getVisibleBlocks(entry.blocks)
@@ -731,6 +738,8 @@ export const renderTimeline = (
     div(
       'ClaudeTimeline',
       nodes.map((node) => renderTimelineNode(node, entry.status, expandedTools, highlighter, copyNames, thinkingKeys, cwd)),
+      // Focus Last Message focuses the answer, see getLastMessageSelector.
+      id ? { id, tabIndex: -1 } : {},
     ),
   ]
 }
@@ -764,9 +773,16 @@ export const renderEntry = (
   // claude.showMessageTimestamps is on, and entries without a valid time show none.
   const time = state.settings.showMessageTimestamps ? formatEntryTime(entry.createdAt) : ''
   return div(getEntryClassName(entry), [
-    renderUserMessage(state.entries, index, state.messageMenu, isMessageActionBusy(state), state.expandedUserMessages),
+    renderUserMessage(
+      state.entries,
+      index,
+      state.messageMenu,
+      isMessageActionBusy(state),
+      state.expandedUserMessages,
+      isCurrentPrompt(state.promptNavigation, entry.id),
+    ),
     ...renderEntryAttachments(entry.attachments || []),
-    ...renderTimeline(entry, state.expandedTools, highlighter, state.cwd),
+    ...renderTimeline(entry, state.expandedTools, highlighter, state.cwd, getAnswerElementId(index)),
     ...renderRunStatus(entry, now),
     ...renderResponseFooter(entry, time),
     ...renderEntryError(entry, state.account, isBusy(state), state.dismissedErrors),
