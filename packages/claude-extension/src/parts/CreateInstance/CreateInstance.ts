@@ -101,7 +101,14 @@ import { isScrolledToBottom } from '../IsScrolledToBottom/IsScrolledToBottom.ts'
 import { isSignInRequired } from '../IsSignInRequired/IsSignInRequired.ts'
 import { isSlashMenuOpen } from '../IsSlashMenuOpen/IsSlashMenuOpen.ts'
 import { closedMentionMenu, mentionMenuContextKey } from '../MentionMenu/MentionMenu.ts'
-import { closedMessageMenu, isMessageActionId, messageActions, type ForkSource, type MessageActionId } from '../MessageActions/MessageActions.ts'
+import {
+  closedMessageMenu,
+  isMessageActionId,
+  messageActions,
+  noMessageActionSelected,
+  type ForkSource,
+  type MessageActionId,
+} from '../MessageActions/MessageActions.ts'
 import { moveAddMenuSelection } from '../MoveAddMenuSelection/MoveAddMenuSelection.ts'
 import { moveHistorySelection } from '../MoveHistorySelection/MoveHistorySelection.ts'
 import { moveMentionSelection } from '../MoveMentionSelection/MoveMentionSelection.ts'
@@ -2258,9 +2265,9 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     },
     async acceptMessageMenu(): Promise<void> {
       const { entryId, selectedIndex } = state.messageMenu
-      const action = messageActions[getMessageMenuSelectedIndex(selectedIndex)].id
-      if (entryId) {
-        await instance.runMessageAction(action, entryId)
+      const index = getMessageMenuSelectedIndex(selectedIndex)
+      if (entryId && index !== noMessageActionSelected) {
+        await instance.runMessageAction(messageActions[index].id, entryId)
       }
     },
     acceptModelMenu(): void {
@@ -3301,7 +3308,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       state.historyVisible = false
       state.permissionMenu = closedPermissionMenu
       state.modelMenu = closedModelMenu
-      state.messageMenu = { entryId, selectedIndex: 0 }
+      state.messageMenu = { entryId, selectedIndex: noMessageActionSelected }
       messageMenuReturnFocus = getMessageMenuTriggerSelector(entryId)
       requestRerender()
     },

@@ -962,14 +962,22 @@ test('renders each prompt as the first child of its own turn so it can stay stic
   expect(entryIndexes).toHaveLength(2)
   for (const [turn, index] of entryIndexes.entries()) {
     const prompt = turn === 0 ? 'First' : 'Second'
+    // The row holds the message actions button left of the prompt box.
     expect(nodes[index + 1]).toEqual(
       expect.objectContaining({
         childCount: 2,
+        className: 'ClaudeUserMessageRow',
+      }),
+    )
+    expect(nodes[index + 2]).toEqual(expect.objectContaining({ className: 'ClaudeMessageActionsButton' }))
+    expect(nodes[index + 3]).toEqual(
+      expect.objectContaining({
+        childCount: 1,
         className: 'ClaudeUserMessage',
       }),
     )
-    expect(nodes[index + 2]).toEqual(expect.objectContaining({ className: 'ClaudeUserMessageText' }))
-    expect(nodes[index + 3]).toEqual(expect.objectContaining({ text: prompt }))
+    expect(nodes[index + 4]).toEqual(expect.objectContaining({ className: 'ClaudeUserMessageText' }))
+    expect(nodes[index + 5]).toEqual(expect.objectContaining({ text: prompt }))
   }
 })
 
@@ -1010,8 +1018,9 @@ test('renders the date between wavy lines before the first prompt of each day', 
     // The separator is a sibling of the turn, outside its sticky prompt.
     expect(hasClass(index + 5, 'ClaudeEntry')).toBe(true)
   }
-  expect(nodes[separatorIndexes[0] + 8]).toEqual(expect.objectContaining({ text: 'First' }))
-  expect(nodes[separatorIndexes[1] + 8]).toEqual(expect.objectContaining({ text: 'Third' }))
+  // The prompt text follows the row, its button and the prompt box.
+  expect(nodes[separatorIndexes[0] + 10]).toEqual(expect.objectContaining({ text: 'First' }))
+  expect(nodes[separatorIndexes[1] + 10]).toEqual(expect.objectContaining({ text: 'Third' }))
   const transcript = findByClass(state, 'ClaudeTranscript')[0]
   // Two separators, three turns and the end of the transcript.
   expect(transcript).toEqual(expect.objectContaining({ childCount: 6 }))
@@ -1037,9 +1046,9 @@ test('renders a message actions button on each prompt', () => {
     expect.objectContaining({
       ariaExpanded: false,
       ariaHasPopup: 'menu',
-      ariaLabel: 'Message actions',
+      ariaLabel: 'Fork or rewind',
       name: 'messageActions:turn-1',
-      title: 'Message actions',
+      title: 'Fork or rewind',
     }),
     expect.objectContaining({ name: 'messageActions:turn-2' }),
   ])
@@ -1063,7 +1072,7 @@ test('renders the message actions menu of a prompt', () => {
   expect(findByClass(state, 'ClaudeMessageActionsMenu')).toEqual([
     expect.objectContaining({
       ariaActivedescendant: 'ClaudeMessageActionsItem-rewind',
-      ariaLabel: 'Message actions',
+      ariaLabel: 'Fork or rewind',
       role: 'menu',
     }),
   ])
@@ -1090,6 +1099,34 @@ test('renders the message actions menu of a prompt', () => {
     }),
   ])
   expect(getTexts(state)).toEqual(expect.arrayContaining(['Fork session from here', 'Rewind code to here', 'Fork session and rewind code']))
+})
+
+test('separates forking from rewinding in the message actions menu', () => {
+  const state: ClaudeViewState = {
+    ...createInitialState(),
+    entries: [createTurnWithIds('turn-1', 'First'), createTurnWithIds('turn-2', 'Second')],
+    messageMenu: { entryId: 'turn-2', selectedIndex: -1 },
+  }
+
+  const menu = findByClass(state, 'ClaudeMessageActionsMenu')[0] as Readonly<{ childCount: number }>
+  expect(menu.childCount).toBe(4)
+  expect(findByClass(state, 'ClaudeMessageActionsSeparator')).toEqual([expect.objectContaining({ role: 'separator' })])
+  expect(findByClass(state, 'ClaudeMessageActionsItem').map((node: Readonly<Record<string, unknown>>) => node.name)).toEqual([
+    'messageAction:fork:turn-2',
+    'messageAction:rewind:turn-2',
+    'messageAction:forkAndRewind:turn-2',
+  ])
+})
+
+test('highlights no message action when the menu opens', () => {
+  const state: ClaudeViewState = {
+    ...createInitialState(),
+    entries: [createTurnWithIds('turn-1', 'First'), createTurnWithIds('turn-2', 'Second')],
+    messageMenu: { entryId: 'turn-2', selectedIndex: -1 },
+  }
+
+  expect(findByClass(state, 'ClaudeMessageActionsItemSelected')).toHaveLength(0)
+  expect(findByClass(state, 'ClaudeMessageActionsMenu')).toEqual([expect.objectContaining({ ariaActivedescendant: '' })])
 })
 
 test('disables message actions without the ids from the Claude CLI or while running', () => {

@@ -902,23 +902,37 @@ turns of a long chat shows older turns. */
 }
 
 /*
- * The user message is the first child of its turn (.ClaudeEntry), so sticky
+ * The row of a prompt holds its message actions button on the left of the
+ * prompt box. The row is the first child of its turn (.ClaudeEntry), so sticky
  * positioning keeps it pinned to the top of the transcript only while that
- * turn is on screen. The next turn's message then replaces it.
+ * turn is on screen. The next turn's row then replaces it. Its background
+ * covers the gutter of the button while it is pinned.
  */
-.ClaudeUserMessage {
-  background: var(--InputBackground, #313131);
-  border: 1px solid var(--ContrastBorder, var(--InputBorder, #3c3c3c));
-  border-radius: 6px;
-  margin: 0;
-  max-height: 40vh;
+.ClaudeUserMessageRow {
+  align-items: flex-start;
+  background: var(--EditorBackground, #1e1e1e);
+  display: flex;
+  gap: 4px;
   position: sticky;
   top: 0;
   z-index: 1;
 }
 
+/* The prompt box. Its menu is positioned against it. */
+.ClaudeUserMessage {
+  background: var(--InputBackground, #313131);
+  border: 1px solid var(--ContrastBorder, var(--InputBorder, #3c3c3c));
+  border-radius: 6px;
+  box-sizing: border-box;
+  flex: 1;
+  margin: 0;
+  max-height: 40vh;
+  min-width: 0;
+  position: relative;
+}
+
 /* The claude.pinPrompt setting is off: prompts scroll with their turn. */
-.ClaudeTranscriptUnpinned .ClaudeUserMessage {
+.ClaudeTranscriptUnpinned .ClaudeUserMessageRow {
   position: static;
 }
 
@@ -994,7 +1008,7 @@ turns of a long chat shows older turns. */
   margin: 0;
   max-height: calc(40vh - 2px);
   overflow: auto;
-  padding: 6px 34px 6px 10px;
+  padding: 6px 10px;
   white-space: pre-wrap;
   word-break: break-word;
 }
@@ -1063,8 +1077,9 @@ turns of a long chat shows older turns. */
 }
 
 /*
- * The rewind button of a prompt, like in the Claude Code VS Code extension.
- * It appears when the prompt is hovered or focused.
+ * The fork or rewind button of a prompt, left of the prompt box like in the
+ * Claude Code VS Code extension. It appears when the prompt is hovered or
+ * focused.
  */
 .ClaudeMessageActionsButton {
   align-items: center;
@@ -1074,23 +1089,22 @@ turns of a long chat shows older turns. */
   color: var(--DescriptionForeground, #9d9d9d);
   cursor: pointer;
   display: flex;
+  flex: none;
   height: 22px;
   justify-content: center;
+  margin: 4px 0 0;
   opacity: 0;
   padding: 0;
-  position: absolute;
-  right: 6px;
-  top: 4px;
   width: 22px;
 }
 
 .ClaudeMessageActionsButton::before {
-  content: '↺';
+  content: '↶';
   font-size: 15px;
   line-height: 1;
 }
 
-.ClaudeUserMessage:hover .ClaudeMessageActionsButton,
+.ClaudeUserMessageRow:hover .ClaudeMessageActionsButton,
 .ClaudeMessageActionsButton:focus-visible,
 .ClaudeMessageActionsButtonActive {
   opacity: 1;
@@ -1127,6 +1141,12 @@ turns of a long chat shows older turns. */
   text-align: left;
   white-space: nowrap;
   width: 100%;
+}
+
+.ClaudeMessageActionsSeparator {
+  background: var(--MenuSeparatorBackground, #454545);
+  height: 1px;
+  margin: 4px 0;
 }
 
 .ClaudeMessageActionsItemSelected,
