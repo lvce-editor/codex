@@ -757,7 +757,7 @@ export const renderEntry = (
     ...renderTimeline(entry, state.expandedTools, highlighter, state.cwd),
     ...renderRunStatus(entry, now),
     ...renderResponseFooter(entry, time),
-    ...renderEntryError(entry, state.account, state.dismissedErrors),
+    ...renderEntryError(entry, state.account, isBusy(state), state.dismissedErrors),
   ])
 }
 

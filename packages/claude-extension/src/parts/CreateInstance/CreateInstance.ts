@@ -23,6 +23,7 @@ import { addChat } from '../AddChat/AddChat.ts'
 import { addPromptHistoryEntry } from '../AddPromptHistoryEntry/AddPromptHistoryEntry.ts'
 import { applyMentionCompletion } from '../ApplyMentionCompletion/ApplyMentionCompletion.ts'
 import { closedAddMenu, openedAddMenu, type AddMenuItemId } from '../Attachments/Attachments.ts'
+import { canRetryEntry } from '../CanRetryEntry/CanRetryEntry.ts'
 import { canSubmitQuestion } from '../CanSubmitQuestion/CanSubmitQuestion.ts'
 import { carryAttachments, takeCarriedAttachments } from '../CarriedAttachments/CarriedAttachments.ts'
 import { currentChatId, savedSessionIdPrefix } from '../ChatHistory/ChatHistory.ts'
@@ -235,6 +236,7 @@ export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
   readonly renderFocus: (oldContext: Readonly<Record<string, boolean>>, newContext: Readonly<Record<string, boolean>>) => string
   readonly renderScrollPosition: () => readonly [] | readonly [string, number]
   readonly reset: () => Promise<void>
+  readonly retryEntry: (entryId: string) => Promise<void>
   readonly runMessageAction: (action: MessageActionId, entryId: string) => Promise<void>
   readonly selectAddMenuItem: (id: AddMenuItemId) => Promise<void>
   readonly selectMentionFile: (path: string) => void
@@ -1499,6 +1501,10 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       instance.removeQueuedPrompt(Number(name.slice('removeQueued:'.length)))
       return
     }
+    if (name.startsWith('retryEntry:')) {
+      await instance.retryEntry(name.slice('retryEntry:'.length))
+      return
+    }
     if (name.startsWith('openToolFile:')) {
       await instance.openToolCallFile(name.slice('openToolFile:'.length))
       return
@@ -2689,6 +2695,18 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       schedulePromptCacheRerender()
       requestRerender()
       await Promise.all([loadAccount(), loadSessions()])
+    },
+    /**
+    Sends the prompt of a failed turn again, with its attachments, in the
+    session of the chat. The retry is a new turn, so a failure shows its own
+    error and Try again.
+    */
+    async retryEntry(entryId: string): Promise<void> {
+      const entry = state.entries.find((candidate) => candidate.id === entryId)
+      if (!entry || !canRetryEntry(entry) || isMessageActionBusy(state)) {
+        return
+      }
+      await startPrompt(entry.prompt, entry.attachments || [], false)
     },
     async runMessageAction(action: MessageActionId, entryId: string): Promise<void> {
       state.messageMenu = closedMessageMenu
