@@ -3579,3 +3579,67 @@ panel of the Claude Code VS Code extension. */
   min-width: 0;
   overflow-wrap: anywhere;
 }
+
+/* The rule of "Yes, allow … for" is bold. */
+.ClaudePermissionRule {
+  font-weight: 700;
+}
+
+/* The always-allow option and its scope button share a row; the scope menu
+wraps below them. */
+.ClaudePermissionAlwaysRow {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+
+.ClaudePermissionAlwaysRow > .ClaudePermissionOption {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: auto;
+}
+
+.ClaudePermissionScope {
+  align-items: center;
+  background: transparent;
+  border: 1px solid var(--ClaudeBorder, transparent);
+  border-radius: 5px;
+  color: inherit;
+  cursor: pointer;
+  display: flex;
+  flex: 0 0 auto;
+  font: inherit;
+  font-size: 12px;
+  gap: 4px;
+  padding: 2px 6px;
+}
+
+.ClaudePermissionScope:hover {
+  background: var(--ListInactiveSelectionBackground, #37373d);
+}
+
+.ClaudePermissionScopeMenu {
+  display: flex;
+  flex: 0 0 100%;
+  flex-direction: column;
+  gap: 2px;
+  padding-left: 24px;
+}
+
+.ClaudePermissionScopeItem {
+  background: transparent;
+  border: 0;
+  border-radius: 5px;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  padding: 3px 8px;
+  text-align: left;
+}
+
+.ClaudePermissionScopeItem:hover,
+.ClaudePermissionScopeItemSelected {
+  background: var(--ListInactiveSelectionBackground, #37373d);
+}
