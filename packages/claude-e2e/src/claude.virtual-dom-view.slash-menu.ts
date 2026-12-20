@@ -23,11 +23,11 @@ export const test: Test = async ({ Command, expect, KeyBoard, Locator, QuickPick
   await setPrompt(Command, '/')
   await expect(menu).toBeVisible()
   await expect(items).toHaveCount(15)
-  await expect(selected).toHaveText('Attach file…')
+  await expect(selected).toHaveText('Attach file')
 
   // Arrow keys move the highlight and wrap around.
   await KeyBoard.press('ArrowDown')
-  await expect(selected).toHaveText('Mention file from this project…')
+  await expect(selected).toHaveText('Mention file from this project')
   await KeyBoard.press('ArrowUp')
   await KeyBoard.press('ArrowUp')
   await expect(selected).toHaveText('Report a problem')

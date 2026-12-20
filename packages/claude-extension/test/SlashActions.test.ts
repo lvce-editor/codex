@@ -29,7 +29,7 @@ const getMenuIds = (prompt: string): readonly string[] => getSlashMenuItems({ ..
 
 test('groups the actions in the sections of the Claude Code VS Code extension', () => {
   const sections = [...new Set(slashCommands.map((command) => command.section))]
-  expect(sections).toEqual(['Context', 'Model', 'Mode', 'Customize', 'Settings', 'Support', 'Slash commands'])
+  expect(sections).toEqual(['Context', 'Session', 'Model', 'Customize', 'Settings', 'Account', 'Support', 'Slash commands'])
 })
 
 test('lists some actions only for a typed query', () => {
