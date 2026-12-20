@@ -48,12 +48,16 @@ test('the keybinding context follows the visible tooltip', () => {
   expect(getComposerTooltipKeyContext(createInitialState())).toEqual({ 'claude.composerTooltip': false })
 })
 
-test('Escape stops Claude only when no composer tooltip is visible', () => {
-  expect(getSettingsKeyContext(busyState())['claude.escapeStops']).toBe(true)
-  // Escape hides the focused button's tooltip first, so it does not stop Claude.
-  expect(getSettingsKeyContext(busyState({ composerButtonFocus: 'toggleAddMenu' }))['claude.escapeStops']).toBe(false)
-  const dismissed = busyState({ composerButtonFocus: 'toggleAddMenu', composerTooltipDismissed: true })
-  expect(getSettingsKeyContext(dismissed)['claude.escapeStops']).toBe(true)
+test('while Claude works, Escape stops it and does not hide the tooltip', () => {
+  const busy = busyState({ composerButtonFocus: 'toggleAddMenu' })
+  expect(getSettingsKeyContext(busy)['claude.escapeStops']).toBe(true)
+  expect(getComposerTooltipKeyContext(busy)).toEqual({ 'claude.composerTooltip': false })
+})
+
+test('while Claude works with Escape not stopping it, Escape hides the tooltip', () => {
+  const busy = busyState({ composerButtonFocus: 'toggleAddMenu', settings: { ...createInitialState().settings, escapeStopsClaude: false } })
+  expect(getSettingsKeyContext(busy)['claude.escapeStops']).toBe(false)
+  expect(getComposerTooltipKeyContext(busy)).toEqual({ 'claude.composerTooltip': true })
 })
 
 test('recognizes the buttons of the composer that show a tooltip', () => {

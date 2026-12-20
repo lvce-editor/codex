@@ -1807,6 +1807,8 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     const historyKeysBefore = JSON.stringify(getPromptHistoryKeyContext(state, promptHistory))
     state.composerFocused = focused
     if (focused) {
+      // The prompt has the focus, so no composer button shows its tooltip.
+      state.composerButtonFocus = ''
       // For example whether Enter sends the prompt.
       await loadSettings()
     }
