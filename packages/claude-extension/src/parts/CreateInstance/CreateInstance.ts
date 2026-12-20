@@ -152,6 +152,7 @@ import { recallPromptHistoryUp, type RecalledPrompt } from '../RecallPromptHisto
 import { removeAttachment } from '../RemoveAttachment/RemoveAttachment.ts'
 import { removeChat } from '../RemoveChat/RemoveChat.ts'
 import { getCurrentChat, isBusy, isMessageActionBusy, render, type ClaudeViewState } from '../Render/Render.ts'
+import { toggleArchivedSessionsName } from '../RenderHistorySection/RenderHistorySection.ts'
 import { closeMenusName } from '../RenderMenuBackdrop/RenderMenuBackdrop.ts'
 import { canCopyResponse } from '../RenderResponseFooter/RenderResponseFooter.ts'
 import { replaceSlashQuery } from '../ReplaceSlashQuery/ReplaceSlashQuery.ts'
@@ -282,6 +283,8 @@ export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
   readonly submitPlan: () => Promise<void>
   readonly submitQuestion: () => Promise<void>
   readonly toggleAddMenu: () => void
+  // Folds or unfolds the Archived sessions group of the session history.
+  readonly toggleArchivedSessions: () => void
   readonly toggleBookmark: () => void
   readonly toggleFocusedQuestionOption: () => void
   readonly toggleHistory: () => void
@@ -1909,6 +1912,9 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       })),
       placeholder: 'Run a slash command',
     })
+    // Closing the list without a choice leaves the focus on the page, so the
+    // prompt gets it back, like after the menus of the composer.
+    instance.focusInput()
     if (typeof picked === 'string' && picked) {
       await selectCliCommand(picked)
     }
@@ -2252,7 +2258,17 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
   // The ids of the sessions that the session history shows for its filter, in
   // the order that the arrow keys move the highlight through.
   const getVisibleHistoryIds = (): readonly string[] =>
-    getHistoryItemIds(getVisibleHistorySections(state.history, getCurrentChat(state), Date.now(), state.savedSessions, state.historyFilter))
+    getHistoryItemIds(
+      getVisibleHistorySections(
+        state.history,
+        getCurrentChat(state),
+        Date.now(),
+        state.savedSessions,
+        state.historyFilter,
+        state.settings.archiveInactiveSessions,
+        state.archivedSessionsExpanded,
+      ),
+    )
 
   // Typing narrows the session history. The highlight goes back to the first
   // session that is shown.
@@ -2650,6 +2666,9 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
           return
         case 'toggleAddMenu':
           instance.toggleAddMenu()
+          return
+        case toggleArchivedSessionsName:
+          instance.toggleArchivedSessions()
           return
         case 'toggleBookmark':
           instance.toggleBookmark()
@@ -3311,6 +3330,10 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       state.permissionMenu = closedPermissionMenu
       state.modelMenu = closedModelMenu
       state.addMenu = openedAddMenu
+      requestRerender()
+    },
+    toggleArchivedSessions(): void {
+      state.archivedSessionsExpanded = !state.archivedSessionsExpanded
       requestRerender()
     },
     toggleBookmark(): void {
