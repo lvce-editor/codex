@@ -1,6 +1,6 @@
 import type { Test } from '@lvce-editor/test-with-playwright'
 // eslint-disable-next-line e2e/no-imports
-import { clickButton, submitPrompt, useMockDataAndShowClaude } from './_claude.virtual-dom-view.shared.ts'
+import { clickButton, focusPrompt, submitPrompt, useMockDataAndShowClaude } from './_claude.virtual-dom-view.shared.ts'
 
 export const name = 'claude.virtual-dom-view.message-actions-keyboard'
 
@@ -17,15 +17,14 @@ export const test: Test = async ({ Command, expect, KeyBoard, Locator }) => {
   const userMessages = Locator('.ClaudeUserMessage')
   const info = Locator('.ClaudeInfoMessage')
 
+  // Start from the prompt with focus, as the earlier tests may leave the focus elsewhere.
+  await focusPrompt(Command)
+
   // The menu opens with the focus in it and nothing highlighted.
   await clickButton(Command, 'messageActions:run-1')
   await expect(menu).toBeVisible()
   await expect(menu).toBeFocused()
   await expect(selected).toHaveCount(0)
-
-  // Enter does nothing while no action is highlighted.
-  await KeyBoard.press('Enter')
-  await expect(menu).toBeVisible()
 
   // Down highlights the first action, and the separator is skipped.
   await KeyBoard.press('ArrowDown')

@@ -24,4 +24,8 @@ export const test: Test = async ({ Command, expect, Locator }) => {
 
   // Opening the menu with the mouse highlights nothing.
   await expect(selected).toHaveCount(0)
+
+  // Close the menu again, so that it does not stay open for the next test.
+  await clickButton(Command, 'messageActions:run-1')
+  await expect(menu).toHaveCount(0)
 }
