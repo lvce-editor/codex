@@ -499,6 +499,22 @@ transcript keeps its position. */
   overflow-anchor: auto;
 }
 
+/* Like the Claude Code VS Code extension, the top and bottom edges of the
+transcript fade out while more content is beyond them, instead of cutting the
+content off. The classes are set from the scroll position, see
+GetTranscriptEdgeFade. */
+.ClaudeTranscriptMoreAbove {
+  mask-image: linear-gradient(to bottom, transparent, #000 24px);
+}
+
+.ClaudeTranscriptMoreBelow {
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 24px), transparent);
+}
+
+.ClaudeTranscriptMoreAbove.ClaudeTranscriptMoreBelow {
+  mask-image: linear-gradient(to bottom, transparent, #000 24px, #000 calc(100% - 24px), transparent);
+}
+
 /* A zero height row between the transcript and the composer, so that the
 Jump to latest button floats over the bottom of the transcript. */
 .ClaudeJumpToLatestContainer {
