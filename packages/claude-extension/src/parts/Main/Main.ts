@@ -11,6 +11,7 @@ import { addToClaude } from '../AddToClaude/AddToClaude.ts'
 import * as ClaudeView from '../ClaudeView/ClaudeView.ts'
 import { rememberExplorerResource } from '../ExplorerResources/ExplorerResources.ts'
 import { focusInput } from '../FocusInput/FocusInput.ts'
+import { focusLastMessage } from '../FocusLastMessage/FocusLastMessage.ts'
 import { addToClaudeCommandId, getExplorerMenuEntries } from '../GetExplorerMenuEntries/GetExplorerMenuEntries.ts'
 import { insertActiveFileMention } from '../InsertActiveFileMention/InsertActiveFileMention.ts'
 
@@ -35,6 +36,10 @@ export const activate = async (): Promise<void> => {
   registerCommand({
     execute: focusInput,
     id: 'claude.focusInput',
+  })
+  registerCommand({
+    execute: focusLastMessage,
+    id: 'claude.focusLastMessage',
   })
   registerCommand({
     execute: insertActiveFileMention,

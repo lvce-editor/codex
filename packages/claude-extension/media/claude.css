@@ -463,6 +463,9 @@
   overflow: auto;
   /* The bottom padding is in .ClaudeTranscriptEnd. */
   padding: 0 10px;
+  /* The offsetTop of a turn is its position in the transcript, so that Go to
+  Previous Prompt can scroll the turn to the top; see handlePromptFocus. */
+  position: relative;
 }
 
 /* Like the Claude Code VS Code extension, the transcript follows new output
@@ -956,6 +959,14 @@ turns of a long chat shows older turns. */
   padding: 7px 11px;
   position: relative;
   width: fit-content;
+}
+
+/* Go to Previous Prompt, Go to Next Prompt and Focus Last Message focus a
+prompt or an answer. */
+.ClaudeUserMessage:focus-visible,
+.ClaudeTimeline:focus-visible {
+  outline: 1px solid var(--FocusBorder, #007fd4);
+  outline-offset: -1px;
 }
 
 /* The claude.pinPrompt setting is off: prompts scroll with their turn. */

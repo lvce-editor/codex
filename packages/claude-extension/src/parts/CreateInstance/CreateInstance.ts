@@ -56,6 +56,7 @@ import {
 } from '../GetHistoryKeyContext/GetHistoryKeyContext.ts'
 import { getInitialPermissionIndex } from '../GetInitialPermissionIndex/GetInitialPermissionIndex.ts'
 import { getItemAt } from '../GetItemAt/GetItemAt.ts'
+import { getLastMessageSelector } from '../GetLastMessageSelector/GetLastMessageSelector.ts'
 import { getLineCount } from '../GetLineCount/GetLineCount.ts'
 import { getMarkdownCodeBlocks } from '../GetMarkdownCodeBlocks/GetMarkdownCodeBlocks.ts'
 import { getMentionMenuItems } from '../GetMentionMenuItems/GetMentionMenuItems.ts'
@@ -69,8 +70,10 @@ import { getPermissionKeyContext, permissionOpenContextKey } from '../GetPermiss
 import { getPlanKeyContext, planOpenContextKey } from '../GetPlanKeyContext/GetPlanKeyContext.ts'
 import { getPromptCacheExpiresAt } from '../GetPromptCacheExpiresAt/GetPromptCacheExpiresAt.ts'
 import { getPromptCacheRefreshDelay } from '../GetPromptCacheRefreshDelay/GetPromptCacheRefreshDelay.ts'
+import { getPromptElementId } from '../GetPromptElementId/GetPromptElementId.ts'
 import { getPromptHistoryKeyContext } from '../GetPromptHistoryKeyContext/GetPromptHistoryKeyContext.ts'
 import { getPromptHistoryTitle } from '../GetPromptHistoryTitle/GetPromptHistoryTitle.ts'
+import { getPromptNavigationTarget } from '../GetPromptNavigationTarget/GetPromptNavigationTarget.ts'
 import { getPromptWithAttachments } from '../GetPromptWithAttachments/GetPromptWithAttachments.ts'
 import { getQuestionAnswers } from '../GetQuestionAnswers/GetQuestionAnswers.ts'
 import { getQuestionFocusItems } from '../GetQuestionFocusItems/GetQuestionFocusItems.ts'
@@ -119,7 +122,7 @@ import { moveQuestionFocus } from '../MoveQuestionFocus/MoveQuestionFocus.ts'
 import { moveSlashSelection } from '../MoveSlashSelection/MoveSlashSelection.ts'
 import { needsCommandArgument } from '../NeedsCommandArgument/NeedsCommandArgument.ts'
 import { idleSignIn, providerDocsUrl, signInRequiredMessage, upgradeUrl, usageUrl } from '../Notices/Notices.ts'
-import { getInitialFirstShownEntry, getOlderFirstShownEntry, showOlderMessagesName } from '../OlderMessages/OlderMessages.ts'
+import { getFirstShownEntry, getInitialFirstShownEntry, getOlderFirstShownEntry, showOlderMessagesName } from '../OlderMessages/OlderMessages.ts'
 import { openFileReference } from '../OpenFileReference/OpenFileReference.ts'
 import { openToolFile } from '../OpenToolFile/OpenToolFile.ts'
 import { openWebPage } from '../OpenWebPage/OpenWebPage.ts'
@@ -221,7 +224,15 @@ export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
   readonly dismissError: (entryId: string) => void
   // Focuses the prompt, for example from the editor.
   readonly focusInput: () => void
+  // Focuses the last message of the chat, see getLastMessageSelector.
+  readonly focusLastMessage: () => void
   readonly getComponentState: () => ClaudeViewState
+  // Go to Previous Prompt (delta -1) and Go to Next Prompt (delta 1): scrolls
+  // the turn of that prompt to the top of the transcript and focuses the
+  // prompt, see getPromptNavigationTarget.
+  readonly goToPrompt: (delta: number) => void
+  // A prompt got the focus; offsetTop is where its turn is in the transcript.
+  readonly handlePromptFocus: (id: unknown, offsetTop: unknown) => void
   readonly handleTranscriptScroll: (scrollTop: unknown, scrollHeight: unknown, clientHeight: unknown) => void
   // Adds an @ mention of a workspace relative path to the prompt and focuses it.
   readonly insertFileMention: (path: string) => void
@@ -355,6 +366,10 @@ const openChatClickRegex = /^(?:history|recentSession):/
 // Flips when the text field of a chosen Other option should get the focus.
 export const questionInputFocusContextKey = 'claude.questionInputFocus'
 
+// Flips when a command such as Go to Previous Prompt focuses an element of the
+// transcript.
+export const requestedFocusContextKey = 'claude.requestedFocus'
+
 export interface FocusTarget {
   readonly contextKey: string
   readonly menuSelector: string
@@ -428,12 +443,17 @@ export const getFocusSelector = (
   newContext: Readonly<Record<string, boolean>>,
   messageMenuReturnSelector: string,
   questionInputSelector = '',
+  requestedFocusSelector = '',
 ): string => {
-  if (hasFlipped(oldContext, newContext, newChatFocusContextKey)) {
-    return inputSelector
-  }
-  if (questionInputSelector && hasFlipped(oldContext, newContext, questionInputFocusContextKey)) {
-    return questionInputSelector
+  // A toggle flips each time that its element should get the focus.
+  const toggles: readonly (readonly [string, string])[] = [
+    [newChatFocusContextKey, inputSelector],
+    [requestedFocusContextKey, requestedFocusSelector],
+    [questionInputFocusContextKey, questionInputSelector],
+  ]
+  const toggle = toggles.find(([key, selector]) => selector && hasFlipped(oldContext, newContext, key))
+  if (toggle) {
+    return toggle[1]
   }
   for (const target of focusTargets) {
     if (!oldContext[target.contextKey] && newContext[target.contextKey]) {
@@ -551,6 +571,18 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
   // The text field of an Other option that gets the focus when it is chosen.
   let questionInputFocusToggle = false
   let questionInputSelector = ''
+  // The element of the transcript that a command focuses, see
+  // requestedFocusContextKey.
+  let requestedFocusToggle = false
+  let requestedFocusSelector = ''
+  // The id of the prompt that Go to Previous Prompt or Go to Next Prompt
+  // focuses. Its focus event scrolls its turn to the top, see
+  // handlePromptFocus; other focus events of prompts, such as a click, do not.
+  let promptFocusId = ''
+  const requestFocus = (selector: string): void => {
+    requestedFocusSelector = selector
+    requestedFocusToggle = !requestedFocusToggle
+  }
   // The prompts sent in this view. The instance keeps them across New chat
   // and the switches between chats, which replace the state.
   let promptHistory: PromptHistory = emptyPromptHistory
@@ -2120,6 +2152,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     // Like the Claude Code VS Code extension, a new prompt shows its turn
     // and follows its output, also when the transcript was scrolled up.
     state.transcriptScrolledUp = false
+    state.promptNavigation = null
     transcriptScroller.scrollToBottom()
     if (snapshot.status !== 'running') {
       return shouldRunQueueAfter(snapshot.status)
@@ -2534,6 +2567,14 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       newChatFocusToggle = !newChatFocusToggle
       requestRerender()
     },
+    focusLastMessage(): void {
+      const selector = getLastMessageSelector(state.entries)
+      if (!selector) {
+        return
+      }
+      requestFocus(selector)
+      requestRerender()
+    },
     getComponentState(): ClaudeViewState {
       return state
     },
@@ -2549,6 +2590,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         [newChatFocusContextKey]: newChatFocusToggle,
         [permissionMenuContextKey]: state.permissionMenu.visible,
         [questionInputFocusContextKey]: questionInputFocusToggle,
+        [requestedFocusContextKey]: requestedFocusToggle,
         // The keys of the / menu work while the prompt has the focus.
         [slashMenuContextKey]: isSlashMenuOpen(state) && state.composerFocused,
         [usagePanelContextKey]: state.usagePanel.visible,
@@ -2559,6 +2601,31 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         ...getPromptHistoryKeyContext(state, promptHistory),
         ...getPermissionKeyContext(state),
       }
+    },
+    // The view renders again after each scroll event, so the button appears
+    // or disappears without an extra render.
+    goToPrompt(delta: number): void {
+      const current = state.promptNavigation
+      const index = getPromptNavigationTarget(state.entries, current?.entryId || '', delta)
+      const entry = getItemAt(state.entries, index)
+      if (!entry) {
+        return
+      }
+      // A turn behind Show older messages is shown first.
+      if (index < getFirstShownEntry(state.entries.length, state.firstShownEntry)) {
+        state.firstShownEntry = index
+      }
+      if (current?.entryId === entry.id && current.scrollTop >= 0) {
+        // At the first or latest prompt, the transcript stays at that prompt.
+        // The prompt may have the focus already, so it gets no focus event.
+        state.transcriptScrolledUp = true
+        transcriptScroller.scrollTo(current.scrollTop)
+      } else {
+        state.promptNavigation = { entryId: entry.id, scrollTop: -1 }
+      }
+      promptFocusId = getPromptElementId(index)
+      requestFocus(`#${promptFocusId}`)
+      requestRerender()
     },
     async handleEvent(event: Readonly<ViewEvent>): Promise<void> {
       activeInstances.delete(instance)
@@ -2690,8 +2757,18 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
           await handleClickWithArgument(name)
       }
     },
-    // The view renders again after each scroll event, so the button appears
-    // or disappears without an extra render.
+    handlePromptFocus(id: unknown, offsetTop: unknown): void {
+      if (!promptFocusId || id !== promptFocusId || typeof offsetTop !== 'number' || !state.promptNavigation) {
+        return
+      }
+      promptFocusId = ''
+      // The focus scrolls the prompt into view only as far as needed; the turn
+      // of the prompt goes to the top of the transcript, like in the Claude
+      // Code VS Code extension. The transcript stops following new output.
+      state.promptNavigation = { ...state.promptNavigation, scrollTop: offsetTop }
+      state.transcriptScrolledUp = true
+      transcriptScroller.scrollTo(offsetTop)
+    },
     handleTranscriptScroll(scrollTop: unknown, scrollHeight: unknown, clientHeight: unknown): void {
       if (typeof scrollTop !== 'number' || typeof scrollHeight !== 'number' || typeof clientHeight !== 'number') {
         return
@@ -2709,6 +2786,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     },
     jumpToLatest(): void {
       state.transcriptScrolledUp = false
+      state.promptNavigation = null
       transcriptScroller.scrollToBottom()
     },
     async keepPlanning(): Promise<void> {
@@ -2957,7 +3035,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       return render(state, Date.now(), codeHighlighter.highlight)
     },
     renderFocus(oldContext: Readonly<Record<string, boolean>>, newContext: Readonly<Record<string, boolean>>): string {
-      return getFocusSelector(oldContext, newContext, messageMenuReturnFocus, questionInputSelector)
+      return getFocusSelector(oldContext, newContext, messageMenuReturnFocus, questionInputSelector, requestedFocusSelector)
     },
     renderScrollPosition(): readonly [] | readonly [string, number] {
       return transcriptScroller.renderScrollPosition(state.transcriptScrolledUp)
