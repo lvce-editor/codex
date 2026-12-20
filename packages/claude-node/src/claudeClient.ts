@@ -3,6 +3,8 @@ import type {
   CommandList,
   CommandOptions,
   ConfigureOptions,
+  HooksListing,
+  HooksOptions,
   ListFilesOptions,
   MockClaudeData,
   PermissionDecision,
@@ -35,6 +37,7 @@ export const commandMap = {
   'Claude.configure': (options: Readonly<ConfigureOptions>): void => runner.configure(options),
   'Claude.endSession': (sessionId: string): void => runner.endSession(sessionId),
   'Claude.getAccount': (): Promise<AccountStatus> => runner.getAccount(),
+  'Claude.getHooks': (options: Readonly<HooksOptions>): Promise<HooksListing> => runner.getHooks(options),
   'Claude.getSessionTitle': (cwd: string, sessionId: string, options?: Readonly<SessionOptions>): Promise<string> =>
     readSessionTitle(cwd, sessionId, options),
   'Claude.getUsage': (options: Readonly<UsageOptions>): Promise<UsageReport> => runner.getUsage(options),
