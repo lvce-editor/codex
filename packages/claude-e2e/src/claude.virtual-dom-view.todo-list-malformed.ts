@@ -2,6 +2,7 @@
 import type { Test } from '@lvce-editor/test-with-playwright'
 // eslint-disable-next-line e2e/no-imports
 import {
+  clickButton,
   submitPrompt,
   successResult,
   textEvents,
@@ -31,6 +32,7 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   const toolResult = tool.locator('.ClaudeToolResult')
   const answer = Locator('.ClaudeAssistantText').nth(1)
   await expect(todoCard).toHaveCount(0)
+  await clickButton(Command, 'toggleTool:tool-1')
   await expect(tool).toHaveCount(1)
   await expect(toolName).toHaveText('TodoWrite')
   await expect(toolResult).toHaveText('Todos have been modified successfully.')

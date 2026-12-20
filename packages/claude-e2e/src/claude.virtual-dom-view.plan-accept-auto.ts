@@ -1,6 +1,7 @@
 import type { Test } from '@lvce-editor/test-with-playwright'
 // eslint-disable-next-line e2e/no-imports
 import {
+  clickButton,
   exitPlanModeEvents,
   planApprovedText,
   selectPermissionMode,
@@ -59,6 +60,7 @@ export const test: Test = async ({ Command, expect, KeyBoard, Locator }) => {
     // The mode switches to Auto and Claude implements the plan in the same turn.
     await expect(card).toHaveCount(0)
     await expect(modeButton).toHaveText('Auto')
+    await clickButton(Command, 'toggleTool:tool-1')
     await expect(planResult).toHaveText(planApprovedText)
     await expect(editName).toHaveText('Edit')
     await expect(editTool).toHaveClass('ClaudeDotSuccess')

@@ -1937,6 +1937,44 @@ H4 (H4 to H6 are the size of body text) and are brighter than body text. */
   transform: rotate(45deg);
 }
 
+/* A tool call with output is one row, like the Claude Code VS Code extension:
+   the name in regular weight, the description and a right-aligned line count
+   with a chevron. Clicking it shows the command and the output. */
+.ClaudeToolRow {
+  align-items: baseline;
+  background: none;
+  border: 0;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  line-height: 20px;
+  margin: 0;
+  padding: 0;
+  text-align: left;
+  width: 100%;
+}
+
+.ClaudeToolRow:focus-visible {
+  outline: 1px solid var(--FocusBorder, #007fd4);
+  outline-offset: 2px;
+}
+
+.ClaudeToolRow .ClaudeToolName {
+  font-weight: 400;
+}
+
+/* A thin line joins the dots of consecutive tool calls. */
+.ClaudeToolCall:has(+ .ClaudeToolCall)::after {
+  background: var(--ClaudeSecondaryForeground);
+  bottom: -13px;
+  content: '';
+  left: 6px;
+  opacity: 0.4;
+  position: absolute;
+  top: 14px;
+  width: 1px;
+}
+
 /* Extended thinking of the model: a collapsed row above the answer, which
    expands to the thinking text. */
 .ClaudeThinkingHeader {

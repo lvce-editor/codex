@@ -73,6 +73,7 @@ import { getToolBadge, type ToolBadgeKind } from '../GetToolBadge/GetToolBadge.t
 import { getToolDetail } from '../GetToolDetail/GetToolDetail.ts'
 import { getToolFileTarget } from '../GetToolFileTarget/GetToolFileTarget.ts'
 import { getToolPathSummary } from '../GetToolPathSummary/GetToolPathSummary.ts'
+import { getToolResultSummary } from '../GetToolResultSummary/GetToolResultSummary.ts'
 import { getToolSummary } from '../GetToolSummary/GetToolSummary.ts'
 import { getUnavailableNotice } from '../GetUnavailableNotice/GetUnavailableNotice.ts'
 import { getUsageBanner } from '../GetUsageBanner/GetUsageBanner.ts'
@@ -560,6 +561,48 @@ export const getToggleToolName = (id: string): string => `toggleTool:${id}`
 const renderToolResultOf = (block: Readonly<ToolBlock>, expandedTools: readonly string[]): TreeNode[] =>
   block.result ? renderToolResult(block.result, getToggleToolResultName(block.id), expandedTools.includes(getToolResultKey(block.id))) : []
 
+/**
+A successful tool call with output as one row, like the Claude Code VS Code
+extension: its name, description and the number of output lines. Clicking the
+row, or pressing Enter on it, shows the command and the output.
+*/
+const renderToolRow = (
+  block: Readonly<ToolBlock>,
+  status: ToolBlock['status'],
+  summary: string,
+  className: string,
+  resultSummary: string,
+  detail: string,
+  expandedTools: readonly string[],
+): TreeNode => {
+  const expanded = expandedTools.includes(block.id)
+  const subject = summary ? `${block.name} ${summary}` : block.name
+  const toggleLabel = `${expanded ? 'Hide' : 'Show'} the output of ${subject}`
+  const header = element(
+    VirtualDomElements.Button,
+    'ClaudeToolHeader ClaudeToolRow',
+    [
+      element(VirtualDomElements.Strong, 'ClaudeToolName', [textNode(block.name)]),
+      ...renderToolBadge(block, status),
+      ...renderToolSummary(block, summary),
+      element(VirtualDomElements.Span, 'ClaudeAgentHeaderSpacer', []),
+      span('ClaudeToolLineCount', resultSummary),
+      element(VirtualDomElements.Span, expanded ? 'ClaudeAgentChevron ClaudeAgentChevronExpanded' : 'ClaudeAgentChevron', []),
+    ],
+    {
+      ariaExpanded: expanded,
+      ariaLabel: toggleLabel,
+      name: getToggleToolName(block.id),
+      onClick: 'handleClick',
+      title: toggleLabel,
+    },
+  )
+  return div(className, [
+    header,
+    ...(expanded ? [...(detail ? [div('ClaudeToolDetail', [textNode(detail)])] : []), ...renderToolResultOf(block, expandedTools)] : []),
+  ])
+}
+
 export const renderToolCall = (block: Readonly<ToolBlock>, entryStatus: RunStatus, expandedTools: readonly string[] = [], cwd = ''): TreeNode => {
   const status = getToolStatus(block, entryStatus)
   const summary = getToolSummary(block.name, block.input, cwd)
@@ -608,6 +651,12 @@ export const renderToolCall = (block: Readonly<ToolBlock>, entryStatus: RunStatu
   }
   // A Bash call with a description shows its command below the header.
   const detail = getToolDetail(block.name, block.input)
+  // A successful call with output is a collapsed row. A failed call keeps its
+  // error output visible, and a call without output has nothing to expand.
+  const resultSummary = getToolResultSummary(block.result)
+  if (status !== 'error' && resultSummary && !getToolFileTarget(block.name, block.input)) {
+    return renderToolRow(block, status, summary, className, resultSummary, detail, expandedTools)
+  }
   return div(className, [
     div('ClaudeToolHeader', [toolName, ...renderToolBadge(block, status), ...renderToolSummary(block, summary)]),
     ...(detail ? [div('ClaudeToolDetail', [textNode(detail)])] : []),

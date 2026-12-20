@@ -59,11 +59,20 @@ test('strips color and title escape sequences', () => {
   expect(stripAnsi('plain text')).toBe('plain text')
 })
 
+test('hides the output of a successful call until its row is expanded', () => {
+  const collapsed = createState(createBash({ result: numberedLines(3) }))
+  expect(countByClass(collapsed, 'ClaudeToolResult')).toBe(0)
+  expect(countByClass(collapsed, 'ClaudeToolLineCount')).toBe(1)
+
+  const expanded = createState(createBash({ result: numberedLines(3) }), ['tool-1'])
+  expect(countByClass(expanded, 'ClaudeToolResult')).toBe(1)
+})
+
 test('shows short output in full without a button', () => {
   expect(getToolResultPreview(numberedLines(3), false)).toBe(numberedLines(3))
   expect(getToolResultPreview('ok\n', false)).toBe('ok')
   expect(isToolResultClamped(numberedLines(8))).toBe(false)
-  const state = createState(createBash({ result: numberedLines(3) }))
+  const state = createState(createBash({ result: numberedLines(3) }), ['tool-1'])
   expect(countByClass(state, 'ClaudeToolResult')).toBe(1)
   expect(countByClass(state, 'ClaudeToolResultToggle')).toBe(0)
 })
@@ -74,15 +83,36 @@ test('clamps long output to its first lines until it is expanded', () => {
   expect(getToolResultPreview(result, false).split('\n')).toHaveLength(8)
   expect(getToolResultPreview(result, true).split('\n')).toHaveLength(200)
 
-  const collapsed = createState(createBash({ result }))
+  // The row is expanded, and its long output is still clamped.
+  const collapsed = createState(createBash({ result }), ['tool-1'])
   expect(countByClass(collapsed, 'ClaudeToolResultToggle')).toBe(1)
   expect(getToolResultText(collapsed)).toBe(getToolResultPreview(result, false))
 
-  const expanded = createState(createBash({ result }), [getToolResultKey('tool-1')])
+  const expanded = createState(createBash({ result }), ['tool-1', getToolResultKey('tool-1')])
   expect(getToolResultText(expanded)).toBe(result)
 })
 
 test('ANSI codes do not reach the rendered result', () => {
-  const state = createState(createBash({ result: `${red}red${reset} line` }))
+  const state = createState(createBash({ result: `${red}red${reset} line` }), ['tool-1'])
   expect(getToolResultText(state)).toBe('red line')
+})
+
+test('a failed call shows its output without a click', () => {
+  const state = createState(createBash({ result: 'command not found', status: 'error' }))
+  expect(countByClass(state, 'ClaudeToolRow')).toBe(0)
+  expect(getToolResultText(state)).toBe('command not found')
+})
+
+test('a call without output is not a row with an expand affordance', () => {
+  const state = createState(createBash({ result: '' }))
+  expect(countByClass(state, 'ClaudeToolRow')).toBe(0)
+  expect(countByClass(state, 'ClaudeToolResult')).toBe(0)
+})
+
+test('a collapsed row is a button that reports its expanded state', () => {
+  const nodes = render(createState(createBash()))
+  const row = nodes.find((node) => hasClass(node, 'ClaudeToolRow')) as Record<string, unknown> | undefined
+  expect(row).toBeDefined()
+  expect(row?.ariaExpanded).toBe(false)
+  expect(row?.name).toBe('toggleTool:tool-1')
 })

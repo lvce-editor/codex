@@ -51,5 +51,6 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   // The always-allow option answers the card with the chosen scope, which runs the command.
   await clickButton(Command, 'permissionOption:allowAlways')
   await expect(card).toHaveCount(0)
+  await clickButton(Command, 'toggleTool:tool-1')
   await expect(result).toHaveText('Wrote to /test/package.json')
 }

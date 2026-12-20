@@ -51,6 +51,7 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   await clickButton(Command, 'submitQuestion')
 
   await expect(card).toHaveCount(0)
+  await clickButton(Command, 'toggleTool:tool-1')
   await expect(toolResult).toHaveText(answeredQuestionsText({ 'Which checks should run?': 'Unit tests, Type check' }))
   await expect(status).toHaveText('')
 }

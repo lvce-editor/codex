@@ -46,6 +46,7 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   await clickButton(Command, 'togglePermissionScope')
   await expect(scopeMenu).toBeVisible()
   await expect(card).toBeVisible()
+  await clickButton(Command, 'toggleTool:tool-1')
   await expect(result).toHaveCount(0)
 
   // Choosing the always-allow option runs the command.
