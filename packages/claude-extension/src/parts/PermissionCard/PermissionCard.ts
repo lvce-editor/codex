@@ -1,4 +1,4 @@
-import type { PendingPermission, PermissionDecision, PermissionSuggestion } from '../ClaudeTypes/ClaudeTypes.ts'
+import type { EditPosition, PendingPermission, PermissionDecision, PermissionSuggestion } from '../ClaudeTypes/ClaudeTypes.ts'
 
 export type PermissionOptionId = 'allow' | 'allowAll' | 'allowAlways' | 'deny'
 
@@ -120,6 +120,9 @@ The tool call that Claude waits for the permission of, with the choice being
 made and what the user tells Claude to do instead.
 */
 export interface PermissionCardState {
+  // Where the edit lies in its file, once the file has been read. Missing when
+  // the file cannot be read, so the diff has no line numbers.
+  readonly editPosition?: EditPosition
   // The text of "Tell Claude what to do instead".
   readonly feedback: string
   // Whether the feedback field has the focus.
