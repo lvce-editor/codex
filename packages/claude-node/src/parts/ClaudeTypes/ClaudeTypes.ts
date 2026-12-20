@@ -1,3 +1,5 @@
+// cspell:ignore ultracode
+
 import type { ChildProcessWithoutNullStreams, SpawnOptionsWithoutStdio } from 'node:child_process'
 import type { JsonRecord } from '../StreamJsonParser/StreamJsonParser.ts'
 
@@ -28,7 +30,13 @@ export interface RateLimitInfo {
   readonly utilization: number
 }
 
-export type ToolStatus = 'done' | 'error' | 'running'
+export type ToolStatus = 'cancelled' | 'done' | 'error' | 'running'
+
+/**
+Why a tool result failed, when the result says so. A failed result without a
+known reason only has the status error.
+*/
+export type ToolFailure = { readonly kind: 'denied' } | { readonly exitCode: number; readonly kind: 'exitCode' }
 
 export interface TextBlock {
   /**
@@ -46,6 +54,11 @@ export interface ToolBlock {
   for other tools and while the subagent works.
   */
   readonly durationMs?: number
+  /**
+  Why the result failed, such as a permission denial or a Bash exit code. Missing
+  for successful tools and for failures without a known reason.
+  */
+  readonly failure?: ToolFailure
   readonly id: string
   // The tool input as JSON text, possibly incomplete while it streams.
   readonly input: string
@@ -390,6 +403,10 @@ export interface StartRunOptions {
   */
   readonly resumeSessionAt?: string
   readonly sessionId?: string
+  /**
+  Turns on Ultracode, the `ultracode` setting of the Claude CLI, for the run.
+  */
+  readonly ultracode?: boolean
 }
 
 export interface RewindFilesOptions {

@@ -17,6 +17,11 @@ export const test: Test = async ({ Command, expect, KeyBoard, Locator }) => {
 
     // Shift+Tab switches the mode without changing the typed prompt.
     await KeyBoard.press('Shift+Tab')
+    await expect(button).toHaveText('Manual')
+    await expect(input).toHaveValue('Add a multiply function')
+    await expect(input).toBeFocused()
+
+    await KeyBoard.press('Shift+Tab')
     await expect(button).toHaveText('Accept edits')
     await expect(input).toHaveValue('Add a multiply function')
     await expect(input).toBeFocused()

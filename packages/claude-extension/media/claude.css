@@ -73,6 +73,28 @@
   gap: 4px;
 }
 
+/* The changed lines of the chat, shown before the header buttons. */
+.ClaudeChangedLines {
+  border: 1px solid var(--InputBorder, #3c3c3c);
+  border-radius: 10px;
+  flex: 0 0 auto;
+  font-family: var(--EditorFontFamily, monospace);
+  font-size: 11px;
+  line-height: 16px;
+  margin-right: 4px;
+  padding: 0 8px;
+  white-space: nowrap;
+}
+
+.ClaudeChangedLinesAdded {
+  color: var(--GitAddedColor, #81b88b);
+}
+
+.ClaudeChangedLinesRemoved {
+  color: var(--GitDeletedColor, #c74e39);
+  margin-left: 6px;
+}
+
 .ClaudeNewChatButton::before {
   content: '+';
   font-size: 18px;
@@ -402,10 +424,14 @@
   flex: 1 1 auto;
   flex-direction: column;
   gap: 12px;
+  /* The space above the transcript is outside of its scroll area: a pinned
+  prompt sticks to the top edge of the scroll area, so that, like in the Claude
+  Code VS Code extension, no earlier output shows above the prompt. */
+  margin-top: 4px;
   min-height: 0;
   overflow: auto;
   /* The bottom padding is in .ClaudeTranscriptEnd. */
-  padding: 4px 10px 0;
+  padding: 0 10px;
 }
 
 /* Like the Claude Code VS Code extension, the transcript follows new output
@@ -765,6 +791,36 @@ Jump to latest button floats over the bottom of the transcript. */
   white-space: nowrap;
 }
 
+/* Like the Claude Code VS Code extension, a centered button above the latest
+turns of a long chat shows older turns. */
+.ClaudeShowOlderMessagesRow {
+  display: flex;
+  flex: 0 0 auto;
+  justify-content: center;
+  padding: 8px 0;
+}
+
+.ClaudeShowOlderMessages {
+  background: var(--ButtonSecondaryBackground, #313131);
+  border: 1px solid var(--InputBorder, #3c3c3c);
+  border-radius: 2px;
+  color: var(--ButtonSecondaryForeground, #cccccc);
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  line-height: 18px;
+  padding: 3px 8px;
+}
+
+.ClaudeShowOlderMessages:hover {
+  background: var(--ButtonSecondaryHoverBackground, #3c3c3c);
+}
+
+.ClaudeShowOlderMessages:focus-visible {
+  outline: 1px solid var(--FocusBorder, #0078d4);
+  outline-offset: 1px;
+}
+
 /* The time of a prompt and of its answer, muted and right-aligned. */
 .ClaudeMessageTime {
   color: var(--DescriptionForeground, #9d9d9d);
@@ -963,6 +1019,39 @@ Jump to latest button floats over the bottom of the transcript. */
 }
 
 /*
+ * Whether a prompt gets a toggle is decided from its length, without knowing
+ * the width of the view, so a prompt that fits in its three lines in a wide
+ * view can still have one. Show more would do nothing there, so the toggle is
+ * hidden until the clamped prompt actually overflows: the scroll timeline of
+ * the clamped text is only active while it has hidden content. Browsers
+ * without scroll timelines keep showing the toggle.
+ */
+@supports (animation-timeline: scroll()) and (timeline-scope: --claude-prompt) {
+  .ClaudeUserMessage {
+    timeline-scope: --claude-prompt;
+  }
+
+  .ClaudeUserMessageClamped {
+    scroll-timeline: --claude-prompt block;
+  }
+
+  .ClaudeUserMessageClamped + .ClaudeUserMessageToggle {
+    animation: ClaudeUserMessageToggleOverflow linear both;
+    animation-timeline: --claude-prompt;
+    position: absolute;
+    visibility: hidden;
+  }
+}
+
+@keyframes ClaudeUserMessageToggleOverflow {
+  from,
+  to {
+    position: static;
+    visibility: visible;
+  }
+}
+
+/*
  * The rewind button of a prompt, like in the Claude Code VS Code extension.
  * It appears when the prompt is hovered or focused.
  */
@@ -1082,6 +1171,10 @@ Jump to latest button floats over the bottom of the transcript. */
 
 .ClaudeDotProgress::before {
   animation: ClaudeBlink 1s linear infinite;
+}
+
+.ClaudeDotCancelled::before {
+  background: var(--DescriptionForeground, #9d9d9d);
 }
 
 @keyframes ClaudeBlink {
@@ -1548,6 +1641,32 @@ Jump to latest button floats over the bottom of the transcript. */
   font-family: var(--EditorFontFamily, monospace);
   font-size: 12px;
   margin-left: auto;
+}
+
+/* The status badge next to the tool name, like the Claude Code VS Code
+   extension: red for a failed tool or exit code, yellow for a denied
+   permission, muted for a cancelled tool. */
+.ClaudeToolBadge {
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  flex: 0 0 auto;
+  font-size: 11px;
+  line-height: 16px;
+  padding: 0 5px;
+  white-space: nowrap;
+}
+
+.ClaudeToolBadgeFailed,
+.ClaudeToolBadgeExitCode {
+  color: #c74e39;
+}
+
+.ClaudeToolBadgeDenied {
+  color: #cca700;
+}
+
+.ClaudeToolBadgeCancelled {
+  color: var(--DescriptionForeground, #9d9d9d);
 }
 
 .ClaudeWritePreview {
@@ -2271,8 +2390,24 @@ in a narrow side bar. */
   white-space: nowrap;
 }
 
+/* Like the Claude Code VS Code extension, the outline of the focused prompt
+takes the color of the mode: the Claude accent in Manual mode, the foreground
+in Accept edits mode, the focus color in Plan mode and the error color in Auto
+mode. */
 .ClaudeComposer:focus-within {
-  border-color: var(--ContrastBorder, var(--ClaudeAccent, #c6613f));
+  border-color: var(--ContrastBorder, var(--ClaudeComposerFocusBorder, var(--ClaudeAccent, #c6613f)));
+}
+
+.ClaudeComposer-acceptEdits {
+  --ClaudeComposerFocusBorder: var(--WorkbenchForeground, #cccccc);
+}
+
+.ClaudeComposer-plan {
+  --ClaudeComposerFocusBorder: var(--FocusBorder, #0078d4);
+}
+
+.ClaudeComposer-auto {
+  --ClaudeComposerFocusBorder: var(--ErrorForeground, #f48771);
 }
 
 .ClaudeInfoMessage {
@@ -2529,6 +2664,57 @@ extension. */
 .ClaudeModelEffortStep:hover,
 .ClaudeModelEffortStepSelected {
   outline: 1px solid var(--FocusBorder, #007fd4);
+}
+
+/* The Ultracode switch below the effort levels, like the Claude Code VS Code extension. */
+.ClaudeModelUltracode {
+  align-items: center;
+  background: transparent;
+  border: none;
+  border-radius: 4px;
+  color: inherit;
+  cursor: pointer;
+  display: flex;
+  font-size: 12px;
+  justify-content: space-between;
+  padding: 5px 8px;
+  text-align: left;
+  width: 100%;
+}
+
+.ClaudeModelUltracode:hover,
+.ClaudeModelUltracodeSelected {
+  background: var(--ListInactiveSelectionBackground, #37373d);
+}
+
+.ClaudeModelSwitch {
+  background: rgb(128 128 128 / 0.4);
+  border-radius: 999px;
+  flex: 0 0 auto;
+  height: 12px;
+  position: relative;
+  width: 22px;
+}
+
+.ClaudeModelSwitch::after {
+  background: var(--DescriptionForeground, #9d9d9d);
+  border-radius: 50%;
+  content: '';
+  height: 10px;
+  left: 1px;
+  position: absolute;
+  top: 1px;
+  transition: left 0.15s;
+  width: 10px;
+}
+
+.ClaudeModelSwitchOn {
+  background: var(--ButtonBackground, #0e639c);
+}
+
+.ClaudeModelSwitchOn::after {
+  background: var(--ButtonForeground, #fff);
+  left: 11px;
 }
 
 .ClaudeSlashMenu {

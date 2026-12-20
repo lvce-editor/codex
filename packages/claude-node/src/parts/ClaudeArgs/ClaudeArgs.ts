@@ -1,3 +1,5 @@
+// cspell:ignore ultracode
+
 /**
 Permission modes the Claude CLI accepts from the picker. `bypassPermissions`
 and `dontAsk` are deliberately not offered by the extension, so the RPC
@@ -25,6 +27,7 @@ export interface ClaudeArgsOptions {
   readonly permissionMode?: string
   readonly resumeSessionAt?: string
   readonly sessionId?: string
+  readonly ultracode?: boolean
 }
 
 // Session and message ids are passed as arguments, so they must not look
@@ -68,7 +71,7 @@ does it offer the AskUserQuestion tool, whose answers come from the user.
 */
 export const getClaudeArgs = (options: Readonly<ClaudeArgsOptions> = {}): readonly string[] => {
   assertClaudeArgs(options)
-  const { effort, forkSession, model, permissionMode, resumeSessionAt, sessionId } = options
+  const { effort, forkSession, model, permissionMode, resumeSessionAt, sessionId, ultracode } = options
   return [
     '-p',
     '--input-format',
@@ -82,6 +85,9 @@ export const getClaudeArgs = (options: Readonly<ClaudeArgsOptions> = {}): readon
     ...(permissionMode ? ['--permission-mode', permissionMode] : []),
     ...(model ? ['--model', model] : []),
     ...(effort ? ['--effort', effort] : []),
+    // Ultracode is a setting of the CLI. Like the Claude Code VS Code extension,
+    // it is on only when set, and the CLI reports whether it can take effect.
+    ...(ultracode ? ['--settings', JSON.stringify({ ultracode: true })] : []),
     ...(sessionId ? ['--resume', sessionId] : []),
     ...(resumeSessionAt ? ['--resume-session-at', resumeSessionAt] : []),
     ...(forkSession ? ['--fork-session'] : []),

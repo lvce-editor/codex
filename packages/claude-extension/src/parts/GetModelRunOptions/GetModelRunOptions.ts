@@ -1,8 +1,15 @@
+// cspell:ignore ultracode
+
 /**
-The `--model` and `--effort` options of a new prompt. The defaults are left
-out, so the Claude CLI uses its own default model and effort.
+The `--model`, `--effort` and Ultracode options of a new prompt. The defaults
+are left out, so the Claude CLI uses its own default model, effort and mode.
 */
-export const getModelRunOptions = (selectedModel: string, selectedEffort: string): { readonly effort?: string; readonly model?: string } => ({
+export const getModelRunOptions = (
+  selectedModel: string,
+  selectedEffort: string,
+  selectedUltracode = false,
+): { readonly effort?: string; readonly model?: string; readonly ultracode?: boolean } => ({
   ...(selectedModel && { model: selectedModel }),
   ...(selectedEffort && { effort: selectedEffort }),
+  ...(selectedUltracode && { ultracode: true }),
 })

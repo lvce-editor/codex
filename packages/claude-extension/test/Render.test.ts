@@ -1,4 +1,4 @@
-// cspell:ignore xhigh menuitemradio todos Noticeerror
+// cspell:ignore xhigh menuitemradio todos Noticeerror ultracode
 
 import { expect, test } from '@jest/globals'
 import { VirtualDomElements } from '@lvce-editor/virtual-dom-worker'
@@ -225,7 +225,7 @@ test('renders the usage warning links inline and attached to the composer', () =
   const nodes = render(state)
   const classNames = nodes.map((node) => node.className)
   const warningIndex = classNames.indexOf('ClaudeUsageWarning')
-  const composerIndex = classNames.indexOf('ClaudeComposer')
+  const composerIndex = classNames.findIndex((className) => typeof className === 'string' && className.split(' ').includes('ClaudeComposer'))
 
   expect(findByClass(state, 'ClaudeUsageWarningSeparator')).toHaveLength(2)
   expect(findByClass(state, 'ClaudeUsageWarningBody')).toHaveLength(1)
@@ -413,6 +413,18 @@ test('renders the Modes button with the chosen mode', () => {
   expect(findByClass(state, 'ClaudePermissionMenu')).toHaveLength(0)
 })
 
+const getComposerClassName = (selectedPermissionMode: string): unknown =>
+  findByClass({ ...createInitialState(), selectedPermissionMode }, 'ClaudeComposer')[0].className
+
+test('marks the composer with the current mode, so that its outline takes the color of the mode', () => {
+  expect(getComposerClassName('manual')).toBe('ClaudeComposer ClaudeComposer-manual')
+  expect(getComposerClassName('acceptEdits')).toBe('ClaudeComposer ClaudeComposer-acceptEdits')
+  expect(getComposerClassName('plan')).toBe('ClaudeComposer ClaudeComposer-plan')
+  expect(getComposerClassName('auto')).toBe('ClaudeComposer ClaudeComposer-auto')
+  // Without a choice, the composer shows the default mode.
+  expect(getComposerClassName('')).toBe('ClaudeComposer ClaudeComposer-auto')
+})
+
 test('renders the Modes menu with the highlighted and checked items', () => {
   const state: ClaudeViewState = {
     ...createInitialState(),
@@ -469,7 +481,7 @@ test('places the Model and Mode buttons next to the send button', () => {
   expect(names.slice(-4)).toEqual([
     'ClaudeComposerFooterSpacer',
     'ClaudeModelButton',
-    'ClaudePermissionButton ClaudePermissionButton-manual',
+    'ClaudePermissionButton ClaudePermissionButton-auto',
     'ClaudeIconButton ClaudeSendButton ClaudeSubmitButton',
   ])
 })
@@ -534,6 +546,38 @@ test('renders the Model menu with the models, then the effort levels', () => {
   expect(findByClass(state, 'ClaudeModelEffortStep')).toEqual(
     expect.arrayContaining([expect.objectContaining({ ariaLabel: 'Extra high', role: 'menuitemradio', title: 'Extra high' })]),
   )
+})
+
+test('renders the Ultracode switch below the effort levels, on when chosen', () => {
+  const state: ClaudeViewState = {
+    ...createInitialState(),
+    // The five models and six effort levels come before the Ultracode switch.
+    modelMenu: { selectedIndex: 11, visible: true },
+    selectedUltracode: true,
+  }
+  const names = (className: string): unknown[] => findByClass(state, className).map((node: Readonly<Record<string, unknown>>) => node.name)
+
+  expect(findByClass(state, 'ClaudeModelUltracode')).toEqual([
+    expect.objectContaining({ ariaChecked: true, id: 'ClaudeModelItem-ultracode-on', name: 'modelChoice:ultracode:on', role: 'menuitemcheckbox' }),
+  ])
+  expect(names('ClaudeModelUltracodeSelected')).toEqual(['modelChoice:ultracode:on'])
+  expect(names('ClaudeModelSwitchOn')).toEqual([])
+  expect(getTexts(state)).toContain('Ultracode')
+  expect(findByClass(state, 'ClaudeModelMenu')).toEqual([expect.objectContaining({ ariaActivedescendant: 'ClaudeModelItem-ultracode-on' })])
+  // The effort levels are not affected by the switch.
+  expect(names('ClaudeModelEffortStepChecked')).toEqual(['modelChoice:effort:default'])
+  expect(names('ClaudeModelItemChecked')).toEqual(['modelChoice:model:default'])
+})
+
+test('renders the Ultracode switch off by default', () => {
+  const state: ClaudeViewState = {
+    ...createInitialState(),
+    modelMenu: { selectedIndex: 0, visible: true },
+  }
+
+  expect(findByClass(state, 'ClaudeModelUltracode')).toEqual([expect.objectContaining({ ariaChecked: false })])
+  expect(findByClass(state, 'ClaudeModelSwitch')).toHaveLength(1)
+  expect(findByClass(state, 'ClaudeModelSwitchOn')).toEqual([])
 })
 
 test('renders the effort levels as one compact row filled up to the chosen level', () => {
@@ -1503,4 +1547,42 @@ test('renders the copy button and the time of the answer in one row', () => {
   expect(
     nodes.slice(footerIndex).find((node) => typeof node.className === 'string' && node.className.includes('ClaudeMessageTimeAnswer')),
   ).toBeDefined()
+})
+
+const getTextAfterClass = (state: Readonly<ClaudeViewState>, className: string): unknown => {
+  const nodes = render(state, 0)
+  const index = nodes.findIndex((node) => node.className === className)
+  return index === -1 ? undefined : (nodes[index + 1] as { readonly text?: unknown }).text
+}
+
+const createChangedLinesState = (input: Readonly<Record<string, unknown>>): ClaudeViewState => ({
+  ...createInitialState(),
+  entries: [
+    {
+      blocks: [{ id: 'tool-1', input: JSON.stringify(input), name: 'Edit', result: 'ok', status: 'done', type: 'tool' }],
+      error: '',
+      errorDetail: '',
+      errorKind: '',
+      id: 'run-1',
+      output: '',
+      prompt: 'Edit',
+      rateLimit: null,
+      status: 'completed',
+    } as unknown as ClaudeEntry,
+  ],
+})
+
+test('shows the changed lines before the header buttons when the chat has edits', () => {
+  const state = createChangedLinesState({ file_path: '/src/a.ts', new_string: 'b\nc', old_string: 'a' })
+  const [pill] = findByClass(state, 'ClaudeChangedLines')
+
+  expect(pill).toEqual(expect.objectContaining({ ariaLabel: expect.stringContaining('Review changes: 1 file, 2 lines added') }))
+  expect(getTextAfterClass(state, 'ClaudeChangedLinesAdded')).toBe('+2')
+  expect(getTextAfterClass(state, 'ClaudeChangedLinesRemoved')).toBe('-1')
+  expect(findByClass(state, 'ClaudeHeaderActions')[0]).toEqual(expect.objectContaining({ childCount: 4 }))
+})
+
+test('hides the changed lines without edits', () => {
+  expect(findByClass(createInitialState(), 'ClaudeChangedLines')).toHaveLength(0)
+  expect(findByClass(createChangedLinesState({ file_path: '/src/a.ts', new_string: 'a', old_string: 'a' }), 'ClaudeChangedLines')).toHaveLength(0)
 })

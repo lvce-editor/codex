@@ -1,8 +1,9 @@
-// cspell:ignore xhigh
+// cspell:ignore xhigh ultracode
 
 import { expect, test } from '@jest/globals'
 import { claudeEfforts, claudeModels, closedModelMenu, findClaudeEffort, findClaudeModel } from '../src/parts/ClaudeModels/ClaudeModels.ts'
 import { getModelButtonLabel } from '../src/parts/GetModelButtonLabel/GetModelButtonLabel.ts'
+import { getModelChoice } from '../src/parts/GetModelChoice/GetModelChoice.ts'
 import { getModelDisplayName } from '../src/parts/GetModelDisplayName/GetModelDisplayName.ts'
 import { getModelItemKey } from '../src/parts/GetModelItemKey/GetModelItemKey.ts'
 import { getModelMenuItems } from '../src/parts/GetModelMenuItems/GetModelMenuItems.ts'
@@ -66,7 +67,8 @@ test('labels the Model button with the model that the CLI resolved the choice to
 test('checks the chosen model and effort in the menu rows', () => {
   const items = getModelMenuItems('fable', 'max')
   expect(items.filter((item) => item.checked).map((item) => getModelItemKey(item))).toEqual(['model:fable', 'effort:max'])
-  expect(items.map((item) => getModelItemKey(item))).toHaveLength(claudeModels.length + claudeEfforts.length)
+  // The models, the effort levels and the Ultracode switch.
+  expect(items.map((item) => getModelItemKey(item))).toHaveLength(claudeModels.length + claudeEfforts.length + 1)
   expect(getModelItemKey({ group: 'effort', value: '' })).toBe('effort:default')
 })
 
@@ -108,11 +110,33 @@ test('sends only the chosen model and effort to the CLI', () => {
   expect(getModelRunOptions('haiku', '')).toEqual({ model: 'haiku' })
 })
 
+test('sends Ultracode to the CLI only when it is on', () => {
+  expect(getModelRunOptions('', '', false)).toEqual({})
+  expect(getModelRunOptions('', '', true)).toEqual({ ultracode: true })
+  expect(getModelRunOptions('opus', 'high', true)).toEqual({ effort: 'high', model: 'opus', ultracode: true })
+})
+
+test('lists Ultracode after the effort levels, checked when it is on', () => {
+  const off = getModelMenuItems('', '').at(-1)
+  expect(off).toEqual({ checked: false, description: '', group: 'ultracode', label: 'Ultracode', value: 'on' })
+  const on = getModelMenuItems('', '', {}, true).at(-1)
+  expect(on).toEqual(expect.objectContaining({ checked: true, group: 'ultracode', label: 'Ultracode' }))
+  expect(getModelItemKey(on as NonNullable<typeof on>)).toBe('ultracode:on')
+})
+
+test('reads the Ultracode row and the effort rows of a click', () => {
+  expect(getModelChoice('ultracode:on')).toEqual({ group: 'ultracode', value: 'on' })
+  expect(getModelChoice('effort:default')).toEqual({ group: 'effort', value: '' })
+  expect(getModelChoice('mystery:on')).toBeUndefined()
+})
+
 test('starts with the Model menu closed', () => {
   expect(closedModelMenu).toEqual({ selectedIndex: 0, visible: false })
 })
 
 test('describes the Mode button tooltip with the mode and the switch hint', () => {
   expect(getPermissionButtonTitle('plan')).toBe('Explores and presents a plan before editing. Click to change, or press Shift+Tab to switch.')
-  expect(getPermissionButtonTitle('')).toBe('Asks before edits and most commands. Click to change, or press Shift+Tab to switch.')
+  expect(getPermissionButtonTitle('')).toBe(
+    'Runs what it judges lower-risk, blocks the rest, rarely asks. Click to change, or press Shift+Tab to switch.',
+  )
 })

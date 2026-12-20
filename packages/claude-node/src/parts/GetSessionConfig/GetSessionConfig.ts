@@ -1,3 +1,5 @@
+// cspell:ignore ultracode
+
 import type { StartRunOptions } from '../ClaudeTypes/ClaudeTypes.ts'
 
 /**
@@ -16,6 +18,7 @@ export const getSessionConfig = (options: Readonly<StartRunOptions>, cwd: string
     environmentVariables,
     model: options.model || '',
     permissionMode: options.permissionMode || '',
+    ultracode: Boolean(options.ultracode),
   })
 }
 

@@ -22,7 +22,7 @@ export const test: Test = async ({ Command, expect, KeyBoard, Locator }) => {
   await clickButton(Command, 'closeMenus')
   await expect(permissionMenu).toHaveCount(0)
   await expect(backdrop).toHaveCount(0)
-  await expect(permissionButton).toHaveText('Manual')
+  await expect(permissionButton).toHaveText('Auto')
 
   // Escape closes the Mode picker too, and keeps the current mode.
   await clickButton(Command, 'togglePermissionMenu')
@@ -30,7 +30,7 @@ export const test: Test = async ({ Command, expect, KeyBoard, Locator }) => {
   await KeyBoard.press('Escape')
   await expect(permissionMenu).toHaveCount(0)
   await expect(backdrop).toHaveCount(0)
-  await expect(permissionButton).toHaveText('Manual')
+  await expect(permissionButton).toHaveText('Auto')
 
   // A click outside of the Model menu closes it.
   await clickButton(Command, 'toggleModelMenu')

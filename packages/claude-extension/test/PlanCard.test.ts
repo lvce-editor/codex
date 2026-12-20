@@ -46,7 +46,7 @@ test('renders the plan as Markdown in a card above the composer', () => {
     expect.objectContaining({ ariaActivedescendant: 'ClaudePlanOption-acceptAuto', ariaLabel: 'Accept this plan?', role: 'group', tabIndex: 0 }),
   )
   const cardIndex = nodes.findIndex((node) => node.className === 'ClaudePlan')
-  const composerIndex = nodes.findIndex((node) => node.className === 'ClaudeComposer ClaudeComposerBusy')
+  const composerIndex = nodes.findIndex((node) => typeof node.className === 'string' && node.className.split(' ').includes('ClaudeComposerBusy'))
   expect(cardIndex).toBeGreaterThan(-1)
   expect(cardIndex).toBeLessThan(composerIndex)
   expect(getTexts(state)).toEqual(

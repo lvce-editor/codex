@@ -1,3 +1,5 @@
+// cspell:ignore ultracode
+
 export type RunStatus = 'completed' | 'failed' | 'running' | 'stopped'
 
 export type ErrorKind = '' | 'billing' | 'exitCode' | 'malformedOutput' | 'notInstalled' | 'notLoggedIn' | 'overloaded' | 'unknown' | 'usageLimit'
@@ -17,7 +19,16 @@ export interface RateLimitInfo {
   readonly utilization: number
 }
 
-export type ToolStatus = 'done' | 'error' | 'running'
+/**
+A tool that was still running when its run ended is cancelled. The node process
+never sets this status; the view derives it.
+*/
+export type ToolStatus = 'cancelled' | 'done' | 'error' | 'running'
+
+/**
+Why a tool result failed, when the result says so, see the node package.
+*/
+export type ToolFailure = { readonly kind: 'denied' } | { readonly exitCode: number; readonly kind: 'exitCode' }
 
 export interface TextBlock {
   /**
@@ -35,6 +46,10 @@ export interface ToolBlock {
   for other tools and while the subagent works.
   */
   readonly durationMs?: number
+  /**
+  Why the result failed, such as a permission denial or a Bash exit code.
+  */
+  readonly failure?: ToolFailure
   readonly id: string
   readonly input: string
   readonly name: string
@@ -308,6 +323,8 @@ export interface StartRunOptions {
   // Resume the session only up to this assistant message.
   readonly resumeSessionAt?: string
   readonly sessionId: string
+  // Whether the prompt turns on Ultracode, the mode of the Claude CLI setting.
+  readonly ultracode?: boolean
 }
 
 export interface RewindFilesOptions {

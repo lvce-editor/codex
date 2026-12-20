@@ -1,3 +1,5 @@
+// cspell:ignore ultracode
+
 import type { ClaudeViewState } from '../Render/Render.ts'
 import { closedAddMenu } from '../Attachments/Attachments.ts'
 import { closedModelMenu } from '../ClaudeModels/ClaudeModels.ts'
@@ -27,6 +29,7 @@ export const createInitialState = (): ClaudeViewState => ({
   error: '',
   expandedTools: [],
   expandedUserMessages: [],
+  firstShownEntry: 0,
   forkSource: null,
   history: [],
   historyFilter: '',
@@ -46,6 +49,7 @@ export const createInitialState = (): ClaudeViewState => ({
   prompt: '',
   promptCacheExpiresAt: 0,
   promptCacheTtlSeconds: 0,
+  promptHistoryTitle: '',
   promptRevision: 0,
   question: null,
   queuedPrompts: [],
@@ -56,6 +60,7 @@ export const createInitialState = (): ClaudeViewState => ({
   selectedEffort: '',
   selectedModel: '',
   selectedPermissionMode: '',
+  selectedUltracode: false,
   sessionId: '',
   settings: defaultSettings,
   signIn: idleSignIn,

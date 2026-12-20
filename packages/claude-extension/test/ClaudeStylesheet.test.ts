@@ -29,6 +29,20 @@ test('keeps each prompt sticky at the top of its turn with an opaque background'
   expect(css).not.toMatch(entryRulePattern)
 })
 
+test('shows no earlier output above a pinned prompt', async () => {
+  const stylesheetUrl = new URL('../media/claude.css', import.meta.url)
+  const css = await readFile(stylesheetUrl, 'utf8')
+  const transcript = getRuleBody(css, '.ClaudeTranscript')
+
+  // A sticky prompt with top: 0 sticks below the top padding of its scroll
+  // container, where the output that scrolled past it would show. The space
+  // above the first prompt is a margin outside of the scroll area instead.
+  expect(transcript).toContain('overflow: auto;')
+  expect(transcript).toContain('margin-top: 4px;')
+  expect(transcript).toContain('padding: 0 10px;')
+  expect(getRuleBody(css, '.ClaudeUserMessage')).toContain('top: 0;')
+})
+
 test('clamps a long prompt to three lines without a horizontal scrollbar', async () => {
   const stylesheetUrl = new URL('../media/claude.css', import.meta.url)
   const css = await readFile(stylesheetUrl, 'utf8')
@@ -70,6 +84,20 @@ test('floats the Mode menu over the prompt so that opening it does not grow the 
   expect(menu).toContain('bottom: 38px;')
   expect(menu).toContain('max-width: calc(100% - 12px);')
   expect(menu).not.toContain('margin')
+})
+
+test('colors the outline of the focused prompt by mode, like the Claude Code VS Code extension', async () => {
+  const stylesheetUrl = new URL('../media/claude.css', import.meta.url)
+  const css = await readFile(stylesheetUrl, 'utf8')
+
+  // A high contrast border still wins over the color of the mode.
+  expect(getRuleBody(css, '.ClaudeComposer:focus-within')).toContain(
+    'border-color: var(--ContrastBorder, var(--ClaudeComposerFocusBorder, var(--ClaudeAccent, #c6613f)));',
+  )
+  expect(css).not.toContain('.ClaudeComposer-manual {')
+  expect(getRuleBody(css, '.ClaudeComposer-acceptEdits')).toContain('--ClaudeComposerFocusBorder: var(--WorkbenchForeground')
+  expect(getRuleBody(css, '.ClaudeComposer-plan')).toContain('--ClaudeComposerFocusBorder: var(--FocusBorder')
+  expect(getRuleBody(css, '.ClaudeComposer-auto')).toContain('--ClaudeComposerFocusBorder: var(--ErrorForeground')
 })
 
 test('draws the Mode icons as masks in the current text color', async () => {
