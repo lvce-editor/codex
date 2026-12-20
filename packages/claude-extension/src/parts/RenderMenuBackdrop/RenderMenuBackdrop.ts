@@ -11,7 +11,8 @@ export const closeMenusName = 'closeMenus'
 A transparent layer that covers the view while a menu is open, so that a click
 outside of the menu closes it. The composer and the message actions menu paint
 above it, so their own clicks keep working. The layer exists only while a menu
-is open, so the transcript scrolls as usual otherwise.
+is open, so the transcript scrolls as usual otherwise. The render places it
+after the composer (see render), so that it does not move the prompt.
 */
 export const renderMenuBackdrop = (state: Readonly<ClaudeViewState>): TreeNode[] => {
   if (!isMenuOpen(state)) {

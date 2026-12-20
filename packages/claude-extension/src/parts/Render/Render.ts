@@ -1093,9 +1093,12 @@ export const render = (
       ...renderPlan(state.plan, highlighter),
       ...renderQuestion(state.question),
       ...(pinnedTodoList ? [renderPinnedTodoList(pinnedTodoList, state.pinnedTodosCollapsed)] : []),
-      ...renderMenuBackdrop(state),
       renderComposer(state, now),
       renderUsagePanel(state.usagePanel, state.account),
+      // Last, so that opening a menu does not shift the nodes before it. The
+      // view is diffed by position, and a shifted prompt would be replaced,
+      // losing its focus.
+      ...renderMenuBackdrop(state),
     ]),
   )
 }
