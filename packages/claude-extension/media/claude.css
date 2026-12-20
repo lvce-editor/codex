@@ -154,7 +154,8 @@
   width: 3.5px;
 }
 
-.ClaudeHistory {
+.ClaudeHistory,
+.ClaudeResponseBookmarks {
   background: var(--MenuBackground, #252526);
   border: 1px solid var(--InputBorder, #3c3c3c);
   border-radius: 6px;
@@ -294,6 +295,69 @@
   font-size: 12px;
   margin: 0;
   padding: 6px 10px;
+}
+
+.ClaudeResponseBookmarksHeader {
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+  padding: 4px 10px;
+}
+
+.ClaudeResponseBookmarksTitle {
+  color: var(--ClaudeSecondaryForeground);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.ClaudeResponseBookmarksClose {
+  background: transparent;
+  border: none;
+  border-radius: 4px;
+  color: var(--ClaudeSecondaryForeground);
+  cursor: pointer;
+  height: 22px;
+  padding: 0;
+  width: 22px;
+}
+
+.ClaudeResponseBookmarksClose:hover,
+.ClaudeResponseBookmarksClose:focus-visible {
+  background: var(--ToolbarHoverBackground, rgb(90 93 94 / 0.31));
+  color: var(--Foreground, #cccccc);
+}
+
+.ClaudeResponseBookmarksClose::before {
+  content: '×';
+  font-size: 16px;
+  line-height: 22px;
+}
+
+.ClaudeResponseBookmarkItem {
+  background: transparent;
+  border: none;
+  box-sizing: border-box;
+  color: inherit;
+  cursor: pointer;
+  display: block;
+  font-size: 12px;
+  overflow: hidden;
+  padding: 6px 10px;
+  text-align: left;
+  width: 100%;
+}
+
+.ClaudeResponseBookmarkItem:hover,
+.ClaudeResponseBookmarkItem:focus-visible {
+  background: var(--ListHoverBackground, rgb(90 93 94 / 0.31));
+}
+
+.ClaudeResponseBookmarkPreview {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .ClaudeTitle {
@@ -929,6 +993,14 @@ turns of a long chat shows older turns. */
 .ClaudeResponseAction:focus-visible {
   background: var(--ToolbarHoverBackground, rgb(90 93 94 / 0.31));
   color: var(--Foreground, #cccccc);
+}
+
+.ClaudeBookmarkResponseButton::before {
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.2' stroke-linejoin='round'%3E%3Cpath d='M4.5 2.5h7v11L8 11l-3.5 2.5z'/%3E%3C/svg%3E");
+}
+
+.ClaudeBookmarkResponseButtonActive::before {
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='black'%3E%3Cpath d='M4.5 2.5h7v11L8 11l-3.5 2.5z'/%3E%3C/svg%3E");
 }
 
 .ClaudeEntry {
