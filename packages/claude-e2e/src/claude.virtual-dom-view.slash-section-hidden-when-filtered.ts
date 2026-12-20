@@ -28,6 +28,14 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   await expect(separators).toHaveCount(1)
   await expect(selected).toHaveText('Switch model')
 
+  // The section of an exact match comes first and each section is shown once.
+  await setPrompt(Command, '/help')
+  await expect(items).toHaveCount(2)
+  await expect(sections).toHaveCount(2)
+  await expect(firstSection).toHaveText('Slash commands')
+  await expect(secondSection).toHaveText('Support')
+  await expect(selected).toHaveText('/help')
+
   // A query that matches nothing closes the menu instead of showing empty sections.
   await setPrompt(Command, '/zzz')
   await expect(menu).toHaveCount(0)

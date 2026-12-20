@@ -236,3 +236,12 @@ test('renders where a command of the CLI comes from', () => {
   const [rewind] = getSlashMenuItems(withPrompt('/rewind'))
   expect(getText(renderSlashItem(rewind, false))).toBe('Rewind|Code and conversation')
 })
+
+test('shows the section of an exact match once, before the other sections', () => {
+  const items = getSlashMenuItems(withPrompt('/help', [command('help-me', 'Get help with a task')]))
+  expect(items.map((item) => [item.id, item.section])).toEqual([
+    ['help', 'Slash commands'],
+    ['cli:help-me', 'Slash commands'],
+    ['helpDocs', 'Support'],
+  ])
+})
