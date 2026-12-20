@@ -16,7 +16,7 @@ export const test: Test = async ({ Command, expect, Locator, Settings }) => {
   const separators = Locator('.ClaudeDateSeparator')
   const statuses = Locator('.ClaudeRunStatus')
   const unpinned = Locator('.ClaudeTranscriptUnpinned')
-  const userMessage = Locator('.ClaudeUserMessage')
+  const userMessage = Locator('.ClaudeUserMessageRow')
   await Settings.update({
     'claude.disableLoginPrompt': true,
     'claude.pinPrompt': false,
