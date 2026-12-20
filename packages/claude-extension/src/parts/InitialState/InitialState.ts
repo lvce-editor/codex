@@ -18,6 +18,7 @@ export const createInitialState = (): ClaudeViewState => ({
   activeSelectionEnd: 0,
   activeSelectionStart: 0,
   addMenu: closedAddMenu,
+  archivedSessionsExpanded: false,
   attachments: [],
   bookmarked: false,
   chatId: '',
