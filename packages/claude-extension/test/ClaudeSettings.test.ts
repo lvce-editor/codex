@@ -15,9 +15,18 @@ test('uses the defaults of the Claude Code VS Code extension', () => {
     pinPrompt: true,
     respectGitIgnore: true,
     showMessageTimestamps: true,
+    spinnerVerbs: [],
     useCtrlEnterToSend: false,
   })
   expect(parseClaudeSettings({})).toEqual(defaultSettings)
+})
+
+test('reads the spinner verbs and ignores empty or invalid ones', () => {
+  expect(parseClaudeSettings({ spinnerVerbs: ['Testing', '  Checking  ', '', ' '.repeat(3), 3, null] }).spinnerVerbs).toEqual(['Testing', 'Checking'])
+  expect(parseClaudeSettings({ spinnerVerbs: [] }).spinnerVerbs).toEqual([])
+  expect(parseClaudeSettings({ spinnerVerbs: ['', ' '.repeat(2)] }).spinnerVerbs).toEqual([])
+  expect(parseClaudeSettings({ spinnerVerbs: 'Testing' }).spinnerVerbs).toEqual([])
+  expect(parseClaudeSettings({ spinnerVerbs: undefined }).spinnerVerbs).toEqual([])
 })
 
 test('reads valid values and ignores invalid ones', () => {

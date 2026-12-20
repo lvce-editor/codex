@@ -20,7 +20,7 @@ export const test: Test = async ({ ClipBoard, Command, expect, Locator }) => {
   const copyButton = Locator('.ClaudeCopyResponseButton')
   const footer = Locator('.ClaudeResponseFooter')
   await expect(output).toContainText('Paragraph 3 of the long answer.')
-  await expect(status).toHaveText('Running…')
+  await expect(status).toHaveClass('ClaudeRunStatusRunning')
   // The turn still runs, so the answer has no copy button yet.
   await expect(copyButton).toHaveCount(0)
   await expect(footer).toHaveCount(0)

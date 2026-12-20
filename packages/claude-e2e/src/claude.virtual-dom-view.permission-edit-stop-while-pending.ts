@@ -22,7 +22,7 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   const status = Locator('.ClaudeRunStatus')
 
   await expect(card).toBeVisible()
-  await expect(status).toHaveText('Running…')
+  await expect(status).toHaveClass('ClaudeRunStatusRunning')
 
   // Stopping Claude closes the card and answers nothing more, so the tool gets
   // no result.

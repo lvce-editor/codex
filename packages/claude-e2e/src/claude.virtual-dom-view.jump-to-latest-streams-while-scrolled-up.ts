@@ -31,7 +31,7 @@ export const test: Test = async ({ Command, expect, Locator }) => {
     await expect(jump).toHaveCount(1)
   })
   await expect(transcript).toHaveJSProperty('scrollTop', 0)
-  await expect(status).toHaveText('Running…')
+  await expect(status).toHaveClass('ClaudeRunStatusRunning')
 
   await Command.executeExtensionCommand('claude.stop')
   await expect(status).toHaveText('Stopped')

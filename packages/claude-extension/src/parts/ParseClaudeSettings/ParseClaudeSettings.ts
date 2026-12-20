@@ -4,6 +4,15 @@ import { parseEnvironmentVariables } from '../ParseEnvironmentVariables/ParseEnv
 
 const toBoolean = (value: unknown, fallback: boolean): boolean => (typeof value === 'boolean' ? value : fallback)
 
+// Keeps the non-empty strings of a list. Anything else is left out, so that a
+// list without valid verbs is empty and the default verbs are used.
+const toStringList = (value: unknown): readonly string[] => {
+  if (!Array.isArray(value)) {
+    return defaultSettings.spinnerVerbs
+  }
+  return value.filter((item): item is string => typeof item === 'string' && item.trim() !== '').map((item) => item.trim())
+}
+
 /**
 Turns the values of the settings, by name without the `claude.` prefix, into
 settings. Missing or invalid values use the defaults.
@@ -21,5 +30,6 @@ export const parseClaudeSettings = (values: Readonly<Partial<Record<keyof Claude
   pinPrompt: toBoolean(values.pinPrompt, defaultSettings.pinPrompt),
   respectGitIgnore: toBoolean(values.respectGitIgnore, defaultSettings.respectGitIgnore),
   showMessageTimestamps: toBoolean(values.showMessageTimestamps, defaultSettings.showMessageTimestamps),
+  spinnerVerbs: toStringList(values.spinnerVerbs),
   useCtrlEnterToSend: toBoolean(values.useCtrlEnterToSend, defaultSettings.useCtrlEnterToSend),
 })

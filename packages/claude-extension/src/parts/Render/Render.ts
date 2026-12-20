@@ -69,6 +69,7 @@ import { getPromptCacheStatus } from '../GetPromptCacheStatus/GetPromptCacheStat
 import { getReadResultSummary } from '../GetReadResultSummary/GetReadResultSummary.ts'
 import { getRecentSessions } from '../GetRecentSessions/GetRecentSessions.ts'
 import { getRunElapsedLabel } from '../GetRunElapsedLabel/GetRunElapsedLabel.ts'
+import { getSpinnerVerb } from '../GetSpinnerVerb/GetSpinnerVerb.ts'
 import { getThinkingKey } from '../GetThinkingKey/GetThinkingKey.ts'
 import { getTodoList, todoWriteToolName } from '../GetTodoList/GetTodoList.ts'
 import { getToolBadge, type ToolBadgeKind } from '../GetToolBadge/GetToolBadge.ts'
@@ -283,11 +284,12 @@ export interface ClaudeViewState {
 }
 
 // A successful turn shows no label. Its status element stays, empty, so the
-// transcript keeps the same structure as the turn runs.
+// transcript keeps the same structure as the turn runs. A running turn shows
+// a spinner verb instead, see renderRunStatus.
 export const statusLabels: Readonly<Record<RunStatus, string>> = {
   completed: '',
   failed: 'Failed',
-  running: 'Running…',
+  running: '',
   stopped: 'Stopped',
 }
 
@@ -774,19 +776,21 @@ export const renderTimeline = (
 }
 
 /**
-A running turn shows one row with a spinner, its label and the elapsed time.
-The row follows the timeline, so it stays below a running tool call. A turn
-with an error row shows no separate Failed label, like the Claude Code VS Code
-extension: the red error row says that it failed.
+A running turn shows one row with an animated glyph, a spinner verb such as
+"Pondering…" and the elapsed time. The row follows the timeline, so it stays
+below a running tool call. A turn with an error row shows no separate Failed
+label, like the Claude Code VS Code extension: the red error row says that it
+failed.
 */
-const renderRunStatus = (entry: Readonly<ClaudeEntry>, now: number): TreeNode[] => {
+const renderRunStatus = (entry: Readonly<ClaudeEntry>, now: number, spinnerVerbs: readonly string[]): TreeNode[] => {
   if (hasEntryErrorRow(entry)) {
     return []
   }
-  const label = span(`ClaudeRunStatus ClaudeRunStatus${entry.status}`, statusLabels[entry.status])
   if (entry.status !== 'running') {
-    return [label]
+    return [span(`ClaudeRunStatus ClaudeRunStatus${entry.status}`, statusLabels[entry.status])]
   }
+  const verb = getSpinnerVerb(spinnerVerbs, entry.createdAt, now)
+  const label = span('ClaudeRunStatus ClaudeRunStatusRunning', `${verb}…`)
   const elapsed = getRunElapsedLabel(entry.createdAt, now)
   return [div('ClaudeRunStatusRow', [span('ClaudeRunSpinner', ''), label, ...(elapsed ? [span('ClaudeRunElapsed', elapsed)] : [])])]
 }
@@ -817,7 +821,7 @@ export const renderEntry = (
     ),
     ...renderEntryAttachments(entry.attachments || []),
     ...renderTimeline(entry, state.expandedTools, highlighter, state.cwd, getAnswerElementId(index)),
-    ...renderRunStatus(entry, now),
+    ...renderRunStatus(entry, now, state.settings.spinnerVerbs),
     // The error is part of the answer, so the footer with its time follows it.
     ...renderEntryError(entry, state.account, isBusy(state), state.dismissedErrors),
     ...renderResponseFooter(entry, time),

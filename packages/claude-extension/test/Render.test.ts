@@ -120,6 +120,7 @@ test('renders markdown text, tool calls and a stop button while running', () => 
         status: 'running',
       },
     ],
+    settings: { ...createInitialState().settings, spinnerVerbs: ['Testing'] },
   }
 
   expect(findByClass(state, 'ClaudeAssistantText')).toHaveLength(2)
@@ -136,7 +137,7 @@ test('renders markdown text, tool calls and a stop button while running', () => 
       className: 'ClaudeAssistantText',
     }),
   )
-  expect(getTexts(state)).toEqual(expect.arrayContaining(['Explain', 'Checking files', 'Bash', 'ls -la', 'a.txt', 'Result', 'Running…', 'Stop']))
+  expect(getTexts(state)).toEqual(expect.arrayContaining(['Explain', 'Checking files', 'Bash', 'ls -la', 'a.txt', 'Result', 'Testing…', 'Stop']))
   expect(findByClass(state, 'ClaudeStopButton')[0]).toEqual(expect.objectContaining({ ariaLabel: 'Stop', name: 'stop' }))
   expect(findByClass(state, 'ClaudeSubmitButton')).toHaveLength(0)
   expect(findByClass(state, 'ClaudeEmptyTitle')).toHaveLength(0)
@@ -1504,18 +1505,20 @@ test('enables the send button once the prompt has text', () => {
   expect(findByClass(state, 'ClaudeSendButton')[0].disabled).toBeUndefined()
 })
 
-test('shows a spinner, the label and the elapsed time while a turn runs', () => {
+test('shows a spinner, the verb and the elapsed time while a turn runs', () => {
   const state: ClaudeViewState = {
     ...createInitialState(),
     activeRunId: 'turn-1',
     entries: [{ ...createTurn('turn-1', 'Slow'), createdAt: Date.now() - 65_000, status: 'running' }],
+    settings: { ...createInitialState().settings, spinnerVerbs: ['Testing'] },
   }
 
   expect(findByClass(state, 'ClaudeRunStatusRow')).toHaveLength(1)
   expect(findByClass(state, 'ClaudeRunSpinner')).toHaveLength(1)
   expect(findByClass(state, 'ClaudeRunStatus')).toHaveLength(1)
   expect(findByClass(state, 'ClaudeRunElapsed')).toHaveLength(1)
-  expect(getTexts(state)).toEqual(expect.arrayContaining(['Running…', '1m 5s']))
+  expect(getTexts(state)).toEqual(expect.arrayContaining(['Testing…', '1m 5s']))
+  expect(getTexts(state)).not.toContain('Running…')
 })
 
 test('shows no label after a successful turn and keeps the labels of stopped and failed turns', () => {
