@@ -249,9 +249,10 @@ export const view: InstanceView<ActiveClaudeViewInstance, Readonly<ClaudeViewSta
   displayName: 'Claude Code',
   eventListeners: [
     {
-      // Where the turn of a focused prompt is; see handlePromptFocus.
+      // Where the turn of a focused prompt is: the prompt is in its sticky row,
+      // the first child of the turn. See handlePromptFocus.
       name: 'handlePromptFocus',
-      params: ['handlePromptFocus', 'event.target.id', 'event.target.parentNode.offsetTop'],
+      params: ['handlePromptFocus', 'event.target.id', 'event.target.parentNode.parentNode.offsetTop'],
     },
     {
       // Whether the transcript shows its last line; see handleTranscriptScroll.
