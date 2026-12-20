@@ -16,7 +16,7 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   const output = Locator('.ClaudeAssistantText')
   const status = Locator('.ClaudeRunStatus')
   const elapsed = Locator('.ClaudeRunElapsed')
-  await expect(status).toHaveText('Running…')
+  await expect(status).toHaveClass('ClaudeRunStatusRunning')
   await expect(output).toHaveText('Working on it')
   // The counter appears after two seconds and keeps counting up.
   await expect(elapsed).toHaveText('2s')

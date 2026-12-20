@@ -332,6 +332,36 @@ export interface CommandOptions {
   readonly environmentVariables?: Readonly<Record<string, string>>
 }
 
+// A hook of the settings of the Claude CLI, such as a command that runs before
+// each Bash tool call; see the node package.
+export interface HookEntry {
+  readonly event: string
+  readonly matcher: string
+  readonly source: string
+  readonly text: string
+  readonly type: string
+}
+
+// An event of the Claude CLI that has hooks, such as PreToolUse.
+export interface HookEvent {
+  readonly name: string
+  readonly summary: string
+}
+
+// The hooks of the get_hooks_listing control request of the Claude CLI.
+export interface HooksListing {
+  // Why the hooks could not be read, or an empty string.
+  readonly error: string
+  readonly events: readonly HookEvent[]
+  readonly hooks: readonly HookEntry[]
+}
+
+export interface HooksOptions {
+  readonly cwd: string
+  // Environment variables of the Claude CLI, such as CLAUDE_CONFIG_DIR.
+  readonly environmentVariables?: Readonly<Record<string, string>>
+}
+
 export interface UsageOptions {
   readonly cwd: string
   // Environment variables of the Claude CLI, such as CLAUDE_CONFIG_DIR.
@@ -480,6 +510,10 @@ export interface MockClaudeData {
   readonly failingPrompt?: string
   readonly files?: readonly string[]
   readonly hang?: boolean
+  // The get_hooks_listing control response of the mock CLI.
+  readonly hooks?: unknown
+  // Why the mock CLI cannot list its hooks.
+  readonly hooksError?: string
   readonly isError?: boolean
   // How `claude auth login` ends, see MockLogin.
   readonly login?: MockLogin

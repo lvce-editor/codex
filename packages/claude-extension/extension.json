@@ -66,6 +66,14 @@
       },
       "description": "Environment variables for the Claude Code CLI, as a list of { \"name\", \"value\" } objects."
     },
+    "claude.spinnerVerbs": {
+      "type": "array",
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "description": "The verbs that a running turn shows, one after another, such as Pondering…. Leave empty to use the default verbs."
+    },
     "claude.archiveInactiveSessions": {
       "type": "boolean",
       "default": true,
@@ -209,6 +217,10 @@
     {
       "id": "claude.feedbackDialog.close",
       "label": "Claude Code: Close Feedback"
+    },
+    {
+      "id": "claude.hooksDialog.close",
+      "label": "Claude Code: Close Hooks"
     },
     {
       "id": "claude.permission.selectNext",
@@ -583,6 +595,11 @@
       "key": "Escape",
       "command": "claude.feedbackDialog.close",
       "when": "claude.feedbackDialogFocus"
+    },
+    {
+      "key": "Escape",
+      "command": "claude.hooksDialog.close",
+      "when": "claude.hooksDialogFocus"
     },
     {
       "key": "DownArrow",

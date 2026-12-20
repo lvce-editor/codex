@@ -1,5 +1,14 @@
 import type { CreateClaudeClientOptions, ClaudeClient } from '../ClaudeClient/ClaudeClient.ts'
-import type { AccountStatus, ClaudeEntry, CommandList, LoginResult, RunSnapshot, SessionSummary, UsageReport } from '../ClaudeTypes/ClaudeTypes.ts'
+import type {
+  AccountStatus,
+  ClaudeEntry,
+  CommandList,
+  HooksListing,
+  LoginResult,
+  RunSnapshot,
+  SessionSummary,
+  UsageReport,
+} from '../ClaudeTypes/ClaudeTypes.ts'
 import { createDefaultRpc } from '../CreateDefaultRpc/CreateDefaultRpc.ts'
 import { getExecutable } from '../GetExecutable/GetExecutable.ts'
 import { getLoginArgs } from '../GetLoginArgs/GetLoginArgs.ts'
@@ -31,6 +40,7 @@ export const createClaudeClient = async (options: Readonly<CreateClaudeClientOpt
       await rpc.invoke('Claude.endSession', sessionId)
     },
     getAccount: async () => (await rpc.invoke('Claude.getAccount')) as AccountStatus,
+    getHooks: async (hooksOptions) => (await rpc.invoke('Claude.getHooks', hooksOptions)) as HooksListing,
     getSessionTitle: async (cwd, sessionId, sessionOptions = {}) =>
       (await rpc.invoke('Claude.getSessionTitle', cwd, sessionId, sessionOptions)) as string,
     getUsage: async (usageOptions) => (await rpc.invoke('Claude.getUsage', usageOptions)) as UsageReport,

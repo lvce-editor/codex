@@ -407,6 +407,46 @@ export interface CommandOptions {
   readonly environmentVariables?: Readonly<Record<string, string>>
 }
 
+/**
+A hook of the settings of the Claude CLI, as its get_hooks_listing control
+response lists it, such as a command that runs before each Bash tool call.
+*/
+export interface HookEntry {
+  // The event that runs the hook, such as "PreToolUse".
+  readonly event: string
+  // The tools or sources that the hook applies to, such as "Bash", or an empty
+  // string for all of them.
+  readonly matcher: string
+  // Where the hook is configured, such as "Project settings
+  // (.claude/settings.json)".
+  readonly source: string
+  // What the hook runs, such as its command, prompt or URL.
+  readonly text: string
+  // The kind of hook, such as "command", "prompt" or "http".
+  readonly type: string
+}
+
+// An event of the Claude CLI that has hooks, such as PreToolUse.
+export interface HookEvent {
+  readonly name: string
+  // What the event is, such as "Before tool execution".
+  readonly summary: string
+}
+
+export interface HooksListing {
+  // Why the hooks could not be read, or an empty string.
+  readonly error: string
+  readonly events: readonly HookEvent[]
+  readonly hooks: readonly HookEntry[]
+}
+
+export interface HooksOptions {
+  // The workspace folder, whose project settings can configure hooks.
+  readonly cwd: string
+  // Environment variables of the Claude CLI, such as CLAUDE_CONFIG_DIR.
+  readonly environmentVariables?: Readonly<Record<string, string>>
+}
+
 export interface UsageOptions {
   readonly cwd: string
   // Environment variables of the Claude CLI, such as CLAUDE_CONFIG_DIR.
@@ -636,6 +676,16 @@ export interface MockClaudeData {
   */
   readonly files?: readonly string[]
   readonly hang?: boolean
+  /**
+  The get_hooks_listing control response of the CLI, such as
+  `{ events: [{ name: 'PreToolUse', summary: '…' }], hooks: [{ event: 'PreToolUse', matcher: 'Bash', displayText: 'npm test' }] }`.
+  Without it, the CLI lists no hooks.
+  */
+  readonly hooks?: unknown
+  /**
+  Why the CLI cannot list its hooks, written as an error control response.
+  */
+  readonly hooksError?: string
   readonly isError?: boolean
   /**
   How `claude auth login` ends, see MockLogin. Defaults to a successful login.
