@@ -9,7 +9,12 @@ export const test: Test = async ({ Command, expect, KeyBoard, Locator }) => {
   try {
     await runTest({ Command, expect, KeyBoard, Locator } as never)
   } catch (error) {
-    const trace = ((await Command.executeExtensionCommand('claude.debugTrace')) as unknown[]).slice(-200)
+    let trace: unknown
+    try {
+      trace = ((await Command.executeExtensionCommand('claude.debugTrace')) as unknown[]).slice(-200)
+    } catch (traceError) {
+      trace = String(traceError)
+    }
     throw new Error(`${error instanceof Error ? error.message : String(error)}\nTRACE ${JSON.stringify(trace)}`)
   }
 }

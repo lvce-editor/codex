@@ -135,6 +135,10 @@
       "label": "Claude Code: Add to Claude"
     },
     {
+      "id": "claude.debugTrace",
+      "label": "Claude Code: Debug Trace (temporary)"
+    },
+    {
       "id": "claude.focusInput",
       "label": "Claude Code: Focus Input"
     },
