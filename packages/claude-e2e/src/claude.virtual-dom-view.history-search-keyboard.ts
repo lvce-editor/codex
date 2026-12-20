@@ -6,11 +6,10 @@ export const name = 'claude.virtual-dom-view.history-search-keyboard'
 
 export const test: Test = async ({ Command, expect, KeyBoard, Locator }) => {
   // TEMP flaky diagnostics
-  await Command.executeExtensionCommand('claude.debugTrace')
   try {
     await runTest({ Command, expect, KeyBoard, Locator } as never)
   } catch (error) {
-    const trace = await Command.executeExtensionCommand('claude.debugTrace')
+    const trace = ((await Command.executeExtensionCommand('claude.debugTrace')) as unknown[]).slice(-200)
     throw new Error(`${error instanceof Error ? error.message : String(error)}\nTRACE ${JSON.stringify(trace)}`)
   }
 }
