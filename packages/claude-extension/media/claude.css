@@ -2509,10 +2509,40 @@ under the composer and the message actions menu, see RenderMenuBackdrop. */
   flex: 0 0 auto;
   flex-direction: column;
   margin: 0 10px 10px;
-  /* Positions the Mode menu, which is not clipped by the composer. The
-  relative position also keeps the composer above an attached usage warning. */
+  /* Positions the layer of the menus above it, which is not clipped by the
+  composer. The relative position also keeps the composer above an attached
+  usage warning. */
   position: relative;
-  z-index: 2;
+  /* Above the backdrop of the menus and the Jump to latest button, so that the
+  menus paint over it. */
+  z-index: 4;
+}
+
+/* The layer of the menus of the composer, see renderComposerPopup. Like the
+popups of the Claude Code VS Code extension, its bottom edge is 4px above the
+top edge of the composer and it has the width of the composer, so that opening
+a menu moves neither the composer nor the transcript. It is at most 420px
+high, and in a short view it ends 6px below the header (35px): the view
+height, minus the composer (100% of its padding box, its 2px border and its
+10px bottom margin) and the gaps. A longer menu shrinks and scrolls inside. */
+.ClaudeComposerPopup {
+  bottom: calc(100% + 5px);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  justify-content: flex-end;
+  left: -1px;
+  max-height: min(420px, calc(100cqh - 100% - 57px));
+  position: absolute;
+  right: -1px;
+  z-index: 20;
+}
+
+.ClaudeComposerPopup > * {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
 }
 
 /* Like the Claude Code VS Code extension, the prompt grows with its lines,
@@ -2676,24 +2706,18 @@ extension. */
   text-overflow: ellipsis;
 }
 
-/* Floats over the prompt, above the model pill, like the Mode menu. */
+/* Opens above the composer, like the Mode menu, see .ClaudeComposerPopup. */
 .ClaudeModelMenu {
   background: var(--MenuBackground, #252526);
   border: 1px solid var(--MenuBorder, #454545);
   border-radius: 6px;
-  bottom: 38px;
   box-shadow: 0 4px 16px rgb(0 0 0 / 0.45);
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
   gap: 2px;
-  left: 6px;
-  right: 6px;
-  max-width: calc(100% - 12px);
   outline: none;
   padding: 4px;
-  position: absolute;
-  z-index: 20;
 }
 
 .ClaudeModelMenuSection {
@@ -2873,11 +2897,9 @@ extension. */
   border: 1px solid var(--InputBorder, #3c3c3c);
   border-radius: 6px;
   box-shadow: 0 4px 12px rgb(0 0 0 / 0.4);
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  margin: 0 10px 6px;
-  max-height: 240px;
-  overflow: auto;
   padding: 4px 0;
 }
 
@@ -2939,9 +2961,6 @@ extension. */
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  margin: 0 10px 6px;
-  max-height: 240px;
-  overflow: auto;
   padding: 4px 0;
 }
 
@@ -2997,22 +3016,13 @@ extension. */
   background: var(--MenuBackground, #252526);
   border: 1px solid var(--MenuBorder, #454545);
   border-radius: 6px;
-  bottom: 38px;
   box-shadow: 0 4px 16px rgb(0 0 0 / 0.45);
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
   gap: 2px;
-  max-width: calc(100% - 12px);
   outline: none;
   padding: 4px;
-  /* Floats above the Mode button and over the prompt, like the Mode menu of
-  the Claude Code VS Code extension, so that opening it does not grow the
-  composer. */
-  position: absolute;
-  right: 6px;
-  width: 300px;
-  z-index: 20;
 }
 
 .ClaudePermissionMenuHeader {
@@ -3250,10 +3260,9 @@ the check mark. */
   border: 1px solid var(--InputBorder, #3c3c3c);
   border-radius: 6px;
   box-shadow: 0 4px 12px rgb(0 0 0 / 0.4);
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  margin: 0 10px 6px;
-  max-width: 220px;
   outline: none;
   padding: 4px 0;
 }

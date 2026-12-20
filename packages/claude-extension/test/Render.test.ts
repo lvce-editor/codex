@@ -453,12 +453,12 @@ test('renders an icon for each mode, like the Claude Code extension', () => {
   const icons = findByClass(state, 'ClaudePermissionIcon').map((node: Readonly<Record<string, unknown>>) => node.className)
 
   // The Mode button shows the icon of the chosen mode, followed by the menu
-  // items.
+  // items in the layer of the menus, which is the last child of the composer.
   expect(icons).toEqual([
+    'ClaudePermissionIcon ClaudePermissionIcon-auto',
     'ClaudePermissionIcon ClaudePermissionIcon-manual',
     'ClaudePermissionIcon ClaudePermissionIcon-acceptEdits',
     'ClaudePermissionIcon ClaudePermissionIcon-plan',
-    'ClaudePermissionIcon ClaudePermissionIcon-auto',
     'ClaudePermissionIcon ClaudePermissionIcon-auto',
   ])
   expect(findByClass(state, 'ClaudePermissionIcon')[0]).toEqual(expect.objectContaining({ ariaHidden: true, childCount: 0 }))
@@ -1693,4 +1693,48 @@ test('renders the archived sessions as a folded group that expands on click', ()
   const archivingOff = { ...folded, settings: { ...folded.settings, archiveInactiveSessions: false } }
   expect(findByClass(archivingOff, 'ClaudeHistorySectionToggle')).toHaveLength(0)
   expect(findByClass(archivingOff, 'ClaudeHistoryItem')).toHaveLength(2)
+})
+
+// The class names of the direct children of the node at index, see render.
+const getChildClassNames = (nodes: readonly Readonly<Record<string, unknown>>[], parentIndex: number): string[] => {
+  const names: string[] = []
+  let index = parentIndex + 1
+  for (let child = 0; child < (nodes[parentIndex].childCount as number); child++) {
+    names.push(String(nodes[index].className))
+    let pending = nodes[index].childCount as number
+    index++
+    while (pending > 0) {
+      pending += (nodes[index].childCount as number) - 1
+      index++
+    }
+  }
+  return names
+}
+
+const getComposerChildren = (state: Readonly<ClaudeViewState>): string[] => {
+  const nodes = render(state)
+  const composerIndex = nodes.findIndex((node) => String(node.className).startsWith('ClaudeComposer '))
+  return getChildClassNames(nodes, composerIndex)
+}
+
+test('renders no layer of the menus while no menu is open', () => {
+  expect(findByClass(createInitialState(), 'ClaudeComposerPopup')).toHaveLength(0)
+  expect(getComposerChildren(createInitialState())).toEqual(['ClaudeInput', 'ClaudeComposerFooter'])
+})
+
+test.each([
+  ['/ menu', { prompt: '/' }, 'ClaudeSlashMenu'],
+  ['@ picker', { mentionFiles: ['src/a.ts'], prompt: '@' }, 'ClaudeMentionMenu'],
+  ['+ menu', { addMenu: { selectedIndex: 0, visible: true } }, 'ClaudeAddMenu'],
+  ['Mode menu', { permissionMenu: { selectedIndex: 0, visible: true } }, 'ClaudePermissionMenu'],
+  ['Model menu', { modelMenu: { selectedIndex: 0, visible: true } }, 'ClaudeModelMenu'],
+] as const)('renders the %s in the layer of the menus after the footer, so that the prompt keeps its position', (_label, change, menuClass) => {
+  const state: ClaudeViewState = { ...createInitialState(), ...(change as Partial<ClaudeViewState>) }
+  const nodes = render(state)
+  const popupIndex = nodes.findIndex((node) => node.className === 'ClaudeComposerPopup')
+
+  // The prompt and the footer keep their positions in the composer; the layer
+  // follows them.
+  expect(getComposerChildren(state)).toEqual(['ClaudeInput', 'ClaudeComposerFooter', 'ClaudeComposerPopup'])
+  expect(getChildClassNames(nodes, popupIndex)).toEqual([menuClass])
 })
