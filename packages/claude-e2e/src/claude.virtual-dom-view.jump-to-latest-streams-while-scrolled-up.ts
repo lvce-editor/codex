@@ -11,7 +11,6 @@ import {
 
 export const name = 'claude.virtual-dom-view.jump-to-latest-streams-while-scrolled-up'
 
-// TEMPORARY DIAGNOSTICS (card 6b26f1ac)
 export const test: Test = async ({ Command, expect, Locator }) => {
   await useMockDataAndShowClaude(Command, {
     chunks: longAnswerChunks(60),
@@ -23,58 +22,27 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   const output = Locator('.ClaudeAssistantText')
   const jump = Locator('.ClaudeJumpToLatest')
   const status = Locator('.ClaudeRunStatus')
-  const transcript = Locator('.ClaudeTranscript')
-  const log: string[] = []
-  const metrics = async (label: string): Promise<void> => {
-    const values: string[] = []
-    for (const key of ['scrollTop', 'scrollHeight', 'clientHeight']) {
-      try {
-        await expect(transcript).toHaveJSProperty(key, -12_345)
-      } catch (error) {
-        values.push(
-          `${key}:${String(error)
-            .replace(/^.*?(but was|but)/s, '')
-            .slice(0, 40)}`,
-        )
-      }
-    }
-    let jumpCount = 'n/a'
-    try {
-      await expect(jump).toHaveCount(99)
-    } catch (error) {
-      jumpCount = String(error)
-        .replace(/^.*but was/s, '')
-        .trim()
-    }
-    log.push(`${label}[${values.join(' ')} jump=${jumpCount}]`)
-  }
-  const step = async (label: string, fn: () => Promise<void>): Promise<void> => {
-    try {
-      await fn()
-    } catch (error) {
-      await metrics(`FAILED ${label}`)
-      throw new Error(`DIAGSTREAM ${String(error).slice(0, 160)} || ${log.join(' | ')}`)
-    }
-  }
-  await step('p1-20', () => expectParagraphs(expect, output, 1, 20))
-  await step('jump0', () => expect(jump).toHaveCount(0))
+  await expectParagraphs(expect, output, 1, 20)
+  await expect(jump).toHaveCount(0)
+
+  // The user scrolls up while Claude writes. Once the view knows, its renders
+  // no longer scroll the transcript to the end. A render that started before
+  // can still do so, so the transcript is scrolled only after the next
+  // paragraphs: then it stays at its first line, and its scroll event tells
+  // the view again that the transcript does not show the end.
   await reportTranscriptScroll(Command, 0, 5000, 300)
-  await step('visible-after-report', () => expect(jump).toBeVisible())
-  await step('p21-22', () => expectParagraphs(expect, output, 21, 22))
+  await expect(jump).toBeVisible()
+  await expectParagraphs(expect, output, 21, 22)
   await scrollTranscript(Command, 0)
-  try {
-    await expect(transcript).toHaveJSProperty('scrollTop', 0)
-    log.push('after-scroll scrollTop=0')
-  } catch (error) {
-    log.push(`after-scroll scrollTop!=0 ${String(error).slice(-60)}`)
-  }
-  await step('visible-after-scroll', () => expect(jump).toBeVisible())
-  await step('p23-60', () =>
-    expectParagraphs(expect, output, 23, 60, async () => {
-      await expect(jump).toHaveCount(1)
-    }),
-  )
+  await expect(jump).toBeVisible()
+
+  // The view keeps rendering the output that arrives meanwhile, up to the last
+  // paragraph, and leaves the transcript where the user scrolled to.
+  await expectParagraphs(expect, output, 23, 60, async () => {
+    await expect(jump).toHaveCount(1)
+  })
   await expect(status).toHaveText('Running…')
+
   await Command.executeExtensionCommand('claude.stop')
   await expect(status).toHaveText('Stopped')
   await expect(output).toContainText('Paragraph 60 of the long answer.')
