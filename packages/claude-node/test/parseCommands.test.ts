@@ -83,14 +83,17 @@ void test('reads the control response to the initialize request', () => {
   assert.deepEqual(getCommandsResponse(response({ request_id: 'r1', response: { commands: [{ name: 'init' }] }, subtype: 'success' }), 'r1'), {
     commands: [{ argumentHint: '', description: '', name: 'init', source: '' }],
     error: '',
+    models: [],
   })
-  assert.deepEqual(getCommandsResponse(response({ request_id: 'r1', subtype: 'success' }), 'r1'), { commands: [], error: '' })
+  assert.deepEqual(getCommandsResponse(response({ request_id: 'r1', subtype: 'success' }), 'r1'), { commands: [], error: '', models: [] })
   assert.deepEqual(getCommandsResponse(response({ error: 'Not logged in', request_id: 'r1', subtype: 'error' }), 'r1'), {
     commands: [],
     error: 'Not logged in',
+    models: [],
   })
   assert.deepEqual(getCommandsResponse(response({ request_id: 'r1', subtype: 'error' }), 'r1'), {
     commands: [],
     error: 'The Claude CLI could not list its commands.',
+    models: [],
   })
 })
