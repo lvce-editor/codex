@@ -23,6 +23,7 @@ import { addChat } from '../AddChat/AddChat.ts'
 import { addPromptHistoryEntry } from '../AddPromptHistoryEntry/AddPromptHistoryEntry.ts'
 import { applyMentionCompletion } from '../ApplyMentionCompletion/ApplyMentionCompletion.ts'
 import { closedAddMenu, openedAddMenu, type AddMenuItemId } from '../Attachments/Attachments.ts'
+import { canRetryEntry } from '../CanRetryEntry/CanRetryEntry.ts'
 import { canSubmitQuestion } from '../CanSubmitQuestion/CanSubmitQuestion.ts'
 import { carryAttachments, takeCarriedAttachments } from '../CarriedAttachments/CarriedAttachments.ts'
 import { currentChatId, savedSessionIdPrefix } from '../ChatHistory/ChatHistory.ts'
@@ -36,6 +37,7 @@ import { delay } from '../Delay/Delay.ts'
 import { findPermissionMode } from '../FindPermissionMode/FindPermissionMode.ts'
 import { findPromptCommand } from '../FindPromptCommand/FindPromptCommand.ts'
 import { getActiveContextFile } from '../GetActiveContextFile/GetActiveContextFile.ts'
+import { getActiveEditorSelections } from '../GetActiveEditorSelections/GetActiveEditorSelections.ts'
 import { getActiveEditorUri } from '../GetActiveEditorUri/GetActiveEditorUri.ts'
 import { getClaudeSettings } from '../GetClaudeSettings/GetClaudeSettings.ts'
 import { codeBlockCopyPrefix } from '../GetCodeBlockCopyName/GetCodeBlockCopyName.ts'
@@ -75,6 +77,7 @@ import { getResponseText } from '../GetResponseText/GetResponseText.ts'
 import { getRewindItems } from '../GetRewindItems/GetRewindItems.ts'
 import { getSelectedAddMenuItemId } from '../GetSelectedAddMenuItemId/GetSelectedAddMenuItemId.ts'
 import { getSelectedPermissionModeId } from '../GetSelectedPermissionModeId/GetSelectedPermissionModeId.ts'
+import { getSelectionLines } from '../GetSelectionLines/GetSelectionLines.ts'
 import { getSessionText } from '../GetSessionText/GetSessionText.ts'
 import { getSettingsKeyContext } from '../GetSettingsKeyContext/GetSettingsKeyContext.ts'
 import { getSlashMenuItems } from '../GetSlashMenuItems/GetSlashMenuItems.ts'
@@ -235,6 +238,7 @@ export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
   readonly renderFocus: (oldContext: Readonly<Record<string, boolean>>, newContext: Readonly<Record<string, boolean>>) => string
   readonly renderScrollPosition: () => readonly [] | readonly [string, number]
   readonly reset: () => Promise<void>
+  readonly retryEntry: (entryId: string) => Promise<void>
   readonly runMessageAction: (action: MessageActionId, entryId: string) => Promise<void>
   readonly selectAddMenuItem: (id: AddMenuItemId) => Promise<void>
   readonly selectMentionFile: (path: string) => void
@@ -591,27 +595,41 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
   }
 
   /**
-  Reads the file of the active editor for its chip in the composer. Returns
-  whether the editor could tell.
+  Reads the file of the active editor and its selected lines for its chip in
+  the composer. Returns whether the editor could tell.
   */
   const refreshActiveFile = async (): Promise<boolean> => {
     const request = ++activeFileRequest
     let activeFile: string
+    let selections: readonly number[]
     try {
       await workspacePromise
-      activeFile = getWorkspaceRelativePath(await getActiveEditorUri(), state.cwd)
+      const [uri, editorSelections] = await Promise.all([getActiveEditorUri(), getActiveEditorSelections()])
+      activeFile = getWorkspaceRelativePath(uri, state.cwd)
+      selections = editorSelections
     } catch {
       // The editor is from a version without the active editor, or is closing.
       // The chip stays as it is.
       return false
     }
-    if (disposed || request !== activeFileRequest || activeFile === state.activeFile) {
+    if (disposed || request !== activeFileRequest) {
+      return true
+    }
+    const lines = activeFile ? getSelectionLines(selections) : []
+    const [selectionStart, selectionEnd] = lines.length === 0 ? [0, 0] : lines
+    const fileChanged = activeFile !== state.activeFile
+    const selectionChanged = selectionStart !== state.activeSelectionStart || selectionEnd !== state.activeSelectionEnd
+    if (!fileChanged && !selectionChanged) {
       return true
     }
     state.activeFile = activeFile
+    state.activeSelectionStart = selectionStart
+    state.activeSelectionEnd = selectionEnd
     // Like the Claude Code VS Code extension, a dismissed chip comes back for
-    // the next file.
-    state.activeFileDismissed = false
+    // the next file, and for newly selected lines.
+    if (fileChanged || selectionStart > 0) {
+      state.activeFileDismissed = false
+    }
     requestRerender()
     return true
   }
@@ -1312,6 +1330,8 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       account: state.account,
       activeFile: state.activeFile,
       activeFileDismissed: state.activeFileDismissed,
+      activeSelectionEnd: state.activeSelectionEnd,
+      activeSelectionStart: state.activeSelectionStart,
       attachments: returned.attachments,
       cliCommands: state.cliCommands,
       cwd: state.cwd,
@@ -1497,6 +1517,10 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     }
     if (name.startsWith('removeQueued:')) {
       instance.removeQueuedPrompt(Number(name.slice('removeQueued:'.length)))
+      return
+    }
+    if (name.startsWith('retryEntry:')) {
+      await instance.retryEntry(name.slice('retryEntry:'.length))
       return
     }
     if (name.startsWith('openToolFile:')) {
@@ -2675,6 +2699,8 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       state = {
         ...createInitialState(),
         activeFile: state.activeFile,
+        activeSelectionEnd: state.activeSelectionEnd,
+        activeSelectionStart: state.activeSelectionStart,
         attachments: returned.attachments,
         cwd: state.cwd,
         prompt: returned.prompt,
@@ -2689,6 +2715,18 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       schedulePromptCacheRerender()
       requestRerender()
       await Promise.all([loadAccount(), loadSessions()])
+    },
+    /**
+    Sends the prompt of a failed turn again, with its attachments, in the
+    session of the chat. The retry is a new turn, so a failure shows its own
+    error and Try again.
+    */
+    async retryEntry(entryId: string): Promise<void> {
+      const entry = state.entries.find((candidate) => candidate.id === entryId)
+      if (!entry || !canRetryEntry(entry) || isMessageActionBusy(state)) {
+        return
+      }
+      await startPrompt(entry.prompt, entry.attachments || [], false)
     },
     async runMessageAction(action: MessageActionId, entryId: string): Promise<void> {
       state.messageMenu = closedMessageMenu
@@ -2803,6 +2841,8 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         // The active editor can have changed; see refreshActiveFile.
         activeFile: state.activeFile,
         activeFileDismissed: false,
+        activeSelectionEnd: state.activeSelectionEnd,
+        activeSelectionStart: state.activeSelectionStart,
         addMenu: closedAddMenu,
         // Files added with Add to Claude before the saved state arrived stay
         // attached. Saved state from before attachments lacks them.

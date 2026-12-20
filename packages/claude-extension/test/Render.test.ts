@@ -225,7 +225,7 @@ test('renders the usage warning links inline and attached to the composer', () =
   const nodes = render(state)
   const classNames = nodes.map((node) => node.className)
   const warningIndex = classNames.indexOf('ClaudeUsageWarning')
-  const composerIndex = classNames.indexOf('ClaudeComposer')
+  const composerIndex = classNames.findIndex((className) => typeof className === 'string' && className.split(' ').includes('ClaudeComposer'))
 
   expect(findByClass(state, 'ClaudeUsageWarningSeparator')).toHaveLength(2)
   expect(findByClass(state, 'ClaudeUsageWarningBody')).toHaveLength(1)
@@ -411,6 +411,18 @@ test('renders the Modes button with the chosen mode', () => {
   expect(findByClass(state, 'ClaudePermissionButton')[0]).toEqual(expect.objectContaining({ name: 'togglePermissionMenu' }))
   expect(getTexts(state)).toContain('Plan')
   expect(findByClass(state, 'ClaudePermissionMenu')).toHaveLength(0)
+})
+
+const getComposerClassName = (selectedPermissionMode: string): unknown =>
+  findByClass({ ...createInitialState(), selectedPermissionMode }, 'ClaudeComposer')[0].className
+
+test('marks the composer with the current mode, so that its outline takes the color of the mode', () => {
+  expect(getComposerClassName('manual')).toBe('ClaudeComposer ClaudeComposer-manual')
+  expect(getComposerClassName('acceptEdits')).toBe('ClaudeComposer ClaudeComposer-acceptEdits')
+  expect(getComposerClassName('plan')).toBe('ClaudeComposer ClaudeComposer-plan')
+  expect(getComposerClassName('auto')).toBe('ClaudeComposer ClaudeComposer-auto')
+  // Without a choice, the composer shows the default mode.
+  expect(getComposerClassName('')).toBe('ClaudeComposer ClaudeComposer-auto')
 })
 
 test('renders the Modes menu with the highlighted and checked items', () => {

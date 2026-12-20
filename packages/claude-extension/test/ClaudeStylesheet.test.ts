@@ -86,6 +86,20 @@ test('floats the Mode menu over the prompt so that opening it does not grow the 
   expect(menu).not.toContain('margin')
 })
 
+test('colors the outline of the focused prompt by mode, like the Claude Code VS Code extension', async () => {
+  const stylesheetUrl = new URL('../media/claude.css', import.meta.url)
+  const css = await readFile(stylesheetUrl, 'utf8')
+
+  // A high contrast border still wins over the color of the mode.
+  expect(getRuleBody(css, '.ClaudeComposer:focus-within')).toContain(
+    'border-color: var(--ContrastBorder, var(--ClaudeComposerFocusBorder, var(--ClaudeAccent, #c6613f)));',
+  )
+  expect(css).not.toContain('.ClaudeComposer-manual {')
+  expect(getRuleBody(css, '.ClaudeComposer-acceptEdits')).toContain('--ClaudeComposerFocusBorder: var(--WorkbenchForeground')
+  expect(getRuleBody(css, '.ClaudeComposer-plan')).toContain('--ClaudeComposerFocusBorder: var(--FocusBorder')
+  expect(getRuleBody(css, '.ClaudeComposer-auto')).toContain('--ClaudeComposerFocusBorder: var(--ErrorForeground')
+})
+
 test('draws the Mode icons as masks in the current text color', async () => {
   const stylesheetUrl = new URL('../media/claude.css', import.meta.url)
   const css = await readFile(stylesheetUrl, 'utf8')
