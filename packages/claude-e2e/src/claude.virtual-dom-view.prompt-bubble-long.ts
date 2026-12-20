@@ -15,12 +15,14 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   await submitPrompt(Command, longPrompt)
 
   const userMessage = Locator('.ClaudeUserMessage')
+  const userMessageRow = Locator('.ClaudeUserMessageRow')
   const userMessageText = Locator('.ClaudeUserMessageText')
   const toggle = Locator('.ClaudeUserMessageToggle')
   const output = Locator('.ClaudeAssistantText')
   await expect(output).toHaveText(answerAfterRenderText)
   // The bubble stays on the right, also when the prompt is long.
-  await expect(userMessage).toHaveCSS('align-self', 'flex-end')
+  // The row puts the bubble on the right, with the message actions button left of it.
+  await expect(userMessageRow).toHaveCSS('justify-content', 'flex-end')
   await expect(userMessage).toHaveCSS('border-radius', '12px')
   // The long prompt is clamped to three lines inside the bubble, and its text
   // wraps long words at the bubble edge instead of overflowing the transcript.
