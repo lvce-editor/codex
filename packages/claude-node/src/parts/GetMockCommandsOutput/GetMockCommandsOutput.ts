@@ -36,7 +36,10 @@ export const getMockCommandsOutput = (data: Readonly<MockClaudeData>, input: str
     ? { error: data.commandsError, request_id: requestId, subtype: 'error' }
     : {
         request_id: requestId,
-        response: data.commands ? { commands: data.commands } : {},
+        response: {
+          ...(data.commands && { commands: data.commands }),
+          ...(data.models && { models: data.models }),
+        },
         subtype: 'success',
       }
   return `${JSON.stringify({ response, type: 'control_response' })}\n`
