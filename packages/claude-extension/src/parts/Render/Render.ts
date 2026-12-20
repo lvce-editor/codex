@@ -16,6 +16,7 @@ import type {
 import type { FeedbackDialogState } from '../FeedbackDialog/FeedbackDialog.ts'
 import type { TranscriptEdgeFade } from '../GetTranscriptEdgeFade/GetTranscriptEdgeFade.ts'
 import type { TimelineNode } from '../GroupBlocks/GroupBlocks.ts'
+import type { HooksDialogState } from '../HooksDialog/HooksDialog.ts'
 import type { CodeBlockCopyName } from '../Markdown/Markdown.ts'
 import type { MentionMenuState } from '../MentionMenu/MentionMenu.ts'
 import type { ForkSource, MessageMenuState } from '../MessageActions/MessageActions.ts'
@@ -107,6 +108,7 @@ import { renderEntryAttachments } from '../RenderEntryAttachments/RenderEntryAtt
 import { renderEntryError } from '../RenderEntryError/RenderEntryError.ts'
 import { renderFeedbackDialog } from '../RenderFeedbackDialog/RenderFeedbackDialog.ts'
 import { renderHistorySection } from '../RenderHistorySection/RenderHistorySection.ts'
+import { renderHooksDialog } from '../RenderHooksDialog/RenderHooksDialog.ts'
 import { renderMarkdown } from '../RenderMarkdown/RenderMarkdown.ts'
 import { renderMentionMenu } from '../RenderMentionMenu/RenderMentionMenu.ts'
 import { renderMenuBackdrop } from '../RenderMenuBackdrop/RenderMenuBackdrop.ts'
@@ -201,6 +203,8 @@ export interface ClaudeViewState {
   // resumes it.
   historySelectedIndex: number
   historyVisible: boolean
+  // The Hooks dialog of the /hooks command.
+  hooksDialog: HooksDialogState
   // A message about a finished action, such as rewinding code.
   info: string
   // Whether the saved sessions of the Claude CLI are being read.
@@ -1212,6 +1216,7 @@ export const render = (
       renderComposer(state, now),
       renderUsagePanel(state.usagePanel, state.account),
       renderFeedbackDialog(state.feedbackDialog),
+      renderHooksDialog(state.hooksDialog),
       // Last, so that opening a menu does not shift the nodes before it. The
       // view is diffed by position, and a shifted prompt would be replaced,
       // losing its focus.

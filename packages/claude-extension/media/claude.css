@@ -3569,9 +3569,11 @@ Claude CLI gets. */
   color: inherit;
 }
 
-/* The Account & Usage panel of the /usage command, over the chat like the
-panel of the Claude Code VS Code extension. */
-.ClaudeUsageOverlay {
+/* The Account & Usage panel of the /usage command and the Hooks dialog of the
+/hooks command, over the chat like the dialogs of the Claude Code VS Code
+extension. */
+.ClaudeUsageOverlay,
+.ClaudeHooksOverlay {
   align-items: flex-start;
   background: rgb(0 0 0 / 0.4);
   box-sizing: border-box;
@@ -3583,11 +3585,13 @@ panel of the Claude Code VS Code extension. */
   z-index: 30;
 }
 
-.ClaudeUsageOverlayHidden {
+.ClaudeUsageOverlayHidden,
+.ClaudeHooksOverlayHidden {
   display: none;
 }
 
-.ClaudeUsagePanel {
+.ClaudeUsagePanel,
+.ClaudeHooksDialog {
   background: var(--MenuBackground, #252526);
   border: 1px solid var(--MenuBorder, #454545);
   border-radius: 6px;
@@ -3602,7 +3606,8 @@ panel of the Claude Code VS Code extension. */
   width: 420px;
 }
 
-.ClaudeUsagePanelHeader {
+.ClaudeUsagePanelHeader,
+.ClaudeHooksDialogHeader {
   align-items: center;
   display: flex;
   flex: 0 0 auto;
@@ -3610,13 +3615,15 @@ panel of the Claude Code VS Code extension. */
   padding: 12px 12px 4px 16px;
 }
 
-.ClaudeUsagePanelTitle {
+.ClaudeUsagePanelTitle,
+.ClaudeHooksDialogTitle {
   font-size: 15px;
   font-weight: 600;
   margin: 0;
 }
 
-.ClaudeUsagePanelClose {
+.ClaudeUsagePanelClose,
+.ClaudeHooksDialogClose {
   align-items: center;
   background: transparent;
   border: none;
@@ -3631,17 +3638,20 @@ panel of the Claude Code VS Code extension. */
   width: 22px;
 }
 
-.ClaudeUsagePanelClose::before {
+.ClaudeUsagePanelClose::before,
+.ClaudeHooksDialogClose::before {
   content: '×';
   line-height: 1;
 }
 
-.ClaudeUsagePanelClose:hover {
+.ClaudeUsagePanelClose:hover,
+.ClaudeHooksDialogClose:hover {
   background: var(--ToolbarHoverBackground, rgb(90 93 94 / 0.31));
   color: inherit;
 }
 
-.ClaudeUsagePanelBody {
+.ClaudeUsagePanelBody,
+.ClaudeHooksDialogBody {
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -3725,7 +3735,8 @@ panel of the Claude Code VS Code extension. */
   white-space: pre-wrap;
 }
 
-.ClaudeUsageLink {
+.ClaudeUsageLink,
+.ClaudeHooksLink {
   align-self: flex-start;
   background: transparent;
   border: none;
@@ -3768,6 +3779,111 @@ panel of the Claude Code VS Code extension. */
 
 .ClaudeUsageTipPercent {
   flex: 0 0 auto;
+}
+
+/* The hooks of the Hooks dialog, grouped by event. */
+.ClaudeHooksEvent {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ClaudeHooksEventHeader {
+  align-items: baseline;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+}
+
+.ClaudeHooksEventName {
+  font-size: 13px;
+  font-weight: 600;
+  margin: 0;
+}
+
+.ClaudeHooksEventSummary,
+.ClaudeHooksItemSource,
+.ClaudeHooksLoading,
+.ClaudeHooksEmptyText {
+  color: var(--ClaudeSecondaryForeground);
+  font-size: 11px;
+}
+
+.ClaudeHooksList {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ClaudeHooksItem {
+  border: 1px solid var(--MenuBorder, #454545);
+  border-radius: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 6px 8px;
+}
+
+.ClaudeHooksItemDetails {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.ClaudeHooksItemMatcher,
+.ClaudeHooksItemType {
+  border-radius: 3px;
+  font-size: 11px;
+  padding: 0 5px;
+}
+
+.ClaudeHooksItemMatcher {
+  background: var(--BadgeBackground, #4d4d4d);
+  color: var(--BadgeForeground, #ffffff);
+}
+
+.ClaudeHooksItemType {
+  border: 1px solid var(--MenuBorder, #454545);
+  color: var(--ClaudeSecondaryForeground);
+}
+
+.ClaudeHooksItemText {
+  font-family: var(--MonospaceFontFamily, monospace);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.ClaudeHooksEmpty {
+  align-items: center;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px 8px;
+  text-align: center;
+}
+
+.ClaudeHooksEmptyTitle {
+  font-size: 13px;
+  margin: 0;
+}
+
+.ClaudeHooksEmptyText,
+.ClaudeHooksLoading,
+.ClaudeHooksError {
+  margin: 0;
+}
+
+.ClaudeHooksError {
+  color: var(--ErrorForeground, #f48771);
+}
+
+.ClaudeHooksDialogFooter {
+  border-top: 1px solid var(--MenuBorder, #454545);
+  flex: 0 0 auto;
+  margin: 0 16px;
+  padding: 12px 0;
 }
 
 /* The "Make this edit?" card above the composer, like the plan card. */

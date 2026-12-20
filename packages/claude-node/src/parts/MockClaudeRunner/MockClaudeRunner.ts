@@ -4,6 +4,7 @@ import type {
   AccountStatus,
   CommandList,
   ErrorKind,
+  HooksListing,
   LoginOptions,
   LoginResult,
   MockClaudeData,
@@ -28,10 +29,13 @@ import { createStreamState } from '../CreateStreamState/CreateStreamState.ts'
 import { getAllowedRules, isAllowResponse } from '../GetAllowedRules/GetAllowedRules.ts'
 import { getCommandsErrorList, getCommandsResponse } from '../GetCommandsResponse/GetCommandsResponse.ts'
 import { getControlResponse } from '../GetControlResponse/GetControlResponse.ts'
+import { getHooksListingRequest, hooksRequestId } from '../GetHooksListingRequest/GetHooksListingRequest.ts'
+import { getHooksErrorListing, getHooksResponse } from '../GetHooksResponse/GetHooksResponse.ts'
 import { commandsRequestId, getInitializeRequest } from '../GetInitializeRequest/GetInitializeRequest.ts'
 import { getMockAuthStatus } from '../GetMockAuthStatus/GetMockAuthStatus.ts'
 import { getMockCommandsOutput } from '../GetMockCommandsOutput/GetMockCommandsOutput.ts'
 import { getMockControlResult } from '../GetMockControlResult/GetMockControlResult.ts'
+import { getMockHooksOutput } from '../GetMockHooksOutput/GetMockHooksOutput.ts'
 import { getMockRewindOutput, getMockRunOutput, getMockSessionId } from '../GetMockRunOutput/GetMockRunOutput.ts'
 import { getMockTranscript } from '../GetMockTranscript/GetMockTranscript.ts'
 import { getMockUsageOutput } from '../GetMockUsageOutput/GetMockUsageOutput.ts'
@@ -654,6 +658,27 @@ export class MockClaudeRunner {
       }
     }
     return getCommandsErrorList('The Claude CLI did not list its commands.')
+  }
+
+  // Like getHooks of ClaudeRunner, the hooks are read from the control
+  // response of the mock CLI.
+  async getHooks(): Promise<HooksListing> {
+    if (this.data.notInstalled) {
+      return getHooksErrorListing(getNotInstalledMessage(mockExecutable))
+    }
+    const delayMs = this.data.delayMs ?? 0
+    if (delayMs) {
+      await delay(delayMs)
+    }
+    const output = getMockHooksOutput(this.data, getHooksListingRequest(hooksRequestId)) || ''
+    const events = new JsonLineDecoder().push(output)
+    for (const event of events) {
+      const listing = getHooksResponse(event, hooksRequestId)
+      if (listing) {
+        return listing
+      }
+    }
+    return getHooksErrorListing('The Claude CLI did not list its hooks.')
   }
 
   async rewindFiles(options: Readonly<RewindFilesOptions>): Promise<void> {

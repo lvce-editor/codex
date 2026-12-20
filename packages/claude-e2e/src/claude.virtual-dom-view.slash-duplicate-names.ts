@@ -23,8 +23,8 @@ export const test: Test = async ({ Command, expect, Locator }) => {
 
   await focusPrompt(Command)
   await setPrompt(Command, '/')
-  // The 15 actions and /review.
-  await expect(items).toHaveCount(17)
+  // The 17 actions and /review.
+  await expect(items).toHaveCount(18)
 
   // Each command is shown once.
   await setPrompt(Command, '/clear')

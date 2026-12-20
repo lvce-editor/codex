@@ -282,6 +282,32 @@ const mockCommands: readonly unknown[] = [
   { argumentHint: '', description: 'Render the morning brief (user)', descriptionEnding: ' (user)', name: 'morning', source: 'user' },
 ]
 
+const mockHooks = {
+  events: [{ hookCount: 1, name: 'PreToolUse', summary: 'Before tool execution', supportsMatcher: true }],
+  hooks: [{ displayText: 'npm run lint', event: 'PreToolUse', matcher: 'Edit|Write', sourceLabel: 'User settings', type: 'command' }],
+}
+
+void test('lists the same hooks as the mock CLI', async () => {
+  const cases: readonly MockClaudeData[] = [{}, { hooks: mockHooks }, { hooksError: 'Not logged in' }]
+  for (const data of cases) {
+    const expected = await createProcessRunner(data).getHooks({ cwd: '' })
+    const actual = await createMemoryRunner(data).getHooks()
+    assert.deepEqual(actual, expected)
+  }
+  assert.deepEqual(await createProcessRunner({ hooks: mockHooks }).getHooks({ cwd: '' }), {
+    error: '',
+    events: [{ name: 'PreToolUse', summary: 'Before tool execution' }],
+    hooks: [{ event: 'PreToolUse', matcher: 'Edit|Write', source: 'User settings', text: 'npm run lint', type: 'command' }],
+  })
+  // Without hooks in the mock data, the CLI lists none.
+  assert.deepEqual(await createProcessRunner({}).getHooks({ cwd: '' }), { error: '', events: [], hooks: [] })
+  assert.deepEqual(await createProcessRunner({ hooksError: 'Not logged in' }).getHooks({ cwd: '' }), {
+    error: 'Not logged in',
+    events: [],
+    hooks: [],
+  })
+})
+
 void test('lists the same commands as the mock CLI', async () => {
   const cases: readonly MockClaudeData[] = [{}, { commands: mockCommands }, { commandsError: 'Not logged in' }]
   for (const data of cases) {
