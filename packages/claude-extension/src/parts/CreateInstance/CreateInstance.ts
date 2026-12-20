@@ -20,6 +20,7 @@ import type { ClaudeEntry, ErrorKind, LoginMethod, PermissionDecision, PlanDecis
 import { addAttachment } from '../AddAttachment/AddAttachment.ts'
 import { addAttachments } from '../AddAttachments/AddAttachments.ts'
 import { addChat } from '../AddChat/AddChat.ts'
+import { addPlanComment } from '../AddPlanComment/AddPlanComment.ts'
 import { addPromptHistoryEntry } from '../AddPromptHistoryEntry/AddPromptHistoryEntry.ts'
 import { applyChatSnapshot } from '../ApplyChatSnapshot/ApplyChatSnapshot.ts'
 import { applyMentionCompletion } from '../ApplyMentionCompletion/ApplyMentionCompletion.ts'
@@ -38,6 +39,7 @@ import { cyclePermissionMode } from '../CyclePermissionMode/CyclePermissionMode.
 import { delay } from '../Delay/Delay.ts'
 import { findPermissionMode } from '../FindPermissionMode/FindPermissionMode.ts'
 import { findPromptCommand } from '../FindPromptCommand/FindPromptCommand.ts'
+import { formatPlanFeedback } from '../FormatPlanFeedback/FormatPlanFeedback.ts'
 import { getActiveContextFile } from '../GetActiveContextFile/GetActiveContextFile.ts'
 import { getActiveEditorSelections } from '../GetActiveEditorSelections/GetActiveEditorSelections.ts'
 import { getActiveEditorUri } from '../GetActiveEditorUri/GetActiveEditorUri.ts'
@@ -128,6 +130,7 @@ import { openToolFile } from '../OpenToolFile/OpenToolFile.ts'
 import { openWebPage } from '../OpenWebPage/OpenWebPage.ts'
 import { parseCodeBlockCopyName } from '../ParseCodeBlockCopyName/ParseCodeBlockCopyName.ts'
 import { parseFileReference } from '../ParseFileReference/ParseFileReference.ts'
+import { parsePlanLineName } from '../ParsePlanLineName/ParsePlanLineName.ts'
 import {
   createPermissionCard,
   findPermissionOption,
@@ -143,6 +146,8 @@ import {
   findPlanOption,
   getPlanOptionDecision,
   planCardSelector,
+  planCommentName,
+  planCommentSelector,
   planFeedbackName,
   planOptions,
   type PlanOption,
@@ -154,11 +159,14 @@ import { recallPromptHistoryDown } from '../RecallPromptHistoryDown/RecallPrompt
 import { recallPromptHistoryUp, type RecalledPrompt } from '../RecallPromptHistoryUp/RecallPromptHistoryUp.ts'
 import { removeAttachment } from '../RemoveAttachment/RemoveAttachment.ts'
 import { removeChat } from '../RemoveChat/RemoveChat.ts'
+import { removePlanComment } from '../RemovePlanComment/RemovePlanComment.ts'
 import { getCurrentChat, isBusy, isMessageActionBusy, render, type ClaudeViewState } from '../Render/Render.ts'
 import { toggleArchivedSessionsName } from '../RenderHistorySection/RenderHistorySection.ts'
 import { closeMenusName } from '../RenderMenuBackdrop/RenderMenuBackdrop.ts'
+import { removePlanCommentPrefix } from '../RenderPlan/RenderPlan.ts'
 import { canCopyResponse } from '../RenderResponseFooter/RenderResponseFooter.ts'
 import { replaceSlashQuery } from '../ReplaceSlashQuery/ReplaceSlashQuery.ts'
+import { selectPlanLines } from '../SelectPlanLines/SelectPlanLines.ts'
 import { setQuestionOtherText } from '../SetQuestionOtherText/SetQuestionOtherText.ts'
 import { showErrorLogs } from '../ShowErrorLogs/ShowErrorLogs.ts'
 import {
@@ -232,6 +240,8 @@ export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
   // prompt, see getPromptNavigationTarget.
   readonly goToPrompt: (delta: number) => void
   // A prompt got the focus; offsetTop is where its turn is in the transcript.
+  // Clicks in the plan select its lines to comment on, see handlePlanLineClick.
+  readonly handlePlanLineClick: (name: unknown) => void
   readonly handlePromptFocus: (id: unknown, offsetTop: unknown) => void
   readonly handleTranscriptScroll: (scrollTop: unknown, scrollHeight: unknown, clientHeight: unknown) => void
   // Adds an @ mention of a workspace relative path to the prompt and focuses it.
@@ -997,8 +1007,79 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     requestRerender()
   }
 
+  // The comments and the feedback of the plan card, as one feedback text.
+  const getPlanFeedback = (): string => (state.plan ? formatPlanFeedback(state.plan.comments, state.plan.feedback) : '')
+
+  // Keeping planning sends the comments on the plan, if there are any.
   const choosePlan = async (option: Readonly<PlanOption>): Promise<void> => {
-    await answerPlan(getPlanOptionDecision(option), option.permissionModeId)
+    const decision = getPlanOptionDecision(option)
+    if (decision.kind === 'keepPlanning' && state.plan && state.plan.comments.length > 0) {
+      await answerPlan({ feedback: getPlanFeedback(), kind: 'feedback' })
+      return
+    }
+    await answerPlan(decision, option.permissionModeId)
+  }
+
+  // Input, focus and blur of the comment field for the selected plan lines.
+  const handlePlanCommentEvent = (event: Readonly<ViewEvent>): void => {
+    if (!state.plan) {
+      return
+    }
+    if (event.type === 'input') {
+      const hadComment = Boolean(state.plan.commentDraft.trim())
+      state.plan = { ...state.plan, commentDraft: getEventValue(event) }
+      // The field keeps its own value; only the Comment button changes.
+      if (hadComment !== Boolean(state.plan.commentDraft.trim())) {
+        requestRerender()
+      }
+    } else if (event.type === 'focus' || event.type === 'blur') {
+      state.plan = { ...state.plan, commentFocused: event.type === 'focus' }
+    }
+  }
+
+  // Adds the comment to the selected lines. An empty comment is not added.
+  const addCommentToPlan = (): void => {
+    if (!state.plan || state.plan.submitting) {
+      return
+    }
+    const next = addPlanComment(state.plan)
+    if (next === state.plan) {
+      return
+    }
+    // The comment field goes away with the selection, so the card keeps the
+    // focus for its keys.
+    state.plan = { ...next, commentFocused: false }
+    requestFocus(planCardSelector)
+    requestRerender()
+  }
+
+  // Escape in the comment field drops the comment and the selection.
+  const cancelPlanComment = (): void => {
+    if (!state.plan) {
+      return
+    }
+    state.plan = { ...state.plan, commentDraft: '', commentFocused: false, selection: null }
+    requestFocus(planCardSelector)
+    requestRerender()
+  }
+
+  /**
+  Clicks on the Comment button and the remove buttons of comments. Returns
+  whether the click was one of them.
+  */
+  const handlePlanCommentClick = (name: string): boolean => {
+    if (name === 'addPlanComment') {
+      addCommentToPlan()
+      return true
+    }
+    if (name.startsWith(removePlanCommentPrefix)) {
+      if (state.plan && !state.plan.submitting) {
+        state.plan = removePlanComment(state.plan, Number(name.slice(removePlanCommentPrefix.length)))
+        requestRerender()
+      }
+      return true
+    }
+    return false
   }
 
   // Input, focus and blur of "Tell Claude what to do instead".
@@ -1018,8 +1099,9 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     }
   }
 
+  // Sends the comments and the text of "Tell Claude what to do instead".
   const sendPlanFeedback = async (): Promise<void> => {
-    const feedback = state.plan?.feedback.trim() || ''
+    const feedback = getPlanFeedback()
     if (feedback) {
       await answerPlan({ feedback, kind: 'feedback' })
     }
@@ -2315,6 +2397,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
   // Text fields that handle their own events, by name.
   const fieldEventHandlers = new Map<string, (event: Readonly<ViewEvent>) => void>([
     [planFeedbackName, handlePlanFeedbackEvent],
+    [planCommentName, handlePlanCommentEvent],
     [permissionFeedbackName, handlePermissionFeedbackEvent],
     [historyFilterName, handleHistoryFilterEvent],
   ])
@@ -2636,6 +2719,9 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         fieldHandler(event)
         return
       }
+      if (event.type === 'click' && handlePlanCommentClick(name)) {
+        return
+      }
       if (event.type === 'click' && cardOptionPrefixes.some((prefix) => name.startsWith(prefix))) {
         await chooseCardOption(name)
         return
@@ -2757,6 +2843,19 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
           await handleClickWithArgument(name)
       }
     },
+    // A click in the plan body. Only clicks on its blocks select lines; links
+    // in the plan handle their own clicks.
+    handlePlanLineClick(name: unknown): void {
+      const range = typeof name === 'string' ? parsePlanLineName(name) : undefined
+      if (!range || !state.plan || state.plan.submitting) {
+        return
+      }
+      state.plan = selectPlanLines(state.plan, range)
+      if (state.plan.selection) {
+        requestFocus(planCommentSelector)
+      }
+      requestRerender()
+    },
     handlePromptFocus(id: unknown, offsetTop: unknown): void {
       if (!promptFocusId || id !== promptFocusId || typeof offsetTop !== 'number' || !state.promptNavigation) {
         return
@@ -2790,7 +2889,14 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       transcriptScroller.scrollToBottom()
     },
     async keepPlanning(): Promise<void> {
-      await answerPlan({ kind: 'keepPlanning' })
+      if (state.plan?.commentFocused) {
+        cancelPlanComment()
+        return
+      }
+      const option = findPlanOption('keepPlanning')
+      if (option) {
+        await choosePlan(option)
+      }
     },
     async mentionFile(): Promise<void> {
       await pickFile('Mention a file', (path) => {
@@ -3376,6 +3482,10 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     },
     async submitPlan(): Promise<void> {
       if (!state.plan) {
+        return
+      }
+      if (state.plan.commentFocused) {
+        addCommentToPlan()
         return
       }
       if (state.plan.feedbackFocused) {

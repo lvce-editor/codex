@@ -249,6 +249,13 @@ export const view: InstanceView<ActiveClaudeViewInstance, Readonly<ClaudeViewSta
   displayName: 'Claude Code',
   eventListeners: [
     {
+      // A click in the plan of the "Accept this plan?" card selects the block
+      // that was clicked; see handlePlanLineClick. It has its own handler, so
+      // that a link in the plan is not clicked twice.
+      name: 'handlePlanLineClick',
+      params: ['handlePlanLineClick', 'event.target.name'],
+    },
+    {
       // Where the turn of a focused prompt is: the prompt is in its sticky row,
       // the first child of the turn. See handlePromptFocus.
       name: 'handlePromptFocus',

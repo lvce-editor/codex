@@ -679,6 +679,29 @@ export const setPlanFeedback = async (Command: Command, value: string): Promise<
 }
 
 /**
+Clicks a block of the plan, such as `planLine:2:2` for its third source line,
+which selects it to add a comment.
+*/
+export const clickPlanLine = async (Command: Command, name: string): Promise<void> => {
+  await Command.execute('Viewlet.executeViewletCommand', await getViewUid(Command), 'handleViewCommand', 'handlePlanLineClick', name)
+}
+
+/**
+Types into the comment field for the selected lines of the plan.
+*/
+export const setPlanComment = async (Command: Command, value: string): Promise<void> => {
+  await Command.execute('Viewlet.executeViewletCommand', await getViewUid(Command), 'handleInput', 'planComment', value)
+}
+
+/**
+Gives the comment field for the selected lines of the plan the focus, as a
+click on it does.
+*/
+export const focusPlanComment = async (Command: Command): Promise<void> => {
+  await Command.execute('Viewlet.executeViewletCommand', await getViewUid(Command), 'handleFocus', 'planComment')
+}
+
+/**
 Types into "Tell Claude what to do instead" of the permission card.
 */
 export const setPermissionFeedback = async (Command: Command, value: string): Promise<void> => {
