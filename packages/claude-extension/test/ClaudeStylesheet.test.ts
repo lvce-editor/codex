@@ -12,21 +12,44 @@ const getRuleBody = (css: string, selector: string): string => {
   return css.slice(start, end)
 }
 
-test('keeps each prompt sticky at the top of its turn with an opaque background', async () => {
+test('keeps each prompt row sticky at the top of its turn with an opaque background', async () => {
   const stylesheetUrl = new URL('../media/claude.css', import.meta.url)
   const css = await readFile(stylesheetUrl, 'utf8')
-  const rule = getRuleBody(css, '.ClaudeUserMessage')
+  // The row holds the message actions button left of the prompt box, so the
+  // row is the sticky element, and its background covers that gutter.
+  const row = getRuleBody(css, '.ClaudeUserMessageRow')
 
-  expect(rule).toContain('position: sticky;')
-  expect(rule).toContain('top: 0;')
-  expect(rule).toContain('z-index: 1;')
+  expect(row).toContain('position: sticky;')
+  expect(row).toContain('top: 0;')
+  expect(row).toContain('z-index: 1;')
+  expect(row).toContain('background: var(--EditorBackground')
+  const rule = getRuleBody(css, '.ClaudeUserMessage')
   expect(rule).toContain('background: var(--InputBackground')
   expect(rule).toContain('max-height: 40vh;')
   // The message actions menu opens below the prompt, so only its text
   // scrolls.
   expect(rule).not.toContain('overflow')
+  expect(rule).not.toContain('sticky')
   expect(getRuleBody(css, '.ClaudeUserMessageText')).toContain('overflow: auto;')
   expect(css).not.toMatch(entryRulePattern)
+})
+
+test('draws a prompt as a bubble on the right, sized to its text up to 85% of the transcript', async () => {
+  const stylesheetUrl = new URL('../media/claude.css', import.meta.url)
+  const css = await readFile(stylesheetUrl, 'utf8')
+  const bubble = getRuleBody(css, '.ClaudeUserMessage')
+
+  // The row puts the bubble on the right, with the message actions button
+  // left of it.
+  expect(getRuleBody(css, '.ClaudeUserMessageRow')).toContain('justify-content: flex-end;')
+  expect(bubble).toContain('width: fit-content;')
+  expect(bubble).toContain('max-width: 85%;')
+  expect(bubble).toContain('border-radius: 12px;')
+  expect(bubble).toContain('padding: 7px 11px;')
+  // The text and the toggle sit inside the bubble, so they do not add their own
+  // horizontal padding. A long unbroken word wraps inside the bubble.
+  expect(getRuleBody(css, '.ClaudeUserMessageToggle')).toContain('padding: 4px 0 0;')
+  expect(getRuleBody(css, '.ClaudeUserMessageText')).toContain('overflow-wrap: anywhere;')
 })
 
 test('shows no earlier output above a pinned prompt', async () => {
@@ -40,7 +63,7 @@ test('shows no earlier output above a pinned prompt', async () => {
   expect(transcript).toContain('overflow: auto;')
   expect(transcript).toContain('margin-top: 4px;')
   expect(transcript).toContain('padding: 0 10px;')
-  expect(getRuleBody(css, '.ClaudeUserMessage')).toContain('top: 0;')
+  expect(getRuleBody(css, '.ClaudeUserMessageRow')).toContain('top: 0;')
 })
 
 test('clamps a long prompt to three lines without a horizontal scrollbar', async () => {

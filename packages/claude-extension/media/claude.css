@@ -902,23 +902,44 @@ turns of a long chat shows older turns. */
 }
 
 /*
- * The user message is the first child of its turn (.ClaudeEntry), so sticky
- * positioning keeps it pinned to the top of the transcript only while that
- * turn is on screen. The next turn's message then replaces it.
+ * The row of a prompt holds its message actions button on the left of the
+ * prompt bubble. The row is the first child of its turn (.ClaudeEntry), so
+ * sticky positioning keeps it pinned to the top of the transcript only while
+ * that turn is on screen. The next turn's row then replaces it. Its background
+ * covers the gutter of the button while it is pinned. The bubble is on the
+ * right, like in the Claude Code VS Code extension.
  */
-.ClaudeUserMessage {
-  background: var(--InputBackground, #313131);
-  border: 1px solid var(--ContrastBorder, var(--InputBorder, #3c3c3c));
-  border-radius: 6px;
-  margin: 0;
-  max-height: 40vh;
+.ClaudeUserMessageRow {
+  align-items: flex-start;
+  background: var(--EditorBackground, #1e1e1e);
+  display: flex;
+  gap: 4px;
+  justify-content: flex-end;
   position: sticky;
   top: 0;
   z-index: 1;
 }
 
+/*
+ * The message is a bubble sized to its text. A long message wraps at 85% of the
+ * transcript width.
+ */
+.ClaudeUserMessage {
+  background: var(--InputBackground, #313131);
+  border: 1px solid var(--ContrastBorder, var(--InputBorder, #3c3c3c));
+  border-radius: 12px;
+  box-sizing: border-box;
+  margin: 0;
+  max-height: 40vh;
+  max-width: 85%;
+  min-width: 0;
+  padding: 7px 11px;
+  position: relative;
+  width: fit-content;
+}
+
 /* The claude.pinPrompt setting is off: prompts scroll with their turn. */
-.ClaudeTranscriptUnpinned .ClaudeUserMessage {
+.ClaudeTranscriptUnpinned .ClaudeUserMessageRow {
   position: static;
 }
 
@@ -992,9 +1013,10 @@ turns of a long chat shows older turns. */
 .ClaudeUserMessageText {
   box-sizing: border-box;
   margin: 0;
-  max-height: calc(40vh - 2px);
+  max-height: calc(40vh - 16px);
   overflow: auto;
-  padding: 6px 34px 6px 10px;
+  overflow-wrap: anywhere;
+  padding: 0;
   white-space: pre-wrap;
   word-break: break-word;
 }
@@ -1021,7 +1043,7 @@ turns of a long chat shows older turns. */
   font: inherit;
   font-size: 12px;
   margin: 0;
-  padding: 0 10px 6px;
+  padding: 4px 0 0;
   text-align: left;
 }
 
@@ -1063,8 +1085,9 @@ turns of a long chat shows older turns. */
 }
 
 /*
- * The rewind button of a prompt, like in the Claude Code VS Code extension.
- * It appears when the prompt is hovered or focused.
+ * The fork or rewind button of a prompt, left of the prompt box like in the
+ * Claude Code VS Code extension. It appears when the prompt is hovered or
+ * focused.
  */
 .ClaudeMessageActionsButton {
   align-items: center;
@@ -1074,23 +1097,22 @@ turns of a long chat shows older turns. */
   color: var(--DescriptionForeground, #9d9d9d);
   cursor: pointer;
   display: flex;
+  flex: none;
   height: 22px;
   justify-content: center;
+  margin: 4px 0 0;
   opacity: 0;
   padding: 0;
-  position: absolute;
-  right: 6px;
-  top: 4px;
   width: 22px;
 }
 
 .ClaudeMessageActionsButton::before {
-  content: '↺';
+  content: '↶';
   font-size: 15px;
   line-height: 1;
 }
 
-.ClaudeUserMessage:hover .ClaudeMessageActionsButton,
+.ClaudeUserMessageRow:hover .ClaudeMessageActionsButton,
 .ClaudeMessageActionsButton:focus-visible,
 .ClaudeMessageActionsButtonActive {
   opacity: 1;
@@ -1127,6 +1149,12 @@ turns of a long chat shows older turns. */
   text-align: left;
   white-space: nowrap;
   width: 100%;
+}
+
+.ClaudeMessageActionsSeparator {
+  background: var(--MenuSeparatorBackground, #454545);
+  height: 1px;
+  margin: 4px 0;
 }
 
 .ClaudeMessageActionsItemSelected,
