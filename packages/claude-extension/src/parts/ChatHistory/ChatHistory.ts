@@ -24,6 +24,8 @@ export interface ChatHistoryItem {
   readonly bookmarked: boolean
   readonly current: boolean
   readonly id: string
+  // Whether a turn of the chat is running, also while another chat is shown.
+  readonly running: boolean
   readonly time: string
   readonly title: string
 }
