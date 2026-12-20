@@ -3329,6 +3329,43 @@ the check mark. */
   color: inherit;
 }
 
+/* The / button: a slash in a rounded square, like the command menu button of
+the Claude Code VS Code extension. */
+.ClaudeSlashButton {
+  align-items: center;
+  background: transparent;
+  border: none;
+  border-radius: 5px;
+  color: var(--ClaudeSecondaryForeground);
+  cursor: pointer;
+  display: flex;
+  flex: 0 0 auto;
+  height: 24px;
+  justify-content: center;
+  padding: 0;
+  width: 24px;
+}
+
+.ClaudeSlashButton::before {
+  align-items: center;
+  border: 1.5px solid currentColor;
+  border-radius: 3px;
+  box-sizing: border-box;
+  content: '/';
+  display: flex;
+  font-size: 10px;
+  height: 14px;
+  justify-content: center;
+  line-height: 1;
+  width: 14px;
+}
+
+.ClaudeSlashButton:hover,
+.ClaudeSlashButtonActive {
+  background: var(--ListHoverBackground, #2a2d2e);
+  color: inherit;
+}
+
 .ClaudeAddMenu {
   background: var(--MenuBackground, #252526);
   border: 1px solid var(--InputBorder, #3c3c3c);

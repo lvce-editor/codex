@@ -853,6 +853,14 @@ export const focusPrompt = async (Command: Command): Promise<void> => {
 }
 
 /**
+Reports a blur of the prompt to the view, as when a click on a button of the
+composer takes the focus from the prompt.
+*/
+export const blurPrompt = async (Command: Command): Promise<void> => {
+  await Command.execute('Viewlet.executeViewletCommand', await getViewUid(Command), 'handleBlur', 'prompt')
+}
+
+/**
 Reports a scroll of the transcript to the view, as its scroll event would,
 for example after the user scrolled up. The transcript itself does not move.
 */
