@@ -18,7 +18,7 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   })
   await submitPrompt(Command, 'Write a very long answer')
   await expect(output).toContainText('Paragraph 300 of the long answer.')
-  await expect(status).toHaveText('Running…')
+  await expect(status).toHaveClass('ClaudeRunStatusRunning')
 
   // The transcript followed the output to its last line.
   await checkTranscriptAtBottom(Command, Locator)

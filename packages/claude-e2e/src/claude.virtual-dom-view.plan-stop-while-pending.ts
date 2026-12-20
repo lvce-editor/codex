@@ -25,7 +25,7 @@ export const test: Test = async ({ Command, expect, Locator }) => {
     const input = Locator('.ClaudeInput')
 
     await expect(card).toBeVisible()
-    await expect(status).toHaveText('Running…')
+    await expect(status).toHaveClass('ClaudeRunStatusRunning')
 
     // Stopping Claude closes the plan card without changing the mode.
     await clickButton(Command, 'stop')

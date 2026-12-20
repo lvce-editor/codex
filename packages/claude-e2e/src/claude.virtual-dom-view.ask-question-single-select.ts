@@ -64,7 +64,7 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   await expect(second).toHaveAttribute('aria-checked', 'false')
   await expect(submit).toHaveText('Submit answer')
   await expect(hint).toHaveText('Esc to cancel')
-  await expect(status).toHaveText('Running…')
+  await expect(status).toHaveClass('ClaudeRunStatusRunning')
 
   await clickButton(Command, 'questionOption:0:1')
   await expect(second).toHaveAttribute('aria-checked', 'true')
