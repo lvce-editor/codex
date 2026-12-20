@@ -1911,6 +1911,37 @@ H4 (H4 to H6 are the size of body text) and are brighter than body text. */
   outline-offset: 2px;
 }
 
+/* The header and the Open transcript button share the row of the Agent call. */
+.ClaudeAgentHeaderRow {
+  align-items: baseline;
+  display: flex;
+  gap: 4px;
+}
+
+.ClaudeAgentHeaderRow > .ClaudeAgentHeader {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: auto;
+}
+
+.ClaudeAgentTranscriptButton {
+  align-self: center;
+  background: none;
+  color: var(--ClaudeSecondaryForeground);
+  height: 22px;
+  width: 22px;
+}
+
+.ClaudeAgentTranscriptButton:hover {
+  color: inherit;
+  filter: none;
+}
+
+.ClaudeAgentTranscriptButton::before {
+  content: '↗';
+  font-size: 14px;
+}
+
 .ClaudeAgentHeaderSpacer {
   flex: 1 1 auto;
 }
@@ -2590,6 +2621,21 @@ mode. */
 
 .ClaudeContextPill::before {
   content: '</> ';
+}
+
+/* Shown while subagents work in the background, like the Agents pill of the
+   Claude Code VS Code extension. */
+.ClaudeAgentsPill {
+  color: var(--ClaudeSecondaryForeground);
+  cursor: default;
+  flex: 0 0 auto;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.ClaudeAgentsPill::before {
+  color: var(--ClaudeAgentsPillDot, #3fb950);
+  content: '● ';
 }
 
 .ClaudePromptCache {

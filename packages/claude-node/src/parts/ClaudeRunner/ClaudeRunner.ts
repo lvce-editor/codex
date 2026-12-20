@@ -197,6 +197,7 @@ export class ClaudeRunner {
 
   private snapshot(run: Readonly<Run>): RunSnapshot {
     return {
+      backgroundAgentIds: run.status === 'running' ? run.stream.backgroundAgentIds : [],
       blocks: run.stream.blocks,
       error: run.error,
       errorDetail: run.errorDetail,

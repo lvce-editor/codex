@@ -216,3 +216,51 @@ void test('does not resume a fork at a message of a subagent', () => {
 
   assert.equal(state.lastMessageId, 'main-uuid')
 })
+
+const backgroundStarted = (id: string): unknown => ({
+  description: 'Count lines',
+  is_backgrounded: true,
+  subtype: 'task_started',
+  task_id: `task-${id}`,
+  tool_use_id: id,
+  type: 'system',
+})
+
+const backgroundNotification = (id: string, status: string): unknown => ({
+  status,
+  subtype: 'task_notification',
+  summary: 'Done.',
+  task_id: `task-${id}`,
+  tool_use_id: id,
+  type: 'system',
+})
+
+void test('lists each background subagent until its own notification, so parallel agents keep the agents pill', () => {
+  const events = [
+    agentUse('agent-1', 'Count lines'),
+    backgroundStarted('agent-1'),
+    toolResult('agent-1', 'Async agent launched successfully.', null),
+    agentUse('agent-2', 'Count words'),
+    backgroundStarted('agent-2'),
+    toolResult('agent-2', 'Async agent launched successfully.', null),
+  ]
+  const running = apply(events)
+  assert.deepEqual(running.backgroundAgentIds, ['agent-1', 'agent-2'])
+
+  const oneLeft = apply([...events, backgroundNotification('agent-1', 'completed')])
+  assert.deepEqual(oneLeft.backgroundAgentIds, ['agent-2'])
+
+  // A failed subagent also leaves the list.
+  const noneLeft = apply([...events, backgroundNotification('agent-1', 'completed'), backgroundNotification('agent-2', 'failed')])
+  assert.deepEqual(noneLeft.backgroundAgentIds, [])
+})
+
+void test('does not list an Agent tool call that runs in the foreground as a background agent', () => {
+  const state = apply([
+    agentUse('agent-1', 'Count lines'),
+    toolResult('agent-1', 'Count lines of math.js', null),
+    assistant([{ text: 'math.js has 1 line.', type: 'text' }], null),
+  ])
+
+  assert.deepEqual(state.backgroundAgentIds, [])
+})

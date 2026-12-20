@@ -263,6 +263,9 @@ export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
   readonly moveQuestionFocus: (delta: number) => void
   readonly moveSlashSelection: (delta: number) => void
   readonly newChat: () => Promise<void>
+  // Shows the subagent activity of an Agent tool call, the Open transcript
+  // button. Unlike toggleTool, it never hides the activity.
+  readonly openAgentTranscript: (toolId: string) => void
   readonly openChat: (id: string) => Promise<void>
   // Writes the failure of an entry to the Claude output channel and shows it.
   readonly openErrorLogs: (entryId: string) => Promise<void>
@@ -1725,6 +1728,10 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
   // preview, such as `toggleTool:tool-1`, on the toggle of a long prompt, such
   // as `toggleUserMessage:entry-1`, and on items of lists.
   const handleClickWithArgument = async (name: string): Promise<void> => {
+    if (name.startsWith('openAgentTranscript:')) {
+      instance.openAgentTranscript(name.slice('openAgentTranscript:'.length))
+      return
+    }
     if (name.startsWith('toggleTool:')) {
       instance.toggleTool(name.slice('toggleTool:'.length))
       return
@@ -2956,6 +2963,13 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       // The empty state lists the recent sessions, which can include sessions
       // started outside of the view meanwhile.
       void loadSessions()
+    },
+    openAgentTranscript(toolId: string): void {
+      if (!toolId || state.expandedTools.includes(toolId)) {
+        return
+      }
+      state.expandedTools = [...state.expandedTools, toolId]
+      requestRerender()
     },
     async openChat(id: string): Promise<void> {
       if (id === currentChatId || id === state.chatId) {
