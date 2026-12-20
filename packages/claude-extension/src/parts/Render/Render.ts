@@ -87,6 +87,7 @@ import { isCurrentPrompt } from '../IsCurrentPrompt/IsCurrentPrompt.ts'
 import { isPromptBlank } from '../IsPromptBlank/IsPromptBlank.ts'
 import { moveHistorySelection } from '../MoveHistorySelection/MoveHistorySelection.ts'
 import { moveModelMenuSelection } from '../MoveModelMenuSelection/MoveModelMenuSelection.ts'
+import { numberEditHunk } from '../NumberEditHunk/NumberEditHunk.ts'
 import { getFirstShownEntry, showOlderMessagesLabel, showOlderMessagesName } from '../OlderMessages/OlderMessages.ts'
 import { paragraph } from '../Paragraph/Paragraph.ts'
 import { permissionMenuTitle, type PermissionMenuState } from '../PermissionModes/PermissionModes.ts'
@@ -480,8 +481,28 @@ const renderToolSummary = (block: Readonly<ToolBlock>, summary: string): TreeNod
   ]
 }
 
-const renderDiffLine = (line: Readonly<DiffLine>): TreeNode =>
-  div(`ClaudeEditLine ClaudeEdit${line.type === 'added' ? 'Added' : 'Removed'}`, [textNode(line.text)])
+const numberedDiffLineClasses: Readonly<Record<DiffLine['type'], string>> = {
+  added: 'ClaudeEditNumberedAdded',
+  context: 'ClaudeEditNumberedContext',
+  removed: 'ClaudeEditNumberedRemoved',
+}
+
+const numberedDiffLineSigns: Readonly<Record<DiffLine['type'], string>> = { added: '+', context: ' ', removed: '-' }
+
+/**
+A changed or unchanged line of an edit. A line whose number in the file is
+known shows the number, the sign and the text in columns.
+*/
+const renderDiffLine = (line: Readonly<DiffLine>): TreeNode => {
+  if (line.lineNumber === undefined) {
+    return div(`ClaudeEditLine ClaudeEdit${line.type === 'added' ? 'Added' : 'Removed'}`, [textNode(line.text)])
+  }
+  return div(`ClaudeEditNumbered ${numberedDiffLineClasses[line.type]}`, [
+    span('ClaudeEditNumber', String(line.lineNumber)),
+    span('ClaudeEditSign', numberedDiffLineSigns[line.type]),
+    span('ClaudeEditText', line.text),
+  ])
+}
 
 interface DiffCardContent {
   readonly added: number
@@ -521,7 +542,9 @@ once its path has arrived; the diff follows when the input is complete.
 const renderEditCard = (block: Readonly<ToolBlock>, status: ToolBlock['status'], summary: string, cwd: string): TreeNode | undefined => {
   const diff = getEditDiff(block.input)
   if (diff) {
-    return renderDiffCard(block, status, summary, { ...diff, note: diff.replaceAll ? replaceAllNote : '' })
+    const position = block.editPosition
+    const hunks = position ? diff.hunks.map((hunk) => numberEditHunk(hunk, position)) : diff.hunks
+    return renderDiffCard(block, status, summary, { ...diff, hunks, note: diff.replaceAll ? replaceAllNote : '' })
   }
   if (status !== 'running') {
     return undefined

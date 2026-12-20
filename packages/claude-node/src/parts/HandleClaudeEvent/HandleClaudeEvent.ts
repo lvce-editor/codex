@@ -50,7 +50,7 @@ export const handleClaudeEvent = (state: StreamState, event: unknown, now: numbe
           return handleTaskEvent(withSession, event, now)
       }
     case 'user':
-      return isRecord(event.message) ? handleUserMessage(withSession, event.message, now) : withSession
+      return isRecord(event.message) ? handleUserMessage(withSession, event.message, now, event.tool_use_result) : withSession
     default:
       return withSession
   }

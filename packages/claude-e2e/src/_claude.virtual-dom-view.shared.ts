@@ -574,6 +574,37 @@ export const toolResultEvent = (id: string, content: string, isError = false, pa
   type: 'user',
 })
 
+/**
+The result of a successful Edit whose tool_use_result has the structuredPatch
+of the CLI: one hunk that starts at oldStart, with its lines prefixed by ' ' for
+unchanged, '-' for removed and '+' for added lines.
+*/
+export const editToolResultEvent = (id: string, oldStart: number, lines: readonly string[]): unknown => ({
+  message: {
+    content: [
+      {
+        content: 'The file has been updated successfully.',
+        tool_use_id: id,
+        type: 'tool_result',
+      },
+    ],
+    role: 'user',
+  },
+  parent_tool_use_id: null,
+  tool_use_result: {
+    structuredPatch: [
+      {
+        lines,
+        newLines: lines.filter((line) => !line.startsWith('-')).length,
+        newStart: oldStart,
+        oldLines: lines.filter((line) => !line.startsWith('+')).length,
+        oldStart,
+      },
+    ],
+  },
+  type: 'user',
+})
+
 // A subagent of the Agent tool reports complete messages, like claude
 // 2.1.352, with the id of the Agent tool call as parent_tool_use_id.
 export const subagentMessageEvent = (parent: string, content: readonly unknown[]): unknown => ({

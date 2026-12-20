@@ -40,12 +40,27 @@ export interface TextBlock {
   readonly type: 'text'
 }
 
+/**
+Where the changed text of an Edit lies in its file: the line of its first
+changed line, counted from 1, and the text of the unchanged line above it, when
+there is one. See the node package.
+*/
+export interface EditPosition {
+  readonly contextText?: string
+  readonly lineNumber: number
+}
+
 export interface ToolBlock {
   /**
   How long the subagent of an Agent tool call worked, in milliseconds. Missing
   for other tools and while the subagent works.
   */
   readonly durationMs?: number
+  /**
+  Where the changed text of an Edit lies in its file, from the structuredPatch
+  of its result. Missing for other tools and for results without one.
+  */
+  readonly editPosition?: EditPosition
   /**
   Why the result failed, such as a permission denial or a Bash exit code.
   */
