@@ -1,9 +1,22 @@
+/*
+ * Like the Claude Code VS Code extension, text colors form a hierarchy taken
+ * from the color theme: body text has the theme foreground, prompts, headings
+ * and code a stronger variant (brighter in dark themes, darker in light
+ * themes) and secondary text, such as times, tool details and menu
+ * descriptions, a dimmer foreground. Like VS Code's description foreground,
+ * the dimmer foreground is the theme foreground at 70% opacity. The themes
+ * don't set a description foreground and Lvce's default one is the grey of the
+ * Slime theme, which is too light for light themes.
+ */
 .ClaudeRoot {
+  --ClaudeForeground: var(--WorkbenchForeground, #cccccc);
+  --ClaudeStrongForeground: var(--TabActiveForeground, #e9e9e9);
+  --ClaudeSecondaryForeground: rgb(from var(--ClaudeForeground) r g b / 70%);
   box-sizing: border-box;
   /* Lets the prompt grow up to a part of the view height, see .ClaudeInput. */
   container-type: size;
   position: relative;
-  color: var(--WorkbenchForeground, #cccccc);
+  color: var(--ClaudeForeground);
   display: flex;
   flex-direction: column;
   font-family: var(--FontFamily, system-ui, Ubuntu, Droid Sans, sans-serif);
@@ -35,7 +48,7 @@
   text-overflow: ellipsis;
   border: 1px solid var(--InputBorder, #3c3c3c);
   border-radius: 10px;
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   font-size: 11px;
   line-height: 16px;
   margin-left: auto;
@@ -160,7 +173,7 @@
 }
 
 .ClaudeHistoryHeader {
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   font-size: 11px;
   padding: 4px 10px;
 }
@@ -171,7 +184,7 @@
 }
 
 .ClaudeHistorySectionTitle {
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   font-size: 11px;
   font-weight: 600;
   padding: 6px 10px 2px;
@@ -260,14 +273,14 @@
 }
 
 .ClaudeHistoryItemTime {
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   flex: 0 0 auto;
   font-size: 11px;
 }
 
 .ClaudeHistoryItemSpinner {
   animation: ClaudeRunSpin 0.8s linear infinite;
-  border: 2px solid var(--DescriptionForeground, #9d9d9d);
+  border: 2px solid var(--ClaudeSecondaryForeground);
   border-radius: 50%;
   border-top-color: transparent;
   box-sizing: border-box;
@@ -277,14 +290,14 @@
 }
 
 .ClaudeHistoryEmpty {
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   font-size: 12px;
   margin: 0;
   padding: 6px 10px;
 }
 
 .ClaudeTitle {
-  color: var(--WorkbenchForeground, #cccccc);
+  color: var(--ClaudeStrongForeground);
   flex: 0 1 auto;
   font-size: 13px;
   font-weight: 400;
@@ -325,14 +338,14 @@
 }
 
 .ClaudeNoticeMessage {
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   margin: 0;
   white-space: pre-wrap;
   word-break: break-word;
 }
 
 .ClaudeNoticeCode {
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   font-family: var(--MonospaceFontFamily, monospace);
   font-size: 0.9em;
   margin: 0;
@@ -364,13 +377,13 @@
 }
 
 .ClaudeNoticeSteps {
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   margin: 0;
   padding-left: 18px;
 }
 
 .ClaudeNoticeDetail {
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   font-family: var(--MonospaceFontFamily, monospace);
   font-size: 0.9em;
   margin: 0;
@@ -549,7 +562,7 @@ Jump to latest button floats over the bottom of the transcript. */
 }
 
 .ClaudeEmptyText {
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   margin: 0;
   max-width: 280px;
 }
@@ -569,7 +582,7 @@ Jump to latest button floats over the bottom of the transcript. */
 }
 
 .ClaudeRecentSessionsTitle {
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   font-size: 12px;
   padding: 0 8px 6px;
 }
@@ -608,7 +621,7 @@ Jump to latest button floats over the bottom of the transcript. */
 }
 
 .ClaudeRecentSessionTime {
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   flex: 0 0 auto;
   font-size: 12px;
 }
@@ -700,7 +713,7 @@ Jump to latest button floats over the bottom of the transcript. */
 }
 
 .ClaudeUnavailableMessage {
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   line-height: 1.5;
   margin: 0;
   max-width: 300px;
@@ -767,7 +780,7 @@ Jump to latest button floats over the bottom of the transcript. */
 }
 
 .ClaudeUnavailableDetailsTitle {
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   font-size: 11px;
   font-weight: 600;
   text-transform: uppercase;
@@ -781,7 +794,7 @@ Jump to latest button floats over the bottom of the transcript. */
 }
 
 .ClaudeUnavailableCode {
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   font-family: var(--MonospaceFontFamily, monospace);
   font-size: 11px;
   margin: 0;
@@ -796,7 +809,7 @@ Jump to latest button floats over the bottom of the transcript. */
  */
 .ClaudeDateSeparator {
   align-items: center;
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   display: flex;
   flex: 0 0 auto;
   gap: 8px;
@@ -857,7 +870,7 @@ turns of a long chat shows older turns. */
 
 /* The time of a prompt and of its answer, muted and right-aligned. */
 .ClaudeMessageTime {
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   font-size: 11px;
   text-align: right;
 }
@@ -888,7 +901,7 @@ turns of a long chat shows older turns. */
   background: transparent;
   border: none;
   border-radius: 4px;
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   cursor: pointer;
   display: flex;
   height: 22px;
@@ -952,6 +965,7 @@ turns of a long chat shows older turns. */
   border: 1px solid var(--ContrastBorder, var(--InputBorder, #3c3c3c));
   border-radius: 12px;
   box-sizing: border-box;
+  color: var(--ClaudeStrongForeground);
   margin: 0;
   max-height: 40vh;
   max-width: 85%;
@@ -992,7 +1006,7 @@ prompt or an answer. */
 }
 
 .ClaudeQueuedLabel {
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   flex: none;
   font-size: 11px;
   text-transform: uppercase;
@@ -1011,7 +1025,7 @@ prompt or an answer. */
 
 .ClaudeQueuedRemove {
   background: transparent;
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   flex: none;
   margin-left: 0;
 }
@@ -1035,7 +1049,7 @@ prompt or an answer. */
 }
 
 .ClaudeQueuedHint {
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   font-size: 12px;
   margin: 0 0 8px;
 }
@@ -1069,7 +1083,7 @@ prompt or an answer. */
 .ClaudeUserMessageToggle {
   background: transparent;
   border: none;
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   cursor: pointer;
   font: inherit;
   font-size: 12px;
@@ -1125,7 +1139,7 @@ prompt or an answer. */
   background: transparent;
   border: none;
   border-radius: 4px;
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   cursor: pointer;
   display: flex;
   flex: none;
@@ -1221,7 +1235,7 @@ prompt or an answer. */
 }
 
 .ClaudeTimelineItem::before {
-  background: var(--DescriptionForeground, #9d9d9d);
+  background: var(--ClaudeSecondaryForeground);
   border-radius: 50%;
   content: '';
   height: 7px;
@@ -1244,7 +1258,7 @@ prompt or an answer. */
 }
 
 .ClaudeDotCancelled::before {
-  background: var(--DescriptionForeground, #9d9d9d);
+  background: var(--ClaudeSecondaryForeground);
 }
 
 @keyframes ClaudeBlink {
@@ -1335,7 +1349,7 @@ prompt or an answer. */
 /* Like the Claude Code VS Code extension, headings step down in size from H1 to
 H4 (H4 to H6 are the size of body text) and are brighter than body text. */
 .ClaudeMarkdownHeading {
-  color: var(--ClaudeMarkdownHeadingForeground, var(--TabActiveForeground, #e9e9e9));
+  color: var(--ClaudeStrongForeground);
   font-size: 1em;
   font-weight: 600;
   margin: 8px 0 4px;
@@ -1432,8 +1446,11 @@ H4 (H4 to H6 are the size of body text) and are brighter than body text. */
 }
 
 /* Code blocks wrap long lines instead of scrolling sideways. A wrapped row is
-   indented under the first row, like the Claude Code VS Code extension. */
+   indented under the first row, like the Claude Code VS Code extension. Text
+   without a syntax color has the editor foreground, or the stronger text color
+   when the theme sets none, instead of the dimmer body text color. */
 .ClaudeCodeBlock {
+  color: var(--EditorForeground, var(--ClaudeStrongForeground));
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
@@ -1480,7 +1497,7 @@ H4 (H4 to H6 are the size of body text) and are brighter than body text. */
 }
 
 .ClaudeCodeBlockLanguage {
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
 }
 
 .ClaudeCodeBlockHeader > .ClaudeResponseAction {
@@ -1508,7 +1525,7 @@ H4 (H4 to H6 are the size of body text) and are brighter than body text. */
 }
 
 .ClaudeToolSummary {
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   font-family: var(--EditorFontFamily, monospace);
   font-size: 12px;
   overflow: hidden;
@@ -1518,7 +1535,7 @@ H4 (H4 to H6 are the size of body text) and are brighter than body text. */
 
 /* The command of a Bash call, below its header when it has a description. */
 .ClaudeToolDetail {
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   font-family: var(--EditorFontFamily, monospace);
   font-size: 12px;
   margin-top: 2px;
@@ -1577,7 +1594,7 @@ H4 (H4 to H6 are the size of body text) and are brighter than body text. */
 
 /* A MultiEdit call: one card with the total count and one hunk per edit. */
 .ClaudeDiffCount {
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   flex: 0 0 auto;
   font-family: var(--EditorFontFamily, monospace);
   font-size: 12px;
@@ -1587,7 +1604,7 @@ H4 (H4 to H6 are the size of body text) and are brighter than body text. */
 
 /* For example, that an Edit replaced all occurrences of its old text. */
 .ClaudeDiffNote {
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   font-size: 12px;
   margin-top: 4px;
 }
@@ -1682,7 +1699,7 @@ H4 (H4 to H6 are the size of body text) and are brighter than body text. */
 }
 
 .ClaudeTodoCount {
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   flex: 0 0 auto;
   font-size: 12px;
   margin-left: auto;
@@ -1731,7 +1748,7 @@ H4 (H4 to H6 are the size of body text) and are brighter than body text. */
 
 .ClaudeTodoItemCompleted .ClaudeTodoCheckbox {
   border-color: transparent;
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
 }
 
 .ClaudeTodoItemCompleted .ClaudeTodoCheckbox::after {
@@ -1749,12 +1766,12 @@ H4 (H4 to H6 are the size of body text) and are brighter than body text. */
 }
 
 .ClaudeTodoItemCompleted .ClaudeTodoText {
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   text-decoration: line-through;
 }
 
 .ClaudeTodoEmpty {
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   margin: 4px 0 0;
 }
 
@@ -1769,7 +1786,7 @@ H4 (H4 to H6 are the size of body text) and are brighter than body text. */
 }
 
 .ClaudeToolLineCount {
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   flex: 0 0 auto;
   font-family: var(--EditorFontFamily, monospace);
   font-size: 12px;
@@ -1799,7 +1816,7 @@ H4 (H4 to H6 are the size of body text) and are brighter than body text. */
 }
 
 .ClaudeToolBadgeCancelled {
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
 }
 
 .ClaudeWritePreview {
@@ -1847,7 +1864,7 @@ H4 (H4 to H6 are the size of body text) and are brighter than body text. */
 }
 
 .ClaudeWritePreviewEmpty {
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   font-style: italic;
   padding: 4px 8px;
 }
@@ -1899,15 +1916,15 @@ H4 (H4 to H6 are the size of body text) and are brighter than body text. */
 }
 
 .ClaudeAgentDuration {
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   flex: 0 0 auto;
   font-size: 12px;
 }
 
 .ClaudeAgentChevron {
   align-self: center;
-  border-bottom: 1.5px solid var(--DescriptionForeground, #9d9d9d);
-  border-right: 1.5px solid var(--DescriptionForeground, #9d9d9d);
+  border-bottom: 1.5px solid var(--ClaudeSecondaryForeground);
+  border-right: 1.5px solid var(--ClaudeSecondaryForeground);
   flex: 0 0 auto;
   height: 5px;
   margin: 0 3px 3px 2px;
@@ -1926,7 +1943,7 @@ H4 (H4 to H6 are the size of body text) and are brighter than body text. */
   align-items: baseline;
   background: none;
   border: 0;
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   cursor: pointer;
   display: flex;
   font: inherit;
@@ -1955,7 +1972,7 @@ H4 (H4 to H6 are the size of body text) and are brighter than body text. */
 }
 
 .ClaudeThinkingText {
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   font-size: 12px;
   margin: 4px 0 0;
   white-space: pre-wrap;
@@ -1971,13 +1988,13 @@ H4 (H4 to H6 are the size of body text) and are brighter than body text. */
 }
 
 .ClaudeRunStatus {
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   font-size: 11px;
 }
 
 .ClaudeRunStatusRow {
   align-items: center;
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   display: flex;
   font-size: 11px;
   gap: 6px;
@@ -2017,7 +2034,7 @@ H4 (H4 to H6 are the size of body text) and are brighter than body text. */
 }
 
 .ClaudeErrorDetail {
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   font-family: var(--EditorFontFamily, monospace);
   font-size: 11px;
   margin: 0;
@@ -2041,7 +2058,7 @@ H4 (H4 to H6 are the size of body text) and are brighter than body text. */
 .ClaudeErrorStderr {
   background: var(--TextCodeBlockBackground, rgba(255, 255, 255, 0.05));
   border-radius: 4px;
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   font-family: var(--EditorFontFamily, monospace);
   font-size: 12px;
   line-height: 18px;
@@ -2119,7 +2136,7 @@ Claude Code VS Code extension. */
 }
 
 .ClaudeQuestionHeader {
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   font-size: 11px;
   text-transform: uppercase;
 }
@@ -2160,7 +2177,7 @@ Claude Code VS Code extension. */
 }
 
 .ClaudeQuestionMark {
-  border: 1px solid var(--DescriptionForeground, #9d9d9d);
+  border: 1px solid var(--ClaudeSecondaryForeground);
   box-sizing: border-box;
   flex: 0 0 auto;
   height: 14px;
@@ -2217,7 +2234,7 @@ Claude Code VS Code extension. */
 }
 
 .ClaudeQuestionOptionDescription {
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   font-size: 12px;
   overflow-wrap: anywhere;
 }
@@ -2244,7 +2261,7 @@ Claude Code VS Code extension. */
   background: transparent;
   border: none;
   border-radius: 3px;
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   cursor: pointer;
   display: flex;
   flex: 0 0 auto;
@@ -2277,12 +2294,12 @@ Claude Code VS Code extension. */
 
 .ClaudeQuestionSubmit:disabled {
   background: var(--ButtonSecondaryBackground, #3a3a3a);
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   cursor: default;
 }
 
 .ClaudeQuestionHint {
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   font-size: 11px;
 }
 
@@ -2332,7 +2349,7 @@ like the Claude Code VS Code extension. */
 }
 
 .ClaudePlanMissing {
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   margin: 0;
 }
 
@@ -2375,7 +2392,7 @@ like the Claude Code VS Code extension. */
 }
 
 .ClaudePlanOptionHint {
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   flex: 0 0 auto;
   font-size: 11px;
 }
@@ -2459,7 +2476,7 @@ like the Claude Code VS Code extension. */
 }
 
 .ClaudePinnedTodosHeader::after {
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   content: '▾';
   display: inline-block;
   flex: 0 0 auto;
@@ -2470,7 +2487,7 @@ like the Claude Code VS Code extension. */
 }
 
 .ClaudePinnedTodosCount {
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   font-size: 12px;
   margin-left: auto;
   white-space: nowrap;
@@ -2504,7 +2521,7 @@ up to almost half of the view height, and then scrolls. */
   background: transparent;
   border: none;
   box-sizing: border-box;
-  color: inherit;
+  color: var(--InputForeground, var(--ClaudeForeground));
   field-sizing: content;
   font-size: 13px;
   line-height: 1.5;
@@ -2545,7 +2562,7 @@ mode. */
 }
 
 .ClaudeInfoMessage {
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   margin: 0;
   padding: 0 10px 6px;
   white-space: pre-wrap;
@@ -2564,7 +2581,7 @@ mode. */
 }
 
 .ClaudeContextPill {
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   font-size: 12px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2577,7 +2594,7 @@ mode. */
 
 .ClaudePromptCache {
   align-items: center;
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   cursor: default;
   display: flex;
   flex: 0 0 auto;
@@ -2609,7 +2626,7 @@ mode. */
   background: transparent;
   border: none;
   border-radius: 5px;
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   cursor: pointer;
   display: flex;
   flex: 0 0 auto;
@@ -2638,7 +2655,7 @@ extension. */
   background: var(--ClaudeModelPillBackground, rgb(128 128 128 / 0.14));
   border: none;
   border-radius: 999px;
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   cursor: pointer;
   display: flex;
   flex: 0 0 auto;
@@ -2680,7 +2697,7 @@ extension. */
 }
 
 .ClaudeModelMenuSection {
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   font-size: 11px;
   padding: 6px 8px 4px;
 }
@@ -2725,7 +2742,7 @@ extension. */
 }
 
 .ClaudeModelItemDescription {
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   font-size: 11px;
 }
 
@@ -2742,7 +2759,7 @@ extension. */
 }
 
 .ClaudeModelEffortValue {
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   margin-left: 4px;
 }
 
@@ -2768,7 +2785,7 @@ extension. */
 }
 
 .ClaudeModelEffortStep::after {
-  background: var(--DescriptionForeground, #9d9d9d);
+  background: var(--ClaudeSecondaryForeground);
   border-radius: 50%;
   content: '';
   height: 4px;
@@ -2831,7 +2848,7 @@ extension. */
 }
 
 .ClaudeModelSwitch::after {
-  background: var(--DescriptionForeground, #9d9d9d);
+  background: var(--ClaudeSecondaryForeground);
   border-radius: 50%;
   content: '';
   height: 10px;
@@ -2865,7 +2882,7 @@ extension. */
 }
 
 .ClaudeSlashSection {
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   font-size: 11px;
   padding: 6px 10px 2px;
 }
@@ -2895,7 +2912,7 @@ extension. */
 }
 
 .ClaudeSlashItemDescription {
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   flex: 1;
   min-width: 0;
   overflow: hidden;
@@ -2904,7 +2921,7 @@ extension. */
 }
 
 .ClaudeSlashItemSource {
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   flex-shrink: 0;
 }
 
@@ -2965,7 +2982,7 @@ extension. */
 }
 
 .ClaudeMentionEmpty {
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   font-size: 12px;
   padding: 5px 10px;
 }
@@ -2994,7 +3011,7 @@ extension. */
 
 .ClaudePermissionMenuHeader {
   align-items: center;
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   display: flex;
   font-size: 11px;
   gap: 8px;
@@ -3056,7 +3073,7 @@ the check mark. */
 }
 
 .ClaudePermissionItemDescription {
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   font-size: 11px;
 }
 
@@ -3078,7 +3095,7 @@ the check mark. */
 }
 
 .ClaudePermissionItem .ClaudePermissionIcon {
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
 }
 
 .ClaudePermissionButton .ClaudePermissionIcon {
@@ -3146,7 +3163,7 @@ the check mark. */
 /* Send without text, like the Claude Code VS Code extension. */
 .ClaudeSendButton:disabled {
   background: var(--ButtonSecondaryBackground, #3a3a3a);
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   cursor: default;
   filter: none;
 }
@@ -3200,7 +3217,7 @@ the check mark. */
   background: transparent;
   border: none;
   border-radius: 5px;
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   cursor: pointer;
   display: flex;
   flex: 0 0 auto;
@@ -3255,7 +3272,7 @@ the check mark. */
 }
 
 .ClaudeAddMenuIcon {
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   flex: 0 0 auto;
   text-align: center;
   width: 14px;
@@ -3309,7 +3326,7 @@ the check mark. */
 /* Folders added with Add to Claude end with a slash, like the @ mention the
 Claude CLI gets. */
 .ClaudeAttachmentFolder .ClaudeAttachmentLabel::after {
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   content: '/';
 }
 
@@ -3328,7 +3345,7 @@ Claude CLI gets. */
   background: transparent;
   border: none;
   border-radius: 3px;
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   cursor: pointer;
   display: flex;
   flex: 0 0 auto;
@@ -3399,7 +3416,7 @@ panel of the Claude Code VS Code extension. */
   background: transparent;
   border: none;
   border-radius: 3px;
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   cursor: pointer;
   display: flex;
   font-size: 18px;
@@ -3435,7 +3452,7 @@ panel of the Claude Code VS Code extension. */
 }
 
 .ClaudeUsageSectionTitle {
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.06em;
@@ -3481,7 +3498,7 @@ panel of the Claude Code VS Code extension. */
 .ClaudeUsageLoading,
 .ClaudeUsageTipDetail,
 .ClaudeUsageTipPercent {
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   font-size: 11px;
 }
 
@@ -3524,7 +3541,7 @@ panel of the Claude Code VS Code extension. */
 .ClaudeUsagePeriodButton {
   background: transparent;
   border: none;
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   cursor: pointer;
   font-size: 11px;
   padding: 2px 10px;
@@ -3615,7 +3632,7 @@ panel of the Claude Code VS Code extension. */
 }
 
 .ClaudePermissionPrompt {
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   flex: 0 0 auto;
   user-select: none;
 }
@@ -3627,7 +3644,7 @@ panel of the Claude Code VS Code extension. */
 }
 
 .ClaudePermissionDescription {
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   flex: 0 0 auto;
   font-size: 12px;
   margin: 0;
@@ -3699,7 +3716,7 @@ panel of the Claude Code VS Code extension. */
 }
 
 .ClaudePermissionOptionHint {
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   flex: 0 0 auto;
   font-size: 11px;
 }

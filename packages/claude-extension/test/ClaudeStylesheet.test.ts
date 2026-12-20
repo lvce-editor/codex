@@ -85,7 +85,7 @@ test('draws the wavy date separator lines in the theme color without images', as
   const line = getRuleBody(css, '.ClaudeDateSeparatorLine')
 
   expect(separator).toContain('display: flex;')
-  expect(separator).toContain('color: var(--DescriptionForeground')
+  expect(separator).toContain('color: var(--ClaudeSecondaryForeground);')
   expect(line).toContain('background: currentColor;')
   expect(line).toContain('mask-image:')
   expect(line).toContain('radial-gradient(')
@@ -149,4 +149,25 @@ test('grows the prompt with its lines up to 45% of the view height', async () =>
   expect(input).toContain('resize: none;')
   // A long placeholder does not make the empty prompt higher.
   expect(getRuleBody(css, '.ClaudeInput::placeholder')).toContain('white-space: nowrap;')
+})
+
+test('takes a hierarchy of text colors from the theme instead of one grey', async () => {
+  const stylesheetUrl = new URL('../media/claude.css', import.meta.url)
+  const css = await readFile(stylesheetUrl, 'utf8')
+  const root = getRuleBody(css, '.ClaudeRoot')
+
+  // Body text has the theme foreground, prompts, headings and code a stronger
+  // variant and secondary text the theme foreground at 70% opacity.
+  expect(root).toContain('--ClaudeForeground: var(--WorkbenchForeground, #cccccc);')
+  expect(root).toContain('--ClaudeStrongForeground: var(--TabActiveForeground, #e9e9e9);')
+  expect(root).toContain('--ClaudeSecondaryForeground: rgb(from var(--ClaudeForeground) r g b / 70%);')
+  expect(root).toContain('color: var(--ClaudeForeground);')
+  expect(getRuleBody(css, '.ClaudeUserMessage')).toContain('color: var(--ClaudeStrongForeground);')
+  expect(getRuleBody(css, '.ClaudeMarkdownHeading')).toContain('color: var(--ClaudeStrongForeground);')
+  expect(getRuleBody(css, '.ClaudeTitle')).toContain('color: var(--ClaudeStrongForeground);')
+  // Text of a code block without a syntax color.
+  expect(css).toContain('.ClaudeCodeBlock {\n  color: var(--EditorForeground, var(--ClaudeStrongForeground));')
+  expect(getRuleBody(css, '.ClaudeInput')).toContain('color: var(--InputForeground, var(--ClaudeForeground));')
+  // The secondary text color no longer falls back to a fixed grey.
+  expect(css).not.toContain('var(--DescriptionForeground, #9d9d9d)')
 })
