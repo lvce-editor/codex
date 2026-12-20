@@ -191,6 +191,26 @@
   text-transform: uppercase;
 }
 
+.ClaudeHistorySectionToggle {
+  background: transparent;
+  border: none;
+  color: inherit;
+  cursor: pointer;
+  display: block;
+  text-align: left;
+  width: 100%;
+}
+
+.ClaudeHistorySectionToggle::before {
+  content: '▾';
+  display: inline-block;
+  width: 12px;
+}
+
+.ClaudeHistorySectionToggle[aria-expanded='false']::before {
+  content: '▸';
+}
+
 .ClaudeHistoryItem {
   align-items: center;
   background: transparent;

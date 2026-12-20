@@ -31,6 +31,11 @@ export interface ChatHistoryItem {
 }
 
 export interface ChatHistorySection {
+  // Whether the items of a collapsible section are hidden.
+  readonly collapsed?: boolean
+  // Whether the section is a group that can be folded, such as the archived
+  // sessions. Its header is a button then.
+  readonly collapsible?: boolean
   readonly items: readonly ChatHistoryItem[]
   readonly title: string
 }
@@ -60,6 +65,12 @@ export const minuteMs = 60_000
 export const hourMs = 60 * minuteMs
 
 export const dayMs = 24 * hourMs
+
+/**
+Chats that were last used longer ago than this are archived, unless they are
+bookmarked or open.
+*/
+export const archiveAfterMs = 14 * dayMs
 
 export interface ListedChat {
   readonly chat: ClaudeChat

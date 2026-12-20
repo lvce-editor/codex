@@ -1638,3 +1638,33 @@ test('hides the changed lines without edits', () => {
   expect(findByClass(createInitialState(), 'ClaudeChangedLines')).toHaveLength(0)
   expect(findByClass(createChangedLinesState({ file_path: '/src/a.ts', new_string: 'a', old_string: 'a' }), 'ClaudeChangedLines')).toHaveLength(0)
 })
+
+test('renders the archived sessions as a folded group that expands on click', () => {
+  const now = Date.now()
+  const history = [historyChat('recent', 'Recent chat', now - 2 * 60_000), historyChat('old', 'Old chat', now - 40 * 86_400_000)]
+  const folded = { ...createInitialState(), history, historyVisible: true }
+
+  expect(findByClass(folded, 'ClaudeHistorySectionToggle')).toEqual([
+    expect.objectContaining({
+      ariaExpanded: false,
+      ariaLabel: 'Archived sessions · 1',
+      name: 'toggleArchivedSessions',
+      onClick: 'handleClick',
+    }),
+  ])
+  expect(getTexts(folded)).toContain('Archived sessions · 1')
+  expect(getTexts(folded)).not.toContain('Old chat')
+  expect(findByClass(folded, 'ClaudeHistoryItem').map((item: Readonly<Record<string, unknown>>) => item.name)).toEqual(['history:recent'])
+
+  const expanded = { ...folded, archivedSessionsExpanded: true }
+  expect(findByClass(expanded, 'ClaudeHistorySectionToggle')[0]).toEqual(expect.objectContaining({ ariaExpanded: true }))
+  expect(getTexts(expanded)).toContain('Old chat')
+  expect(findByClass(expanded, 'ClaudeHistoryItem').map((item: Readonly<Record<string, unknown>>) => item.name)).toEqual([
+    'history:recent',
+    'history:old',
+  ])
+
+  const archivingOff = { ...folded, settings: { ...folded.settings, archiveInactiveSessions: false } }
+  expect(findByClass(archivingOff, 'ClaudeHistorySectionToggle')).toHaveLength(0)
+  expect(findByClass(archivingOff, 'ClaudeHistoryItem')).toHaveLength(2)
+})
