@@ -120,6 +120,7 @@ import { renderPermissionMenuHint } from '../RenderPermissionMenuHint/RenderPerm
 import { renderPinnedTodoList } from '../RenderPinnedTodoList/RenderPinnedTodoList.ts'
 import { renderPlan } from '../RenderPlan/RenderPlan.ts'
 import { renderQuestion } from '../RenderQuestion/RenderQuestion.ts'
+import { renderResponseBookmarks } from '../RenderResponseBookmarks/RenderResponseBookmarks.ts'
 import { renderResponseFooter } from '../RenderResponseFooter/RenderResponseFooter.ts'
 import { renderSlashMenu } from '../RenderSlashMenu/RenderSlashMenu.ts'
 import { renderThinkingBlock } from '../RenderThinkingBlock/RenderThinkingBlock.ts'
@@ -158,6 +159,8 @@ export interface ClaudeViewState {
   attachments: readonly string[]
   // Whether the open chat is bookmarked.
   bookmarked: boolean
+  // The ids of the answers of the open chat in its Bookmarks list.
+  bookmarkedResponses: readonly string[]
   // The id of the open chat in the session history, or an empty string for a
   // chat that was not opened from there.
   chatId: string
@@ -248,6 +251,9 @@ export interface ClaudeViewState {
   // The models that the CLI reported for the model choices, see
   // ResolvedModels. The Model button shows the model of the chosen one.
   resolvedModels: ResolvedModels
+  // Whether the Bookmarks list of the bookmarked answers is shown, see the
+  // Bookmarks action of the / menu.
+  responseBookmarksVisible: boolean
   // Whether code is being rewound to a prompt.
   rewinding: boolean
   // Saved sessions of the Claude CLI in the workspace folder, without entries.
@@ -368,6 +374,7 @@ export const renderHeader = (state: Readonly<ClaudeViewState>): TreeNode => {
 
 export const getCurrentChat = (state: Readonly<ClaudeViewState>): ClaudeChat => ({
   bookmarked: state.bookmarked,
+  bookmarkedResponses: state.bookmarkedResponses,
   entries: state.entries,
   ...(state.forkSource && { forkSource: state.forkSource }),
   id: state.chatId,
@@ -824,7 +831,7 @@ export const renderEntry = (
     ...renderRunStatus(entry, now),
     // The error is part of the answer, so the footer with its time follows it.
     ...renderEntryError(entry, state.account, isBusy(state), state.dismissedErrors),
-    ...renderResponseFooter(entry, time),
+    ...renderResponseFooter(entry, time, state.bookmarkedResponses.includes(entry.id)),
   ])
 }
 
@@ -1193,6 +1200,7 @@ export const render = (
     div('ClaudeRoot', [
       renderHeader(state),
       ...renderHistory(state, now),
+      ...renderResponseBookmarks(state.responseBookmarksVisible, state.entries, state.bookmarkedResponses),
       ...renderNotices(state),
       renderTranscript(state, now, highlighter),
       ...renderJumpToLatest(state),

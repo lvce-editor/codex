@@ -184,6 +184,7 @@ import { getCurrentChat, isBusy, isMessageActionBusy, render, type ClaudeViewSta
 import { copyErrorPrefix } from '../RenderErrorCopyButton/RenderErrorCopyButton.ts'
 import { toggleArchivedSessionsName } from '../RenderHistorySection/RenderHistorySection.ts'
 import { closeMenusName } from '../RenderMenuBackdrop/RenderMenuBackdrop.ts'
+import { toggleResponseBookmarksName } from '../RenderResponseBookmarks/RenderResponseBookmarks.ts'
 import { canCopyResponse } from '../RenderResponseFooter/RenderResponseFooter.ts'
 import { replaceSlashQuery } from '../ReplaceSlashQuery/ReplaceSlashQuery.ts'
 import { setQuestionOtherText } from '../SetQuestionOtherText/SetQuestionOtherText.ts'
@@ -198,6 +199,7 @@ import {
   type SlashCommandId,
 } from '../SlashCommands/SlashCommands.ts'
 import { toggleQuestionOption } from '../ToggleQuestionOption/ToggleQuestionOption.ts'
+import { toggleResponseBookmark } from '../ToggleResponseBookmark/ToggleResponseBookmark.ts'
 import { tokenizeCodeBlock } from '../TokenizeCodeBlock/TokenizeCodeBlock.ts'
 import { toSavedSession } from '../ToSavedSession/ToSavedSession.ts'
 import { truncate } from '../Truncate/Truncate.ts'
@@ -268,6 +270,8 @@ export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
   readonly handleTranscriptScroll: (scrollTop: unknown, scrollHeight: unknown, clientHeight: unknown) => void
   // Adds an @ mention of a workspace relative path to the prompt and focuses it.
   readonly insertFileMention: (path: string) => void
+  // Scrolls the transcript to the turn of a bookmarked answer.
+  readonly jumpToBookmark: (entryId: string) => void
   readonly jumpToLatest: () => void
   // Denies the plan, so Claude keeps planning.
   readonly keepPlanning: () => Promise<void>
@@ -341,6 +345,10 @@ export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
   readonly togglePermissionScope: () => void
   // Collapses or expands the pinned todos above the composer.
   readonly togglePinnedTodos: () => void
+  // Adds the answer of a turn to the Bookmarks list of the chat, or removes it.
+  readonly toggleResponseBookmark: (entryId: string) => void
+  // Opens or closes the Bookmarks list of the bookmarked answers.
+  readonly toggleResponseBookmarks: () => void
   // Shows or hides the subagent activity of an Agent tool call.
   readonly toggleTool: (toolId: string) => void
   // Clamps or expands a long prompt, see isLongPrompt.
@@ -1640,7 +1648,9 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
   // Shows a chat, keeping the history, workspace, login, usage limit and
   // chosen mode. Those belong to the account rather than to a chat.
   const showChat = (
-    chat: Readonly<Pick<ClaudeViewState, 'bookmarked' | 'chatId' | 'chatUpdatedAt' | 'entries' | 'forkSource' | 'sessionId' | 'title'>>,
+    chat: Readonly<
+      Pick<ClaudeViewState, 'bookmarked' | 'bookmarkedResponses' | 'chatId' | 'chatUpdatedAt' | 'entries' | 'forkSource' | 'sessionId' | 'title'>
+    >,
     history: ClaudeViewState['history'],
   ): void => {
     followedRunId = ''
@@ -1741,6 +1751,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     showChat(
       {
         bookmarked: false,
+        bookmarkedResponses: state.bookmarkedResponses.filter((id) => entries.some((entry) => entry.id === id)),
         chatId: '',
         chatUpdatedAt: entries.at(-1)?.createdAt || 0,
         entries,
@@ -1782,6 +1793,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     showChat(
       {
         bookmarked: false,
+        bookmarkedResponses: [],
         chatId: '',
         chatUpdatedAt: session.updatedAt,
         entries,
@@ -1791,6 +1803,24 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       },
       archiveCurrentChat(),
     )
+  }
+
+  // The bookmark button under an answer, the Bookmarks list and its items.
+  // Returns whether the name was one of them.
+  const handleResponseBookmarkClick = (name: string): boolean => {
+    if (name === toggleResponseBookmarksName) {
+      instance.toggleResponseBookmarks()
+      return true
+    }
+    if (name.startsWith('bookmarkResponse:')) {
+      instance.toggleResponseBookmark(name.slice('bookmarkResponse:'.length))
+      return true
+    }
+    if (name.startsWith('jumpToBookmark:')) {
+      instance.jumpToBookmark(name.slice('jumpToBookmark:'.length))
+      return true
+    }
+    return false
   }
 
   // Clicks on items of lists, such as `permission:plan`.
@@ -2154,10 +2184,9 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         await instance.attachFile()
         return
       }
-      case 'bookmarks':
-      case 'resumeSession': {
-        if (!state.historyVisible) {
-          instance.toggleHistory()
+      case 'bookmarks': {
+        if (!state.responseBookmarksVisible) {
+          instance.toggleResponseBookmarks()
         }
         return
       }
@@ -2210,6 +2239,12 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       }
       case 'reportProblem': {
         await openExternalUrl(reportProblemUrl)
+        return
+      }
+      case 'resumeSession': {
+        if (!state.historyVisible) {
+          instance.toggleHistory()
+        }
         return
       }
       case 'rewind': {
@@ -2875,7 +2910,9 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         await setComposerFocused(event.type === 'focus')
         return
       }
-      if (event.type !== 'click') {
+      // Clicks on the response bookmark controls are handled by
+      // handleResponseBookmarkClick, which returns true when it handled one.
+      if (event.type !== 'click' || handleResponseBookmarkClick(name)) {
         return
       }
       // The buttons of the Feedback dialog, which has its own text field.
@@ -3013,6 +3050,23 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       state.promptRevision++
       instance.focusInput()
     },
+    // Shows the turn of a bookmarked answer at the top of the transcript, like
+    // goToPrompt. Its prompt gets the focus, see handlePromptFocus.
+    jumpToBookmark(entryId: string): void {
+      const index = state.entries.findIndex((item) => item.id === entryId)
+      if (index === -1) {
+        return
+      }
+      state.responseBookmarksVisible = false
+      // A turn behind Show older messages is shown first.
+      if (index < getFirstShownEntry(state.entries.length, state.firstShownEntry)) {
+        state.firstShownEntry = index
+      }
+      state.promptNavigation = { entryId, scrollTop: -1 }
+      promptFocusId = getPromptElementId(index)
+      requestFocus(`#${promptFocusId}`)
+      requestRerender()
+    },
     jumpToLatest(): void {
       state.transcriptScrolledUp = false
       state.promptNavigation = null
@@ -3134,6 +3188,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       showChat(
         {
           bookmarked: false,
+          bookmarkedResponses: [],
           chatId: '',
           chatUpdatedAt: 0,
           entries: [],
@@ -3169,6 +3224,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       showChat(
         {
           bookmarked: chat.bookmarked,
+          bookmarkedResponses: chat.bookmarkedResponses || [],
           chatId: chat.id,
           chatUpdatedAt: chat.updatedAt,
           entries: chat.entries,
@@ -3725,6 +3781,23 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     },
     togglePinnedTodos(): void {
       state.pinnedTodosCollapsed = !state.pinnedTodosCollapsed
+      requestRerender()
+    },
+    toggleResponseBookmark(entryId: string): void {
+      const entry = state.entries.find((item) => item.id === entryId)
+      // Only a finished answer with text has the bookmark button, see canCopyResponse.
+      if (!entry || !canCopyResponse(entry)) {
+        return
+      }
+      state.bookmarkedResponses = toggleResponseBookmark(state.bookmarkedResponses, entryId)
+      requestRerender()
+    },
+    toggleResponseBookmarks(): void {
+      state.responseBookmarksVisible = !state.responseBookmarksVisible
+      if (state.responseBookmarksVisible) {
+        // The Bookmarks list replaces the session history.
+        state.historyVisible = false
+      }
       requestRerender()
     },
     toggleTool(toolId: string): void {
