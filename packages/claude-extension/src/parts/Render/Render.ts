@@ -1034,7 +1034,11 @@ export const renderComposer = (state: Readonly<ClaudeViewState>, now: number): T
   const folder = getFolderName(state.cwd)
   const sendDisabled = isPromptBlank(state.prompt)
   const activeFile = getActiveContextFile(state)
-  return div(busy ? 'ClaudeComposer ClaudeComposerBusy' : 'ClaudeComposer', [
+  // Like the Claude Code VS Code extension, the outline of the focused prompt
+  // takes the color of the mode, see the stylesheet.
+  const modeId = getCurrentPermissionModeId(state.selectedPermissionMode)
+  const className = ['ClaudeComposer', `ClaudeComposer-${modeId}`, ...(busy ? ['ClaudeComposerBusy'] : [])].join(' ')
+  return div(className, [
     ...renderComposerAttachments(state.attachments),
     element(VirtualDomElements.TextArea, 'ClaudeInput', [], {
       ariaLabel: 'Prompt for Claude',
