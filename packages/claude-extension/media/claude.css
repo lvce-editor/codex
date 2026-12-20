@@ -563,6 +563,22 @@ transcript keeps its position. */
   overflow-anchor: auto;
 }
 
+/* Like the Claude Code VS Code extension, the top and bottom edges of the
+transcript fade out while more content is beyond them, instead of cutting the
+content off. The classes are set from the scroll position, see
+GetTranscriptEdgeFade. */
+.ClaudeTranscriptMoreAbove {
+  mask-image: linear-gradient(to bottom, transparent, #000 24px);
+}
+
+.ClaudeTranscriptMoreBelow {
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 24px), transparent);
+}
+
+.ClaudeTranscriptMoreAbove.ClaudeTranscriptMoreBelow {
+  mask-image: linear-gradient(to bottom, transparent, #000 24px, #000 calc(100% - 24px), transparent);
+}
+
 /* A zero height row between the transcript and the composer, so that the
 Jump to latest button floats over the bottom of the transcript. */
 .ClaudeJumpToLatestContainer {
@@ -3756,6 +3772,48 @@ panel of the Claude Code VS Code extension. */
   font-size: 12px;
   overflow: auto;
   white-space: pre;
+}
+
+/* The full path of the file of an edit, with its counts and the chevron that
+   collapses the diff. A long path is cut short with an ellipsis. */
+.ClaudePermissionHeader {
+  align-items: center;
+  display: flex;
+  font-size: 12px;
+  gap: 8px;
+  min-width: 0;
+}
+
+.ClaudePermissionPath {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ClaudePermissionDiffToggle {
+  align-items: center;
+  background: transparent;
+  border: 1px solid var(--ClaudeBorder, transparent);
+  border-radius: 5px;
+  color: inherit;
+  cursor: pointer;
+  display: flex;
+  flex: 0 0 auto;
+  font: inherit;
+  font-size: 12px;
+  margin-left: auto;
+  padding: 2px 6px;
+}
+
+.ClaudePermissionDiffChevron {
+  display: inline-block;
+  transition: transform 0.1s;
+}
+
+.ClaudePermissionDiffToggleCollapsed .ClaudePermissionDiffChevron {
+  transform: rotate(-90deg);
 }
 
 /* The command of Bash, or what another tool works on, such as the URL of

@@ -112,6 +112,7 @@ import { getSlashMenuItems } from '../GetSlashMenuItems/GetSlashMenuItems.ts'
 import { getSlashQuery } from '../GetSlashQuery/GetSlashQuery.ts'
 import { getSlashSelectedIndex } from '../GetSlashSelectedIndex/GetSlashSelectedIndex.ts'
 import { getToolFileTarget } from '../GetToolFileTarget/GetToolFileTarget.ts'
+import { getTranscriptEdgeFade, noTranscriptEdgeFade } from '../GetTranscriptEdgeFade/GetTranscriptEdgeFade.ts'
 import { getUsageBanner } from '../GetUsageBanner/GetUsageBanner.ts'
 import { getVisibleHistorySections } from '../GetVisibleHistorySections/GetVisibleHistorySections.ts'
 import { getWorkspaceRelativePath } from '../GetWorkspaceRelativePath/GetWorkspaceRelativePath.ts'
@@ -158,6 +159,7 @@ import {
   getPermissionOptions,
   isPermissionScope,
   permissionCardSelector,
+  permissionDiffToggleName,
   permissionFeedbackName,
   type PermissionOption,
 } from '../PermissionCard/PermissionCard.ts'
@@ -333,6 +335,7 @@ export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
   readonly toggleHistory: () => void
   readonly toggleMessageMenu: (entryId: string) => void
   readonly toggleModelMenu: () => void
+  readonly togglePermissionDiff: () => void
   readonly togglePermissionMenu: () => void
   // Opens or closes the scope menu of the always-allow option of the permission card.
   readonly togglePermissionScope: () => void
@@ -413,7 +416,7 @@ export interface FocusTarget {
 }
 
 // The names of the options of the plan and permission cards, see handleEvent.
-const cardOptionPrefixes: readonly string[] = ['planOption:', 'permissionOption:', 'permissionScope:']
+const cardOptionPrefixes: readonly string[] = ['planOption:', 'permissionDiff:', 'permissionOption:', 'permissionScope:']
 
 export const focusTargets: readonly FocusTarget[] = [
   {
@@ -978,6 +981,15 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     await answerPermission(option.decision, option.id === 'allowAll' ? 'acceptEdits' : '', '', scope)
   }
 
+  // Collapses or expands the diff of the edit. The choices of the card stay.
+  const toggleDiffCollapsed = (): void => {
+    if (!state.permission) {
+      return
+    }
+    state.permission = { ...state.permission, collapsed: !state.permission.collapsed }
+    requestRerender()
+  }
+
   // Opens or closes the scope menu, and chooses a scope of it.
   const toggleScopeMenu = (): void => {
     if (!state.permission) {
@@ -1140,12 +1152,14 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     }
   }
 
-  // Clicks on the options of the plan and permission cards, by name.
+  // Clicks on the options and the diff toggle of the plan and permission cards, by name.
   const chooseCardOption = async (name: string): Promise<void> => {
     if (name.startsWith('planOption:')) {
       await instance.choosePlanOption(name.slice('planOption:'.length))
     } else if (name.startsWith('permissionScope:')) {
       instance.choosePermissionScope(name.slice('permissionScope:'.length))
+    } else if (name === permissionDiffToggleName) {
+      instance.togglePermissionDiff()
     } else {
       await instance.choosePermissionOption(name.slice('permissionOption:'.length))
     }
@@ -2956,6 +2970,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       if (typeof scrollTop !== 'number' || typeof scrollHeight !== 'number' || typeof clientHeight !== 'number') {
         return
       }
+      state.transcriptEdgeFade = getTranscriptEdgeFade(scrollTop, scrollHeight, clientHeight)
       state.transcriptScrolledUp = !isScrolledToBottom(scrollTop, scrollHeight, clientHeight)
     },
     insertFileMention(path: string): void {
@@ -3439,6 +3454,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         starting: false,
         stopping: false,
         // A restored chat opens at its latest output.
+        transcriptEdgeFade: noTranscriptEdgeFade,
         transcriptScrolledUp: false,
         unavailable: state.unavailable,
         // The usage can be outdated, so the panel reads it again when it opens.
@@ -3658,6 +3674,9 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       } else {
         instance.openModelMenu()
       }
+    },
+    togglePermissionDiff(): void {
+      toggleDiffCollapsed()
     },
     togglePermissionMenu(): void {
       if (state.permissionMenu.visible) {
