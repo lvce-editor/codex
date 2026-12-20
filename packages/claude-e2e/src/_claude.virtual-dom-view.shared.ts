@@ -6,6 +6,8 @@ type Command = TestApi['Command']
 
 type Locator = TestApi['Locator']
 
+type Expect = TestApi['expect']
+
 interface ComponentInfo {
   readonly moduleId: string
   readonly uid: number
@@ -816,6 +818,26 @@ export const longAnswerChunks = (count: number, paragraphsPerChunk = 1): readonl
       (_, index) => `Paragraph ${chunk * paragraphsPerChunk + index + 1} of the long answer.\n\n`,
     ).join(''),
   )
+
+/**
+Waits for each paragraph of a long answer from first to last, and runs check
+after each one. Every paragraph must arrive within the two seconds that an
+expectation waits, so a stream that stops fails. The stream may still be slow:
+on the macOS runners, a timer of 50ms often fires after 100ms to 200ms, and a
+batch of ten paragraphs then takes longer than one expectation waits.
+*/
+export const expectParagraphs = async (
+  expect: Expect,
+  output: ReturnType<Locator>,
+  first: number,
+  last: number,
+  check: () => Promise<void> = async () => {},
+): Promise<void> => {
+  for (let paragraph = first; paragraph <= last; paragraph++) {
+    await expect(output).toContainText(`Paragraph ${paragraph} of the long answer.`)
+    await check()
+  }
+}
 
 /**
 The default width of the side bar, see resizeSideBar.
