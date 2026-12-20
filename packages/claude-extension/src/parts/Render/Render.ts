@@ -13,6 +13,7 @@ import type {
   SignInState,
   ToolBlock,
 } from '../ClaudeTypes/ClaudeTypes.ts'
+import type { TranscriptEdgeFade } from '../GetTranscriptEdgeFade/GetTranscriptEdgeFade.ts'
 import type { TimelineNode } from '../GroupBlocks/GroupBlocks.ts'
 import type { CodeBlockCopyName } from '../Markdown/Markdown.ts'
 import type { MentionMenuState } from '../MentionMenu/MentionMenu.ts'
@@ -264,6 +265,9 @@ export interface ClaudeViewState {
   // its generated title or the name given with /rename. Empty until the CLI
   // names the session; the header shows the first prompt meanwhile.
   title: string
+  // Which edges of the transcript have more content beyond them. The edges
+  // fade out then, like in the Claude Code VS Code extension.
+  transcriptEdgeFade: TranscriptEdgeFade
   // Whether the transcript is scrolled up from its last line. The transcript
   // follows new output only while this is false.
   transcriptScrolledUp: boolean
@@ -900,9 +904,27 @@ export const renderTranscript = (
   now: number = Date.now(),
   highlighter: CodeHighlighter = noHighlighter,
 ): TreeNode =>
-  div(state.settings.pinPrompt ? 'ClaudeTranscript' : 'ClaudeTranscript ClaudeTranscriptUnpinned', renderTranscriptContent(state, now, highlighter), {
+  div(getTranscriptClassName(state), renderTranscriptContent(state, now, highlighter), {
     onScroll: 'handleTranscriptScroll',
   })
+
+/**
+The classes of the transcript. Its edges have the fade classes while more
+content is beyond them, see claude.css.
+*/
+export const getTranscriptClassName = (state: Readonly<ClaudeViewState>): string => {
+  const classNames = ['ClaudeTranscript']
+  if (!state.settings.pinPrompt) {
+    classNames.push('ClaudeTranscriptUnpinned')
+  }
+  if (state.transcriptEdgeFade.moreAbove) {
+    classNames.push('ClaudeTranscriptMoreAbove')
+  }
+  if (state.transcriptEdgeFade.moreBelow) {
+    classNames.push('ClaudeTranscriptMoreBelow')
+  }
+  return classNames.join(' ')
+}
 
 export const jumpToLatestLabel = 'Jump to latest'
 

@@ -4,6 +4,7 @@ import type { ClaudeViewState } from '../Render/Render.ts'
 import { closedAddMenu } from '../Attachments/Attachments.ts'
 import { closedModelMenu } from '../ClaudeModels/ClaudeModels.ts'
 import { defaultSettings } from '../ClaudeSettings/ClaudeSettings.ts'
+import { noTranscriptEdgeFade } from '../GetTranscriptEdgeFade/GetTranscriptEdgeFade.ts'
 import { closedMentionMenu } from '../MentionMenu/MentionMenu.ts'
 import { closedMessageMenu } from '../MessageActions/MessageActions.ts'
 import { idleSignIn } from '../Notices/Notices.ts'
@@ -72,6 +73,7 @@ export const createInitialState = (): ClaudeViewState => ({
   starting: false,
   stopping: false,
   title: '',
+  transcriptEdgeFade: noTranscriptEdgeFade,
   transcriptScrolledUp: false,
   unavailable: '',
   usagePanel: closedUsagePanel,
