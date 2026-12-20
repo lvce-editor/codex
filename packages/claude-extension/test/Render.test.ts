@@ -1466,14 +1466,14 @@ test('renders a TodoWrite call without todos as a generic tool card', () => {
 
   expect(findByClass(state, 'ClaudeTodoCall')).toHaveLength(0)
   expect(findByClass(state, 'ClaudeToolCall')).toHaveLength(1)
-  expect(getTexts(state)).toEqual(expect.arrayContaining(['TodoWrite', 'Todos have been modified successfully']))
+  expect(getTexts(state)).toEqual(expect.arrayContaining(['Update todos', 'Todos have been modified successfully']))
 })
 
 test('renders a TodoWrite call with streaming input as a generic tool card', () => {
   const state = renderTodoWrite('{"todos": [{"content"', 'running', '')
 
   expect(findByClass(state, 'ClaudeTodoCall')).toHaveLength(0)
-  expect(getTexts(state)).toContain('TodoWrite')
+  expect(getTexts(state)).toContain('Update todos')
 })
 
 test('renders a failed TodoWrite call with its error', () => {
