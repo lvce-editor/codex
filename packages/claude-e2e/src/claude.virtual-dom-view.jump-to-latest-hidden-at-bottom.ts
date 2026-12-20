@@ -1,6 +1,7 @@
 import type { Test } from '@lvce-editor/test-with-playwright'
 // eslint-disable-next-line e2e/no-imports
 import {
+  expectParagraphs,
   longAnswerChunks,
   measureTranscriptScroll,
   reportTranscriptScroll,
@@ -33,8 +34,7 @@ export const test: Test = async ({ Command, expect, Locator }) => {
     delayMs: 20,
   })
   await submitPrompt(Command, 'Write a long answer')
-  await expect(output).toContainText('Paragraph 30 of the long answer.')
-  await expect(output).toContainText('Paragraph 60 of the long answer.')
+  await expectParagraphs(expect, output, 1, 60)
   await expect(status).toHaveText('')
   await measureTranscriptScroll(Locator)
   await expect(jump).toHaveCount(0)
