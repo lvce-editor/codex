@@ -11,6 +11,20 @@ export const enterSendsContextKey = 'claude.enterSends'
 // Escape stops Claude while it works, unless claude.escapeStopsClaude is off.
 export const escapeStopsContextKey = 'claude.escapeStops'
 
+// Shift+Tab cycles the permission mode only while the prompt has the focus.
+export const permissionModeCycleContextKey = 'claude.permissionModeCycle'
+
+/**
+Shift+Tab cycles the permission mode while the prompt has the focus or the Mode
+menu is open, which highlights the mode that Shift+Tab selects. The model, add
+and message menus take the focus from the prompt, but the prompt can still
+report it while they are open, so they are excluded explicitly.
+*/
+export const getPermissionModeCycleKeyContext = (state: Readonly<ClaudeViewState>): Readonly<Record<string, boolean>> => ({
+  [permissionModeCycleContextKey]:
+    (state.composerFocused || state.permissionMenu.visible) && !state.addMenu.visible && !state.modelMenu.visible && !state.messageMenu.entryId,
+})
+
 /**
 The keybinding context of the keys that the settings change: Enter and
 Ctrl+Enter send the prompt, and Escape stops Claude.

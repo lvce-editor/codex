@@ -1,7 +1,7 @@
 import { expect, test } from '@jest/globals'
 import type { ClaudeViewState } from '../src/parts/Render/Render.ts'
 import { openedAddMenu } from '../src/parts/Attachments/Attachments.ts'
-import { getSettingsKeyContext } from '../src/parts/GetSettingsKeyContext/GetSettingsKeyContext.ts'
+import { getPermissionModeCycleKeyContext, getSettingsKeyContext } from '../src/parts/GetSettingsKeyContext/GetSettingsKeyContext.ts'
 import { createInitialState } from '../src/parts/InitialState/InitialState.ts'
 
 const createState = (overrides: Readonly<Partial<ClaudeViewState>> = {}): ClaudeViewState => ({
@@ -61,4 +61,17 @@ test('Escape stops Claude while it works unless claude.escapeStopsClaude is off'
     })['claude.escapeStops'],
   ).toBe(false)
   expect(getSettingsKeyContext({ ...running, historyVisible: true })['claude.escapeStops']).toBe(false)
+})
+
+const getCycleContext = (overrides: Readonly<Partial<ClaudeViewState>>): boolean =>
+  getPermissionModeCycleKeyContext(createState(overrides))['claude.permissionModeCycle']
+
+test('Shift+Tab cycles the mode only while the prompt has the focus', () => {
+  expect(getCycleContext({})).toBe(true)
+  expect(getCycleContext({ composerFocused: false })).toBe(false)
+  expect(getCycleContext({ composerFocused: false, permissionMenu: { selectedIndex: 0, visible: true } })).toBe(true)
+  expect(getCycleContext({ modelMenu: { selectedIndex: 0, visible: true } })).toBe(false)
+  expect(getCycleContext({ addMenu: openedAddMenu })).toBe(false)
+  expect(getCycleContext({ messageMenu: { entryId: 'run-1', selectedIndex: 0 } })).toBe(false)
+  expect(getCycleContext({ modelMenu: { selectedIndex: 0, visible: true }, permissionMenu: { selectedIndex: 0, visible: true } })).toBe(false)
 })
