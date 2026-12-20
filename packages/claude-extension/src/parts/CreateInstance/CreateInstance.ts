@@ -21,6 +21,7 @@ import type {
   ClaudeEntry,
   ErrorKind,
   LoginMethod,
+  PendingPermission,
   PermissionDecision,
   PlanDecision,
   RunSnapshot,
@@ -76,6 +77,7 @@ import { getModelChoice } from '../GetModelChoice/GetModelChoice.ts'
 import { getModelMenuItems } from '../GetModelMenuItems/GetModelMenuItems.ts'
 import { getModelRunOptions } from '../GetModelRunOptions/GetModelRunOptions.ts'
 import { getPermissionCliValue } from '../GetPermissionCliValue/GetPermissionCliValue.ts'
+import { getPermissionEditPosition } from '../GetPermissionEditPosition/GetPermissionEditPosition.ts'
 import { getPermissionKeyContext, permissionOpenContextKey } from '../GetPermissionKeyContext/GetPermissionKeyContext.ts'
 import { getPlanKeyContext, planOpenContextKey } from '../GetPlanKeyContext/GetPlanKeyContext.ts'
 import { getPromptCacheExpiresAt } from '../GetPromptCacheExpiresAt/GetPromptCacheExpiresAt.ts'
@@ -878,6 +880,18 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
 
   const isPlanShown = (requestId: string): boolean => state.plan?.pending.requestId === requestId
 
+  // Reads the file of an Edit permission, so that the diff of the card can show
+  // line numbers. The card is updated only while it still shows that request.
+  const loadPermissionEditPosition = async (pending: Readonly<PendingPermission>): Promise<void> => {
+    const editPosition = await getPermissionEditPosition(pending)
+    const card = state.permission
+    if (!editPosition || card?.pending.requestId !== pending.requestId) {
+      return
+    }
+    state.permission = { ...card, editPosition }
+    requestRerender()
+  }
+
   /**
   Shows the tool call that the run waits for the permission of, such as an
   Edit in manual mode, and hides it once the run no longer waits.
@@ -887,6 +901,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     if (pending && !answeredPermissions.has(pending.requestId)) {
       if (state.permission?.runId !== snapshot.id || state.permission.pending.requestId !== pending.requestId) {
         state.permission = createPermissionCard(snapshot.id, pending)
+        void loadPermissionEditPosition(pending)
       }
       return
     }
