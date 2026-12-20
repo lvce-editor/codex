@@ -1933,6 +1933,9 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       })),
       placeholder: 'Run a slash command',
     })
+    // Closing the list without a choice leaves the focus on the page, so the
+    // prompt gets it back, like after the menus of the composer.
+    instance.focusInput()
     if (typeof picked === 'string' && picked) {
       await selectCliCommand(picked)
     }
