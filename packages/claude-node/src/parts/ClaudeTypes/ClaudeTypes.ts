@@ -48,12 +48,27 @@ export interface TextBlock {
   readonly type: 'text'
 }
 
+/**
+Where the changed text of an Edit lies in its file: the line of its first
+changed line, counted from 1, and the text of the unchanged line above it, when
+there is one. Missing for other tools and when the CLI reports no single hunk.
+*/
+export interface EditPosition {
+  readonly contextText?: string
+  readonly lineNumber: number
+}
+
 export interface ToolBlock {
   /**
   How long the subagent of an Agent tool call worked, in milliseconds. Missing
   for other tools and while the subagent works.
   */
   readonly durationMs?: number
+  /**
+  Where the changed text of an Edit lies in its file, from the structuredPatch
+  of its result. Missing for other tools and for results without one.
+  */
+  readonly editPosition?: EditPosition
   /**
   Why the result failed, such as a permission denial or a Bash exit code. Missing
   for successful tools and for failures without a known reason.
@@ -362,10 +377,27 @@ export interface CliCommand {
   readonly source: string
 }
 
+/**
+A model of the initialize control response of the Claude CLI, such as the
+Opus model with its display name "Opus 5.5".
+*/
+export interface CliModel {
+  // What the model is good at, such as "For complex work and everyday tasks".
+  readonly description: string
+  // The name that the CLI shows for the model, such as "Opus 5.5".
+  readonly displayName: string
+  // The model id that the CLI resolves the choice to, such as "claude-opus-5-5".
+  readonly resolvedModel: string
+  // The model choice, such as "opus", or "default" for the CLI default model.
+  readonly value: string
+}
+
 export interface CommandList {
   readonly commands: readonly CliCommand[]
   // Why the commands could not be read, or an empty string.
   readonly error: string
+  // The models that the CLI can run, or an empty list when it did not report any.
+  readonly models: readonly CliModel[]
 }
 
 export interface CommandOptions {
@@ -610,9 +642,21 @@ export interface MockClaudeData {
   */
   readonly login?: MockLogin
   /**
+  The models of the initialize control response of the mock CLI, such as
+  `{ value: 'opus', displayName: 'Opus 5.5', description: '…', resolvedModel: 'claude-opus-5-5' }`.
+  Without them, the response has no models.
+  */
+  readonly models?: readonly unknown[]
+  /**
   Behave as if the claude executable does not exist.
   */
   readonly notInstalled?: boolean
+  /**
+  Stream-json events of the nth prompt of a CLI process, instead of events. The
+  prompts after the list use events. A retry of a failed prompt is the next
+  prompt of its process, so the list can fail first and then succeed.
+  */
+  readonly promptEvents?: readonly (readonly unknown[])[]
   readonly resultText?: string
   /**
   Why rewinding code fails, like `No file checkpoint found for this message.`

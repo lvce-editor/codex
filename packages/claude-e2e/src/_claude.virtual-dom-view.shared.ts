@@ -6,6 +6,8 @@ type Command = TestApi['Command']
 
 type Locator = TestApi['Locator']
 
+type Expect = TestApi['expect']
+
 interface ComponentInfo {
   readonly moduleId: string
   readonly uid: number
@@ -104,7 +106,17 @@ export interface MockClaudeData {
   readonly hang?: boolean
   readonly isError?: boolean
   readonly login?: MockLogin
+  /**
+  The models of the initialize control response of the mock CLI, such as
+  mockInitializeModels. Without them, the response has no models.
+  */
+  readonly models?: readonly unknown[]
   readonly notInstalled?: boolean
+  /**
+  Stream-json events of the nth prompt of a CLI process, instead of events. The
+  prompts after the list use events, so a retry of a failed prompt can succeed.
+  */
+  readonly promptEvents?: readonly (readonly unknown[])[]
   readonly resultText?: string
   /**
   Why the mock `claude --rewind-files` fails.
@@ -115,6 +127,11 @@ export interface MockClaudeData {
   Saved sessions of the Claude CLI in the workspace folder.
   */
   readonly sessions?: readonly MockSession[]
+  /**
+  How long the view waits for a run to start before it reports that Claude did
+  not respond.
+  */
+  readonly startTimeoutMs?: number
   readonly stderr?: string
   /**
   Writes this many characters of stderr instead, which keeps long output out
@@ -127,6 +144,11 @@ export interface MockClaudeData {
   "[session <id>, prompt <n>] Mock Claude received: <prompt>".
   */
   readonly turns?: readonly MockTurn[]
+  /**
+  The first start of a run whose prompt contains one of these texts never
+  answers, like a call on a lost connection to the node process.
+  */
+  readonly unansweredStarts?: readonly string[]
   /**
   Behave as if the node process could not start, with this error message.
   */
@@ -534,6 +556,37 @@ export const toolResultEvent = (id: string, content: string, isError = false, pa
   type: 'user',
 })
 
+/**
+The result of a successful Edit whose tool_use_result has the structuredPatch
+of the CLI: one hunk that starts at oldStart, with its lines prefixed by ' ' for
+unchanged, '-' for removed and '+' for added lines.
+*/
+export const editToolResultEvent = (id: string, oldStart: number, lines: readonly string[]): unknown => ({
+  message: {
+    content: [
+      {
+        content: 'The file has been updated successfully.',
+        tool_use_id: id,
+        type: 'tool_result',
+      },
+    ],
+    role: 'user',
+  },
+  parent_tool_use_id: null,
+  tool_use_result: {
+    structuredPatch: [
+      {
+        lines,
+        newLines: lines.filter((line) => !line.startsWith('-')).length,
+        newStart: oldStart,
+        oldLines: lines.filter((line) => !line.startsWith('+')).length,
+        oldStart,
+      },
+    ],
+  },
+  type: 'user',
+})
+
 // A subagent of the Agent tool reports complete messages, like claude
 // 2.1.352, with the id of the Agent tool call as parent_tool_use_id.
 export const subagentMessageEvent = (parent: string, content: readonly unknown[]): unknown => ({
@@ -633,7 +686,7 @@ export const usageLimitEvents = (rateLimitType: string, resetsAt?: number): read
   ...apiErrorEvents('rate_limit', "You've hit your usage limit"),
 ]
 
-const getViewUid = async (Command: Command): Promise<number> => {
+export const getViewUid = async (Command: Command): Promise<number> => {
   // eslint-disable-next-line e2e/prefer-typed-api -- pinned @lvce-editor/test-with-playwright does not type this fixture call
   const components = (await Command.execute('ComponentState.getComponents')) as readonly ComponentInfo[]
   const component = components.find((item) => item.moduleId === 'ExtensionView')
@@ -666,6 +719,13 @@ Types into "Tell Claude what to do instead" of the permission card.
 */
 export const setPermissionFeedback = async (Command: Command, value: string): Promise<void> => {
   await Command.execute('Viewlet.executeViewletCommand', await getViewUid(Command), 'handleInput', 'permissionFeedback', value)
+}
+
+/**
+Types into the text field of the Feedback dialog of /feedback and /bug.
+*/
+export const setFeedbackDialogText = async (Command: Command, value: string): Promise<void> => {
+  await Command.execute('Viewlet.executeViewletCommand', await getViewUid(Command), 'handleInput', 'feedbackDialogText', value)
 }
 
 /**
@@ -762,6 +822,23 @@ export const answerAfterRender: Readonly<MockClaudeData> = {
   delayMs: 100,
 }
 
+/**
+The models that the initialize response of Claude CLI 2.1.353 lists before the
+first prompt, with the models that the CLI resolves them to.
+*/
+export const mockInitializeModels: readonly unknown[] = [
+  {
+    description: 'Opus 5.5 · For complex work and everyday tasks',
+    displayName: 'Default (recommended)',
+    resolvedModel: 'claude-opus-5-5',
+    value: 'default',
+  },
+  { description: 'For complex work and everyday tasks', displayName: 'Opus 5.5', resolvedModel: 'claude-opus-5-5', value: 'opus' },
+  { description: 'For your toughest challenges', displayName: 'Fable 5.2', resolvedModel: 'claude-fable-5-2', value: 'fable' },
+  { description: 'Most efficient for simpler tasks', displayName: 'Sonnet 5.5', resolvedModel: 'claude-sonnet-5-5', value: 'sonnet' },
+  { description: 'Fastest for quick answers', displayName: 'Haiku 5.5', resolvedModel: 'claude-haiku-5-5', value: 'haiku' },
+]
+
 export const useMockDataAndShowClaude = async (Command: Command, data: Readonly<MockClaudeData> = {}): Promise<void> => {
   await Command.executeExtensionCommand('claude.show', data)
 }
@@ -813,6 +890,26 @@ export const longAnswerChunks = (count: number, paragraphsPerChunk = 1): readonl
   )
 
 /**
+Waits for each paragraph of a long answer from first to last, and runs check
+after each one. Every paragraph must arrive within the two seconds that an
+expectation waits, so a stream that stops fails. The stream may still be slow:
+on the macOS runners, a timer of 50ms often fires after 100ms to 200ms, and a
+batch of ten paragraphs then takes longer than one expectation waits.
+*/
+export const expectParagraphs = async (
+  expect: Expect,
+  output: ReturnType<Locator>,
+  first: number,
+  last: number,
+  check: () => Promise<void> = async () => {},
+): Promise<void> => {
+  for (let paragraph = first; paragraph <= last; paragraph++) {
+    await expect(output).toContainText(`Paragraph ${paragraph} of the long answer.`)
+    await check()
+  }
+}
+
+/**
 The default width of the side bar, see resizeSideBar.
 */
 export const defaultSideBarWidth = 240
@@ -838,11 +935,27 @@ export const resizeSideBar = async (Command: Command, width: number): Promise<vo
 }
 
 /**
+The height of the Claude view on the test page, see setViewHeight.
+*/
+export const viewHeight = 677
+
+/**
+Makes the Claude view this many pixels high, like Lvce Editor sizes its views,
+for example a view below other views of the side bar. Only the height changes.
+Tests that change the height restore viewHeight, because the tests share one
+page.
+*/
+export const setViewHeight = async (Command: Command, height: number): Promise<void> => {
+  const uid = await getViewUid(Command)
+  await Command.execute('Viewlet.applyCommands', [['Viewlet.setBounds', uid, null, null, null, height]])
+}
+
+/**
 The lines of a saved session of the Claude CLI with this many turns, each
 with a prompt and a reply of several paragraphs, in the transcript format of
 claude 2.1.
 */
-export const longSessionLines = (turns: number): readonly unknown[] =>
+export const longSessionLines = (turns: number, paragraphs = 4): readonly unknown[] =>
   Array.from({ length: turns }, (_, index) => {
     const turn = index + 1
     const parentUuid = index === 0 ? null : `reply-${index}`
@@ -858,7 +971,7 @@ export const longSessionLines = (turns: number): readonly unknown[] =>
       {
         isSidechain: false,
         message: {
-          content: [{ text: longAnswerChunks(4).join('') + `Answer ${turn}.`, type: 'text' }],
+          content: [{ text: longAnswerChunks(paragraphs).join('') + `Answer ${turn}.`, type: 'text' }],
           id: `message-${turn}`,
           role: 'assistant',
         },
@@ -932,3 +1045,37 @@ export const savedSession = (sessionId: string, title: string, ageMs: number, pr
   ],
   sessionId,
 })
+
+/**
+The scroll position that Go to Previous Prompt or Go to Next Prompt scrolled
+the transcript to: the position of the turn of the focused prompt, which the
+view read from the turn. -1 while it is not read yet.
+*/
+export const getPromptNavigationScrollTop = async (Command: Command): Promise<number> => {
+  // eslint-disable-next-line e2e/prefer-typed-api -- pinned @lvce-editor/test-with-playwright does not type this fixture call
+  const state = (await Command.execute('ComponentState.getState', await getViewUid(Command))) as {
+    readonly promptNavigation: { readonly scrollTop: number } | null
+  }
+  return state.promptNavigation?.scrollTop ?? -1
+}
+
+/**
+Checks that Go to Previous Prompt or Go to Next Prompt focused the prompt of
+the turn at this index and scrolled the transcript so that the turn starts at
+its top: the scroll position of the transcript is the position of the turn in
+the transcript. The view reads that position when the prompt gets the focus,
+and then marks the prompt as the current one.
+*/
+export const expectTurnAtTop = async (Command: Command, expect: Expect, Locator: Locator, turnIndex: number): Promise<void> => {
+  const prompt = Locator(`#ClaudePrompt-${turnIndex}`)
+  const turn = Locator('.ClaudeEntry').nth(turnIndex)
+  const transcript = Locator('.ClaudeTranscript')
+  await expect(prompt).toBeFocused()
+  await expect(prompt).toHaveAttribute('aria-current', 'true')
+  const scrollTop = await getPromptNavigationScrollTop(Command)
+  if (scrollTop < 0) {
+    throw new Error(`Expected the view to read the position of turn ${turnIndex}`)
+  }
+  await expect(turn).toHaveJSProperty('offsetTop', scrollTop)
+  await expect(transcript).toHaveJSProperty('scrollTop', scrollTop)
+}

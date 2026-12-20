@@ -1,9 +1,22 @@
+/*
+ * Like the Claude Code VS Code extension, text colors form a hierarchy taken
+ * from the color theme: body text has the theme foreground, prompts, headings
+ * and code a stronger variant (brighter in dark themes, darker in light
+ * themes) and secondary text, such as times, tool details and menu
+ * descriptions, a dimmer foreground. Like VS Code's description foreground,
+ * the dimmer foreground is the theme foreground at 70% opacity. The themes
+ * don't set a description foreground and Lvce's default one is the grey of the
+ * Slime theme, which is too light for light themes.
+ */
 .ClaudeRoot {
+  --ClaudeForeground: var(--WorkbenchForeground, #cccccc);
+  --ClaudeStrongForeground: var(--TabActiveForeground, #e9e9e9);
+  --ClaudeSecondaryForeground: rgb(from var(--ClaudeForeground) r g b / 70%);
   box-sizing: border-box;
   /* Lets the prompt grow up to a part of the view height, see .ClaudeInput. */
   container-type: size;
   position: relative;
-  color: var(--WorkbenchForeground, #cccccc);
+  color: var(--ClaudeForeground);
   display: flex;
   flex-direction: column;
   font-family: var(--FontFamily, system-ui, Ubuntu, Droid Sans, sans-serif);
@@ -35,7 +48,7 @@
   text-overflow: ellipsis;
   border: 1px solid var(--InputBorder, #3c3c3c);
   border-radius: 10px;
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   font-size: 11px;
   line-height: 16px;
   margin-left: auto;
@@ -141,7 +154,8 @@
   width: 3.5px;
 }
 
-.ClaudeHistory {
+.ClaudeHistory,
+.ClaudeResponseBookmarks {
   background: var(--MenuBackground, #252526);
   border: 1px solid var(--InputBorder, #3c3c3c);
   border-radius: 6px;
@@ -160,7 +174,7 @@
 }
 
 .ClaudeHistoryHeader {
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   font-size: 11px;
   padding: 4px 10px;
 }
@@ -171,11 +185,31 @@
 }
 
 .ClaudeHistorySectionTitle {
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   font-size: 11px;
   font-weight: 600;
   padding: 6px 10px 2px;
   text-transform: uppercase;
+}
+
+.ClaudeHistorySectionToggle {
+  background: transparent;
+  border: none;
+  color: inherit;
+  cursor: pointer;
+  display: block;
+  text-align: left;
+  width: 100%;
+}
+
+.ClaudeHistorySectionToggle::before {
+  content: '▾';
+  display: inline-block;
+  width: 12px;
+}
+
+.ClaudeHistorySectionToggle[aria-expanded='false']::before {
+  content: '▸';
 }
 
 .ClaudeHistoryItem {
@@ -240,20 +274,94 @@
 }
 
 .ClaudeHistoryItemTime {
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   flex: 0 0 auto;
   font-size: 11px;
 }
 
+.ClaudeHistoryItemSpinner {
+  animation: ClaudeRunSpin 0.8s linear infinite;
+  border: 2px solid var(--ClaudeSecondaryForeground);
+  border-radius: 50%;
+  border-top-color: transparent;
+  box-sizing: border-box;
+  flex: 0 0 auto;
+  height: 10px;
+  width: 10px;
+}
+
 .ClaudeHistoryEmpty {
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   font-size: 12px;
   margin: 0;
   padding: 6px 10px;
 }
 
+.ClaudeResponseBookmarksHeader {
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+  padding: 4px 10px;
+}
+
+.ClaudeResponseBookmarksTitle {
+  color: var(--ClaudeSecondaryForeground);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.ClaudeResponseBookmarksClose {
+  background: transparent;
+  border: none;
+  border-radius: 4px;
+  color: var(--ClaudeSecondaryForeground);
+  cursor: pointer;
+  height: 22px;
+  padding: 0;
+  width: 22px;
+}
+
+.ClaudeResponseBookmarksClose:hover,
+.ClaudeResponseBookmarksClose:focus-visible {
+  background: var(--ToolbarHoverBackground, rgb(90 93 94 / 0.31));
+  color: var(--Foreground, #cccccc);
+}
+
+.ClaudeResponseBookmarksClose::before {
+  content: '×';
+  font-size: 16px;
+  line-height: 22px;
+}
+
+.ClaudeResponseBookmarkItem {
+  background: transparent;
+  border: none;
+  box-sizing: border-box;
+  color: inherit;
+  cursor: pointer;
+  display: block;
+  font-size: 12px;
+  overflow: hidden;
+  padding: 6px 10px;
+  text-align: left;
+  width: 100%;
+}
+
+.ClaudeResponseBookmarkItem:hover,
+.ClaudeResponseBookmarkItem:focus-visible {
+  background: var(--ListHoverBackground, rgb(90 93 94 / 0.31));
+}
+
+.ClaudeResponseBookmarkPreview {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .ClaudeTitle {
-  color: var(--WorkbenchForeground, #cccccc);
+  color: var(--ClaudeStrongForeground);
   flex: 0 1 auto;
   font-size: 13px;
   font-weight: 400;
@@ -294,14 +402,14 @@
 }
 
 .ClaudeNoticeMessage {
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   margin: 0;
   white-space: pre-wrap;
   word-break: break-word;
 }
 
 .ClaudeNoticeCode {
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   font-family: var(--MonospaceFontFamily, monospace);
   font-size: 0.9em;
   margin: 0;
@@ -333,13 +441,13 @@
 }
 
 .ClaudeNoticeSteps {
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   margin: 0;
   padding-left: 18px;
 }
 
 .ClaudeNoticeDetail {
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   font-family: var(--MonospaceFontFamily, monospace);
   font-size: 0.9em;
   margin: 0;
@@ -432,6 +540,9 @@
   overflow: auto;
   /* The bottom padding is in .ClaudeTranscriptEnd. */
   padding: 0 10px;
+  /* The offsetTop of a turn is its position in the transcript, so that Go to
+  Previous Prompt can scroll the turn to the top; see handlePromptFocus. */
+  position: relative;
 }
 
 /* Like the Claude Code VS Code extension, the transcript follows new output
@@ -450,6 +561,22 @@ transcript keeps its position. */
   height: 1px;
   margin-top: -1px;
   overflow-anchor: auto;
+}
+
+/* Like the Claude Code VS Code extension, the top and bottom edges of the
+transcript fade out while more content is beyond them, instead of cutting the
+content off. The classes are set from the scroll position, see
+GetTranscriptEdgeFade. */
+.ClaudeTranscriptMoreAbove {
+  mask-image: linear-gradient(to bottom, transparent, #000 24px);
+}
+
+.ClaudeTranscriptMoreBelow {
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 24px), transparent);
+}
+
+.ClaudeTranscriptMoreAbove.ClaudeTranscriptMoreBelow {
+  mask-image: linear-gradient(to bottom, transparent, #000 24px, #000 calc(100% - 24px), transparent);
 }
 
 /* A zero height row between the transcript and the composer, so that the
@@ -515,7 +642,7 @@ Jump to latest button floats over the bottom of the transcript. */
 }
 
 .ClaudeEmptyText {
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   margin: 0;
   max-width: 280px;
 }
@@ -535,7 +662,7 @@ Jump to latest button floats over the bottom of the transcript. */
 }
 
 .ClaudeRecentSessionsTitle {
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   font-size: 12px;
   padding: 0 8px 6px;
 }
@@ -574,7 +701,7 @@ Jump to latest button floats over the bottom of the transcript. */
 }
 
 .ClaudeRecentSessionTime {
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   flex: 0 0 auto;
   font-size: 12px;
 }
@@ -666,7 +793,7 @@ Jump to latest button floats over the bottom of the transcript. */
 }
 
 .ClaudeUnavailableMessage {
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   line-height: 1.5;
   margin: 0;
   max-width: 300px;
@@ -733,7 +860,7 @@ Jump to latest button floats over the bottom of the transcript. */
 }
 
 .ClaudeUnavailableDetailsTitle {
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   font-size: 11px;
   font-weight: 600;
   text-transform: uppercase;
@@ -747,7 +874,7 @@ Jump to latest button floats over the bottom of the transcript. */
 }
 
 .ClaudeUnavailableCode {
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   font-family: var(--MonospaceFontFamily, monospace);
   font-size: 11px;
   margin: 0;
@@ -762,7 +889,7 @@ Jump to latest button floats over the bottom of the transcript. */
  */
 .ClaudeDateSeparator {
   align-items: center;
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   display: flex;
   flex: 0 0 auto;
   gap: 8px;
@@ -823,7 +950,7 @@ turns of a long chat shows older turns. */
 
 /* The time of a prompt and of its answer, muted and right-aligned. */
 .ClaudeMessageTime {
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   font-size: 11px;
   text-align: right;
 }
@@ -854,7 +981,7 @@ turns of a long chat shows older turns. */
   background: transparent;
   border: none;
   border-radius: 4px;
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   cursor: pointer;
   display: flex;
   height: 22px;
@@ -884,6 +1011,14 @@ turns of a long chat shows older turns. */
   color: var(--Foreground, #cccccc);
 }
 
+.ClaudeBookmarkResponseButton::before {
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.2' stroke-linejoin='round'%3E%3Cpath d='M4.5 2.5h7v11L8 11l-3.5 2.5z'/%3E%3C/svg%3E");
+}
+
+.ClaudeBookmarkResponseButtonActive::before {
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='black'%3E%3Cpath d='M4.5 2.5h7v11L8 11l-3.5 2.5z'/%3E%3C/svg%3E");
+}
+
 .ClaudeEntry {
   display: flex;
   flex-direction: column;
@@ -891,23 +1026,53 @@ turns of a long chat shows older turns. */
 }
 
 /*
- * The user message is the first child of its turn (.ClaudeEntry), so sticky
- * positioning keeps it pinned to the top of the transcript only while that
- * turn is on screen. The next turn's message then replaces it.
+ * The row of a prompt holds its message actions button on the left of the
+ * prompt bubble. The row is the first child of its turn (.ClaudeEntry), so
+ * sticky positioning keeps it pinned to the top of the transcript only while
+ * that turn is on screen. The next turn's row then replaces it. Its background
+ * covers the gutter of the button while it is pinned. The bubble is on the
+ * right, like in the Claude Code VS Code extension.
  */
-.ClaudeUserMessage {
-  background: var(--InputBackground, #313131);
-  border: 1px solid var(--ContrastBorder, var(--InputBorder, #3c3c3c));
-  border-radius: 6px;
-  margin: 0;
-  max-height: 40vh;
+.ClaudeUserMessageRow {
+  align-items: flex-start;
+  background: var(--EditorBackground, #1e1e1e);
+  display: flex;
+  gap: 4px;
+  justify-content: flex-end;
   position: sticky;
   top: 0;
   z-index: 1;
 }
 
+/*
+ * The message is a bubble sized to its text. A long message wraps at 85% of the
+ * transcript width.
+ */
+.ClaudeUserMessage {
+  background: var(--InputBackground, #313131);
+  border: 1px solid var(--ContrastBorder, var(--InputBorder, #3c3c3c));
+  border-radius: 12px;
+  box-sizing: border-box;
+  color: var(--ClaudeStrongForeground);
+  margin: 0;
+  max-height: 40vh;
+  max-width: 85%;
+  min-width: 0;
+  padding: 7px 11px;
+  position: relative;
+  width: fit-content;
+}
+
+/* Go to Previous Prompt, Go to Next Prompt and Focus Last Message focus a
+prompt or an answer. */
+.ClaudeUserMessage:focus-visible,
+.ClaudeTimeline:focus-visible {
+  outline: 1px solid var(--FocusBorder, #007fd4);
+  outline-offset: -1px;
+}
+
 /* The claude.pinPrompt setting is off: prompts scroll with their turn. */
-.ClaudeTranscriptUnpinned .ClaudeUserMessage {
+.ClaudeTranscriptUnpinned .ClaudeUserMessageRow {
   position: static;
 }
 
@@ -929,7 +1094,7 @@ turns of a long chat shows older turns. */
 }
 
 .ClaudeQueuedLabel {
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   flex: none;
   font-size: 11px;
   text-transform: uppercase;
@@ -948,7 +1113,7 @@ turns of a long chat shows older turns. */
 
 .ClaudeQueuedRemove {
   background: transparent;
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   flex: none;
   margin-left: 0;
 }
@@ -972,7 +1137,7 @@ turns of a long chat shows older turns. */
 }
 
 .ClaudeQueuedHint {
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   font-size: 12px;
   margin: 0 0 8px;
 }
@@ -981,9 +1146,10 @@ turns of a long chat shows older turns. */
 .ClaudeUserMessageText {
   box-sizing: border-box;
   margin: 0;
-  max-height: calc(40vh - 2px);
+  max-height: calc(40vh - 16px);
   overflow: auto;
-  padding: 6px 34px 6px 10px;
+  overflow-wrap: anywhere;
+  padding: 0;
   white-space: pre-wrap;
   word-break: break-word;
 }
@@ -1005,12 +1171,12 @@ turns of a long chat shows older turns. */
 .ClaudeUserMessageToggle {
   background: transparent;
   border: none;
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   cursor: pointer;
   font: inherit;
   font-size: 12px;
   margin: 0;
-  padding: 0 10px 6px;
+  padding: 4px 0 0;
   text-align: left;
 }
 
@@ -1052,34 +1218,34 @@ turns of a long chat shows older turns. */
 }
 
 /*
- * The rewind button of a prompt, like in the Claude Code VS Code extension.
- * It appears when the prompt is hovered or focused.
+ * The fork or rewind button of a prompt, left of the prompt box like in the
+ * Claude Code VS Code extension. It appears when the prompt is hovered or
+ * focused.
  */
 .ClaudeMessageActionsButton {
   align-items: center;
   background: transparent;
   border: none;
   border-radius: 4px;
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   cursor: pointer;
   display: flex;
+  flex: none;
   height: 22px;
   justify-content: center;
+  margin: 4px 0 0;
   opacity: 0;
   padding: 0;
-  position: absolute;
-  right: 6px;
-  top: 4px;
   width: 22px;
 }
 
 .ClaudeMessageActionsButton::before {
-  content: '↺';
+  content: '↶';
   font-size: 15px;
   line-height: 1;
 }
 
-.ClaudeUserMessage:hover .ClaudeMessageActionsButton,
+.ClaudeUserMessageRow:hover .ClaudeMessageActionsButton,
 .ClaudeMessageActionsButton:focus-visible,
 .ClaudeMessageActionsButtonActive {
   opacity: 1;
@@ -1118,6 +1284,12 @@ turns of a long chat shows older turns. */
   width: 100%;
 }
 
+.ClaudeMessageActionsSeparator {
+  background: var(--MenuSeparatorBackground, #454545);
+  height: 1px;
+  margin: 4px 0;
+}
+
 .ClaudeMessageActionsItemSelected,
 .ClaudeMessageActionsItem:hover {
   background: var(--ListActiveSelectionBackground, #04395e);
@@ -1151,7 +1323,7 @@ turns of a long chat shows older turns. */
 }
 
 .ClaudeTimelineItem::before {
-  background: var(--DescriptionForeground, #9d9d9d);
+  background: var(--ClaudeSecondaryForeground);
   border-radius: 50%;
   content: '';
   height: 7px;
@@ -1174,7 +1346,7 @@ turns of a long chat shows older turns. */
 }
 
 .ClaudeDotCancelled::before {
-  background: var(--DescriptionForeground, #9d9d9d);
+  background: var(--ClaudeSecondaryForeground);
 }
 
 @keyframes ClaudeBlink {
@@ -1201,25 +1373,27 @@ turns of a long chat shows older turns. */
   list-style: none;
 }
 
+/* Like the Claude Code VS Code extension, a task item has an outlined box with
+   a check mark when it is done, not a filled native checkbox. */
 .ClaudeMarkdownTaskCheckbox {
-  border: 1px solid var(--BorderColor, rgba(255, 255, 255, 0.4));
-  border-radius: 2px;
+  border: 1px solid var(--ClaudeSecondaryForeground, rgba(255, 255, 255, 0.4));
+  border-radius: 3px;
+  box-sizing: border-box;
+  color: var(--ClaudeStrongForeground, #ffffff);
   display: inline-block;
   font-size: 10px;
-  height: 11px;
+  height: 13px;
   line-height: 11px;
   margin-right: 6px;
   text-align: center;
-  vertical-align: -1px;
-  width: 11px;
+  vertical-align: -2px;
+  width: 13px;
 }
 
-.ClaudeMarkdownTaskCheckboxChecked {
-  background: var(--ButtonBackground, #0e639c);
-  border-color: var(--ButtonBackground, #0e639c);
-  color: var(--ButtonForeground, #ffffff);
-}
-
+/* Like the Claude Code VS Code extension, a table sits on a rounded background
+   and only has lines between its rows, no column lines and no outer grid.
+   Rounded corners need separate borders: they do not apply to collapsed
+   borders. High contrast themes get the contrast border around the table. */
 .ClaudeMarkdownTableWrapper {
   margin: 0 0 6px;
   max-width: 100%;
@@ -1227,20 +1401,30 @@ turns of a long chat shows older turns. */
 }
 
 .ClaudeMarkdownTable {
-  border-collapse: collapse;
+  background: var(--TextCodeBlockBackground, rgba(255, 255, 255, 0.05));
+  border: 1px solid var(--ContrastBorder, transparent);
+  border-collapse: separate;
+  border-radius: 8px;
+  border-spacing: 0;
   font-size: inherit;
 }
 
 .ClaudeMarkdownTableHeaderCell,
 .ClaudeMarkdownTableCell {
-  border: 1px solid var(--BorderColor, rgba(255, 255, 255, 0.2));
-  padding: 4px 8px;
+  padding: 4px 5px 4px 10px;
   text-align: left;
   vertical-align: top;
 }
 
+.ClaudeMarkdownTableCell {
+  border-top: 1px solid var(--ContrastBorder, rgba(191, 191, 191, 0.19));
+}
+
 .ClaudeMarkdownTableHeaderCell {
+  color: var(--ClaudeStrongForeground);
+  font-size: 12px;
   font-weight: 600;
+  line-height: 18px;
 }
 
 .ClaudeMarkdownTableAlignLeft {
@@ -1262,10 +1446,29 @@ turns of a long chat shows older turns. */
   padding-left: 10px;
 }
 
+/* Like the Claude Code VS Code extension, headings step down in size from H1 to
+H4 (H4 to H6 are the size of body text) and are brighter than body text. */
 .ClaudeMarkdownHeading {
-  font-size: 13px;
+  color: var(--ClaudeStrongForeground);
+  font-size: 1em;
   font-weight: 600;
   margin: 8px 0 4px;
+}
+
+.ClaudeMarkdownHeading1 {
+  font-size: 1.3em;
+}
+
+.ClaudeMarkdownHeading2 {
+  font-size: 1.2em;
+}
+
+.ClaudeMarkdownHeading3 {
+  font-size: 1.1em;
+}
+
+.ClaudeMarkdownHeading4 {
+  font-size: 1em;
 }
 
 .ClaudeInlineCode {
@@ -1343,8 +1546,11 @@ turns of a long chat shows older turns. */
 }
 
 /* Code blocks wrap long lines instead of scrolling sideways. A wrapped row is
-   indented under the first row, like the Claude Code VS Code extension. */
+   indented under the first row, like the Claude Code VS Code extension. Text
+   without a syntax color has the editor foreground, or the stronger text color
+   when the theme sets none, instead of the dimmer body text color. */
 .ClaudeCodeBlock {
+  color: var(--EditorForeground, var(--ClaudeStrongForeground));
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
@@ -1366,7 +1572,30 @@ turns of a long chat shows older turns. */
   display: block;
   min-height: 1lh;
   padding-left: 2ch;
+  position: relative;
   text-indent: -2ch;
+}
+
+/* Like the Claude Code VS Code extension, every wrapped row of a code line
+   starts with a ↪ marker in the indent. The markers are one per row below the
+   first row and are cut off at the end of the line, so a line that fits on one
+   row has none. They are generated content, so they are not part of the
+   selected or copied text, and they have empty alternative text for screen
+   readers. */
+.ClaudeCodeLine::before {
+  bottom: 0;
+  color: var(--ClaudeSecondaryForeground, rgba(255, 255, 255, 0.5));
+  content: '↪\A↪\A↪\A↪\A↪\A↪\A↪\A↪\A↪\A↪\A↪\A↪\A↪\A↪\A↪\A↪\A↪\A↪\A↪\A↪\A↪\A↪\A↪\A↪\A↪\A↪\A↪\A↪\A↪\A↪\A↪\A↪\A↪\A↪\A↪\A↪\A↪\A↪\A↪\A↪\A↪\A↪\A↪\A↪\A↪\A↪\A↪\A↪\A↪\A↪\A' /
+    '';
+  left: 0;
+  overflow: hidden;
+  pointer-events: none;
+  position: absolute;
+  text-indent: 0;
+  top: 1lh;
+  user-select: none;
+  white-space: pre;
+  width: 2ch;
 }
 
 /* A code block in a response has a header row with its language and a copy
@@ -1395,7 +1624,7 @@ turns of a long chat shows older turns. */
 }
 
 .ClaudeCodeBlockLanguage {
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
 }
 
 .ClaudeCodeBlockHeader > .ClaudeResponseAction {
@@ -1423,7 +1652,7 @@ turns of a long chat shows older turns. */
 }
 
 .ClaudeToolSummary {
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   font-family: var(--EditorFontFamily, monospace);
   font-size: 12px;
   overflow: hidden;
@@ -1433,7 +1662,7 @@ turns of a long chat shows older turns. */
 
 /* The command of a Bash call, below its header when it has a description. */
 .ClaudeToolDetail {
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   font-family: var(--EditorFontFamily, monospace);
   font-size: 12px;
   margin-top: 2px;
@@ -1492,7 +1721,7 @@ turns of a long chat shows older turns. */
 
 /* A MultiEdit call: one card with the total count and one hunk per edit. */
 .ClaudeDiffCount {
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   flex: 0 0 auto;
   font-family: var(--EditorFontFamily, monospace);
   font-size: 12px;
@@ -1502,7 +1731,7 @@ turns of a long chat shows older turns. */
 
 /* For example, that an Edit replaced all occurrences of its old text. */
 .ClaudeDiffNote {
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   font-size: 12px;
   margin-top: 4px;
 }
@@ -1544,6 +1773,50 @@ turns of a long chat shows older turns. */
   content: '- ';
 }
 
+/* A line of an edit whose number in the file is known: the number, the sign
+   and the text in columns, so that the sign comes after the number. */
+.ClaudeEditNumbered {
+  display: flex;
+  overflow-wrap: anywhere;
+  padding-right: 8px;
+  white-space: pre-wrap;
+}
+
+.ClaudeEditNumber {
+  color: var(--EditorLineNumberForeground, #6e7681);
+  flex: 0 0 auto;
+  min-width: 3ch;
+  padding: 0 8px;
+  text-align: right;
+  user-select: none;
+}
+
+.ClaudeEditSign {
+  flex: 0 0 auto;
+  user-select: none;
+  width: 2ch;
+}
+
+.ClaudeEditText {
+  min-width: 0;
+}
+
+.ClaudeEditNumberedAdded {
+  background: rgba(116, 201, 145, 0.14);
+}
+
+.ClaudeEditNumberedAdded > .ClaudeEditSign {
+  color: #74c991;
+}
+
+.ClaudeEditNumberedRemoved {
+  background: rgba(199, 78, 57, 0.14);
+}
+
+.ClaudeEditNumberedRemoved > .ClaudeEditSign {
+  color: #c74e39;
+}
+
 /* A TodoWrite call as the Update todos checklist of the Claude Code VS Code
    extension: completed todos are struck through and the current todo is
    marked. */
@@ -1553,7 +1826,7 @@ turns of a long chat shows older turns. */
 }
 
 .ClaudeTodoCount {
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   flex: 0 0 auto;
   font-size: 12px;
   margin-left: auto;
@@ -1602,7 +1875,7 @@ turns of a long chat shows older turns. */
 
 .ClaudeTodoItemCompleted .ClaudeTodoCheckbox {
   border-color: transparent;
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
 }
 
 .ClaudeTodoItemCompleted .ClaudeTodoCheckbox::after {
@@ -1620,12 +1893,12 @@ turns of a long chat shows older turns. */
 }
 
 .ClaudeTodoItemCompleted .ClaudeTodoText {
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   text-decoration: line-through;
 }
 
 .ClaudeTodoEmpty {
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   margin: 4px 0 0;
 }
 
@@ -1640,7 +1913,7 @@ turns of a long chat shows older turns. */
 }
 
 .ClaudeToolLineCount {
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   flex: 0 0 auto;
   font-family: var(--EditorFontFamily, monospace);
   font-size: 12px;
@@ -1670,7 +1943,7 @@ turns of a long chat shows older turns. */
 }
 
 .ClaudeToolBadgeCancelled {
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
 }
 
 .ClaudeWritePreview {
@@ -1718,7 +1991,7 @@ turns of a long chat shows older turns. */
 }
 
 .ClaudeWritePreviewEmpty {
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   font-style: italic;
   padding: 4px 8px;
 }
@@ -1770,19 +2043,20 @@ turns of a long chat shows older turns. */
 }
 
 .ClaudeAgentDuration {
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   flex: 0 0 auto;
   font-size: 12px;
 }
 
 .ClaudeAgentChevron {
   align-self: center;
-  border-bottom: 1.5px solid var(--DescriptionForeground, #9d9d9d);
-  border-right: 1.5px solid var(--DescriptionForeground, #9d9d9d);
+  border-bottom: 1.5px solid var(--ClaudeSecondaryForeground);
+  border-right: 1.5px solid var(--ClaudeSecondaryForeground);
   flex: 0 0 auto;
   height: 5px;
   margin: 0 3px 3px 2px;
   transform: rotate(-45deg);
+  transition: transform 0.2s;
   width: 5px;
 }
 
@@ -1797,7 +2071,7 @@ turns of a long chat shows older turns. */
   align-items: baseline;
   background: none;
   border: 0;
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   cursor: pointer;
   display: flex;
   font: inherit;
@@ -1826,7 +2100,7 @@ turns of a long chat shows older turns. */
 }
 
 .ClaudeThinkingText {
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   font-size: 12px;
   margin: 4px 0 0;
   white-space: pre-wrap;
@@ -1842,13 +2116,13 @@ turns of a long chat shows older turns. */
 }
 
 .ClaudeRunStatus {
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   font-size: 11px;
 }
 
 .ClaudeRunStatusRow {
   align-items: center;
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   display: flex;
   font-size: 11px;
   gap: 6px;
@@ -1875,6 +2149,7 @@ turns of a long chat shows older turns. */
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .ClaudeHistoryItemSpinner,
   .ClaudeRunSpinner {
     animation: none;
   }
@@ -1887,12 +2162,70 @@ turns of a long chat shows older turns. */
 }
 
 .ClaudeErrorDetail {
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   font-family: var(--EditorFontFamily, monospace);
   font-size: 11px;
   margin: 0;
   white-space: pre-wrap;
   word-break: break-word;
+}
+
+/* The error of a failed turn as one row, like the Claude Code VS Code
+   extension: a red dot and the message of the CLI, an optional hint, then
+   Copy and Try again. */
+.ClaudeErrorRow {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-left: 14px;
+  position: relative;
+}
+
+.ClaudeErrorRow::before {
+  background: var(--ErrorForeground, #f48771);
+  border-radius: 50%;
+  content: '';
+  height: 6px;
+  left: 2px;
+  position: absolute;
+  top: 0.6em;
+  width: 6px;
+}
+
+.ClaudeErrorHint {
+  color: var(--ClaudeSecondaryForeground);
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+.ClaudeErrorActions {
+  align-items: center;
+  display: flex;
+  gap: 6px;
+}
+
+.ClaudeErrorCopyButton::before {
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.2' stroke-linejoin='round'%3E%3Crect x='5.5' y='5.5' width='8' height='8' rx='1.5'/%3E%3Cpath d='M10.5 5.5v-2a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2'/%3E%3C/svg%3E");
+}
+
+.ClaudeErrorActions .ClaudeRetryButton {
+  background: none;
+  border: 1px solid var(--InputBorder, #3c3c3c);
+  border-radius: 4px;
+  color: var(--ForegroundColor, #cccccc);
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  padding: 2px 8px;
+}
+
+.ClaudeErrorActions .ClaudeRetryButton:hover:not([disabled]) {
+  background: var(--ListHoverBackground, rgba(255, 255, 255, 0.08));
+}
+
+.ClaudeErrorActions .ClaudeRetryButton[disabled] {
+  cursor: default;
+  opacity: 0.5;
 }
 
 /* The banner of a CLI process that exited with an error, like the Claude Code
@@ -1911,7 +2244,7 @@ turns of a long chat shows older turns. */
 .ClaudeErrorStderr {
   background: var(--TextCodeBlockBackground, rgba(255, 255, 255, 0.05));
   border-radius: 4px;
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   font-family: var(--EditorFontFamily, monospace);
   font-size: 12px;
   line-height: 18px;
@@ -1989,7 +2322,7 @@ Claude Code VS Code extension. */
 }
 
 .ClaudeQuestionHeader {
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   font-size: 11px;
   text-transform: uppercase;
 }
@@ -2030,7 +2363,7 @@ Claude Code VS Code extension. */
 }
 
 .ClaudeQuestionMark {
-  border: 1px solid var(--DescriptionForeground, #9d9d9d);
+  border: 1px solid var(--ClaudeSecondaryForeground);
   box-sizing: border-box;
   flex: 0 0 auto;
   height: 14px;
@@ -2087,7 +2420,7 @@ Claude Code VS Code extension. */
 }
 
 .ClaudeQuestionOptionDescription {
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   font-size: 12px;
   overflow-wrap: anywhere;
 }
@@ -2114,7 +2447,7 @@ Claude Code VS Code extension. */
   background: transparent;
   border: none;
   border-radius: 3px;
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   cursor: pointer;
   display: flex;
   flex: 0 0 auto;
@@ -2147,12 +2480,12 @@ Claude Code VS Code extension. */
 
 .ClaudeQuestionSubmit:disabled {
   background: var(--ButtonSecondaryBackground, #3a3a3a);
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   cursor: default;
 }
 
 .ClaudeQuestionHint {
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   font-size: 11px;
 }
 
@@ -2202,7 +2535,7 @@ like the Claude Code VS Code extension. */
 }
 
 .ClaudePlanMissing {
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   margin: 0;
 }
 
@@ -2245,7 +2578,7 @@ like the Claude Code VS Code extension. */
 }
 
 .ClaudePlanOptionHint {
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   flex: 0 0 auto;
   font-size: 11px;
 }
@@ -2329,7 +2662,7 @@ like the Claude Code VS Code extension. */
 }
 
 .ClaudePinnedTodosHeader::after {
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   content: '▾';
   display: inline-block;
   flex: 0 0 auto;
@@ -2340,7 +2673,7 @@ like the Claude Code VS Code extension. */
 }
 
 .ClaudePinnedTodosCount {
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   font-size: 12px;
   margin-left: auto;
   white-space: nowrap;
@@ -2362,10 +2695,40 @@ under the composer and the message actions menu, see RenderMenuBackdrop. */
   flex: 0 0 auto;
   flex-direction: column;
   margin: 0 10px 10px;
-  /* Positions the Mode menu, which is not clipped by the composer. The
-  relative position also keeps the composer above an attached usage warning. */
+  /* Positions the layer of the menus above it, which is not clipped by the
+  composer. The relative position also keeps the composer above an attached
+  usage warning. */
   position: relative;
-  z-index: 2;
+  /* Above the backdrop of the menus and the Jump to latest button, so that the
+  menus paint over it. */
+  z-index: 4;
+}
+
+/* The layer of the menus of the composer, see renderComposerPopup. Like the
+popups of the Claude Code VS Code extension, its bottom edge is 4px above the
+top edge of the composer and it has the width of the composer, so that opening
+a menu moves neither the composer nor the transcript. It is at most 420px
+high, and in a short view it ends 6px below the header (35px): the view
+height, minus the composer (100% of its padding box, its 2px border and its
+10px bottom margin) and the gaps. A longer menu shrinks and scrolls inside. */
+.ClaudeComposerPopup {
+  bottom: calc(100% + 5px);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  justify-content: flex-end;
+  left: -1px;
+  max-height: min(420px, calc(100cqh - 100% - 57px));
+  position: absolute;
+  right: -1px;
+  z-index: 20;
+}
+
+.ClaudeComposerPopup > * {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
 }
 
 /* Like the Claude Code VS Code extension, the prompt grows with its lines,
@@ -2374,7 +2737,7 @@ up to almost half of the view height, and then scrolls. */
   background: transparent;
   border: none;
   box-sizing: border-box;
-  color: inherit;
+  color: var(--InputForeground, var(--ClaudeForeground));
   field-sizing: content;
   font-size: 13px;
   line-height: 1.5;
@@ -2394,12 +2757,28 @@ in a narrow side bar. */
   white-space: nowrap;
 }
 
+/* Like the Claude Code VS Code extension, the outline of the focused prompt
+takes the color of the mode: the Claude accent in Manual mode, the foreground
+in Accept edits mode, the focus color in Plan mode and the error color in Auto
+mode. */
 .ClaudeComposer:focus-within {
-  border-color: var(--ContrastBorder, var(--ClaudeAccent, #c6613f));
+  border-color: var(--ContrastBorder, var(--ClaudeComposerFocusBorder, var(--ClaudeAccent, #c6613f)));
+}
+
+.ClaudeComposer-acceptEdits {
+  --ClaudeComposerFocusBorder: var(--WorkbenchForeground, #cccccc);
+}
+
+.ClaudeComposer-plan {
+  --ClaudeComposerFocusBorder: var(--FocusBorder, #0078d4);
+}
+
+.ClaudeComposer-auto {
+  --ClaudeComposerFocusBorder: var(--ErrorForeground, #f48771);
 }
 
 .ClaudeInfoMessage {
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   margin: 0;
   padding: 0 10px 6px;
   white-space: pre-wrap;
@@ -2418,7 +2797,7 @@ in a narrow side bar. */
 }
 
 .ClaudeContextPill {
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   font-size: 12px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2431,7 +2810,7 @@ in a narrow side bar. */
 
 .ClaudePromptCache {
   align-items: center;
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   cursor: default;
   display: flex;
   flex: 0 0 auto;
@@ -2463,7 +2842,7 @@ in a narrow side bar. */
   background: transparent;
   border: none;
   border-radius: 5px;
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   cursor: pointer;
   display: flex;
   flex: 0 0 auto;
@@ -2492,7 +2871,7 @@ extension. */
   background: var(--ClaudeModelPillBackground, rgb(128 128 128 / 0.14));
   border: none;
   border-radius: 999px;
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   cursor: pointer;
   display: flex;
   flex: 0 0 auto;
@@ -2513,28 +2892,22 @@ extension. */
   text-overflow: ellipsis;
 }
 
-/* Floats over the prompt, above the model pill, like the Mode menu. */
+/* Opens above the composer, like the Mode menu, see .ClaudeComposerPopup. */
 .ClaudeModelMenu {
   background: var(--MenuBackground, #252526);
   border: 1px solid var(--MenuBorder, #454545);
   border-radius: 6px;
-  bottom: 38px;
   box-shadow: 0 4px 16px rgb(0 0 0 / 0.45);
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
   gap: 2px;
-  left: 6px;
-  max-width: calc(100% - 12px);
   outline: none;
   padding: 4px;
-  position: absolute;
-  width: 240px;
-  z-index: 20;
 }
 
 .ClaudeModelMenuSection {
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   font-size: 11px;
   padding: 6px 8px 4px;
 }
@@ -2579,7 +2952,7 @@ extension. */
 }
 
 .ClaudeModelItemDescription {
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   font-size: 11px;
 }
 
@@ -2596,7 +2969,7 @@ extension. */
 }
 
 .ClaudeModelEffortValue {
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   margin-left: 4px;
 }
 
@@ -2622,7 +2995,7 @@ extension. */
 }
 
 .ClaudeModelEffortStep::after {
-  background: var(--DescriptionForeground, #9d9d9d);
+  background: var(--ClaudeSecondaryForeground);
   border-radius: 50%;
   content: '';
   height: 4px;
@@ -2685,7 +3058,7 @@ extension. */
 }
 
 .ClaudeModelSwitch::after {
-  background: var(--DescriptionForeground, #9d9d9d);
+  background: var(--ClaudeSecondaryForeground);
   border-radius: 50%;
   content: '';
   height: 10px;
@@ -2710,16 +3083,20 @@ extension. */
   border: 1px solid var(--InputBorder, #3c3c3c);
   border-radius: 6px;
   box-shadow: 0 4px 12px rgb(0 0 0 / 0.4);
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  margin: 0 10px 6px;
-  max-height: 240px;
-  overflow: auto;
   padding: 4px 0;
 }
 
+.ClaudeSlashSeparator {
+  border-top: 1px solid var(--MenuSeparatorBackground, #454545);
+  flex: 0 0 auto;
+  margin: 4px 10px;
+}
+
 .ClaudeSlashSection {
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   font-size: 11px;
   padding: 6px 10px 2px;
 }
@@ -2749,7 +3126,7 @@ extension. */
 }
 
 .ClaudeSlashItemDescription {
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   flex: 1;
   min-width: 0;
   overflow: hidden;
@@ -2758,7 +3135,7 @@ extension. */
 }
 
 .ClaudeSlashItemSource {
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   flex-shrink: 0;
 }
 
@@ -2770,9 +3147,6 @@ extension. */
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  margin: 0 10px 6px;
-  max-height: 240px;
-  overflow: auto;
   padding: 4px 0;
 }
 
@@ -2819,7 +3193,7 @@ extension. */
 }
 
 .ClaudeMentionEmpty {
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   font-size: 12px;
   padding: 5px 10px;
 }
@@ -2828,27 +3202,18 @@ extension. */
   background: var(--MenuBackground, #252526);
   border: 1px solid var(--MenuBorder, #454545);
   border-radius: 6px;
-  bottom: 38px;
   box-shadow: 0 4px 16px rgb(0 0 0 / 0.45);
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
   gap: 2px;
-  max-width: calc(100% - 12px);
   outline: none;
   padding: 4px;
-  /* Floats above the Mode button and over the prompt, like the Mode menu of
-  the Claude Code VS Code extension, so that opening it does not grow the
-  composer. */
-  position: absolute;
-  right: 6px;
-  width: 300px;
-  z-index: 20;
 }
 
 .ClaudePermissionMenuHeader {
   align-items: center;
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   display: flex;
   font-size: 11px;
   gap: 8px;
@@ -2910,7 +3275,7 @@ the check mark. */
 }
 
 .ClaudePermissionItemDescription {
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   font-size: 11px;
 }
 
@@ -2932,7 +3297,7 @@ the check mark. */
 }
 
 .ClaudePermissionItem .ClaudePermissionIcon {
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
 }
 
 .ClaudePermissionButton .ClaudePermissionIcon {
@@ -3000,7 +3365,7 @@ the check mark. */
 /* Send without text, like the Claude Code VS Code extension. */
 .ClaudeSendButton:disabled {
   background: var(--ButtonSecondaryBackground, #3a3a3a);
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   cursor: default;
   filter: none;
 }
@@ -3054,7 +3419,7 @@ the check mark. */
   background: transparent;
   border: none;
   border-radius: 5px;
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   cursor: pointer;
   display: flex;
   flex: 0 0 auto;
@@ -3081,10 +3446,9 @@ the check mark. */
   border: 1px solid var(--InputBorder, #3c3c3c);
   border-radius: 6px;
   box-shadow: 0 4px 12px rgb(0 0 0 / 0.4);
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  margin: 0 10px 6px;
-  max-width: 220px;
   outline: none;
   padding: 4px 0;
 }
@@ -3109,7 +3473,7 @@ the check mark. */
 }
 
 .ClaudeAddMenuIcon {
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   flex: 0 0 auto;
   text-align: center;
   width: 14px;
@@ -3163,7 +3527,7 @@ the check mark. */
 /* Folders added with Add to Claude end with a slash, like the @ mention the
 Claude CLI gets. */
 .ClaudeAttachmentFolder .ClaudeAttachmentLabel::after {
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   content: '/';
 }
 
@@ -3182,7 +3546,7 @@ Claude CLI gets. */
   background: transparent;
   border: none;
   border-radius: 3px;
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   cursor: pointer;
   display: flex;
   flex: 0 0 auto;
@@ -3253,7 +3617,7 @@ panel of the Claude Code VS Code extension. */
   background: transparent;
   border: none;
   border-radius: 3px;
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   cursor: pointer;
   display: flex;
   font-size: 18px;
@@ -3289,7 +3653,7 @@ panel of the Claude Code VS Code extension. */
 }
 
 .ClaudeUsageSectionTitle {
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.06em;
@@ -3327,6 +3691,7 @@ panel of the Claude Code VS Code extension. */
 .ClaudeUsageBarFill {
   background: var(--FocusBorder, #0078d4);
   height: 100%;
+  transition: width 0.3s ease-out;
 }
 
 .ClaudeUsageLimitReset,
@@ -3335,7 +3700,7 @@ panel of the Claude Code VS Code extension. */
 .ClaudeUsageLoading,
 .ClaudeUsageTipDetail,
 .ClaudeUsageTipPercent {
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   font-size: 11px;
 }
 
@@ -3378,7 +3743,7 @@ panel of the Claude Code VS Code extension. */
 .ClaudeUsagePeriodButton {
   background: transparent;
   border: none;
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   cursor: pointer;
   font-size: 11px;
   padding: 2px 10px;
@@ -3450,6 +3815,48 @@ panel of the Claude Code VS Code extension. */
   white-space: pre;
 }
 
+/* The full path of the file of an edit, with its counts and the chevron that
+   collapses the diff. A long path is cut short with an ellipsis. */
+.ClaudePermissionHeader {
+  align-items: center;
+  display: flex;
+  font-size: 12px;
+  gap: 8px;
+  min-width: 0;
+}
+
+.ClaudePermissionPath {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ClaudePermissionDiffToggle {
+  align-items: center;
+  background: transparent;
+  border: 1px solid var(--ClaudeBorder, transparent);
+  border-radius: 5px;
+  color: inherit;
+  cursor: pointer;
+  display: flex;
+  flex: 0 0 auto;
+  font: inherit;
+  font-size: 12px;
+  margin-left: auto;
+  padding: 2px 6px;
+}
+
+.ClaudePermissionDiffChevron {
+  display: inline-block;
+  transition: transform 0.1s;
+}
+
+.ClaudePermissionDiffToggleCollapsed .ClaudePermissionDiffChevron {
+  transform: rotate(-90deg);
+}
+
 /* The command of Bash, or what another tool works on, such as the URL of
    WebFetch. A long command wraps and scrolls inside the card, so that the
    choices stay visible. */
@@ -3469,7 +3876,7 @@ panel of the Claude Code VS Code extension. */
 }
 
 .ClaudePermissionPrompt {
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   flex: 0 0 auto;
   user-select: none;
 }
@@ -3481,7 +3888,7 @@ panel of the Claude Code VS Code extension. */
 }
 
 .ClaudePermissionDescription {
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   flex: 0 0 auto;
   font-size: 12px;
   margin: 0;
@@ -3503,6 +3910,14 @@ panel of the Claude Code VS Code extension. */
 
 .ClaudePermissionSign {
   flex: 0 0 auto;
+  user-select: none;
+}
+
+.ClaudePermissionNumber {
+  color: var(--EditorLineNumberForeground, #6e7681);
+  flex: 0 0 auto;
+  min-width: 3ch;
+  text-align: right;
   user-select: none;
 }
 
@@ -3545,7 +3960,7 @@ panel of the Claude Code VS Code extension. */
 }
 
 .ClaudePermissionOptionHint {
-  color: var(--DescriptionForeground, #9d9d9d);
+  color: var(--ClaudeSecondaryForeground);
   flex: 0 0 auto;
   font-size: 11px;
 }
@@ -3554,4 +3969,253 @@ panel of the Claude Code VS Code extension. */
   flex: 1 1 auto;
   min-width: 0;
   overflow-wrap: anywhere;
+}
+
+/* The rule of "Yes, allow … for" is bold. */
+.ClaudePermissionRule {
+  font-weight: 700;
+}
+
+/* The always-allow option and its scope button share a row; the scope menu
+wraps below them. */
+.ClaudePermissionAlwaysRow {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+
+.ClaudePermissionAlwaysRow > .ClaudePermissionOption {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: auto;
+}
+
+.ClaudePermissionScope {
+  align-items: center;
+  background: transparent;
+  border: 1px solid var(--ClaudeBorder, transparent);
+  border-radius: 5px;
+  color: inherit;
+  cursor: pointer;
+  display: flex;
+  flex: 0 0 auto;
+  font: inherit;
+  font-size: 12px;
+  gap: 4px;
+  padding: 2px 6px;
+}
+
+.ClaudePermissionScope:hover {
+  background: var(--ListInactiveSelectionBackground, #37373d);
+}
+
+.ClaudePermissionScopeMenu {
+  display: flex;
+  flex: 0 0 100%;
+  flex-direction: column;
+  gap: 2px;
+  padding-left: 24px;
+}
+
+.ClaudePermissionScopeItem {
+  background: transparent;
+  border: 0;
+  border-radius: 5px;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  padding: 3px 8px;
+  text-align: left;
+}
+
+.ClaudePermissionScopeItem:hover,
+.ClaudePermissionScopeItemSelected {
+  background: var(--ListInactiveSelectionBackground, #37373d);
+}
+
+.ClaudeFeedbackOverlay {
+  align-items: flex-start;
+  background: rgb(0 0 0 / 0.4);
+  box-sizing: border-box;
+  display: flex;
+  inset: 0;
+  justify-content: center;
+  padding: 36px 8px 8px;
+  position: absolute;
+  z-index: 30;
+}
+
+.ClaudeFeedbackOverlayHidden {
+  display: none;
+}
+
+.ClaudeFeedbackDialog {
+  background: var(--MenuBackground, #252526);
+  border: 1px solid var(--MenuBorder, #454545);
+  border-radius: 6px;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.45);
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 100%;
+  outline: none;
+  padding: 12px 16px 16px;
+  width: 420px;
+}
+
+.ClaudeFeedbackHeader {
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+}
+
+.ClaudeFeedbackTitle {
+  font-size: 15px;
+  font-weight: 600;
+  margin: 0;
+}
+
+.ClaudeFeedbackClose {
+  align-items: center;
+  background: transparent;
+  border: none;
+  border-radius: 3px;
+  color: var(--ClaudeSecondaryForeground);
+  cursor: pointer;
+  display: flex;
+  font-size: 18px;
+  height: 22px;
+  justify-content: center;
+  padding: 0;
+  width: 22px;
+}
+
+.ClaudeFeedbackClose::before {
+  content: '×';
+  line-height: 1;
+}
+
+.ClaudeFeedbackClose:hover {
+  background: var(--ToolbarHoverBackground, rgb(90 93 94 / 0.31));
+  color: inherit;
+}
+
+.ClaudeFeedbackBody {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ClaudeFeedbackInput {
+  background: var(--InputBackground, #3c3c3c);
+  border: 1px solid var(--InputBorder, #454545);
+  border-radius: 4px;
+  box-sizing: border-box;
+  color: inherit;
+  font: inherit;
+  min-height: 120px;
+  padding: 8px;
+  resize: vertical;
+  width: 100%;
+}
+
+.ClaudeFeedbackNote {
+  color: var(--ClaudeSecondaryForeground);
+  font-size: 12px;
+}
+
+.ClaudeFeedbackError {
+  color: var(--ErrorForeground, #f48771);
+}
+
+.ClaudeFeedbackActions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+.ClaudeFeedbackCancel,
+.ClaudeFeedbackSend {
+  border: 1px solid var(--ButtonBorder, transparent);
+  border-radius: 3px;
+  cursor: pointer;
+  font: inherit;
+  padding: 4px 12px;
+}
+
+.ClaudeFeedbackCancel {
+  background: var(--ButtonSecondaryBackground, #3a3d41);
+  color: var(--ButtonSecondaryForeground, #ffffff);
+}
+
+.ClaudeFeedbackSend {
+  background: var(--ButtonBackground, #0e639c);
+  color: var(--ButtonForeground, #ffffff);
+}
+
+.ClaudeFeedbackSend[disabled] {
+  cursor: default;
+  opacity: 0.5;
+}
+
+/* Hover backgrounds fade instead of switching instantly, in both directions.
+   The transition is on the base rules, so the fade also applies when the
+   pointer leaves. */
+.ClaudeHeaderButton,
+.ClaudeResponseAction,
+.ClaudeMessageActionsButton,
+.ClaudeHistoryItem,
+.ClaudeModelItem,
+.ClaudeSlashItem,
+.ClaudeMentionItem,
+.ClaudePermissionItem,
+.ClaudeButton,
+.ClaudeButtonSecondary {
+  transition: background-color 0.15s;
+}
+
+.ClaudeIconButton {
+  transition: filter 0.15s;
+}
+
+/* Expanded thinking text and tool details fade and slide in. Collapsing
+   removes them from the DOM, so only the expand direction can animate. */
+.ClaudeThinkingText,
+.ClaudeAgentChildren,
+.ClaudeToolResult {
+  animation: ClaudeExpandIn 0.2s ease-out;
+}
+
+@keyframes ClaudeExpandIn {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ClaudeHeaderButton,
+  .ClaudeResponseAction,
+  .ClaudeMessageActionsButton,
+  .ClaudeHistoryItem,
+  .ClaudeModelItem,
+  .ClaudeSlashItem,
+  .ClaudeMentionItem,
+  .ClaudePermissionItem,
+  .ClaudeButton,
+  .ClaudeButtonSecondary,
+  .ClaudeIconButton,
+  .ClaudeAgentChevron,
+  .ClaudeUsageBarFill {
+    transition: none;
+  }
+
+  .ClaudeThinkingText,
+  .ClaudeAgentChildren,
+  .ClaudeToolResult {
+    animation: none;
+  }
 }

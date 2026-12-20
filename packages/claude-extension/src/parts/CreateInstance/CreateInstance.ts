@@ -16,16 +16,29 @@ import {
   type VirtualDomViewInstance,
 } from '@lvce-editor/api'
 import type { ClaudeClient } from '../ClaudeClient/ClaudeClient.ts'
-import type { ClaudeEntry, ErrorKind, LoginMethod, PermissionDecision, PlanDecision, RunSnapshot, ToolBlock } from '../ClaudeTypes/ClaudeTypes.ts'
+import type {
+  CliModel,
+  ClaudeEntry,
+  ErrorKind,
+  LoginMethod,
+  PendingPermission,
+  PermissionDecision,
+  PlanDecision,
+  RunSnapshot,
+  ToolBlock,
+} from '../ClaudeTypes/ClaudeTypes.ts'
 import { addAttachment } from '../AddAttachment/AddAttachment.ts'
 import { addAttachments } from '../AddAttachments/AddAttachments.ts'
 import { addChat } from '../AddChat/AddChat.ts'
 import { addPromptHistoryEntry } from '../AddPromptHistoryEntry/AddPromptHistoryEntry.ts'
+import { applyChatSnapshot } from '../ApplyChatSnapshot/ApplyChatSnapshot.ts'
 import { applyMentionCompletion } from '../ApplyMentionCompletion/ApplyMentionCompletion.ts'
+import { applyRunSnapshot } from '../ApplyRunSnapshot/ApplyRunSnapshot.ts'
 import { closedAddMenu, openedAddMenu, type AddMenuItemId } from '../Attachments/Attachments.ts'
+import { canRetryEntry } from '../CanRetryEntry/CanRetryEntry.ts'
 import { canSubmitQuestion } from '../CanSubmitQuestion/CanSubmitQuestion.ts'
 import { carryAttachments, takeCarriedAttachments } from '../CarriedAttachments/CarriedAttachments.ts'
-import { currentChatId, savedSessionIdPrefix } from '../ChatHistory/ChatHistory.ts'
+import { type ClaudeChat, currentChatId, savedSessionIdPrefix } from '../ChatHistory/ChatHistory.ts'
 import { closedModelMenu, findClaudeEffort, findClaudeModel, type ModelMenuGroup } from '../ClaudeModels/ClaudeModels.ts'
 import { createChatId } from '../CreateChatId/CreateChatId.ts'
 import { createClaudeClient } from '../CreateClaudeClient/CreateClaudeClient.ts'
@@ -33,13 +46,25 @@ import { createCodeHighlighter } from '../CreateCodeHighlighter/CreateCodeHighli
 import { createTranscriptScroller } from '../CreateTranscriptScroller/CreateTranscriptScroller.ts'
 import { cyclePermissionMode } from '../CyclePermissionMode/CyclePermissionMode.ts'
 import { delay } from '../Delay/Delay.ts'
+import {
+  canSendFeedback,
+  closedFeedbackDialog,
+  feedbackDialogContextKey,
+  feedbackDialogFieldName,
+  feedbackInputSelector,
+  getFeedbackIssueUrl,
+  isFeedbackTooLong,
+} from '../FeedbackDialog/FeedbackDialog.ts'
 import { findPermissionMode } from '../FindPermissionMode/FindPermissionMode.ts'
 import { findPromptCommand } from '../FindPromptCommand/FindPromptCommand.ts'
 import { getActiveContextFile } from '../GetActiveContextFile/GetActiveContextFile.ts'
+import { getActiveEditorSelections } from '../GetActiveEditorSelections/GetActiveEditorSelections.ts'
 import { getActiveEditorUri } from '../GetActiveEditorUri/GetActiveEditorUri.ts'
 import { getClaudeSettings } from '../GetClaudeSettings/GetClaudeSettings.ts'
+import { getCliResolvedModels } from '../GetCliResolvedModels/GetCliResolvedModels.ts'
 import { codeBlockCopyPrefix } from '../GetCodeBlockCopyName/GetCodeBlockCopyName.ts'
 import { getCodeBlockCopyText } from '../GetCodeBlockCopyText/GetCodeBlockCopyText.ts'
+import { getEntryErrorCopyText } from '../GetEntryErrorCopyText/GetEntryErrorCopyText.ts'
 import { getErrorMessage } from '../GetErrorMessage/GetErrorMessage.ts'
 import { getExportFileName } from '../GetExportFileName/GetExportFileName.ts'
 import { getForkSource } from '../GetForkSource/GetForkSource.ts'
@@ -52,6 +77,7 @@ import {
 } from '../GetHistoryKeyContext/GetHistoryKeyContext.ts'
 import { getInitialPermissionIndex } from '../GetInitialPermissionIndex/GetInitialPermissionIndex.ts'
 import { getItemAt } from '../GetItemAt/GetItemAt.ts'
+import { getLastMessageSelector } from '../GetLastMessageSelector/GetLastMessageSelector.ts'
 import { getLineCount } from '../GetLineCount/GetLineCount.ts'
 import { getMarkdownCodeBlocks } from '../GetMarkdownCodeBlocks/GetMarkdownCodeBlocks.ts'
 import { getMentionMenuItems } from '../GetMentionMenuItems/GetMentionMenuItems.ts'
@@ -61,29 +87,36 @@ import { getModelChoice } from '../GetModelChoice/GetModelChoice.ts'
 import { getModelMenuItems } from '../GetModelMenuItems/GetModelMenuItems.ts'
 import { getModelRunOptions } from '../GetModelRunOptions/GetModelRunOptions.ts'
 import { getPermissionCliValue } from '../GetPermissionCliValue/GetPermissionCliValue.ts'
+import { getPermissionEditPosition } from '../GetPermissionEditPosition/GetPermissionEditPosition.ts'
 import { getPermissionKeyContext, permissionOpenContextKey } from '../GetPermissionKeyContext/GetPermissionKeyContext.ts'
 import { getPlanKeyContext, planOpenContextKey } from '../GetPlanKeyContext/GetPlanKeyContext.ts'
 import { getPromptCacheExpiresAt } from '../GetPromptCacheExpiresAt/GetPromptCacheExpiresAt.ts'
 import { getPromptCacheRefreshDelay } from '../GetPromptCacheRefreshDelay/GetPromptCacheRefreshDelay.ts'
+import { getPromptElementId } from '../GetPromptElementId/GetPromptElementId.ts'
 import { getPromptHistoryKeyContext } from '../GetPromptHistoryKeyContext/GetPromptHistoryKeyContext.ts'
 import { getPromptHistoryTitle } from '../GetPromptHistoryTitle/GetPromptHistoryTitle.ts'
+import { getPromptNavigationTarget } from '../GetPromptNavigationTarget/GetPromptNavigationTarget.ts'
 import { getPromptWithAttachments } from '../GetPromptWithAttachments/GetPromptWithAttachments.ts'
 import { getQuestionAnswers } from '../GetQuestionAnswers/GetQuestionAnswers.ts'
 import { getQuestionFocusItems } from '../GetQuestionFocusItems/GetQuestionFocusItems.ts'
 import { getQuestionKeyContext, questionOpenContextKey } from '../GetQuestionKeyContext/GetQuestionKeyContext.ts'
 import { getResponseText } from '../GetResponseText/GetResponseText.ts'
 import { getRewindItems } from '../GetRewindItems/GetRewindItems.ts'
+import { getRunningEntryId } from '../GetRunningEntryId/GetRunningEntryId.ts'
 import { getSelectedAddMenuItemId } from '../GetSelectedAddMenuItemId/GetSelectedAddMenuItemId.ts'
 import { getSelectedPermissionModeId } from '../GetSelectedPermissionModeId/GetSelectedPermissionModeId.ts'
+import { getSelectionLines } from '../GetSelectionLines/GetSelectionLines.ts'
 import { getSessionText } from '../GetSessionText/GetSessionText.ts'
 import { getSettingsKeyContext } from '../GetSettingsKeyContext/GetSettingsKeyContext.ts'
 import { getSlashMenuItems } from '../GetSlashMenuItems/GetSlashMenuItems.ts'
 import { getSlashQuery } from '../GetSlashQuery/GetSlashQuery.ts'
 import { getSlashSelectedIndex } from '../GetSlashSelectedIndex/GetSlashSelectedIndex.ts'
 import { getToolFileTarget } from '../GetToolFileTarget/GetToolFileTarget.ts'
+import { getTranscriptEdgeFade, noTranscriptEdgeFade } from '../GetTranscriptEdgeFade/GetTranscriptEdgeFade.ts'
 import { getUsageBanner } from '../GetUsageBanner/GetUsageBanner.ts'
 import { getVisibleHistorySections } from '../GetVisibleHistorySections/GetVisibleHistorySections.ts'
 import { getWorkspaceRelativePath } from '../GetWorkspaceRelativePath/GetWorkspaceRelativePath.ts'
+import { hasEntryErrorRow } from '../HasEntryErrorRow/HasEntryErrorRow.ts'
 import { createInitialState } from '../InitialState/InitialState.ts'
 import { insertMention } from '../InsertMention/InsertMention.ts'
 import { isAddMenuItemId } from '../IsAddMenuItemId/IsAddMenuItemId.ts'
@@ -95,7 +128,14 @@ import { isScrolledToBottom } from '../IsScrolledToBottom/IsScrolledToBottom.ts'
 import { isSignInRequired } from '../IsSignInRequired/IsSignInRequired.ts'
 import { isSlashMenuOpen } from '../IsSlashMenuOpen/IsSlashMenuOpen.ts'
 import { closedMentionMenu, mentionMenuContextKey } from '../MentionMenu/MentionMenu.ts'
-import { closedMessageMenu, isMessageActionId, messageActions, type ForkSource, type MessageActionId } from '../MessageActions/MessageActions.ts'
+import {
+  closedMessageMenu,
+  isMessageActionId,
+  messageActions,
+  noMessageActionSelected,
+  type ForkSource,
+  type MessageActionId,
+} from '../MessageActions/MessageActions.ts'
 import { moveAddMenuSelection } from '../MoveAddMenuSelection/MoveAddMenuSelection.ts'
 import { moveHistorySelection } from '../MoveHistorySelection/MoveHistorySelection.ts'
 import { moveMentionSelection } from '../MoveMentionSelection/MoveMentionSelection.ts'
@@ -106,7 +146,7 @@ import { moveQuestionFocus } from '../MoveQuestionFocus/MoveQuestionFocus.ts'
 import { moveSlashSelection } from '../MoveSlashSelection/MoveSlashSelection.ts'
 import { needsCommandArgument } from '../NeedsCommandArgument/NeedsCommandArgument.ts'
 import { idleSignIn, providerDocsUrl, signInRequiredMessage, upgradeUrl, usageUrl } from '../Notices/Notices.ts'
-import { getInitialFirstShownEntry, getOlderFirstShownEntry, showOlderMessagesName } from '../OlderMessages/OlderMessages.ts'
+import { getFirstShownEntry, getInitialFirstShownEntry, getOlderFirstShownEntry, showOlderMessagesName } from '../OlderMessages/OlderMessages.ts'
 import { openFileReference } from '../OpenFileReference/OpenFileReference.ts'
 import { openToolFile } from '../OpenToolFile/OpenToolFile.ts'
 import { openWebPage } from '../OpenWebPage/OpenWebPage.ts'
@@ -117,7 +157,9 @@ import {
   findPermissionOption,
   getPermissionCancelAction,
   getPermissionOptions,
+  isPermissionScope,
   permissionCardSelector,
+  permissionDiffToggleName,
   permissionFeedbackName,
   type PermissionOption,
 } from '../PermissionCard/PermissionCard.ts'
@@ -138,8 +180,12 @@ import { recallPromptHistoryUp, type RecalledPrompt } from '../RecallPromptHisto
 import { removeAttachment } from '../RemoveAttachment/RemoveAttachment.ts'
 import { removeChat } from '../RemoveChat/RemoveChat.ts'
 import { getCurrentChat, isBusy, isMessageActionBusy, render, type ClaudeViewState } from '../Render/Render.ts'
+import { copyErrorPrefix } from '../RenderErrorCopyButton/RenderErrorCopyButton.ts'
+import { toggleArchivedSessionsName } from '../RenderHistorySection/RenderHistorySection.ts'
 import { closeMenusName } from '../RenderMenuBackdrop/RenderMenuBackdrop.ts'
+import { toggleResponseBookmarksName } from '../RenderResponseBookmarks/RenderResponseBookmarks.ts'
 import { canCopyResponse } from '../RenderResponseFooter/RenderResponseFooter.ts'
+import { replaceSlashQuery } from '../ReplaceSlashQuery/ReplaceSlashQuery.ts'
 import { setQuestionOtherText } from '../SetQuestionOtherText/SetQuestionOtherText.ts'
 import { showErrorLogs } from '../ShowErrorLogs/ShowErrorLogs.ts'
 import {
@@ -152,11 +198,13 @@ import {
   type SlashCommandId,
 } from '../SlashCommands/SlashCommands.ts'
 import { toggleQuestionOption } from '../ToggleQuestionOption/ToggleQuestionOption.ts'
+import { toggleResponseBookmark } from '../ToggleResponseBookmark/ToggleResponseBookmark.ts'
 import { tokenizeCodeBlock } from '../TokenizeCodeBlock/TokenizeCodeBlock.ts'
 import { toSavedSession } from '../ToSavedSession/ToSavedSession.ts'
 import { truncate } from '../Truncate/Truncate.ts'
 import { closedUsagePanel, usagePanelContextKey, usagePanelFocusSelector, type UsagePeriodId } from '../UsagePanel/UsagePanel.ts'
 import { waitForLogin } from '../WaitForLogin/WaitForLogin.ts'
+import { TimeoutError, withTimeout } from '../WithTimeout/WithTimeout.ts'
 import { writeClipboardText } from '../WriteClipboardText/WriteClipboardText.ts'
 
 export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
@@ -178,9 +226,13 @@ export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
   readonly choosePermissionNumber: (number: number) => Promise<void>
   // Chooses an option of the permission card by its id, such as allowAlways.
   readonly choosePermissionOption: (id: string) => Promise<void>
+  // Chooses the scope that "Yes, allow … for" saves its rule to, such as userSettings.
+  readonly choosePermissionScope: (id: string) => void
   // Chooses a choice of the "Accept this plan?" card.
   readonly choosePlanOption: (id: string) => Promise<void>
   readonly closeAddMenu: () => void
+  // Closes the Feedback dialog without sending anything.
+  readonly closeFeedbackDialog: () => void
   readonly closeHistory: () => void
   readonly closeMentionMenu: () => void
   // Closes the open menus of the view, see isMenuOpen.
@@ -192,6 +244,8 @@ export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
   readonly closeUsagePanel: () => void
   // Copies the code of one code block of an answer, named by its copy button.
   readonly copyCodeBlock: (name: string) => Promise<void>
+  // Copies the error text of a failed entry, see getEntryErrorCopyText.
+  readonly copyError: (entryId: string) => Promise<void>
   // Copies the Markdown source of the answer of a finished entry.
   readonly copyResponse: (entryId: string) => Promise<void>
   readonly cyclePermissionMode: () => void
@@ -202,10 +256,20 @@ export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
   readonly dismissError: (entryId: string) => void
   // Focuses the prompt, for example from the editor.
   readonly focusInput: () => void
+  // Focuses the last message of the chat, see getLastMessageSelector.
+  readonly focusLastMessage: () => void
   readonly getComponentState: () => ClaudeViewState
+  // Go to Previous Prompt (delta -1) and Go to Next Prompt (delta 1): scrolls
+  // the turn of that prompt to the top of the transcript and focuses the
+  // prompt, see getPromptNavigationTarget.
+  readonly goToPrompt: (delta: number) => void
+  // A prompt got the focus; offsetTop is where its turn is in the transcript.
+  readonly handlePromptFocus: (id: unknown, offsetTop: unknown) => void
   readonly handleTranscriptScroll: (scrollTop: unknown, scrollHeight: unknown, clientHeight: unknown) => void
   // Adds an @ mention of a workspace relative path to the prompt and focuses it.
   readonly insertFileMention: (path: string) => void
+  // Scrolls the transcript to the turn of a bookmarked answer.
+  readonly jumpToBookmark: (entryId: string) => void
   readonly jumpToLatest: () => void
   // Denies the plan, so Claude keeps planning.
   readonly keepPlanning: () => Promise<void>
@@ -235,6 +299,7 @@ export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
   readonly renderFocus: (oldContext: Readonly<Record<string, boolean>>, newContext: Readonly<Record<string, boolean>>) => string
   readonly renderScrollPosition: () => readonly [] | readonly [string, number]
   readonly reset: () => Promise<void>
+  readonly retryEntry: (entryId: string) => Promise<void>
   readonly runMessageAction: (action: MessageActionId, entryId: string) => Promise<void>
   readonly selectAddMenuItem: (id: AddMenuItemId) => Promise<void>
   readonly selectMentionFile: (path: string) => void
@@ -263,14 +328,23 @@ export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
   readonly submitPlan: () => Promise<void>
   readonly submitQuestion: () => Promise<void>
   readonly toggleAddMenu: () => void
+  // Folds or unfolds the Archived sessions group of the session history.
+  readonly toggleArchivedSessions: () => void
   readonly toggleBookmark: () => void
   readonly toggleFocusedQuestionOption: () => void
   readonly toggleHistory: () => void
   readonly toggleMessageMenu: (entryId: string) => void
   readonly toggleModelMenu: () => void
+  readonly togglePermissionDiff: () => void
   readonly togglePermissionMenu: () => void
+  // Opens or closes the scope menu of the always-allow option of the permission card.
+  readonly togglePermissionScope: () => void
   // Collapses or expands the pinned todos above the composer.
   readonly togglePinnedTodos: () => void
+  // Adds the answer of a turn to the Bookmarks list of the chat, or removes it.
+  readonly toggleResponseBookmark: (entryId: string) => void
+  // Opens or closes the Bookmarks list of the bookmarked answers.
+  readonly toggleResponseBookmarks: () => void
   // Shows or hides the subagent activity of an Agent tool call.
   readonly toggleTool: (toolId: string) => void
   // Clamps or expands a long prompt, see isLongPrompt.
@@ -331,6 +405,10 @@ const openChatClickRegex = /^(?:history|recentSession):/
 // Flips when the text field of a chosen Other option should get the focus.
 export const questionInputFocusContextKey = 'claude.questionInputFocus'
 
+// Flips when a command such as Go to Previous Prompt focuses an element of the
+// transcript.
+export const requestedFocusContextKey = 'claude.requestedFocus'
+
 export interface FocusTarget {
   readonly contextKey: string
   readonly menuSelector: string
@@ -338,7 +416,7 @@ export interface FocusTarget {
 }
 
 // The names of the options of the plan and permission cards, see handleEvent.
-const cardOptionPrefixes: readonly string[] = ['planOption:', 'permissionOption:']
+const cardOptionPrefixes: readonly string[] = ['planOption:', 'permissionDiff:', 'permissionOption:', 'permissionScope:']
 
 export const focusTargets: readonly FocusTarget[] = [
   {
@@ -361,6 +439,13 @@ export const focusTargets: readonly FocusTarget[] = [
   {
     contextKey: usagePanelContextKey,
     menuSelector: usagePanelFocusSelector,
+    triggerSelector: inputSelector,
+  },
+  // The Feedback dialog of /feedback and /bug takes the focus, and the prompt
+  // gets it back when the dialog closes.
+  {
+    contextKey: feedbackDialogContextKey,
+    menuSelector: feedbackInputSelector,
     triggerSelector: inputSelector,
   },
   // Like the Claude Code VS Code extension, the question card takes the focus
@@ -404,12 +489,17 @@ export const getFocusSelector = (
   newContext: Readonly<Record<string, boolean>>,
   messageMenuReturnSelector: string,
   questionInputSelector = '',
+  requestedFocusSelector = '',
 ): string => {
-  if (hasFlipped(oldContext, newContext, newChatFocusContextKey)) {
-    return inputSelector
-  }
-  if (questionInputSelector && hasFlipped(oldContext, newContext, questionInputFocusContextKey)) {
-    return questionInputSelector
+  // A toggle flips each time that its element should get the focus.
+  const toggles: readonly (readonly [string, string])[] = [
+    [newChatFocusContextKey, inputSelector],
+    [requestedFocusContextKey, requestedFocusSelector],
+    [questionInputFocusContextKey, questionInputSelector],
+  ]
+  const toggle = toggles.find(([key, selector]) => selector && hasFlipped(oldContext, newContext, key))
+  if (toggle) {
+    return toggle[1]
   }
   for (const target of focusTargets) {
     if (!oldContext[target.contextKey] && newContext[target.contextKey]) {
@@ -430,19 +520,34 @@ export const getFocusSelector = (
   return ''
 }
 
+/**
+The node process starts a run right away; it only writes the prompt to the CLI.
+A start that takes much longer means that the connection to the process was
+lost, because a call on a lost connection never settles.
+*/
+export const defaultStartTimeout = 15_000
+
+export const startTimeoutMessage = 'Claude did not respond. Press Enter to send the prompt again.'
+
 // All Claude views share one node process connection, so recreating a view
 // (for example after switching the side bar) does not restart that process.
 export const clientState: {
+  // Creates the client; mock data replaces it, see UseMockData.
+  create: (workspaceUri: string) => Promise<ClaudeClient>
   generation: number
   promise: Promise<ClaudeClient> | undefined
+  // How long the view waits for the node process to start a run.
+  startTimeout: number
 } = {
+  create: (workspaceUri) => createClaudeClient({ workspaceUri }),
   generation: 0,
   promise: undefined,
+  startTimeout: defaultStartTimeout,
 }
 
 export const createSharedClient = async (generation: number, workspaceUri: string): Promise<ClaudeClient> => {
   try {
-    return await createClaudeClient({ workspaceUri })
+    return await clientState.create(workspaceUri)
   } catch (error) {
     // Allow the next prompt to retry starting the node process, unless mock
     // data replaced the client in the meantime.
@@ -456,6 +561,26 @@ export const createSharedClient = async (generation: number, workspaceUri: strin
 export const getSharedClient = (workspaceUri: string): Promise<ClaudeClient> => {
   clientState.promise ||= createSharedClient(clientState.generation, workspaceUri)
   return clientState.promise
+}
+
+/**
+Forgets a client whose connection was lost, so that the next call connects to
+the node process again. A client that was replaced meanwhile stays.
+*/
+export const dropSharedClient = async (client: ClaudeClient): Promise<void> => {
+  const { generation, promise } = clientState
+  if (!promise) {
+    return
+  }
+  let current: ClaudeClient
+  try {
+    current = await promise
+  } catch {
+    return
+  }
+  if (current === client && clientState.generation === generation && clientState.promise === promise) {
+    clientState.promise = undefined
+  }
 }
 
 export const activeInstances = new Set<ActiveClaudeViewInstance>()
@@ -492,6 +617,18 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
   // The text field of an Other option that gets the focus when it is chosen.
   let questionInputFocusToggle = false
   let questionInputSelector = ''
+  // The element of the transcript that a command focuses, see
+  // requestedFocusContextKey.
+  let requestedFocusToggle = false
+  let requestedFocusSelector = ''
+  // The id of the prompt that Go to Previous Prompt or Go to Next Prompt
+  // focuses. Its focus event scrolls its turn to the top, see
+  // handlePromptFocus; other focus events of prompts, such as a click, do not.
+  let promptFocusId = ''
+  const requestFocus = (selector: string): void => {
+    requestedFocusSelector = selector
+    requestedFocusToggle = !requestedFocusToggle
+  }
   // The prompts sent in this view. The instance keeps them across New chat
   // and the switches between chats, which replace the state.
   let promptHistory: PromptHistory = emptyPromptHistory
@@ -525,6 +662,19 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
   let activeFileRequest = 0
   // Whether saved state was restored, so that the view shows an earlier chat.
   let restored = false
+  // Incremented for each start of a prompt, and when Stop cancels a start that
+  // has not answered, so that only the latest start is shown.
+  let startRequest = 0
+  // The composer prompt that is being started, so that Enter does not queue
+  // it a second time while its start has not answered.
+  let startingComposerPrompt = ''
+  // The prompt that is being started, until its start answered.
+  let pendingStart:
+    | { readonly attachments: readonly string[]; readonly cancel: () => void; readonly fromComposer: boolean; readonly prompt: string }
+    | undefined
+  // The runs that continue while another chat is shown, with the chat in the
+  // session history that gets their output, see followBackgroundRun.
+  const backgroundRuns = new Map<string, { readonly chatId: string }>()
   // Scrolls the transcript to its last line when the chat changed, while it
   // follows new output, see transcriptScrolledUp.
   const transcriptScroller = createTranscriptScroller()
@@ -591,27 +741,41 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
   }
 
   /**
-  Reads the file of the active editor for its chip in the composer. Returns
-  whether the editor could tell.
+  Reads the file of the active editor and its selected lines for its chip in
+  the composer. Returns whether the editor could tell.
   */
   const refreshActiveFile = async (): Promise<boolean> => {
     const request = ++activeFileRequest
     let activeFile: string
+    let selections: readonly number[]
     try {
       await workspacePromise
-      activeFile = getWorkspaceRelativePath(await getActiveEditorUri(), state.cwd)
+      const [uri, editorSelections] = await Promise.all([getActiveEditorUri(), getActiveEditorSelections()])
+      activeFile = getWorkspaceRelativePath(uri, state.cwd)
+      selections = editorSelections
     } catch {
       // The editor is from a version without the active editor, or is closing.
       // The chip stays as it is.
       return false
     }
-    if (disposed || request !== activeFileRequest || activeFile === state.activeFile) {
+    if (disposed || request !== activeFileRequest) {
+      return true
+    }
+    const lines = activeFile ? getSelectionLines(selections) : []
+    const [selectionStart, selectionEnd] = lines.length === 0 ? [0, 0] : lines
+    const fileChanged = activeFile !== state.activeFile
+    const selectionChanged = selectionStart !== state.activeSelectionStart || selectionEnd !== state.activeSelectionEnd
+    if (!fileChanged && !selectionChanged) {
       return true
     }
     state.activeFile = activeFile
+    state.activeSelectionStart = selectionStart
+    state.activeSelectionEnd = selectionEnd
     // Like the Claude Code VS Code extension, a dismissed chip comes back for
-    // the next file.
-    state.activeFileDismissed = false
+    // the next file, and for newly selected lines.
+    if (fileChanged || selectionStart > 0) {
+      state.activeFileDismissed = false
+    }
     requestRerender()
     return true
   }
@@ -677,18 +841,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
 
   const applySnapshot = (snapshot: Readonly<RunSnapshot>): void => {
     syncResolvedModel(snapshot)
-    updateEntry(snapshot.id, (entry) => ({
-      ...entry,
-      blocks: snapshot.blocks,
-      error: snapshot.error,
-      errorDetail: snapshot.errorDetail,
-      errorKind: snapshot.errorKind,
-      ...(snapshot.messageId && { messageId: snapshot.messageId }),
-      output: snapshot.output,
-      rateLimit: snapshot.rateLimit,
-      ...(snapshot.sessionId && { sessionId: snapshot.sessionId }),
-      status: snapshot.status,
-    }))
+    updateEntry(snapshot.id, (entry) => applyRunSnapshot(entry, snapshot))
     if (snapshot.sessionId) {
       state.sessionId = snapshot.sessionId
       // A forked chat continues in its own session from now on.
@@ -761,6 +914,18 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
 
   const isPlanShown = (requestId: string): boolean => state.plan?.pending.requestId === requestId
 
+  // Reads the file of an Edit permission, so that the diff of the card can show
+  // line numbers. The card is updated only while it still shows that request.
+  const loadPermissionEditPosition = async (pending: Readonly<PendingPermission>): Promise<void> => {
+    const editPosition = await getPermissionEditPosition(pending)
+    const card = state.permission
+    if (!editPosition || card?.pending.requestId !== pending.requestId) {
+      return
+    }
+    state.permission = { ...card, editPosition }
+    requestRerender()
+  }
+
   /**
   Shows the tool call that the run waits for the permission of, such as an
   Edit in manual mode, and hides it once the run no longer waits.
@@ -770,6 +935,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     if (pending && !answeredPermissions.has(pending.requestId)) {
       if (state.permission?.runId !== snapshot.id || state.permission.pending.requestId !== pending.requestId) {
         state.permission = createPermissionCard(snapshot.id, pending)
+        void loadPermissionEditPosition(pending)
       }
       return
     }
@@ -785,7 +951,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
   instead of a denied call. Allowing all edits also switches the view to the
   accept edits mode, like the CLI does for the session.
   */
-  const answerPermission = async (decision: PermissionDecision, permissionModeId = '', feedback = ''): Promise<void> => {
+  const answerPermission = async (decision: PermissionDecision, permissionModeId = '', feedback = '', scope = ''): Promise<void> => {
     const card = state.permission
     if (!card || card.submitting) {
       return
@@ -795,7 +961,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     requestRerender()
     try {
       const client = await getClient()
-      await client.answerPermission(card.runId, card.pending.requestId, decision, feedback)
+      await client.answerPermission(card.runId, card.pending.requestId, decision, feedback, scope)
       if (permissionModeId) {
         state.selectedPermissionMode = permissionModeId
       }
@@ -810,7 +976,35 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
   }
 
   const choosePermission = async (option: Readonly<PermissionOption>): Promise<void> => {
-    await answerPermission(option.decision, option.id === 'allowAll' ? 'acceptEdits' : '')
+    // "Yes, allow … for" saves its rule to the chosen scope.
+    const scope = option.decision === 'allowAlways' ? state.permission?.scope || '' : ''
+    await answerPermission(option.decision, option.id === 'allowAll' ? 'acceptEdits' : '', '', scope)
+  }
+
+  // Collapses or expands the diff of the edit. The choices of the card stay.
+  const toggleDiffCollapsed = (): void => {
+    if (!state.permission) {
+      return
+    }
+    state.permission = { ...state.permission, collapsed: !state.permission.collapsed }
+    requestRerender()
+  }
+
+  // Opens or closes the scope menu, and chooses a scope of it.
+  const toggleScopeMenu = (): void => {
+    if (!state.permission) {
+      return
+    }
+    state.permission = { ...state.permission, scopeMenuOpen: !state.permission.scopeMenuOpen }
+    requestRerender()
+  }
+
+  const selectPermissionScope = (id: string): void => {
+    if (!state.permission || !isPermissionScope(id)) {
+      return
+    }
+    state.permission = { ...state.permission, scope: id, scopeMenuOpen: false }
+    requestRerender()
   }
 
   // The choices of the shown permission card, which depend on the tool.
@@ -899,6 +1093,43 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     }
   }
 
+  // Opens the Feedback dialog of the /feedback and /bug commands.
+  const openFeedbackDialog = (): void => {
+    state.feedbackDialog = { ...closedFeedbackDialog, visible: true }
+    requestRerender()
+  }
+
+  // Input, focus and blur of the text field of the Feedback dialog. Only the
+  // Send button depends on the text, so the view renders again only when it
+  // or the length note changes.
+  const handleFeedbackDialogEvent = (event: Readonly<ViewEvent>): void => {
+    if (!state.feedbackDialog.visible) {
+      return
+    }
+    if (event.type === 'input') {
+      const text = getEventValue(event)
+      const { text: before } = state.feedbackDialog
+      state.feedbackDialog = { ...state.feedbackDialog, text }
+      if (canSendFeedback(before) !== canSendFeedback(text) || isFeedbackTooLong(before) !== isFeedbackTooLong(text)) {
+        requestRerender()
+      }
+    } else if (event.type === 'focus' || event.type === 'blur') {
+      state.feedbackDialog = { ...state.feedbackDialog, focused: event.type === 'focus' }
+    }
+  }
+
+  // Sends the feedback as a new issue, with the text in its body. The dialog
+  // closes and the issue page opens in the browser, where the user submits it.
+  const sendFeedback = async (): Promise<void> => {
+    const { text } = state.feedbackDialog
+    if (!canSendFeedback(text)) {
+      return
+    }
+    state.feedbackDialog = closedFeedbackDialog
+    requestRerender()
+    await openExternalUrl(getFeedbackIssueUrl(reportProblemUrl, text))
+  }
+
   // Typing in the text field of an Other option.
   const updateQuestionOtherText = (questionIndex: number, value: string): void => {
     if (!state.question) {
@@ -921,10 +1152,14 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     }
   }
 
-  // Clicks on the options of the plan and permission cards, by name.
+  // Clicks on the options and the diff toggle of the plan and permission cards, by name.
   const chooseCardOption = async (name: string): Promise<void> => {
     if (name.startsWith('planOption:')) {
       await instance.choosePlanOption(name.slice('planOption:'.length))
+    } else if (name.startsWith('permissionScope:')) {
+      instance.choosePermissionScope(name.slice('permissionScope:'.length))
+    } else if (name === permissionDiffToggleName) {
+      instance.togglePermissionDiff()
     } else {
       await instance.choosePermissionOption(name.slice('permissionOption:'.length))
     }
@@ -1140,12 +1375,14 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     commandsLoad = 'loading'
     const request = ++commandsRequest
     let commands: ClaudeViewState['cliCommands'] | undefined
+    let models: readonly CliModel[] = []
     try {
       const client = await getClient()
       await loadSettings()
-      const { commands: listed, error } = await client.listCommands({ cwd: state.cwd, ...getEnvironmentOption(state) })
+      const { commands: listed, error, models: listedModels } = await client.listCommands({ cwd: state.cwd, ...getEnvironmentOption(state) })
       if (!error) {
         commands = listed
+        models = listedModels
       }
     } catch {
       // The node process cannot start, or is from a version without the
@@ -1155,11 +1392,21 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       return
     }
     commandsLoad = 'loaded'
-    if (!commands || JSON.stringify(commands) === JSON.stringify(state.cliCommands)) {
-      return
+    // The models that a prompt resolved come first: they are the ones the CLI
+    // used. The models of the initialize response name the rest before a prompt.
+    const resolvedModels = { ...getCliResolvedModels(models), ...state.resolvedModels }
+    let changed = false
+    if (commands && JSON.stringify(commands) !== JSON.stringify(state.cliCommands)) {
+      state.cliCommands = commands
+      changed = true
     }
-    state.cliCommands = commands
-    requestRerender()
+    if (JSON.stringify(resolvedModels) !== JSON.stringify(state.resolvedModels)) {
+      state.resolvedModels = resolvedModels
+      changed = true
+    }
+    if (changed) {
+      requestRerender()
+    }
   }
 
   /**
@@ -1293,14 +1540,91 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     }
   }
 
+  // Stops a run and ends the Claude CLI process of its chat.
+  const endChatRun = async (runId: string, sessionId: string): Promise<void> => {
+    if (runId) {
+      try {
+        const client = await getClient()
+        await client.stopRun(runId)
+      } catch {
+        // The run may already have finished.
+      }
+    }
+    await endChatSession(sessionId)
+  }
+
+  const updateHistoryChat = (chatId: string, update: (chat: Readonly<ClaudeChat>) => ClaudeChat): void => {
+    state.history = state.history.map((chat) => (chat.id === chatId ? update(chat) : chat))
+  }
+
+  /**
+  Follows a run of a chat in the session history while another chat is shown,
+  like the Claude Code VS Code extension, where a task keeps running when
+  another one is opened. Its output goes to the chat in the history. When the
+  run ends, the Claude CLI process of the chat ends, like at the end of a
+  chat. Opening the chat follows the run in the view again, see showChat.
+  */
+  const followBackgroundRun = async (chatId: string, runId: string): Promise<void> => {
+    if (backgroundRuns.has(runId)) {
+      return
+    }
+    const follower = { chatId }
+    backgroundRuns.set(runId, follower)
+    const isFollowed = (): boolean => !disposed && backgroundRuns.get(runId) === follower
+    let version = -1
+    let sessionId = state.history.find((chat) => chat.id === chatId)?.sessionId || ''
+    try {
+      while (isFollowed()) {
+        const client = await getClient()
+        const snapshot = await client.readRun(runId, version)
+        if (!isFollowed()) {
+          return
+        }
+        ;({ version } = snapshot)
+        sessionId = snapshot.sessionId || sessionId
+        updateHistoryChat(chatId, (chat) => applyChatSnapshot(chat, snapshot))
+        requestRerender()
+        if (snapshot.status !== 'running') {
+          return
+        }
+      }
+    } catch (error) {
+      if (!isFollowed()) {
+        return
+      }
+      updateHistoryChat(chatId, (chat) => ({
+        ...chat,
+        entries: chat.entries.map((entry) =>
+          entry.id === runId ? { ...entry, error: getErrorMessage(error), errorKind: 'unknown', status: 'failed' } : entry,
+        ),
+      }))
+      requestRerender()
+    } finally {
+      if (isFollowed()) {
+        backgroundRuns.delete(runId)
+        if (sessionId !== state.sessionId) {
+          void endChatSession(sessionId)
+        }
+      }
+    }
+  }
+
   // Shows a chat, keeping the history, workspace, login, usage limit and
   // chosen mode. Those belong to the account rather than to a chat.
   const showChat = (
-    chat: Readonly<Pick<ClaudeViewState, 'bookmarked' | 'chatId' | 'chatUpdatedAt' | 'entries' | 'forkSource' | 'sessionId' | 'title'>>,
+    chat: Readonly<
+      Pick<ClaudeViewState, 'bookmarked' | 'bookmarkedResponses' | 'chatId' | 'chatUpdatedAt' | 'entries' | 'forkSource' | 'sessionId' | 'title'>
+    >,
     history: ClaudeViewState['history'],
   ): void => {
     followedRunId = ''
-    if (state.sessionId !== chat.sessionId) {
+    // A running turn keeps running when another chat is shown. Its chat in the
+    // history is the one with the entries of the open chat.
+    const backgroundRunId = state.activeRunId
+    const backgroundChat = backgroundRunId ? history.find((item) => item.entries === state.entries) : undefined
+    if (backgroundChat) {
+      void followBackgroundRun(backgroundChat.id, backgroundRunId)
+    } else if (state.sessionId !== chat.sessionId) {
       void endChatSession(state.sessionId)
     }
     // Prompts still queued belong to the chat they were typed in, so they go
@@ -1312,6 +1636,8 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       account: state.account,
       activeFile: state.activeFile,
       activeFileDismissed: state.activeFileDismissed,
+      activeSelectionEnd: state.activeSelectionEnd,
+      activeSelectionStart: state.activeSelectionStart,
       attachments: returned.attachments,
       cliCommands: state.cliCommands,
       cwd: state.cwd,
@@ -1328,6 +1654,14 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       selectedPermissionMode: state.selectedPermissionMode,
       settings: state.settings,
       unavailable: state.unavailable,
+    }
+    // The view follows the running turn of the opened chat again.
+    const runningId = getRunningEntryId(chat.entries)
+    if (runningId) {
+      backgroundRuns.delete(runningId)
+      state.activeRunId = runningId
+      scheduleRunElapsedRerender()
+      void followRun(runningId)
     }
     transcriptScroller.scrollToBottom()
     schedulePromptCacheRerender()
@@ -1381,6 +1715,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     showChat(
       {
         bookmarked: false,
+        bookmarkedResponses: state.bookmarkedResponses.filter((id) => entries.some((entry) => entry.id === id)),
         chatId: '',
         chatUpdatedAt: entries.at(-1)?.createdAt || 0,
         entries,
@@ -1418,10 +1753,11 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     if (disposed || state.starting) {
       return
     }
-    await instance.stop()
+    // A running turn of the open chat keeps running, see showChat.
     showChat(
       {
         bookmarked: false,
+        bookmarkedResponses: [],
         chatId: '',
         chatUpdatedAt: session.updatedAt,
         entries,
@@ -1431,6 +1767,24 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       },
       archiveCurrentChat(),
     )
+  }
+
+  // The bookmark button under an answer, the Bookmarks list and its items.
+  // Returns whether the name was one of them.
+  const handleResponseBookmarkClick = (name: string): boolean => {
+    if (name === toggleResponseBookmarksName) {
+      instance.toggleResponseBookmarks()
+      return true
+    }
+    if (name.startsWith('bookmarkResponse:')) {
+      instance.toggleResponseBookmark(name.slice('bookmarkResponse:'.length))
+      return true
+    }
+    if (name.startsWith('jumpToBookmark:')) {
+      instance.jumpToBookmark(name.slice('jumpToBookmark:'.length))
+      return true
+    }
+    return false
   }
 
   // Clicks on items of lists, such as `permission:plan`.
@@ -1499,12 +1853,20 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       instance.removeQueuedPrompt(Number(name.slice('removeQueued:'.length)))
       return
     }
+    if (name.startsWith('retryEntry:')) {
+      await instance.retryEntry(name.slice('retryEntry:'.length))
+      return
+    }
     if (name.startsWith('openToolFile:')) {
       await instance.openToolCallFile(name.slice('openToolFile:'.length))
       return
     }
     if (name.startsWith('copyResponse:')) {
       await instance.copyResponse(name.slice('copyResponse:'.length))
+      return
+    }
+    if (name.startsWith(copyErrorPrefix)) {
+      await instance.copyError(name.slice(copyErrorPrefix.length))
       return
     }
     if (name.startsWith(codeBlockCopyPrefix)) {
@@ -1532,11 +1894,17 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
   const setComposerFocused = async (focused: boolean): Promise<void> => {
     const historyKeysBefore = JSON.stringify(getPromptHistoryKeyContext(state, promptHistory))
     state.composerFocused = focused
+    // Typing goes to the prompt once it has the focus, so a session history
+    // that covers the prompt closes.
+    const closesHistory = focused && state.historyVisible
+    if (closesHistory) {
+      state.historyVisible = false
+    }
     if (focused) {
       // For example whether Enter sends the prompt.
       await loadSettings()
     }
-    if (historyKeysBefore !== JSON.stringify(getPromptHistoryKeyContext(state, promptHistory))) {
+    if (closesHistory || historyKeysBefore !== JSON.stringify(getPromptHistoryKeyContext(state, promptHistory))) {
       requestRerender()
     }
   }
@@ -1719,6 +2087,9 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       })),
       placeholder: 'Run a slash command',
     })
+    // Closing the list without a choice leaves the focus on the page, so the
+    // prompt gets it back, like after the menus of the composer.
+    instance.focusInput()
     if (typeof picked === 'string' && picked) {
       await selectCliCommand(picked)
     }
@@ -1762,16 +2133,20 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         await instance.attachFile()
         return
       }
-      case 'bookmarks':
-      case 'resumeSession': {
-        if (!state.historyVisible) {
-          instance.toggleHistory()
+      case 'bookmarks': {
+        if (!state.responseBookmarksVisible) {
+          instance.toggleResponseBookmarks()
         }
         return
       }
       case 'browseCommands':
       case 'help': {
         await browseCommands()
+        return
+      }
+      case 'bugReport':
+      case 'feedback': {
+        openFeedbackDialog()
         return
       }
       case 'clear':
@@ -1811,6 +2186,12 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         await openExternalUrl(reportProblemUrl)
         return
       }
+      case 'resumeSession': {
+        if (!state.historyVisible) {
+          instance.toggleHistory()
+        }
+        return
+      }
       case 'rewind': {
         await rewind()
         return
@@ -1825,7 +2206,9 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
   /**
   Sends a command of the Claude CLI as a prompt, like typing it. A command that
   needs an argument, such as /model, is put in the prompt instead, so the user
-  can add the argument.
+  can add the argument. A command typed after other text, such as "hello /mod",
+  only replaces the slash command being typed, like in the Claude Code VS Code
+  extension, and is not sent.
   */
   const selectCliCommand = async (name: string): Promise<void> => {
     const command = state.cliCommands.find((candidate) => candidate.name === name)
@@ -1833,8 +2216,9 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       return
     }
     state.slashMenu = closedSlashMenu
-    if (needsCommandArgument(command.argumentHint)) {
-      state.prompt = `/${command.name} `
+    const textBefore = replaceSlashQuery(state.prompt, '')
+    if (needsCommandArgument(command.argumentHint) || textBefore.trim()) {
+      state.prompt = replaceSlashQuery(state.prompt, `/${command.name} `)
       // The context change requests focus for the prompt, also after a click
       // on the menu.
       newChatFocusToggle = !newChatFocusToggle
@@ -1845,10 +2229,124 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     await instance.submit()
   }
 
+  // Stops a run whose start answered after the view stopped waiting for it.
+  const stopLateRun = async (client: ClaudeClient, runPromise: Readonly<Promise<RunSnapshot>>): Promise<void> => {
+    try {
+      const snapshot = await runPromise
+      if (snapshot.status === 'running') {
+        await client.stopRun(snapshot.id)
+      }
+    } catch {
+      // The run did not start, or the connection is lost.
+    }
+  }
+
+  /**
+  Waits until the node process started a run. Returns undefined when Stop
+  cancelled the start meanwhile. A run that starts after that is stopped.
+  */
+  const waitForStart = async (
+    client: ClaudeClient,
+    runPromise: Readonly<Promise<RunSnapshot>>,
+    cancelled: Readonly<Promise<undefined>>,
+  ): Promise<RunSnapshot | undefined> => {
+    let snapshot: RunSnapshot | undefined
+    try {
+      snapshot = await withTimeout(Promise.race([runPromise, cancelled]), clientState.startTimeout, startTimeoutMessage)
+    } catch (error) {
+      if (error instanceof TimeoutError) {
+        // A call on a lost connection never settles, so the next prompt
+        // connects again.
+        void stopLateRun(client, runPromise)
+        void dropSharedClient(client)
+      }
+      throw error
+    }
+    if (!snapshot) {
+      void stopLateRun(client, runPromise)
+    }
+    return snapshot
+  }
+
+  /**
+  Adds the turn of a started run to the chat and follows it. Returns whether
+  the run already ended, so that the queue goes on.
+  */
+  const showStartedRun = (
+    snapshot: Readonly<RunSnapshot>,
+    prompt: string,
+    attachments: readonly string[],
+    fromComposer: boolean,
+    modelChoice: string,
+  ): boolean => {
+    modelChoiceRun = { choice: modelChoice, runId: snapshot.id }
+    syncResolvedModel(snapshot)
+    state.chatUpdatedAt = Date.now()
+    state.entries = [
+      ...state.entries,
+      {
+        attachments,
+        blocks: snapshot.blocks,
+        createdAt: Date.now(),
+        error: snapshot.error,
+        errorDetail: snapshot.errorDetail,
+        errorKind: snapshot.errorKind,
+        id: snapshot.id,
+        ...(snapshot.messageId && { messageId: snapshot.messageId }),
+        output: snapshot.output,
+        prompt,
+        ...(snapshot.promptId && { promptId: snapshot.promptId }),
+        rateLimit: snapshot.rateLimit,
+        ...(snapshot.sessionId && { sessionId: snapshot.sessionId }),
+        status: snapshot.status,
+      },
+    ]
+    if (fromComposer) {
+      setPromptHistory(addPromptHistoryEntry(promptHistory, prompt))
+      // Text typed while the prompt was starting stays.
+      if (state.prompt.trim() === prompt) {
+        state.prompt = ''
+      }
+      // Keep files attached while the run was starting.
+      state.attachments = state.attachments.filter((path) => !attachments.includes(path))
+    }
+    // Like the Claude Code VS Code extension, a new prompt shows its turn
+    // and follows its output, also when the transcript was scrolled up.
+    state.transcriptScrolledUp = false
+    state.promptNavigation = null
+    transcriptScroller.scrollToBottom()
+    if (snapshot.status !== 'running') {
+      return shouldRunQueueAfter(snapshot.status)
+    }
+    // Mock runs reuse the ids of control requests.
+    answeredQuestions.clear()
+    answeredPlans.clear()
+    answeredPermissions.clear()
+    state.activeRunId = snapshot.id
+    scheduleRunElapsedRerender()
+    void followRun(snapshot.id)
+    return false
+  }
+
+  // Ends the start of a prompt that was not cancelled.
+  const endStart = (runEnded: boolean): void => {
+    pendingStart = undefined
+    startingComposerPrompt = ''
+    state.starting = false
+    requestRerender()
+    if (runEnded) {
+      runNextQueuedPrompt()
+    }
+  }
+
   // Sends a prompt with the given attachments to the Claude CLI and adds its
   // turn to the chat. The prompt of the composer is cleared only when it was
   // the prompt that was sent.
   const startPrompt = async (prompt: string, attachments: readonly string[], fromComposer: boolean): Promise<void> => {
+    const request = ++startRequest
+    const cancelled = Promise.withResolvers<undefined>()
+    pendingStart = { attachments, cancel: (): void => cancelled.resolve(undefined), fromComposer, prompt }
+    startingComposerPrompt = fromComposer ? prompt : ''
     state.starting = true
     state.error = ''
     state.info = ''
@@ -1858,12 +2356,16 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     try {
       const client = await getClient()
       await loadSettings()
+      if (request !== startRequest) {
+        // Stop cancelled the start before the prompt was sent.
+        return
+      }
       const permissionMode = getPermissionCliValue(state.selectedPermissionMode)
       // The first prompt of a forked chat continues the session it was
       // forked from, in a new session.
       const fork = state.sessionId ? null : state.forkSource
       const modelChoice = state.selectedModel
-      const snapshot = await client.startRun({
+      const runPromise = client.startRun({
         cwd: state.cwd,
         prompt: getPromptWithAttachments(prompt, attachments),
         sessionId: fork ? fork.sessionId : state.sessionId,
@@ -1872,66 +2374,47 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         ...(permissionMode && { permissionMode }),
         ...getModelRunOptions(modelChoice, state.selectedEffort, state.selectedUltracode),
       })
-      modelChoiceRun = { choice: modelChoice, runId: snapshot.id }
-      syncResolvedModel(snapshot)
-      state.chatUpdatedAt = Date.now()
-      state.entries = [
-        ...state.entries,
-        {
-          attachments,
-          blocks: snapshot.blocks,
-          createdAt: Date.now(),
-          error: snapshot.error,
-          errorDetail: snapshot.errorDetail,
-          errorKind: snapshot.errorKind,
-          id: snapshot.id,
-          ...(snapshot.messageId && { messageId: snapshot.messageId }),
-          output: snapshot.output,
-          prompt,
-          ...(snapshot.promptId && { promptId: snapshot.promptId }),
-          rateLimit: snapshot.rateLimit,
-          ...(snapshot.sessionId && { sessionId: snapshot.sessionId }),
-          status: snapshot.status,
-        },
-      ]
-      if (fromComposer) {
-        setPromptHistory(addPromptHistoryEntry(promptHistory, prompt))
-        state.prompt = ''
-      }
-      // Like the Claude Code VS Code extension, a new prompt shows its turn
-      // and follows its output, also when the transcript was scrolled up.
-      state.transcriptScrolledUp = false
-      transcriptScroller.scrollToBottom()
-      if (fromComposer) {
-        // Keep files attached while the run was starting.
-        state.attachments = state.attachments.filter((path) => !attachments.includes(path))
-      }
-      if (snapshot.status === 'running') {
-        // Mock runs reuse the ids of control requests.
-        answeredQuestions.clear()
-        answeredPlans.clear()
-        answeredPermissions.clear()
-        state.activeRunId = snapshot.id
-        scheduleRunElapsedRerender()
-        void followRun(snapshot.id)
-      } else {
-        runEnded = shouldRunQueueAfter(snapshot.status)
+      const snapshot = await waitForStart(client, runPromise, cancelled.promise)
+      if (snapshot && request === startRequest) {
+        runEnded = showStartedRun(snapshot, prompt, attachments, fromComposer, modelChoice)
       }
     } catch (error) {
-      state.error = getErrorMessage(error)
-      if (!fromComposer) {
-        // The prompt goes back to the front of the queue, so that its text is
-        // not lost. It is not sent again automatically, which would retry a
-        // failing start.
-        state.queuedPrompts = [...enqueuePrompt([], prompt, attachments), ...state.queuedPrompts]
+      if (request === startRequest) {
+        state.error = getErrorMessage(error)
+        if (!fromComposer) {
+          // The prompt goes back to the front of the queue, so that its text
+          // is not lost. It is not sent again automatically, which would retry
+          // a failing start.
+          state.queuedPrompts = [...enqueuePrompt([], prompt, attachments), ...state.queuedPrompts]
+        }
       }
     } finally {
-      state.starting = false
-      requestRerender()
-      if (runEnded) {
-        runNextQueuedPrompt()
+      // A cancelled start was already ended by Stop.
+      if (request === startRequest) {
+        endStart(runEnded)
       }
     }
+  }
+
+  /**
+  Stop while a prompt starts: the view stops waiting for the node process, so
+  that a start that does not answer cannot keep the view busy. A prompt of the
+  composer stays there, and a queued prompt goes back to the front of the
+  queue.
+  */
+  const cancelStart = (): void => {
+    const start = pendingStart
+    startRequest++
+    pendingStart = undefined
+    startingComposerPrompt = ''
+    state.starting = false
+    if (start) {
+      start.cancel()
+      if (!start.fromComposer) {
+        state.queuedPrompts = [...enqueuePrompt([], start.prompt, start.attachments), ...state.queuedPrompts]
+      }
+    }
+    requestRerender()
   }
 
   /**
@@ -1961,7 +2444,17 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
   // The ids of the sessions that the session history shows for its filter, in
   // the order that the arrow keys move the highlight through.
   const getVisibleHistoryIds = (): readonly string[] =>
-    getHistoryItemIds(getVisibleHistorySections(state.history, getCurrentChat(state), Date.now(), state.savedSessions, state.historyFilter))
+    getHistoryItemIds(
+      getVisibleHistorySections(
+        state.history,
+        getCurrentChat(state),
+        Date.now(),
+        state.savedSessions,
+        state.historyFilter,
+        state.settings.archiveInactiveSessions,
+        state.archivedSessionsExpanded,
+      ),
+    )
 
   // Typing narrows the session history. The highlight goes back to the first
   // session that is shown.
@@ -1983,6 +2476,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
   // Text fields that handle their own events, by name.
   const fieldEventHandlers = new Map<string, (event: Readonly<ViewEvent>) => void>([
     [planFeedbackName, handlePlanFeedbackEvent],
+    [feedbackDialogFieldName, handleFeedbackDialogEvent],
     [permissionFeedbackName, handlePermissionFeedbackEvent],
     [historyFilterName, handleHistoryFilterEvent],
   ])
@@ -2012,9 +2506,9 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     },
     async acceptMessageMenu(): Promise<void> {
       const { entryId, selectedIndex } = state.messageMenu
-      const action = messageActions[getMessageMenuSelectedIndex(selectedIndex)].id
-      if (entryId) {
-        await instance.runMessageAction(action, entryId)
+      const index = getMessageMenuSelectedIndex(selectedIndex)
+      if (entryId && index !== noMessageActionSelected) {
+        await instance.runMessageAction(messageActions[index].id, entryId)
       }
     },
     acceptModelMenu(): void {
@@ -2082,31 +2576,48 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         await choosePermission(option)
       }
     },
+    choosePermissionScope(id: string): void {
+      selectPermissionScope(id)
+    },
     async choosePlanOption(id: string): Promise<void> {
       const option = findPlanOption(id)
       if (option) {
         await choosePlan(option)
       }
     },
+    // Like Escape in the Claude Code VS Code extension, closing a popup returns
+    // the focus to the prompt instead of leaving it on the button that opened it.
     closeAddMenu(): void {
       state.addMenu = closedAddMenu
+      instance.focusInput()
+    },
+    // The report stays for the next time the panel opens, while it reads the
+    // usage again.
+    // Escape and Cancel close the dialog without sending the feedback.
+    closeFeedbackDialog(): void {
+      if (!state.feedbackDialog.visible) {
+        return
+      }
+      state.feedbackDialog = closedFeedbackDialog
       requestRerender()
     },
     // The first Escape clears the search, the next one closes the session
-    // history.
+    // history and focuses the prompt. The search keeps the focus while it has a
+    // filter.
     closeHistory(): void {
       if (state.historyFilter) {
         state.historyFilter = ''
         state.historySelectedIndex = 0
+        requestRerender()
       } else {
         state.historyVisible = false
+        instance.focusInput()
       }
-      requestRerender()
     },
     // Keeps the typed text, but hides the picker until the prompt changes.
     closeMentionMenu(): void {
       state.mentionMenu = { ...state.mentionMenu, dismissedPrompt: state.prompt }
-      requestRerender()
+      instance.focusInput()
     },
     // A click outside of an open menu closes it, and the prompt keeps its text.
     closeMenus(): void {
@@ -2129,20 +2640,18 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     },
     closeModelMenu(): void {
       state.modelMenu = closedModelMenu
-      requestRerender()
+      instance.focusInput()
     },
     closePermissionMenu(): void {
       state.permissionMenu = closedPermissionMenu
       state.modelMenu = closedModelMenu
-      requestRerender()
+      instance.focusInput()
     },
     // Keeps the prompt, but hides its menu until the prompt changes.
     closeSlashMenu(): void {
       state.slashMenu = { ...state.slashMenu, dismissedPrompt: state.prompt }
-      requestRerender()
+      instance.focusInput()
     },
-    // The report stays for the next time the panel opens, while it reads the
-    // usage again.
     closeUsagePanel(): void {
       if (!state.usagePanel.visible) {
         return
@@ -2169,6 +2678,17 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       }
       try {
         await writeClipboardText(getCodeBlockCopyText(code.lines))
+      } catch (error) {
+        showError(error)
+      }
+    },
+    async copyError(entryId: string): Promise<void> {
+      const entry = state.entries.find((item) => item.id === entryId)
+      if (!entry || !hasEntryErrorRow(entry)) {
+        return
+      }
+      try {
+        await writeClipboardText(getEntryErrorCopyText(entry, state.account))
       } catch (error) {
         showError(error)
       }
@@ -2219,19 +2739,25 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       if (activeInstances.size === 0) {
         carryAttachments(state.attachments)
       }
-      if (state.activeRunId) {
-        try {
-          const client = await getClient()
-          await client.stopRun(state.activeRunId)
-        } catch {
-          // The run may already have finished.
-        }
+      // The runs of other chats end with the view as well.
+      const runs = [{ runId: state.activeRunId, sessionId: state.sessionId }]
+      for (const [runId, { chatId }] of backgroundRuns) {
+        runs.push({ runId, sessionId: state.history.find((chat) => chat.id === chatId)?.sessionId || '' })
       }
-      await endChatSession(state.sessionId)
+      backgroundRuns.clear()
+      await Promise.all(runs.map(async (run: Readonly<{ runId: string; sessionId: string }>) => endChatRun(run.runId, run.sessionId)))
     },
     focusInput(): void {
       // The context change requests focus for the prompt, see getFocusSelector.
       newChatFocusToggle = !newChatFocusToggle
+      requestRerender()
+    },
+    focusLastMessage(): void {
+      const selector = getLastMessageSelector(state.entries)
+      if (!selector) {
+        return
+      }
+      requestFocus(selector)
       requestRerender()
     },
     getComponentState(): ClaudeViewState {
@@ -2242,6 +2768,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         [addMenuContextKey]: state.addMenu.visible,
         'claude.chatFocus': true,
         'claude.running': isBusy(state),
+        [feedbackDialogContextKey]: state.feedbackDialog.visible,
         // The keys of the @ picker work while the prompt has the focus.
         [mentionMenuContextKey]: isMentionMenuOpen(state) && state.composerFocused,
         [messageMenuContextKey]: Boolean(state.messageMenu.entryId),
@@ -2249,6 +2776,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         [newChatFocusContextKey]: newChatFocusToggle,
         [permissionMenuContextKey]: state.permissionMenu.visible,
         [questionInputFocusContextKey]: questionInputFocusToggle,
+        [requestedFocusContextKey]: requestedFocusToggle,
         // The keys of the / menu work while the prompt has the focus.
         [slashMenuContextKey]: isSlashMenuOpen(state) && state.composerFocused,
         [usagePanelContextKey]: state.usagePanel.visible,
@@ -2259,6 +2787,31 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         ...getPromptHistoryKeyContext(state, promptHistory),
         ...getPermissionKeyContext(state),
       }
+    },
+    // The view renders again after each scroll event, so the button appears
+    // or disappears without an extra render.
+    goToPrompt(delta: number): void {
+      const current = state.promptNavigation
+      const index = getPromptNavigationTarget(state.entries, current?.entryId || '', delta)
+      const entry = getItemAt(state.entries, index)
+      if (!entry) {
+        return
+      }
+      // A turn behind Show older messages is shown first.
+      if (index < getFirstShownEntry(state.entries.length, state.firstShownEntry)) {
+        state.firstShownEntry = index
+      }
+      if (current?.entryId === entry.id && current.scrollTop >= 0) {
+        // At the first or latest prompt, the transcript stays at that prompt.
+        // The prompt may have the focus already, so it gets no focus event.
+        state.transcriptScrolledUp = true
+        transcriptScroller.scrollTo(current.scrollTop)
+      } else {
+        state.promptNavigation = { entryId: entry.id, scrollTop: -1 }
+      }
+      promptFocusId = getPromptElementId(index)
+      requestFocus(`#${promptFocusId}`)
+      requestRerender()
     },
     async handleEvent(event: Readonly<ViewEvent>): Promise<void> {
       activeInstances.delete(instance)
@@ -2291,7 +2844,18 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         await setComposerFocused(event.type === 'focus')
         return
       }
-      if (event.type !== 'click') {
+      // Clicks on the response bookmark controls are handled by
+      // handleResponseBookmarkClick, which returns true when it handled one.
+      if (event.type !== 'click' || handleResponseBookmarkClick(name)) {
+        return
+      }
+      // The buttons of the Feedback dialog, which has its own text field.
+      if (name === 'closeFeedbackDialog') {
+        instance.closeFeedbackDialog()
+        return
+      }
+      if (name === 'sendFeedback') {
+        await sendFeedback()
         return
       }
       switch (name) {
@@ -2359,6 +2923,9 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         case 'toggleAddMenu':
           instance.toggleAddMenu()
           return
+        case toggleArchivedSessionsName:
+          instance.toggleArchivedSessions()
+          return
         case 'toggleBookmark':
           instance.toggleBookmark()
           return
@@ -2370,6 +2937,9 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
           return
         case 'togglePermissionMenu':
           instance.togglePermissionMenu()
+          return
+        case 'togglePermissionScope':
+          instance.togglePermissionScope()
           return
         case 'togglePinnedTodos':
           instance.togglePinnedTodos()
@@ -2384,12 +2954,23 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
           await handleClickWithArgument(name)
       }
     },
-    // The view renders again after each scroll event, so the button appears
-    // or disappears without an extra render.
+    handlePromptFocus(id: unknown, offsetTop: unknown): void {
+      if (!promptFocusId || id !== promptFocusId || typeof offsetTop !== 'number' || !state.promptNavigation) {
+        return
+      }
+      promptFocusId = ''
+      // The focus scrolls the prompt into view only as far as needed; the turn
+      // of the prompt goes to the top of the transcript, like in the Claude
+      // Code VS Code extension. The transcript stops following new output.
+      state.promptNavigation = { ...state.promptNavigation, scrollTop: offsetTop }
+      state.transcriptScrolledUp = true
+      transcriptScroller.scrollTo(offsetTop)
+    },
     handleTranscriptScroll(scrollTop: unknown, scrollHeight: unknown, clientHeight: unknown): void {
       if (typeof scrollTop !== 'number' || typeof scrollHeight !== 'number' || typeof clientHeight !== 'number') {
         return
       }
+      state.transcriptEdgeFade = getTranscriptEdgeFade(scrollTop, scrollHeight, clientHeight)
       state.transcriptScrolledUp = !isScrolledToBottom(scrollTop, scrollHeight, clientHeight)
     },
     insertFileMention(path: string): void {
@@ -2401,8 +2982,26 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       state.promptRevision++
       instance.focusInput()
     },
+    // Shows the turn of a bookmarked answer at the top of the transcript, like
+    // goToPrompt. Its prompt gets the focus, see handlePromptFocus.
+    jumpToBookmark(entryId: string): void {
+      const index = state.entries.findIndex((item) => item.id === entryId)
+      if (index === -1) {
+        return
+      }
+      state.responseBookmarksVisible = false
+      // A turn behind Show older messages is shown first.
+      if (index < getFirstShownEntry(state.entries.length, state.firstShownEntry)) {
+        state.firstShownEntry = index
+      }
+      state.promptNavigation = { entryId, scrollTop: -1 }
+      promptFocusId = getPromptElementId(index)
+      requestFocus(`#${promptFocusId}`)
+      requestRerender()
+    },
     jumpToLatest(): void {
       state.transcriptScrolledUp = false
+      state.promptNavigation = null
       transcriptScroller.scrollToBottom()
     },
     async keepPlanning(): Promise<void> {
@@ -2508,7 +3107,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       requestRerender()
     },
     async newChat(): Promise<void> {
-      await instance.stop()
+      // A running turn of the open chat keeps running, see showChat.
       await loadSettings()
       // Every new chat flips the toggle, so the context change requests focus
       // for the prompt on each click, even when nothing else changed.
@@ -2521,6 +3120,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       showChat(
         {
           bookmarked: false,
+          bookmarkedResponses: [],
           chatId: '',
           chatUpdatedAt: 0,
           entries: [],
@@ -2551,11 +3151,12 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       if (!chat || state.starting) {
         return
       }
-      await instance.stop()
-      // A follow-up prompt resumes the Claude session of the chat.
+      // A running turn of the open chat keeps running, see showChat. A
+      // follow-up prompt resumes the Claude session of the chat.
       showChat(
         {
           bookmarked: chat.bookmarked,
+          bookmarkedResponses: chat.bookmarkedResponses || [],
           chatId: chat.id,
           chatUpdatedAt: chat.updatedAt,
           entries: chat.entries,
@@ -2651,7 +3252,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       return render(state, Date.now(), codeHighlighter.highlight)
     },
     renderFocus(oldContext: Readonly<Record<string, boolean>>, newContext: Readonly<Record<string, boolean>>): string {
-      return getFocusSelector(oldContext, newContext, messageMenuReturnFocus, questionInputSelector)
+      return getFocusSelector(oldContext, newContext, messageMenuReturnFocus, questionInputSelector, requestedFocusSelector)
     },
     renderScrollPosition(): readonly [] | readonly [string, number] {
       return transcriptScroller.renderScrollPosition(state.transcriptScrolledUp)
@@ -2667,6 +3268,11 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       sessionsRequest++
       commandsRequest++
       signInRequest++
+      // A prompt that is starting for the previous mock data is not shown.
+      startRequest++
+      pendingStart?.cancel()
+      pendingStart = undefined
+      startingComposerPrompt = ''
       commandsLoad = 'idle'
       await loadSettings()
       // Starting a new chat keeps the chosen mode, like the Modes picker of
@@ -2675,6 +3281,8 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       state = {
         ...createInitialState(),
         activeFile: state.activeFile,
+        activeSelectionEnd: state.activeSelectionEnd,
+        activeSelectionStart: state.activeSelectionStart,
         attachments: returned.attachments,
         cwd: state.cwd,
         prompt: returned.prompt,
@@ -2689,6 +3297,18 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       schedulePromptCacheRerender()
       requestRerender()
       await Promise.all([loadAccount(), loadSessions()])
+    },
+    /**
+    Sends the prompt of a failed turn again, with its attachments, in the
+    session of the chat. The retry is a new turn, so a failure shows its own
+    error and Try again.
+    */
+    async retryEntry(entryId: string): Promise<void> {
+      const entry = state.entries.find((candidate) => candidate.id === entryId)
+      if (!entry || !canRetryEntry(entry) || isMessageActionBusy(state)) {
+        return
+      }
+      await startPrompt(entry.prompt, entry.attachments || [], false)
     },
     async runMessageAction(action: MessageActionId, entryId: string): Promise<void> {
       state.messageMenu = closedMessageMenu
@@ -2772,9 +3392,10 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       }
       requestRerender()
     },
-    // Replaces the / prompt with the command and runs it, such as Attach
-    // file, which opens the file picker. Commands of the Claude CLI are sent
-    // as a prompt.
+    // Removes the slash command being typed from the prompt and runs the
+    // command, such as Attach file, which opens the file picker. Text before
+    // the slash command stays in the prompt. Commands of the Claude CLI are
+    // sent as a prompt.
     async selectSlashCommand(id: string): Promise<void> {
       if (id.startsWith(cliCommandPrefix)) {
         await selectCliCommand(id.slice(cliCommandPrefix.length))
@@ -2784,7 +3405,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       if (!command) {
         return
       }
-      state.prompt = ''
+      state.prompt = replaceSlashQuery(state.prompt, '')
       state.slashMenu = closedSlashMenu
       requestRerender()
       await runSlashAction(command.id)
@@ -2803,6 +3424,8 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         // The active editor can have changed; see refreshActiveFile.
         activeFile: state.activeFile,
         activeFileDismissed: false,
+        activeSelectionEnd: state.activeSelectionEnd,
+        activeSelectionStart: state.activeSelectionStart,
         addMenu: closedAddMenu,
         // Files added with Add to Claude before the saved state arrived stay
         // attached. Saved state from before attachments lacks them.
@@ -2826,7 +3449,12 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         // Saved settings can be stale; they are read again below.
         settings: state.settings,
         slashMenu: closedSlashMenu,
+        // A start or stop that was waiting when the state was saved does not
+        // answer this view, so it must not keep the view busy.
+        starting: false,
+        stopping: false,
         // A restored chat opens at its latest output.
+        transcriptEdgeFade: noTranscriptEdgeFade,
         transcriptScrolledUp: false,
         unavailable: state.unavailable,
         // The usage can be outdated, so the panel reads it again when it opens.
@@ -2836,6 +3464,14 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       restored = true
       if (state.activeRunId && state.activeRunId !== followedRunId) {
         void followRun(state.activeRunId)
+      }
+      // Turns of other chats that were running are followed again, or marked
+      // as failed when their run no longer exists.
+      for (const chat of state.history) {
+        const runningId = getRunningEntryId(chat.entries)
+        if (runningId) {
+          void followBackgroundRun(chat.id, runningId)
+        }
       }
       schedulePromptCacheRerender()
       void loadAccount()
@@ -2880,6 +3516,10 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     },
     async stop(): Promise<void> {
       const runId = state.activeRunId
+      if (!runId && state.starting) {
+        cancelStart()
+        return
+      }
       if (!runId || state.stopping) {
         return
       }
@@ -2912,7 +3552,8 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         return
       }
       if (isBusy(state)) {
-        if (prompt) {
+        // The prompt that is starting is not queued a second time.
+        if (prompt && prompt !== startingComposerPrompt) {
           queueComposerPrompt(prompt)
         }
         return
@@ -2979,6 +3620,10 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       state.addMenu = openedAddMenu
       requestRerender()
     },
+    toggleArchivedSessions(): void {
+      state.archivedSessionsExpanded = !state.archivedSessionsExpanded
+      requestRerender()
+    },
     toggleBookmark(): void {
       state.bookmarked = !state.bookmarked
       requestRerender()
@@ -3019,7 +3664,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       state.historyVisible = false
       state.permissionMenu = closedPermissionMenu
       state.modelMenu = closedModelMenu
-      state.messageMenu = { entryId, selectedIndex: 0 }
+      state.messageMenu = { entryId, selectedIndex: noMessageActionSelected }
       messageMenuReturnFocus = getMessageMenuTriggerSelector(entryId)
       requestRerender()
     },
@@ -3030,6 +3675,9 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         instance.openModelMenu()
       }
     },
+    togglePermissionDiff(): void {
+      toggleDiffCollapsed()
+    },
     togglePermissionMenu(): void {
       if (state.permissionMenu.visible) {
         instance.closePermissionMenu()
@@ -3037,8 +3685,28 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         instance.openPermissionMenu()
       }
     },
+    togglePermissionScope(): void {
+      toggleScopeMenu()
+    },
     togglePinnedTodos(): void {
       state.pinnedTodosCollapsed = !state.pinnedTodosCollapsed
+      requestRerender()
+    },
+    toggleResponseBookmark(entryId: string): void {
+      const entry = state.entries.find((item) => item.id === entryId)
+      // Only a finished answer with text has the bookmark button, see canCopyResponse.
+      if (!entry || !canCopyResponse(entry)) {
+        return
+      }
+      state.bookmarkedResponses = toggleResponseBookmark(state.bookmarkedResponses, entryId)
+      requestRerender()
+    },
+    toggleResponseBookmarks(): void {
+      state.responseBookmarksVisible = !state.responseBookmarksVisible
+      if (state.responseBookmarksVisible) {
+        // The Bookmarks list replaces the session history.
+        state.historyVisible = false
+      }
       requestRerender()
     },
     toggleTool(toolId: string): void {
@@ -3072,8 +3740,12 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
   // Include the login state and settings in the first render when they are
   // quick to read. A rerender requested before the view is registered would be
   // lost.
-  // The saved sessions are listed on the empty state.
-  await Promise.race([Promise.all([loadAccount(), loadInitialSettings(), refreshActiveFile(), loadSessions()]), delay(initialAccountTimeout)])
+  // The saved sessions are listed on the empty state. The models of the CLI
+  // name the Model button and menu before the first prompt.
+  await Promise.race([
+    Promise.all([loadAccount(), loadInitialSettings(), refreshActiveFile(), loadSessions(), loadCommands()]),
+    delay(initialAccountTimeout),
+  ])
   scheduleActiveFileRefresh(activeFilePollDelay)
   return instance
 }

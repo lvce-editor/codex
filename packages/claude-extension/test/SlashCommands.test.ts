@@ -11,6 +11,7 @@ import { isSlashMenuOpen } from '../src/parts/IsSlashMenuOpen/IsSlashMenuOpen.ts
 import { moveSlashSelection } from '../src/parts/MoveSlashSelection/MoveSlashSelection.ts'
 import { needsCommandArgument } from '../src/parts/NeedsCommandArgument/NeedsCommandArgument.ts'
 import { renderSlashItem } from '../src/parts/RenderSlashItem/RenderSlashItem.ts'
+import { replaceSlashQuery } from '../src/parts/ReplaceSlashQuery/ReplaceSlashQuery.ts'
 
 const withPrompt = (prompt: string, cliCommands: readonly CliCommand[] = []): ClaudeViewState => ({
   ...createInitialState(),
@@ -48,23 +49,56 @@ test('reads the query of a prompt that starts with a slash', () => {
   expect(getSlashQuery('/mod now')).toBeUndefined()
 })
 
+test('reads the query of a slash typed after whitespace in the middle of text', () => {
+  expect(getSlashQuery('hello /')).toBe('')
+  expect(getSlashQuery('hello /Mod')).toBe('mod')
+  expect(getSlashQuery('first line\n/comp')).toBe('comp')
+  expect(getSlashQuery('hello\t/')).toBe('')
+})
+
+test('does not read a query for a slash inside a word or path', () => {
+  expect(getSlashQuery('src/a')).toBeUndefined()
+  expect(getSlashQuery('hello/')).toBeUndefined()
+  expect(getSlashQuery('see src/a')).toBeUndefined()
+  expect(getSlashQuery('@src/a')).toBeUndefined()
+  expect(getSlashQuery('hello /mod now')).toBeUndefined()
+  expect(getSlashQuery('hello / ')).toBeUndefined()
+})
+
+test('opens the menu for a slash typed after a space in the middle of text', () => {
+  expect(isSlashMenuOpen(withPrompt('hello /'))).toBe(true)
+  expect(getSlashMenuItems(withPrompt('hello /mod', cliCommands)).map((item) => item.id)).toEqual(['switchModel', 'modes', 'cli:model', 'cli:fast'])
+  expect(isSlashMenuOpen(withPrompt('src/a', cliCommands))).toBe(false)
+})
+
+test('replaces only the slash command being typed', () => {
+  expect(replaceSlashQuery('hello /mod', '/model ')).toBe('hello /model ')
+  expect(replaceSlashQuery('/mod', '/model ')).toBe('/model ')
+  expect(replaceSlashQuery('hello /att', '')).toBe('hello ')
+  expect(replaceSlashQuery('/att', '')).toBe('')
+  expect(replaceSlashQuery('a /b\nhello /mod', '/model ')).toBe('a /b\nhello /model ')
+  expect(replaceSlashQuery('hello /mod', '/$&cost ')).toBe('hello /$&cost ')
+  expect(replaceSlashQuery('src/a', '/model ')).toBe('src/a')
+})
+
 test('lists every command for a bare slash and filters by the query', () => {
   expect(getSlashMenuItems(withPrompt('/')).map((item) => item.id)).toEqual([
     'attachFile',
     'mentionFile',
     'rewind',
-    'exportSession',
     'bookmarks',
+    'exportSession',
     'clear',
     'switchModel',
     'effort',
-    'accountUsage',
     'modes',
-    'instructions',
     'browseCommands',
+    'instructions',
     'generalConfig',
+    'accountUsage',
     'helpDocs',
     'reportProblem',
+    'feedback',
   ])
   expect(getSlashMenuItems(withPrompt('/mod')).map((item) => item.id)).toEqual(['switchModel', 'modes'])
   expect(getSlashMenuItems(withPrompt('/file')).map((item) => item.id)).toEqual(['attachFile', 'mentionFile'])
@@ -112,21 +146,22 @@ test('keeps the highlight inside the items after the query changed', () => {
 test('lists the commands of the Claude CLI after the actions of the extension', () => {
   const items = getSlashMenuItems(withPrompt('/', cliCommands))
   expect(items.map((item) => item.label)).toEqual([
-    'Attach file…',
-    'Mention file from this project…',
+    'Attach file',
+    'Mention file from this project',
     'Rewind',
-    'Export session',
     'Bookmarks',
+    'Export session',
     'Clear session',
     'Switch model',
     'Effort',
-    'Account & usage',
     'Modes',
-    'Instructions',
     'Slash commands',
-    'General config',
+    'Instructions',
+    'Extension settings',
+    'Account and usage',
     'View help docs',
     'Report a problem',
+    'Feedback',
     '/compact',
     '/remote-control',
     '/model',
@@ -170,18 +205,19 @@ test('shows only the actions of the extension without commands of the CLI', () =
     'attachFile',
     'mentionFile',
     'rewind',
-    'exportSession',
     'bookmarks',
+    'exportSession',
     'clear',
     'switchModel',
     'effort',
-    'accountUsage',
     'modes',
-    'instructions',
     'browseCommands',
+    'instructions',
     'generalConfig',
+    'accountUsage',
     'helpDocs',
     'reportProblem',
+    'feedback',
   ])
 })
 
@@ -199,5 +235,16 @@ test('renders where a command of the CLI comes from', () => {
   const rendered = renderSlashItem(item, true)
   expect(getText(rendered)).toBe('/review-pr|Review a pull request|(user)')
   const [builtin] = getSlashMenuItems(withPrompt('/attach'))
-  expect(getText(renderSlashItem(builtin, false))).toBe('Attach file…|Attach a workspace file to the next prompt')
+  expect(getText(renderSlashItem(builtin, false))).toBe('Attach file')
+  const [rewind] = getSlashMenuItems(withPrompt('/rewind'))
+  expect(getText(renderSlashItem(rewind, false))).toBe('Rewind|Code and conversation')
+})
+
+test('shows the section of an exact match once, before the other sections', () => {
+  const items = getSlashMenuItems(withPrompt('/help', [command('help-me', 'Get help with a task')]))
+  expect(items.map((item) => [item.id, item.section])).toEqual([
+    ['help', 'Slash commands'],
+    ['cli:help-me', 'Slash commands'],
+    ['helpDocs', 'Support'],
+  ])
 })

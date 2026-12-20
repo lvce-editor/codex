@@ -8,9 +8,16 @@ import { renderSlashItem } from '../RenderSlashItem/RenderSlashItem.ts'
 import { slashMenuTitle } from '../SlashCommands/SlashCommands.ts'
 import { span } from '../Span/Span.ts'
 
+const renderSectionStart = (section: string, first: boolean): TreeNode[] => {
+  const header = span('ClaudeSlashSection', section)
+  return first ? [header] : [div('ClaudeSlashSeparator', [], { role: 'separator' }), header]
+}
+
 /**
-The / menu above the composer. The commands are grouped by section, and the
-arrow keys move the highlight while the prompt keeps the focus.
+The / menu above the composer. The commands are grouped by section, and like
+in the Claude Code VS Code extension a line separates the sections. Only the
+sections with matching commands are shown. The arrow keys move the highlight
+while the prompt keeps the focus.
 */
 export const renderSlashMenu = (state: Readonly<ClaudeViewState>): TreeNode[] => {
   if (!isSlashMenuOpen(state)) {
@@ -23,7 +30,7 @@ export const renderSlashMenu = (state: Readonly<ClaudeViewState>): TreeNode[] =>
       'ClaudeSlashMenu',
       items.flatMap((item, index) => {
         const rendered = renderSlashItem(item, index === selectedIndex)
-        return index === 0 || items[index - 1].section !== item.section ? [span('ClaudeSlashSection', item.section), rendered] : [rendered]
+        return index === 0 || items[index - 1].section !== item.section ? [...renderSectionStart(item.section, index === 0), rendered] : [rendered]
       }),
       {
         ariaActivedescendant: `ClaudeSlashItem-${items[selectedIndex].id}`,

@@ -1,12 +1,14 @@
 import { expect, test } from '@jest/globals'
 import type { ClaudeEntry } from '../src/parts/ClaudeTypes/ClaudeTypes.ts'
 import { addChat } from '../src/parts/AddChat/AddChat.ts'
-import { maximumChats, type ClaudeChat } from '../src/parts/ChatHistory/ChatHistory.ts'
+import { archiveAfterMs, dayMs, maximumChats, type ChatHistorySection, type ClaudeChat } from '../src/parts/ChatHistory/ChatHistory.ts'
 import { createChatId } from '../src/parts/CreateChatId/CreateChatId.ts'
 import { formatRelativeTime } from '../src/parts/FormatRelativeTime/FormatRelativeTime.ts'
 import { getChatHistorySections } from '../src/parts/GetChatHistorySections/GetChatHistorySections.ts'
 import { getChatTitle, getFullChatTitle } from '../src/parts/GetChatTitle/GetChatTitle.ts'
 import { defaultHeaderTitle, getHeaderTitle } from '../src/parts/GetHeaderTitle/GetHeaderTitle.ts'
+import { getHistoryItemIds } from '../src/parts/GetHistoryItemIds/GetHistoryItemIds.ts'
+import { getVisibleHistorySections } from '../src/parts/GetVisibleHistorySections/GetVisibleHistorySections.ts'
 import { removeChat } from '../src/parts/RemoveChat/RemoveChat.ts'
 
 const entry = (prompt: string): ClaudeEntry => ({
@@ -111,6 +113,7 @@ test('lists bookmarks first, then recent chats, each newest first', () => {
           bookmarked: true,
           current: false,
           id: 'saved',
+          running: false,
           time: '',
           title: 'saved',
         },
@@ -123,6 +126,7 @@ test('lists bookmarks first, then recent chats, each newest first', () => {
           bookmarked: false,
           current: true,
           id: 'current',
+          running: false,
           time: 'just now',
           title: 'Current',
         },
@@ -130,6 +134,7 @@ test('lists bookmarks first, then recent chats, each newest first', () => {
           bookmarked: false,
           current: false,
           id: 'new',
+          running: false,
           time: '5m',
           title: 'new',
         },
@@ -137,6 +142,7 @@ test('lists bookmarks first, then recent chats, each newest first', () => {
           bookmarked: false,
           current: false,
           id: 'old',
+          running: false,
           time: '9m',
           title: 'old',
         },
@@ -176,6 +182,7 @@ test('lists saved sessions of the Claude CLI with the chats of the view', () => 
           bookmarked: false,
           current: false,
           id: 'session:cli-new',
+          running: false,
           time: '2m',
           title: 'Title of cli-new',
         },
@@ -183,6 +190,7 @@ test('lists saved sessions of the Claude CLI with the chats of the view', () => 
           bookmarked: false,
           current: false,
           id: 'a',
+          running: false,
           time: '8m',
           title: 'a',
         },
@@ -190,6 +198,7 @@ test('lists saved sessions of the Claude CLI with the chats of the view', () => 
           bookmarked: false,
           current: false,
           id: 'session:cli-old',
+          running: false,
           time: '',
           title: 'Title of cli-old',
         },
@@ -222,4 +231,82 @@ test('uses the chat title in the header, or Claude Code for a new chat', () => {
   const longTitle = 'b'.repeat(200)
   expect(getHeaderTitle([], longTitle)).toBe(`${longTitle.slice(0, 79)}…`)
   expect(getFullChatTitle([], longTitle)).toBe(longTitle)
+})
+
+const fortyDaysAgo = (now: number): number => now - 40 * dayMs
+
+test('archives chats without a bookmark last used more than 14 days ago, after Recent', () => {
+  const now = 100 * dayMs
+  const sections = getChatHistorySections(
+    [chat('recent', now - 13 * dayMs), chat('boundary', now - archiveAfterMs), chat('old', fortyDaysAgo(now))],
+    emptyChat,
+    now,
+  )
+
+  expect(sections.map((section) => section.title)).toEqual(['Recent', 'Archived sessions'])
+  expect(sections[0]?.items.map((item) => item.id)).toEqual(['recent', 'boundary'])
+  expect(sections[1]).toEqual({
+    collapsed: true,
+    collapsible: true,
+    items: [expect.objectContaining({ id: 'old' })],
+    title: 'Archived sessions',
+  })
+})
+
+test('archives the chat that is just past the 14 day limit', () => {
+  const now = 100 * dayMs
+  const sections = getChatHistorySections([chat('just-past', now - archiveAfterMs - 1)], emptyChat, now)
+
+  expect(sections.map((section) => section.title)).toEqual(['Archived sessions'])
+})
+
+test('keeps every session in Recent when archiving is off', () => {
+  const now = 100 * dayMs
+  const sections = getChatHistorySections([chat('old', fortyDaysAgo(now))], emptyChat, now, [], false)
+
+  expect(sections).toEqual([{ items: [expect.objectContaining({ id: 'old' })], title: 'Recent' }])
+})
+
+test('never archives bookmarked chats or the open chat', () => {
+  const now = 100 * dayMs
+  const current = { ...chat('', fortyDaysAgo(now), false, 'Open chat'), id: '' }
+  const sections = getChatHistorySections([chat('saved', fortyDaysAgo(now), true), chat('old', fortyDaysAgo(now))], current, now)
+
+  expect(sections.map((section) => section.title)).toEqual(['Bookmarks', 'Recent', 'Archived sessions'])
+  expect(sections[0]?.items.map((item) => item.id)).toEqual(['saved'])
+  expect(sections[0]?.items[0]?.bookmarked).toBe(true)
+  expect(sections[1]?.items.map((item) => item.id)).toEqual(['current'])
+  expect(sections[1]?.items[0]?.current).toBe(true)
+  expect(sections[2]?.items.map((item) => item.id)).toEqual(['old'])
+})
+
+test('archives saved sessions of the Claude CLI that are old', () => {
+  const now = 100 * dayMs
+  const sections = getChatHistorySections([], emptyChat, now, [saved('cli-old', fortyDaysAgo(now)), saved('cli-new', now - 60_000)])
+
+  expect(sections.map((section) => section.title)).toEqual(['Recent', 'Archived sessions'])
+  expect(sections[1]?.items.map((item) => item.id)).toEqual(['session:cli-old'])
+})
+
+const getTitles = (sections: readonly ChatHistorySection[]): readonly (readonly [string, boolean, number])[] =>
+  sections.map((section): readonly [string, boolean, number] => [section.title, section.collapsed ?? false, section.items.length])
+
+test('shows archived sessions folded unless expanded or searched', () => {
+  const now = 100 * dayMs
+  const history = [chat('recent', now - 60_000, false, 'Fix flaky login'), chat('old', fortyDaysAgo(now), false, 'Old flaky test')]
+  expect(getTitles(getVisibleHistorySections(history, emptyChat, now, [], '', true, false))).toEqual([
+    ['Recent', false, 1],
+    ['Archived sessions', true, 1],
+  ])
+  expect(getTitles(getVisibleHistorySections(history, emptyChat, now, [], '', true, true))).toEqual([
+    ['Recent', false, 1],
+    ['Archived sessions', false, 1],
+  ])
+  // A search finds the archived session even while the group is folded.
+  expect(getTitles(getVisibleHistorySections(history, emptyChat, now, [], 'flaky', true, false))).toEqual([
+    ['Recent', false, 1],
+    ['Archived sessions', false, 1],
+  ])
+  expect(getHistoryItemIds(getVisibleHistorySections(history, emptyChat, now, [], '', true, false))).toEqual(['recent'])
+  expect(getHistoryItemIds(getVisibleHistorySections(history, emptyChat, now, [], '', true, true))).toEqual(['recent', 'old'])
 })

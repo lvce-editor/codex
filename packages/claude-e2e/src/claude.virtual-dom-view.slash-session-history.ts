@@ -10,19 +10,21 @@ export const test: Test = async ({ Command, expect, KeyBoard, Locator }) => {
   const input = Locator('.ClaudeInput')
   const selected = Locator('.ClaudeSlashItemSelected .ClaudeSlashItemLabel')
   const history = Locator('.ClaudeHistory')
+  const bookmarks = Locator('.ClaudeResponseBookmarks')
   const outputs = Locator('.ClaudeAssistantText')
 
   await submitPrompt(Command, 'First chat')
   await expect(outputs).toHaveText('Mock Claude received: First chat')
 
-  // Bookmarks opens the session history, which lists bookmarked chats first.
+  // Bookmarks opens the list of bookmarked responses of the chat, not the session history.
   await focusPrompt(Command)
   await setPrompt(Command, '/bookmarks')
   await expect(selected).toHaveText('Bookmarks')
   await KeyBoard.press('Enter')
-  await expect(history).toBeVisible()
-  await clickButton(Command, 'toggleHistory')
+  await expect(bookmarks).toBeVisible()
   await expect(history).toHaveCount(0)
+  await clickButton(Command, 'toggleResponseBookmarks')
+  await expect(bookmarks).toHaveCount(0)
 
   // Resume session is offered for a typed query and opens it too.
   await focusPrompt(Command)

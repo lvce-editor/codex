@@ -12,21 +12,44 @@ const getRuleBody = (css: string, selector: string): string => {
   return css.slice(start, end)
 }
 
-test('keeps each prompt sticky at the top of its turn with an opaque background', async () => {
+test('keeps each prompt row sticky at the top of its turn with an opaque background', async () => {
   const stylesheetUrl = new URL('../media/claude.css', import.meta.url)
   const css = await readFile(stylesheetUrl, 'utf8')
-  const rule = getRuleBody(css, '.ClaudeUserMessage')
+  // The row holds the message actions button left of the prompt box, so the
+  // row is the sticky element, and its background covers that gutter.
+  const row = getRuleBody(css, '.ClaudeUserMessageRow')
 
-  expect(rule).toContain('position: sticky;')
-  expect(rule).toContain('top: 0;')
-  expect(rule).toContain('z-index: 1;')
+  expect(row).toContain('position: sticky;')
+  expect(row).toContain('top: 0;')
+  expect(row).toContain('z-index: 1;')
+  expect(row).toContain('background: var(--EditorBackground')
+  const rule = getRuleBody(css, '.ClaudeUserMessage')
   expect(rule).toContain('background: var(--InputBackground')
   expect(rule).toContain('max-height: 40vh;')
   // The message actions menu opens below the prompt, so only its text
   // scrolls.
   expect(rule).not.toContain('overflow')
+  expect(rule).not.toContain('sticky')
   expect(getRuleBody(css, '.ClaudeUserMessageText')).toContain('overflow: auto;')
   expect(css).not.toMatch(entryRulePattern)
+})
+
+test('draws a prompt as a bubble on the right, sized to its text up to 85% of the transcript', async () => {
+  const stylesheetUrl = new URL('../media/claude.css', import.meta.url)
+  const css = await readFile(stylesheetUrl, 'utf8')
+  const bubble = getRuleBody(css, '.ClaudeUserMessage')
+
+  // The row puts the bubble on the right, with the message actions button
+  // left of it.
+  expect(getRuleBody(css, '.ClaudeUserMessageRow')).toContain('justify-content: flex-end;')
+  expect(bubble).toContain('width: fit-content;')
+  expect(bubble).toContain('max-width: 85%;')
+  expect(bubble).toContain('border-radius: 12px;')
+  expect(bubble).toContain('padding: 7px 11px;')
+  // The text and the toggle sit inside the bubble, so they do not add their own
+  // horizontal padding. A long unbroken word wraps inside the bubble.
+  expect(getRuleBody(css, '.ClaudeUserMessageToggle')).toContain('padding: 4px 0 0;')
+  expect(getRuleBody(css, '.ClaudeUserMessageText')).toContain('overflow-wrap: anywhere;')
 })
 
 test('shows no earlier output above a pinned prompt', async () => {
@@ -40,7 +63,7 @@ test('shows no earlier output above a pinned prompt', async () => {
   expect(transcript).toContain('overflow: auto;')
   expect(transcript).toContain('margin-top: 4px;')
   expect(transcript).toContain('padding: 0 10px;')
-  expect(getRuleBody(css, '.ClaudeUserMessage')).toContain('top: 0;')
+  expect(getRuleBody(css, '.ClaudeUserMessageRow')).toContain('top: 0;')
 })
 
 test('clamps a long prompt to three lines without a horizontal scrollbar', async () => {
@@ -62,7 +85,7 @@ test('draws the wavy date separator lines in the theme color without images', as
   const line = getRuleBody(css, '.ClaudeDateSeparatorLine')
 
   expect(separator).toContain('display: flex;')
-  expect(separator).toContain('color: var(--DescriptionForeground')
+  expect(separator).toContain('color: var(--ClaudeSecondaryForeground);')
   expect(line).toContain('background: currentColor;')
   expect(line).toContain('mask-image:')
   expect(line).toContain('radial-gradient(')
@@ -70,20 +93,49 @@ test('draws the wavy date separator lines in the theme color without images', as
   expect(line).not.toContain('url(')
 })
 
-test('floats the Mode menu over the prompt so that opening it does not grow the composer', async () => {
+test('opens the menus in one layer above the composer so that opening them does not move the layout', async () => {
   const stylesheetUrl = new URL('../media/claude.css', import.meta.url)
   const css = await readFile(stylesheetUrl, 'utf8')
   const composer = getRuleBody(css, '.ClaudeComposer')
-  const menu = getRuleBody(css, '.ClaudePermissionMenu')
+  const popup = getRuleBody(css, '.ClaudeComposerPopup')
 
   expect(composer).toContain('position: relative;')
-  // The composer must not clip the menu, which reaches above it.
+  // The composer must not clip the layer, which reaches above it.
   expect(composer).not.toContain('overflow')
-  expect(menu).toContain('position: absolute;')
-  expect(menu).toContain('right: 6px;')
-  expect(menu).toContain('bottom: 38px;')
-  expect(menu).toContain('max-width: calc(100% - 12px);')
-  expect(menu).not.toContain('margin')
+  // The layer ends above the top border of the composer, with its width, and
+  // is capped so that it stays below the header of a short view.
+  expect(popup).toContain('position: absolute;')
+  expect(popup).toContain('bottom: calc(100% + 5px);')
+  expect(popup).toContain('left: -1px;')
+  expect(popup).toContain('right: -1px;')
+  expect(popup).toContain('max-height: min(420px, calc(100cqh - 100% - 57px));')
+  // A long menu scrolls inside the layer.
+  const menus = getRuleBody(css, '.ClaudeComposerPopup > *')
+  expect(menus).toContain('min-height: 0;')
+  expect(menus).toContain('overflow-y: auto;')
+  // The menus themselves are in the flow of the layer, without margins that
+  // would make them narrower than the composer.
+  for (const selector of ['.ClaudeSlashMenu', '.ClaudeMentionMenu', '.ClaudeAddMenu', '.ClaudePermissionMenu', '.ClaudeModelMenu']) {
+    const menu = getRuleBody(css, selector)
+    expect(menu).not.toContain('position:')
+    expect(menu).not.toContain('margin')
+    expect(menu).not.toContain('width')
+    expect(menu).not.toContain('max-height')
+  }
+})
+
+test('colors the outline of the focused prompt by mode, like the Claude Code VS Code extension', async () => {
+  const stylesheetUrl = new URL('../media/claude.css', import.meta.url)
+  const css = await readFile(stylesheetUrl, 'utf8')
+
+  // A high contrast border still wins over the color of the mode.
+  expect(getRuleBody(css, '.ClaudeComposer:focus-within')).toContain(
+    'border-color: var(--ContrastBorder, var(--ClaudeComposerFocusBorder, var(--ClaudeAccent, #c6613f)));',
+  )
+  expect(css).not.toContain('.ClaudeComposer-manual {')
+  expect(getRuleBody(css, '.ClaudeComposer-acceptEdits')).toContain('--ClaudeComposerFocusBorder: var(--WorkbenchForeground')
+  expect(getRuleBody(css, '.ClaudeComposer-plan')).toContain('--ClaudeComposerFocusBorder: var(--FocusBorder')
+  expect(getRuleBody(css, '.ClaudeComposer-auto')).toContain('--ClaudeComposerFocusBorder: var(--ErrorForeground')
 })
 
 test('draws the Mode icons as masks in the current text color', async () => {
@@ -112,4 +164,37 @@ test('grows the prompt with its lines up to 45% of the view height', async () =>
   expect(input).toContain('resize: none;')
   // A long placeholder does not make the empty prompt higher.
   expect(getRuleBody(css, '.ClaudeInput::placeholder')).toContain('white-space: nowrap;')
+})
+
+test('takes a hierarchy of text colors from the theme instead of one grey', async () => {
+  const stylesheetUrl = new URL('../media/claude.css', import.meta.url)
+  const css = await readFile(stylesheetUrl, 'utf8')
+  const root = getRuleBody(css, '.ClaudeRoot')
+
+  // Body text has the theme foreground, prompts, headings and code a stronger
+  // variant and secondary text the theme foreground at 70% opacity.
+  expect(root).toContain('--ClaudeForeground: var(--WorkbenchForeground, #cccccc);')
+  expect(root).toContain('--ClaudeStrongForeground: var(--TabActiveForeground, #e9e9e9);')
+  expect(root).toContain('--ClaudeSecondaryForeground: rgb(from var(--ClaudeForeground) r g b / 70%);')
+  expect(root).toContain('color: var(--ClaudeForeground);')
+  expect(getRuleBody(css, '.ClaudeUserMessage')).toContain('color: var(--ClaudeStrongForeground);')
+  expect(getRuleBody(css, '.ClaudeMarkdownHeading')).toContain('color: var(--ClaudeStrongForeground);')
+  expect(getRuleBody(css, '.ClaudeTitle')).toContain('color: var(--ClaudeStrongForeground);')
+  // Text of a code block without a syntax color.
+  expect(css).toContain('.ClaudeCodeBlock {\n  color: var(--EditorForeground, var(--ClaudeStrongForeground));')
+  expect(getRuleBody(css, '.ClaudeInput')).toContain('color: var(--InputForeground, var(--ClaudeForeground));')
+  // The secondary text color no longer falls back to a fixed grey.
+  expect(css).not.toContain('var(--DescriptionForeground, #9d9d9d)')
+})
+
+test('fades the top and bottom edges of the transcript only while more content is beyond them', async () => {
+  const stylesheetUrl = new URL('../media/claude.css', import.meta.url)
+  const css = await readFile(stylesheetUrl, 'utf8')
+
+  // The transcript itself has no mask, so a short chat is not faded.
+  expect(getRuleBody(css, '.ClaudeTranscript')).not.toContain('mask-image')
+  expect(getRuleBody(css, '.ClaudeTranscriptMoreAbove')).toContain('linear-gradient(to bottom, transparent, #000 24px);')
+  expect(getRuleBody(css, '.ClaudeTranscriptMoreBelow')).toContain('linear-gradient(to bottom, #000 calc(100% - 24px), transparent);')
+  // With content on both edges, both fades apply.
+  expect(getRuleBody(css, '.ClaudeTranscriptMoreAbove.ClaudeTranscriptMoreBelow')).toContain('#000 24px, #000 calc(100% - 24px), transparent);')
 })

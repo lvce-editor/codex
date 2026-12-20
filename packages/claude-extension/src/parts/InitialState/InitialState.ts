@@ -4,6 +4,8 @@ import type { ClaudeViewState } from '../Render/Render.ts'
 import { closedAddMenu } from '../Attachments/Attachments.ts'
 import { closedModelMenu } from '../ClaudeModels/ClaudeModels.ts'
 import { defaultSettings } from '../ClaudeSettings/ClaudeSettings.ts'
+import { closedFeedbackDialog } from '../FeedbackDialog/FeedbackDialog.ts'
+import { noTranscriptEdgeFade } from '../GetTranscriptEdgeFade/GetTranscriptEdgeFade.ts'
 import { closedMentionMenu } from '../MentionMenu/MentionMenu.ts'
 import { closedMessageMenu } from '../MessageActions/MessageActions.ts'
 import { idleSignIn } from '../Notices/Notices.ts'
@@ -15,9 +17,13 @@ export const createInitialState = (): ClaudeViewState => ({
   activeFile: '',
   activeFileDismissed: false,
   activeRunId: '',
+  activeSelectionEnd: 0,
+  activeSelectionStart: 0,
   addMenu: closedAddMenu,
+  archivedSessionsExpanded: false,
   attachments: [],
   bookmarked: false,
+  bookmarkedResponses: [],
   chatId: '',
   chatUpdatedAt: 0,
   cliCommands: [],
@@ -29,6 +35,7 @@ export const createInitialState = (): ClaudeViewState => ({
   error: '',
   expandedTools: [],
   expandedUserMessages: [],
+  feedbackDialog: closedFeedbackDialog,
   firstShownEntry: 0,
   forkSource: null,
   history: [],
@@ -50,11 +57,13 @@ export const createInitialState = (): ClaudeViewState => ({
   promptCacheExpiresAt: 0,
   promptCacheTtlSeconds: 0,
   promptHistoryTitle: '',
+  promptNavigation: null,
   promptRevision: 0,
   question: null,
   queuedPrompts: [],
   rateLimit: null,
   resolvedModels: {},
+  responseBookmarksVisible: false,
   rewinding: false,
   savedSessions: [],
   selectedEffort: '',
@@ -68,6 +77,7 @@ export const createInitialState = (): ClaudeViewState => ({
   starting: false,
   stopping: false,
   title: '',
+  transcriptEdgeFade: noTranscriptEdgeFade,
   transcriptScrolledUp: false,
   unavailable: '',
   usagePanel: closedUsagePanel,

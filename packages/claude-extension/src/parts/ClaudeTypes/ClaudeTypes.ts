@@ -40,12 +40,27 @@ export interface TextBlock {
   readonly type: 'text'
 }
 
+/**
+Where the changed text of an Edit lies in its file: the line of its first
+changed line, counted from 1, and the text of the unchanged line above it, when
+there is one. See the node package.
+*/
+export interface EditPosition {
+  readonly contextText?: string
+  readonly lineNumber: number
+}
+
 export interface ToolBlock {
   /**
   How long the subagent of an Agent tool call worked, in milliseconds. Missing
   for other tools and while the subagent works.
   */
   readonly durationMs?: number
+  /**
+  Where the changed text of an Edit lies in its file, from the structuredPatch
+  of its result. Missing for other tools and for results without one.
+  */
+  readonly editPosition?: EditPosition
   /**
   Why the result failed, such as a permission denial or a Bash exit code.
   */
@@ -291,9 +306,24 @@ export interface CliCommand {
   readonly source: string
 }
 
+/**
+A model of the initialize control response of the Claude CLI, such as the
+Opus model with its display name "Opus 5.5".
+*/
+export interface CliModel {
+  readonly description: string
+  readonly displayName: string
+  // The model id that the CLI resolves the choice to, such as "claude-opus-5-5".
+  readonly resolvedModel: string
+  // The model choice, such as "opus", or "default" for the CLI default model.
+  readonly value: string
+}
+
 export interface CommandList {
   readonly commands: readonly CliCommand[]
   readonly error: string
+  // The models that the CLI reported, or an empty list when it reported none.
+  readonly models: readonly CliModel[]
 }
 
 export interface CommandOptions {
@@ -453,17 +483,26 @@ export interface MockClaudeData {
   readonly isError?: boolean
   // How `claude auth login` ends, see MockLogin.
   readonly login?: MockLogin
+  // The models of the initialize control response of the CLI.
+  readonly models?: readonly unknown[]
   readonly notInstalled?: boolean
   readonly resultText?: string
   readonly rewindError?: string
   readonly sessionId?: string
   // Saved sessions of the Claude CLI in the workspace folder.
   readonly sessions?: readonly MockSession[]
+  // How long the view waits for a run to start, instead of defaultStartTimeout.
+  readonly startTimeoutMs?: number
   readonly stderr?: string
   // Writes this many characters of stderr instead, which keeps long output out of the arguments.
   readonly stderrCharacters?: number
   // Prompts that the mock CLI answers differently; the first match wins.
   readonly turns?: readonly MockTurn[]
+  /**
+  The first start of a run whose prompt contains one of these texts never
+  answers, like a call on a lost connection to the node process.
+  */
+  readonly unansweredStarts?: readonly string[]
   /**
   Behave as if the node process could not start, with this error message.
   */

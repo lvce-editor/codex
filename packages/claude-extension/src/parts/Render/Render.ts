@@ -13,6 +13,8 @@ import type {
   SignInState,
   ToolBlock,
 } from '../ClaudeTypes/ClaudeTypes.ts'
+import type { FeedbackDialogState } from '../FeedbackDialog/FeedbackDialog.ts'
+import type { TranscriptEdgeFade } from '../GetTranscriptEdgeFade/GetTranscriptEdgeFade.ts'
 import type { TimelineNode } from '../GroupBlocks/GroupBlocks.ts'
 import type { CodeBlockCopyName } from '../Markdown/Markdown.ts'
 import type { MentionMenuState } from '../MentionMenu/MentionMenu.ts'
@@ -20,6 +22,7 @@ import type { ForkSource, MessageMenuState } from '../MessageActions/MessageActi
 import type { Notice } from '../Notices/Notices.ts'
 import type { PermissionCardState } from '../PermissionCard/PermissionCard.ts'
 import type { PlanCardState } from '../PlanCard/PlanCard.ts'
+import type { PromptNavigation } from '../PromptNavigation/PromptNavigation.ts'
 import type { QuestionFormState } from '../QuestionForm/QuestionForm.ts'
 import type { QueuedPrompt } from '../QueuedPrompts/QueuedPrompts.ts'
 import type { SlashMenuState } from '../SlashCommands/SlashCommands.ts'
@@ -37,6 +40,7 @@ import { getAccountNotice } from '../GetAccountNotice/GetAccountNotice.ts'
 import { getActiveContextFile } from '../GetActiveContextFile/GetActiveContextFile.ts'
 import { getAddMenuItemId } from '../GetAddMenuItemId/GetAddMenuItemId.ts'
 import { getAddMenuSelectedIndex } from '../GetAddMenuSelectedIndex/GetAddMenuSelectedIndex.ts'
+import { getAnswerElementId } from '../GetAnswerElementId/GetAnswerElementId.ts'
 import { getChangedLines, getChangedLinesTitle, type ChangedLines } from '../GetChangedLines/GetChangedLines.ts'
 import { getFullChatTitle } from '../GetChatTitle/GetChatTitle.ts'
 import { getCodeBlockCopyName } from '../GetCodeBlockCopyName/GetCodeBlockCopyName.ts'
@@ -77,13 +81,16 @@ import { getUsageBanner } from '../GetUsageBanner/GetUsageBanner.ts'
 import { getVisibleHistorySections } from '../GetVisibleHistorySections/GetVisibleHistorySections.ts'
 import { getWriteContent } from '../GetWriteContent/GetWriteContent.ts'
 import { groupBlocks } from '../GroupBlocks/GroupBlocks.ts'
+import { hasEntryErrorRow } from '../HasEntryErrorRow/HasEntryErrorRow.ts'
 import { headerButton } from '../HeaderButton/HeaderButton.ts'
 import { getVisibleBlocks } from '../HiddenTools/HiddenTools.ts'
 import { type CodeHighlighter, noHighlighter } from '../HighlightedCode/HighlightedCode.ts'
 import { iconButton } from '../IconButton/IconButton.ts'
+import { isCurrentPrompt } from '../IsCurrentPrompt/IsCurrentPrompt.ts'
 import { isPromptBlank } from '../IsPromptBlank/IsPromptBlank.ts'
 import { moveHistorySelection } from '../MoveHistorySelection/MoveHistorySelection.ts'
 import { moveModelMenuSelection } from '../MoveModelMenuSelection/MoveModelMenuSelection.ts'
+import { numberEditHunk } from '../NumberEditHunk/NumberEditHunk.ts'
 import { getFirstShownEntry, showOlderMessagesLabel, showOlderMessagesName } from '../OlderMessages/OlderMessages.ts'
 import { paragraph } from '../Paragraph/Paragraph.ts'
 import { permissionMenuTitle, type PermissionMenuState } from '../PermissionModes/PermissionModes.ts'
@@ -97,6 +104,7 @@ import { renderEffortControl } from '../RenderEffortControl/RenderEffortControl.
 import { renderEmpty } from '../RenderEmpty/RenderEmpty.ts'
 import { renderEntryAttachments } from '../RenderEntryAttachments/RenderEntryAttachments.ts'
 import { renderEntryError } from '../RenderEntryError/RenderEntryError.ts'
+import { renderFeedbackDialog } from '../RenderFeedbackDialog/RenderFeedbackDialog.ts'
 import { renderHistorySection } from '../RenderHistorySection/RenderHistorySection.ts'
 import { renderMarkdown } from '../RenderMarkdown/RenderMarkdown.ts'
 import { renderMentionMenu } from '../RenderMentionMenu/RenderMentionMenu.ts'
@@ -110,6 +118,7 @@ import { renderPermissionMenuHint } from '../RenderPermissionMenuHint/RenderPerm
 import { renderPinnedTodoList } from '../RenderPinnedTodoList/RenderPinnedTodoList.ts'
 import { renderPlan } from '../RenderPlan/RenderPlan.ts'
 import { renderQuestion } from '../RenderQuestion/RenderQuestion.ts'
+import { renderResponseBookmarks } from '../RenderResponseBookmarks/RenderResponseBookmarks.ts'
 import { renderResponseFooter } from '../RenderResponseFooter/RenderResponseFooter.ts'
 import { renderSlashMenu } from '../RenderSlashMenu/RenderSlashMenu.ts'
 import { renderThinkingBlock } from '../RenderThinkingBlock/RenderThinkingBlock.ts'
@@ -136,11 +145,20 @@ export interface ClaudeViewState {
   // active file shows its chip again.
   activeFileDismissed: boolean
   activeRunId: string
+  // The first and last line of the first selection in the active editor,
+  // counted from one, or zero for both when nothing is selected. Their range
+  // is sent with the active file, see getActiveContextFile.
+  activeSelectionEnd: number
+  activeSelectionStart: number
   addMenu: AddMenuState
+  // Whether the Archived sessions group of the session history is unfolded.
+  archivedSessionsExpanded: boolean
   // Workspace relative paths attached to the next prompt.
   attachments: readonly string[]
   // Whether the open chat is bookmarked.
   bookmarked: boolean
+  // The ids of the answers of the open chat in its Bookmarks list.
+  bookmarkedResponses: readonly string[]
   // The id of the open chat in the session history, or an empty string for a
   // chat that was not opened from there.
   chatId: string
@@ -165,6 +183,8 @@ export interface ClaudeViewState {
   // Ids of the long prompts whose toggle shows all of the prompt. The others
   // are clamped; see isLongPrompt.
   expandedUserMessages: readonly string[]
+  // The Feedback dialog of the /feedback and /bug commands.
+  feedbackDialog: FeedbackDialogState
   // The index of the first entry that the transcript shows; older entries are
   // behind the Show older messages button, see OlderMessages.
   firstShownEntry: number
@@ -209,6 +229,9 @@ export interface ClaudeViewState {
   promptCacheTtlSeconds: number
   // The tooltip of the prompt field while a prompt of the history is shown.
   promptHistoryTitle: string
+  // The prompt that Go to Previous Prompt or Go to Next Prompt moved to, or
+  // null while the transcript was not moved to a prompt.
+  promptNavigation: PromptNavigation | null
   // Counts the times that the view replaced the text of the prompt field, for
   // example to add an @ mention. Lvce Editor keeps the text of a focused field
   // when a render changes only its value, so the field also gets a new
@@ -224,6 +247,9 @@ export interface ClaudeViewState {
   // The models that the CLI reported for the model choices, see
   // ResolvedModels. The Model button shows the model of the chosen one.
   resolvedModels: ResolvedModels
+  // Whether the Bookmarks list of the bookmarked answers is shown, see the
+  // Bookmarks action of the / menu.
+  responseBookmarksVisible: boolean
   // Whether code is being rewound to a prompt.
   rewinding: boolean
   // Saved sessions of the Claude CLI in the workspace folder, without entries.
@@ -250,6 +276,9 @@ export interface ClaudeViewState {
   // its generated title or the name given with /rename. Empty until the CLI
   // names the session; the header shows the first prompt meanwhile.
   title: string
+  // Which edges of the transcript have more content beyond them. The edges
+  // fade out then, like in the Claude Code VS Code extension.
+  transcriptEdgeFade: TranscriptEdgeFade
   // Whether the transcript is scrolled up from its last line. The transcript
   // follows new output only while this is false.
   transcriptScrolledUp: boolean
@@ -341,6 +370,7 @@ export const renderHeader = (state: Readonly<ClaudeViewState>): TreeNode => {
 
 export const getCurrentChat = (state: Readonly<ClaudeViewState>): ClaudeChat => ({
   bookmarked: state.bookmarked,
+  bookmarkedResponses: state.bookmarkedResponses,
   entries: state.entries,
   ...(state.forkSource && { forkSource: state.forkSource }),
   id: state.chatId,
@@ -365,7 +395,15 @@ export const renderHistory = (state: Readonly<ClaudeViewState>, now: number): Tr
   if (!state.historyVisible) {
     return []
   }
-  const sections = getVisibleHistorySections(state.history, getCurrentChat(state), now, state.savedSessions, state.historyFilter)
+  const sections = getVisibleHistorySections(
+    state.history,
+    getCurrentChat(state),
+    now,
+    state.savedSessions,
+    state.historyFilter,
+    state.settings.archiveInactiveSessions,
+    state.archivedSessionsExpanded,
+  )
   const itemIds = getHistoryItemIds(sections)
   const selectedId = itemIds[moveHistorySelection(state.historySelectedIndex, 0, itemIds.length)] || ''
   const emptyText = getHistoryEmptyText(state)
@@ -458,8 +496,28 @@ const renderToolSummary = (block: Readonly<ToolBlock>, summary: string): TreeNod
   ]
 }
 
-const renderDiffLine = (line: Readonly<DiffLine>): TreeNode =>
-  div(`ClaudeEditLine ClaudeEdit${line.type === 'added' ? 'Added' : 'Removed'}`, [textNode(line.text)])
+const numberedDiffLineClasses: Readonly<Record<DiffLine['type'], string>> = {
+  added: 'ClaudeEditNumberedAdded',
+  context: 'ClaudeEditNumberedContext',
+  removed: 'ClaudeEditNumberedRemoved',
+}
+
+const numberedDiffLineSigns: Readonly<Record<DiffLine['type'], string>> = { added: '+', context: ' ', removed: '-' }
+
+/**
+A changed or unchanged line of an edit. A line whose number in the file is
+known shows the number, the sign and the text in columns.
+*/
+const renderDiffLine = (line: Readonly<DiffLine>): TreeNode => {
+  if (line.lineNumber === undefined) {
+    return div(`ClaudeEditLine ClaudeEdit${line.type === 'added' ? 'Added' : 'Removed'}`, [textNode(line.text)])
+  }
+  return div(`ClaudeEditNumbered ${numberedDiffLineClasses[line.type]}`, [
+    span('ClaudeEditNumber', String(line.lineNumber)),
+    span('ClaudeEditSign', numberedDiffLineSigns[line.type]),
+    span('ClaudeEditText', line.text),
+  ])
+}
 
 interface DiffCardContent {
   readonly added: number
@@ -499,7 +557,9 @@ once its path has arrived; the diff follows when the input is complete.
 const renderEditCard = (block: Readonly<ToolBlock>, status: ToolBlock['status'], summary: string, cwd: string): TreeNode | undefined => {
   const diff = getEditDiff(block.input)
   if (diff) {
-    return renderDiffCard(block, status, summary, { ...diff, note: diff.replaceAll ? replaceAllNote : '' })
+    const position = block.editPosition
+    const hunks = position ? diff.hunks.map((hunk) => numberEditHunk(hunk, position)) : diff.hunks
+    return renderDiffCard(block, status, summary, { ...diff, hunks, note: diff.replaceAll ? replaceAllNote : '' })
   }
   if (status !== 'running') {
     return undefined
@@ -626,9 +686,7 @@ export const renderAgentCard = (
           ? [
               div(
                 'ClaudeAgentChildren',
-                children.map((child, index) =>
-                  renderTimelineNode(child, index === children.length - 1, entryStatus, expandedTools, highlighter, copyNames, thinkingKeys, cwd),
-                ),
+                children.map((child) => renderTimelineNode(child, entryStatus, expandedTools, highlighter, copyNames, thinkingKeys, cwd)),
               ),
             ]
           : []),
@@ -658,7 +716,6 @@ const noThinkingKeys: ThinkingKeys = () => ''
 
 export const renderBlock = (
   block: Readonly<OutputBlock>,
-  isLast: boolean,
   entryStatus: RunStatus,
   expandedTools: readonly string[] = [],
   highlighter: CodeHighlighter = noHighlighter,
@@ -673,13 +730,12 @@ export const renderBlock = (
     const key = thinkingKeys(block)
     return renderThinkingBlock(block, getToggleToolName(key), expandedTools.includes(key), entryStatus)
   }
-  const dot = isLast && entryStatus === 'running' ? ' ClaudeDotProgress' : ''
-  return div(`ClaudeTimelineItem ClaudeAssistantText${dot}`, renderMarkdown(block.text, highlighter, copyNames(block)))
+  // Plain text has no bullet, unlike a tool call (see ClaudeTimelineItem).
+  return div('ClaudeAssistantText', renderMarkdown(block.text, highlighter, copyNames(block)))
 }
 
 export const renderTimelineNode = (
   node: Readonly<TimelineNode>,
-  isLast: boolean,
   entryStatus: RunStatus,
   expandedTools: readonly string[],
   highlighter: CodeHighlighter = noHighlighter,
@@ -690,7 +746,7 @@ export const renderTimelineNode = (
   if (node.block.type === 'tool' && isAgentCard(node)) {
     return renderAgentCard(node.block, node.children, entryStatus, expandedTools, highlighter, copyNames, thinkingKeys, cwd)
   }
-  return renderBlock(node.block, isLast, entryStatus, expandedTools, highlighter, copyNames, thinkingKeys, cwd)
+  return renderBlock(node.block, entryStatus, expandedTools, highlighter, copyNames, thinkingKeys, cwd)
 }
 
 export const renderTimeline = (
@@ -698,6 +754,7 @@ export const renderTimeline = (
   expandedTools: readonly string[] = [],
   highlighter: CodeHighlighter = noHighlighter,
   cwd = '',
+  id = '',
 ): TreeNode[] => {
   // A turn with only internal tool calls shows no empty timeline.
   const blocks = getVisibleBlocks(entry.blocks)
@@ -716,18 +773,23 @@ export const renderTimeline = (
   return [
     div(
       'ClaudeTimeline',
-      nodes.map((node, index) =>
-        renderTimelineNode(node, index === nodes.length - 1, entry.status, expandedTools, highlighter, copyNames, thinkingKeys, cwd),
-      ),
+      nodes.map((node) => renderTimelineNode(node, entry.status, expandedTools, highlighter, copyNames, thinkingKeys, cwd)),
+      // Focus Last Message focuses the answer, see getLastMessageSelector.
+      id ? { id, tabIndex: -1 } : {},
     ),
   ]
 }
 
 /**
 A running turn shows one row with a spinner, its label and the elapsed time.
-The row follows the timeline, so it stays below a running tool call.
+The row follows the timeline, so it stays below a running tool call. A turn
+with an error row shows no separate Failed label, like the Claude Code VS Code
+extension: the red error row says that it failed.
 */
 const renderRunStatus = (entry: Readonly<ClaudeEntry>, now: number): TreeNode[] => {
+  if (hasEntryErrorRow(entry)) {
+    return []
+  }
   const label = span(`ClaudeRunStatus ClaudeRunStatus${entry.status}`, statusLabels[entry.status])
   if (entry.status !== 'running') {
     return [label]
@@ -746,18 +808,26 @@ export const renderEntry = (
   if (!entry) {
     return div('ClaudeEntry', [])
   }
-  // The time of the turn, which is when its prompt was sent. Like the date
-  // line, it is shown only when claude.showMessageTimestamps is on, and
-  // entries without a valid time show none.
+  // The time of the turn, which is when its prompt was sent. It is shown in the
+  // response footer, under the answer, like in the Claude Code VS Code
+  // extension. Like the date line, it is shown only when
+  // claude.showMessageTimestamps is on, and entries without a valid time show none.
   const time = state.settings.showMessageTimestamps ? formatEntryTime(entry.createdAt) : ''
   return div(getEntryClassName(entry), [
-    renderUserMessage(state.entries, index, state.messageMenu, isMessageActionBusy(state), state.expandedUserMessages),
-    ...(time ? [span('ClaudeMessageTime ClaudeMessageTimePrompt', time)] : []),
+    renderUserMessage(
+      state.entries,
+      index,
+      state.messageMenu,
+      isMessageActionBusy(state),
+      state.expandedUserMessages,
+      isCurrentPrompt(state.promptNavigation, entry.id),
+    ),
     ...renderEntryAttachments(entry.attachments || []),
-    ...renderTimeline(entry, state.expandedTools, highlighter, state.cwd),
+    ...renderTimeline(entry, state.expandedTools, highlighter, state.cwd, getAnswerElementId(index)),
     ...renderRunStatus(entry, now),
-    ...renderResponseFooter(entry, time),
-    ...renderEntryError(entry, state.account, state.dismissedErrors),
+    // The error is part of the answer, so the footer with its time follows it.
+    ...renderEntryError(entry, state.account, isBusy(state), state.dismissedErrors),
+    ...renderResponseFooter(entry, time, state.bookmarkedResponses.includes(entry.id)),
   ])
 }
 
@@ -852,9 +922,27 @@ export const renderTranscript = (
   now: number = Date.now(),
   highlighter: CodeHighlighter = noHighlighter,
 ): TreeNode =>
-  div(state.settings.pinPrompt ? 'ClaudeTranscript' : 'ClaudeTranscript ClaudeTranscriptUnpinned', renderTranscriptContent(state, now, highlighter), {
+  div(getTranscriptClassName(state), renderTranscriptContent(state, now, highlighter), {
     onScroll: 'handleTranscriptScroll',
   })
+
+/**
+The classes of the transcript. Its edges have the fade classes while more
+content is beyond them, see claude.css.
+*/
+export const getTranscriptClassName = (state: Readonly<ClaudeViewState>): string => {
+  const classNames = ['ClaudeTranscript']
+  if (!state.settings.pinPrompt) {
+    classNames.push('ClaudeTranscriptUnpinned')
+  }
+  if (state.transcriptEdgeFade.moreAbove) {
+    classNames.push('ClaudeTranscriptMoreAbove')
+  }
+  if (state.transcriptEdgeFade.moreBelow) {
+    classNames.push('ClaudeTranscriptMoreBelow')
+  }
+  return classNames.join(' ')
+}
 
 export const jumpToLatestLabel = 'Jump to latest'
 
@@ -895,8 +983,8 @@ export const renderPromptCache = (state: Readonly<ClaudeViewState>, now: number)
 
 /**
 The Mode menu of the Claude Code VS Code extension. Arrow keys move the
-highlight and Enter chooses it. The stylesheet places it above the Mode
-button, over the prompt, so that opening it does not grow the composer.
+highlight and Enter chooses it. It opens above the composer, see
+renderComposerPopup.
 */
 export const renderPermissionMenu = (state: Readonly<ClaudeViewState>): TreeNode[] => {
   if (!state.permissionMenu.visible) {
@@ -964,8 +1052,7 @@ export const renderModelButton = (state: Readonly<ClaudeViewState>): TreeNode =>
 /**
 The Model menu: the models with their descriptions, then the effort levels as
 one compact row. Arrow keys move the highlight through both and Enter chooses
-it. The stylesheet places it above the Model button, over the prompt, so that
-opening it does not grow the composer.
+it. It opens above the composer, see renderComposerPopup.
 */
 export const renderModelMenu = (state: Readonly<ClaudeViewState>): TreeNode[] => {
   if (!state.modelMenu.visible) {
@@ -1028,13 +1115,40 @@ export const renderAddButton = (state: Readonly<ClaudeViewState>): TreeNode =>
     },
   )
 
+/**
+The menus of the composer: the / menu, the @ picker, the + menu and the Mode
+and Model menus. Like the popups of the Claude Code VS Code extension, they
+float in one layer above the composer, with its width, so that opening or
+closing a menu moves neither the composer nor the transcript. The layer exists
+only while a menu is open. The stylesheet caps its height, and a longer menu
+scrolls inside it.
+*/
+export const renderComposerPopup = (state: Readonly<ClaudeViewState>): TreeNode[] => {
+  const menus = [
+    ...renderSlashMenu(state),
+    ...renderMentionMenu(state),
+    ...renderAddMenu(state),
+    ...renderPermissionMenu(state),
+    ...renderModelMenu(state),
+  ]
+  if (menus.length === 0) {
+    return []
+  }
+  return [div('ClaudeComposerPopup', menus)]
+}
+
 export const renderComposer = (state: Readonly<ClaudeViewState>, now: number): TreeNode => {
   const busy = isBusy(state)
   const stopLabel = state.stopping ? 'Stopping…' : 'Stop'
   const folder = getFolderName(state.cwd)
   const sendDisabled = isPromptBlank(state.prompt)
-  const activeFile = getActiveContextFile(state)
-  return div(busy ? 'ClaudeComposer ClaudeComposerBusy' : 'ClaudeComposer', [
+  // The chip shows the file in the active editor, or its selected lines.
+  const activeFile = getActiveContextFile(state) ? state.activeFile : ''
+  // Like the Claude Code VS Code extension, the outline of the focused prompt
+  // takes the color of the mode, see the stylesheet.
+  const modeId = getCurrentPermissionModeId(state.selectedPermissionMode)
+  const className = ['ClaudeComposer', `ClaudeComposer-${modeId}`, ...(busy ? ['ClaudeComposerBusy'] : [])].join(' ')
+  return div(className, [
     ...renderComposerAttachments(state.attachments),
     element(VirtualDomElements.TextArea, 'ClaudeInput', [], {
       ariaLabel: 'Prompt for Claude',
@@ -1049,15 +1163,10 @@ export const renderComposer = (state: Readonly<ClaudeViewState>, now: number): T
     }),
     ...(state.error ? [paragraph('ClaudeErrorMessage', state.error)] : []),
     ...(state.info ? [paragraph('ClaudeInfoMessage', state.info)] : []),
-    ...renderSlashMenu(state),
-    ...renderMentionMenu(state),
-    ...renderAddMenu(state),
-    ...renderPermissionMenu(state),
-    ...renderModelMenu(state),
     div('ClaudeComposerFooter', [
       renderAddButton(state),
       ...(folder ? [renderContextPill(folder, state.cwd)] : []),
-      ...renderActiveFileChip(activeFile),
+      ...renderActiveFileChip(activeFile, state.activeSelectionStart, state.activeSelectionEnd),
       ...renderPromptCache(state, now),
       div('ClaudeComposerFooterSpacer', []),
       // Like the Claude Code VS Code extension, the Mode button sits next to
@@ -1072,6 +1181,8 @@ export const renderComposer = (state: Readonly<ClaudeViewState>, now: number): T
           ]
         : [iconButton('submit', 'Send', 'ClaudeIconButton ClaudeSendButton ClaudeSubmitButton', sendDisabled)]),
     ]),
+    // Last, so that opening a menu does not shift the prompt or the footer.
+    ...renderComposerPopup(state),
   ])
 }
 
@@ -1085,6 +1196,7 @@ export const render = (
     div('ClaudeRoot', [
       renderHeader(state),
       ...renderHistory(state, now),
+      ...renderResponseBookmarks(state.responseBookmarksVisible, state.entries, state.bookmarkedResponses),
       ...renderNotices(state),
       renderTranscript(state, now, highlighter),
       ...renderJumpToLatest(state),
@@ -1095,6 +1207,7 @@ export const render = (
       ...(pinnedTodoList ? [renderPinnedTodoList(pinnedTodoList, state.pinnedTodosCollapsed)] : []),
       renderComposer(state, now),
       renderUsagePanel(state.usagePanel, state.account),
+      renderFeedbackDialog(state.feedbackDialog),
       // Last, so that opening a menu does not shift the nodes before it. The
       // view is diffed by position, and a shifted prompt would be replaced,
       // losing its focus.

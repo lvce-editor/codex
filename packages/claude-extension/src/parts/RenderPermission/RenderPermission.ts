@@ -1,6 +1,6 @@
 import { VirtualDomElements } from '@lvce-editor/virtual-dom-worker'
 import type { PendingPermission } from '../ClaudeTypes/ClaudeTypes.ts'
-import type { DiffHunk } from '../GetMultiEditDiff/GetMultiEditDiff.ts'
+import type { DiffHunk, DiffLine } from '../GetMultiEditDiff/GetMultiEditDiff.ts'
 import type { PermissionCardState, PermissionOption } from '../PermissionCard/PermissionCard.ts'
 import type { TreeNode } from '../VirtualDom/VirtualDom.ts'
 import { div } from '../Div/Div.ts'
@@ -8,17 +8,24 @@ import { element } from '../Element/Element.ts'
 import { getItemAt } from '../GetItemAt/GetItemAt.ts'
 import { getPermissionDiff } from '../GetPermissionDiff/GetPermissionDiff.ts'
 import { iconButton } from '../IconButton/IconButton.ts'
+import { numberEditHunk } from '../NumberEditHunk/NumberEditHunk.ts'
 import { paragraph } from '../Paragraph/Paragraph.ts'
 import {
+  getAllowAlwaysText,
   getPermissionCardLabel,
   getPermissionCardTitle,
   getPermissionDescription,
   getPermissionDetail,
+  getPermissionDiffToggleLabel,
   getPermissionOptionElementId,
   getPermissionOptions,
+  getPermissionScopeLabel,
   isEditPermission,
+  permissionDiffToggleName,
   permissionFeedbackName,
   permissionFeedbackPlaceholder,
+  permissionScopes,
+  type PermissionScopeOption,
 } from '../PermissionCard/PermissionCard.ts'
 import { span } from '../Span/Span.ts'
 import { textNode } from '../TextNode/TextNode.ts'
@@ -40,21 +47,125 @@ const renderPermissionOption = (option: Readonly<PermissionOption>, focused: boo
     },
   )
 
-const renderDiffLine = (type: 'added' | 'removed', text: string): TreeNode =>
-  div(`ClaudePermissionLine ClaudePermissionLine${type === 'added' ? 'Added' : 'Removed'}`, [
-    span('ClaudePermissionSign', type === 'added' ? '+' : '-'),
-    span('ClaudePermissionText', text),
+// The label of the always-allow option, whose rule is bold.
+const renderAllowAlwaysLabel = (prefix: string, rule: string, suffix: string): TreeNode =>
+  element(VirtualDomElements.Span, 'ClaudePermissionOptionLabel', [textNode(prefix), span('ClaudePermissionRule', rule), textNode(suffix)])
+
+// The button that opens the scope menu, showing the scope of the rule.
+const renderScopeButton = (card: Readonly<PermissionCardState>): TreeNode => {
+  const label = getPermissionScopeLabel(card.scope)
+  return element(
+    VirtualDomElements.Button,
+    'ClaudePermissionScope',
+    [span('ClaudePermissionScopeLabel', label), span('ClaudePermissionScopeChevron', '⌄')],
+    {
+      ariaExpanded: card.scopeMenuOpen,
+      ariaHasPopup: 'menu',
+      ariaLabel: `Save the rule ${label}`,
+      name: 'togglePermissionScope',
+      onClick: 'handleClick',
+      title: 'Where the rule is saved',
+    },
+  )
+}
+
+/**
+The always-allow option, such as "Yes, allow **npm init \*** for", whose rule
+is bold, followed by the scope menu button. The button is not nested in the
+option, so that a click on the scope does not choose the option.
+*/
+const renderAllowAlwaysOption = (card: Readonly<PermissionCardState>, option: Readonly<PermissionOption>, focused: boolean): TreeNode => {
+  const { prefix, rule, suffix } = getAllowAlwaysText(card.pending.suggestions)
+  const className = focused ? 'ClaudePermissionOption ClaudePermissionOptionFocused' : 'ClaudePermissionOption'
+  const button = element(
+    VirtualDomElements.Button,
+    className,
+    [span('ClaudePermissionOptionHint', option.hint), renderAllowAlwaysLabel(prefix, rule, suffix)],
+    {
+      id: getPermissionOptionElementId(option.id),
+      name: `permissionOption:${option.id}`,
+      onClick: 'handleClick',
+      role: 'option',
+      tabIndex: -1,
+      title: option.label,
+    },
+  )
+  return div('ClaudePermissionAlwaysRow', [button, renderScopeButton(card), ...(card.scopeMenuOpen ? [renderScopeMenu(card)] : [])])
+}
+
+// The item of the scope menu for one scope, which is highlighted when chosen.
+const renderScopeItem = (card: Readonly<PermissionCardState>, scope: Readonly<PermissionScopeOption>): TreeNode =>
+  element(
+    VirtualDomElements.Button,
+    scope.id === card.scope ? 'ClaudePermissionScopeItem ClaudePermissionScopeItemSelected' : 'ClaudePermissionScopeItem',
+    [textNode(scope.label)],
+    {
+      name: `permissionScope:${scope.id}`,
+      onClick: 'handleClick',
+      role: 'option',
+      tabIndex: -1,
+      title: scope.label,
+    },
+  )
+
+// The scopes that "Yes, allow … for" can save its rule to.
+const renderScopeMenu = (card: Readonly<PermissionCardState>): TreeNode =>
+  div(
+    'ClaudePermissionScopeMenu',
+    permissionScopes.map((scope) => renderScopeItem(card, scope)),
+    { ariaLabel: 'Save the rule to', role: 'listbox' },
+  )
+
+const permissionLineClasses: Readonly<Record<DiffLine['type'], string>> = {
+  added: 'ClaudePermissionLineAdded',
+  context: 'ClaudePermissionLineContext',
+  removed: 'ClaudePermissionLineRemoved',
+}
+
+const permissionLineSigns: Readonly<Record<DiffLine['type'], string>> = { added: '+', context: ' ', removed: '-' }
+
+// A line of the change, with its number in the file when it is known.
+const renderDiffLine = (line: Readonly<DiffLine>): TreeNode =>
+  div(`ClaudePermissionLine ${permissionLineClasses[line.type]}`, [
+    ...(line.lineNumber === undefined ? [] : [span('ClaudePermissionNumber', String(line.lineNumber))]),
+    span('ClaudePermissionSign', permissionLineSigns[line.type]),
+    span('ClaudePermissionText', line.text),
   ])
 
-const renderHunks = (hunks: readonly DiffHunk[]): TreeNode[] =>
-  hunks.flatMap((hunk) => hunk.lines.map((line) => renderDiffLine(line.type, line.text)))
+const renderHunks = (hunks: readonly DiffHunk[]): TreeNode[] => hunks.flatMap((hunk) => hunk.lines.map(renderDiffLine))
 
-// The number of added and removed lines of an edit, and the change.
-const renderEdit = (pending: Readonly<PendingPermission>): TreeNode[] => {
-  const diff = getPermissionDiff(pending)
+// The chevron that collapses or expands the diff of an edit. It points down
+// while the diff is shown.
+const renderDiffToggle = (card: Readonly<PermissionCardState>): TreeNode => {
+  const label = getPermissionDiffToggleLabel(card.collapsed)
+  return element(
+    VirtualDomElements.Button,
+    card.collapsed ? 'ClaudePermissionDiffToggle ClaudePermissionDiffToggleCollapsed' : 'ClaudePermissionDiffToggle',
+    [span('ClaudePermissionDiffChevron', '⌄')],
+    {
+      ariaExpanded: !card.collapsed,
+      ariaLabel: label,
+      name: permissionDiffToggleName,
+      onClick: 'handleClick',
+      title: label,
+    },
+  )
+}
+
+// The file of the edit in full, with the number of added and removed lines and
+// the chevron, above the change. The lines are numbered once the file of the
+// edit has been read.
+const renderEdit = (card: Readonly<PermissionCardState>): TreeNode[] => {
+  const diff = getPermissionDiff(card.pending)
+  const position = card.editPosition
+  const hunks = position && card.pending.toolName === 'Edit' ? diff.hunks.map((hunk) => numberEditHunk(hunk, position)) : diff.hunks
   return [
-    div('ClaudePermissionCount', [span('ClaudePermissionAdded', `+${diff.added}`), span('ClaudePermissionRemoved', `-${diff.removed}`)]),
-    div('ClaudePermissionDiff', renderHunks(diff.hunks)),
+    div('ClaudePermissionHeader', [
+      ...(card.pending.filePath ? [span('ClaudePermissionPath', card.pending.filePath)] : []),
+      div('ClaudePermissionCount', [span('ClaudePermissionAdded', `+${diff.added}`), span('ClaudePermissionRemoved', `-${diff.removed}`)]),
+      renderDiffToggle(card),
+    ]),
+    ...(card.collapsed ? [] : [div('ClaudePermissionDiff', renderHunks(hunks))]),
   ]
 }
 
@@ -116,10 +227,14 @@ export const renderPermission = (card: Readonly<PermissionCardState> | null): Tr
       'ClaudePermission',
       [
         element(VirtualDomElements.H3, 'ClaudePermissionTitle', [textNode(title)]),
-        ...(isEditPermission(pending) ? renderEdit(pending) : renderToolCall(pending)),
+        ...(isEditPermission(pending) ? renderEdit(card) : renderToolCall(pending)),
         div(
           'ClaudePermissionOptions',
-          options.map((option) => renderPermissionOption(option, !card.submitting && option === focused)),
+          options.map((option) =>
+            option.id === 'allowAlways'
+              ? renderAllowAlwaysOption(card, option, !card.submitting && option === focused)
+              : renderPermissionOption(option, !card.submitting && option === focused),
+          ),
           { ariaLabel: title, role: 'listbox' },
         ),
         renderFeedback(card),

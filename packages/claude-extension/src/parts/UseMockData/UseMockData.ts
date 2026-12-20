@@ -1,5 +1,6 @@
+import type { ClaudeClient } from '../ClaudeClient/ClaudeClient.ts'
 import type { MockClaudeData } from '../ClaudeTypes/ClaudeTypes.ts'
-import { clientState, activeInstances } from '../CreateInstance/CreateInstance.ts'
+import { activeInstances, clientState, defaultStartTimeout } from '../CreateInstance/CreateInstance.ts'
 import { createMockClaudeClient } from '../MockClaudeClient/MockClaudeClient.ts'
 
 /**
@@ -8,11 +9,16 @@ tests also work where there is no node process, for example on the web.
 */
 export const useMockData = async (data: Readonly<MockClaudeData>): Promise<void> => {
   const previous = clientState.promise
+  const client = createMockClaudeClient(data)
   clientState.generation++
-  clientState.promise = Promise.resolve(createMockClaudeClient(data))
+  clientState.promise = Promise.resolve(client)
+  // A client dropped after a start that did not answer comes back with its
+  // mock data.
+  clientState.create = async (): Promise<ClaudeClient> => client
+  clientState.startTimeout = data.startTimeoutMs ?? defaultStartTimeout
   try {
-    const client = await previous
-    await client?.dispose()
+    const previousClient = await previous
+    await previousClient?.dispose()
   } catch {
     // The previous client could not start, for example on the web.
   }

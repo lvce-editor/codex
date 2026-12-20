@@ -7,19 +7,26 @@ import { slashCommands } from '../SlashCommands/SlashCommands.ts'
 const matchesQuery = (command: Readonly<SlashCommand>, query: string): boolean =>
   command.label.toLowerCase().includes(query) || command.id.toLowerCase().includes(query)
 
+// An action whose CLI command is exactly the query, such as /help for the
+// Slash commands action, comes before actions that only contain the query.
+const isExactMatch = (command: Readonly<SlashCommand>, query: string): boolean => command.cliName === query
+
 /**
 The commands that match the query of the prompt, or none when the prompt is not
 a slash command or the menu was dismissed for it. The actions of the extension
 come first, followed by the commands of the Claude CLI. Like in the Claude
-Code VS Code extension, some actions are only listed for a typed query.
+Code VS Code extension, some actions are only listed for a typed query. The
+section of an exact match comes first as a whole, so that each section is shown
+once.
 */
 export const getSlashMenuItems = (state: Readonly<ClaudeViewState>): readonly SlashMenuItem[] => {
   const query = getSlashQuery(state.prompt)
   if (query === undefined || state.prompt === state.slashMenu.dismissedPrompt) {
     return []
   }
-  const actions = slashCommands
-    .filter((command) => (query ? matchesQuery(command, query) : !command.filterOnly))
+  const matching = slashCommands.filter((command) => (query ? matchesQuery(command, query) : !command.filterOnly))
+  const actions = matching
+    .toSorted((a, b) => Number(isExactMatch(b, query)) - Number(isExactMatch(a, query)))
     .map(
       (command): SlashMenuItem => ({
         description: command.description,
@@ -29,5 +36,10 @@ export const getSlashMenuItems = (state: Readonly<ClaudeViewState>): readonly Sl
         source: '',
       }),
     )
-  return [...actions, ...getCliMenuItems(state.cliCommands, query)]
+  const items = [...actions, ...getCliMenuItems(state.cliCommands, query)]
+  const exactMatch = matching.find((command) => isExactMatch(command, query))
+  if (!exactMatch) {
+    return items
+  }
+  return [...items.filter((item) => item.section === exactMatch.section), ...items.filter((item) => item.section !== exactMatch.section)]
 }

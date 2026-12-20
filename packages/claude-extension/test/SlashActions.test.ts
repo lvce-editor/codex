@@ -29,7 +29,7 @@ const getMenuIds = (prompt: string): readonly string[] => getSlashMenuItems({ ..
 
 test('groups the actions in the sections of the Claude Code VS Code extension', () => {
   const sections = [...new Set(slashCommands.map((command) => command.section))]
-  expect(sections).toEqual(['Context', 'Model', 'Mode', 'Customize', 'Settings', 'Support', 'Slash commands'])
+  expect(sections).toEqual(['Context', 'Session', 'Model', 'Customize', 'Settings', 'Account', 'Support', 'Slash commands'])
 })
 
 test('lists some actions only for a typed query', () => {
@@ -38,7 +38,13 @@ test('lists some actions only for a typed query', () => {
   expect(getMenuIds('/')).not.toContain('help')
   expect(getMenuIds('/new')).toEqual(['newChat'])
   expect(getMenuIds('/resume')).toEqual(['resumeSession'])
-  expect(getMenuIds('/help')).toEqual(['helpDocs', 'help'])
+  expect(getMenuIds('/help')).toEqual(['help', 'helpDocs'])
+})
+
+test('puts the action whose CLI command is the query first', () => {
+  expect(getMenuIds('/help')[0]).toBe('help')
+  expect(getMenuIds('/help')).toContain('helpDocs')
+  expect(getMenuIds('/docs')).toEqual(['helpDocs'])
 })
 
 test('runs an action for a prompt of a command of the CLI that it replaces', () => {

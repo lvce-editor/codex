@@ -3,7 +3,7 @@ import type { ChatHistoryItem, ChatHistorySection } from '../src/parts/ChatHisto
 import { filterChatHistorySections } from '../src/parts/FilterChatHistorySections/FilterChatHistorySections.ts'
 import { getHistoryItemIds } from '../src/parts/GetHistoryItemIds/GetHistoryItemIds.ts'
 
-const item = (id: string, title: string): ChatHistoryItem => ({ bookmarked: false, current: false, id, time: '', title })
+const item = (id: string, title: string): ChatHistoryItem => ({ bookmarked: false, current: false, id, running: false, time: '', title })
 
 const sections: readonly ChatHistorySection[] = [
   { items: [item('saved', 'Fix flaky login')], title: 'Bookmarks' },
