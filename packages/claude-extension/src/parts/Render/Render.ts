@@ -1114,6 +1114,7 @@ export const renderComposer = (state: Readonly<ClaudeViewState>, now: number): T
       ariaLabel: 'Prompt for Claude',
       name: 'prompt',
       onBlur: 'handleBlur',
+      onClick: 'handleClick',
       onFocus: 'handleFocus',
       onInput: 'handleInput',
       placeholder: busy ? 'Queue another message…' : 'Ask Claude to do something…',

@@ -1778,6 +1778,10 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       }
       return
     }
+    if (name === 'prompt') {
+      closeHistoryForPromptClick()
+      return
+    }
     await handlePrefixedClick(name)
   }
 
@@ -1786,19 +1790,24 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
   const setComposerFocused = async (focused: boolean): Promise<void> => {
     const historyKeysBefore = JSON.stringify(getPromptHistoryKeyContext(state, promptHistory))
     state.composerFocused = focused
-    // Typing goes to the prompt once it has the focus, so a session history
-    // that covers the prompt closes.
-    const closesHistory = focused && state.historyVisible
-    if (closesHistory) {
-      state.historyVisible = false
-    }
     if (focused) {
       // For example whether Enter sends the prompt.
       await loadSettings()
     }
-    if (closesHistory || historyKeysBefore !== JSON.stringify(getPromptHistoryKeyContext(state, promptHistory))) {
+    if (historyKeysBefore !== JSON.stringify(getPromptHistoryKeyContext(state, promptHistory))) {
       requestRerender()
     }
+  }
+
+  // A click on the prompt closes a session history that covers it, so typed text
+  // does not go to the hidden prompt. Focus does not count: the view also focuses
+  // the prompt itself, and that focus can arrive after the history has opened.
+  const closeHistoryForPromptClick = (): void => {
+    if (!state.historyVisible) {
+      return
+    }
+    state.historyVisible = false
+    requestRerender()
   }
 
   // The @ picker reads the workspace files once per @ that is typed. A read that
