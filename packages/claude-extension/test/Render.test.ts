@@ -1500,8 +1500,11 @@ test('disables the send button while the prompt is empty or only whitespace', ()
 
 test('enables the send button once the prompt has text', () => {
   const state: ClaudeViewState = { ...createInitialState(), prompt: ' a ' }
+  const [send] = findByClass(state, 'ClaudeSendButton')
 
-  expect(findByClass(state, 'ClaudeSendButton')[0].disabled).toBeUndefined()
+  expect(send.disabled).toBeUndefined()
+  // An explicit false clears aria-disabled, which the renderer would otherwise keep as "true".
+  expect(send).toEqual(expect.objectContaining({ ariaDisabled: false }))
 })
 
 test('shows a spinner, the label and the elapsed time while a turn runs', () => {
