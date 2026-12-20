@@ -4,6 +4,9 @@ Code VS Code extension, for example `claude.useCtrlEnterToSend` for
 `claudeCode.useCtrlEnterToSend`.
 */
 export interface ClaudeSettings {
+  // Whether chats that were not used for two weeks move to the Archived
+  // sessions of the session history.
+  readonly archiveInactiveSessions: boolean
   // Whether the file of the active editor is sent with the prompt, see
   // getActiveContextFile.
   readonly attachOpenFile: boolean
@@ -29,6 +32,7 @@ export interface ClaudeSettings {
 export const settingsPrefix = 'claude.'
 
 export const defaultSettings: ClaudeSettings = {
+  archiveInactiveSessions: true,
   attachOpenFile: true,
   disableLoginPrompt: false,
   environmentVariables: {},
