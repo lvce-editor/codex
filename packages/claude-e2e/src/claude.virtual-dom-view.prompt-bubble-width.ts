@@ -11,13 +11,15 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   await submitPrompt(Command, 'Fix the bug in main.ts')
 
   const userMessage = Locator('.ClaudeUserMessage')
+  const userMessageRow = Locator('.ClaudeUserMessageRow')
   const userMessageText = Locator('.ClaudeUserMessageText')
   await expect(userMessage).toHaveText('Fix the bug in main.ts')
   const output = Locator('.ClaudeAssistantText')
   await expect(output).toHaveText(answerAfterRenderText)
   // The prompt is a bubble on the right of the transcript, with the bubble
   // radius and padding of the Claude Code VS Code extension.
-  await expect(userMessage).toHaveCSS('align-self', 'flex-end')
+  // The row puts the bubble on the right, with the message actions button left of it.
+  await expect(userMessageRow).toHaveCSS('justify-content', 'flex-end')
   await expect(userMessage).toHaveCSS('border-radius', '12px')
   await expect(userMessage).toHaveCSS('padding-top', '7px')
   await expect(userMessage).toHaveCSS('padding-left', '11px')
