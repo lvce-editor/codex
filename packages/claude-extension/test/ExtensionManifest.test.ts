@@ -61,6 +61,8 @@ test('declares an isolated Claude view and node cli rpc', async () => {
       icon: 'media/claude.svg',
       id: 'claude.views.chat',
       kind: 'virtualDom',
+      // Like VS Code, Claude Code opens in the secondary side bar by default.
+      preferredLocation: 'secondarySideBar',
     }),
   )
 })

@@ -391,6 +391,7 @@
       "title": "Claude Code",
       "icon": "media/claude.svg",
       "kind": "virtualDom",
+      "preferredLocation": "secondarySideBar",
       "showSideBarHeader": false
     }
   ],
