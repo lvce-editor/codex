@@ -28,6 +28,10 @@ export const view: InstanceView<ActiveClaudeViewInstance, Readonly<ClaudeViewSta
       void instance.attachFile()
       return instance
     },
+    'claude.exportDialog.close': (instance) => {
+      instance.closeExportDialog()
+      return instance
+    },
     'claude.feedbackDialog.close': (instance) => {
       instance.closeFeedbackDialog()
       return instance
