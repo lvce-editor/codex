@@ -28,7 +28,7 @@ export const test: Test = async ({ Command, expect, Locator }) => {
     // The bottom edge of the list is 4px above the composer, which is 78px
     // high inside its border.
     await expect(popup).toHaveCSS('bottom', '83px')
-    await expect(popup).toHaveJSProperty('offsetWidth', 220)
+    await expect(popup).toHaveJSProperty('offsetWidth', 200)
 
     // A query without a match keeps the place of the list and of the prompt.
     await setPrompt(Command, '@nothing-matches')

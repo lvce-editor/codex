@@ -36,7 +36,7 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   // Its bottom edge is 4px above the composer, which is 78px high inside its
   // border, and it has the width of the composer.
   await expect(popup).toHaveCSS('bottom', '83px')
-  await expect(popup).toHaveJSProperty('offsetWidth', 220)
+  await expect(popup).toHaveJSProperty('offsetWidth', 200)
 
   // The Model and Mode menus open there too, instead of over the prompt.
   await clickButton(Command, 'toggleModelMenu')
@@ -48,7 +48,7 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   await clickButton(Command, 'togglePermissionMenu')
   await expect(permissionMenu).toBeVisible()
   await expect(popup).toHaveCSS('bottom', '83px')
-  await expect(popup).toHaveJSProperty('offsetWidth', 220)
+  await expect(popup).toHaveJSProperty('offsetWidth', 200)
   await expect(composer).toHaveJSProperty('offsetTop', 587)
   await expect(transcript).toHaveJSProperty('offsetHeight', 548)
 

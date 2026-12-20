@@ -910,26 +910,33 @@ export const expectParagraphs = async (
 }
 
 /**
-The default width of the side bar, see resizeSideBar.
+The Claude view opens in the secondary side bar (preferredLocation in
+extension.json). The primary side bar, with the Explorer, stays open next to it.
 */
-export const defaultSideBarWidth = 240
+export const sideBarSelector = '.SideBar.SecondarySideBar'
 
-// The layout of the test page: the activity bar is next to the side bar, which
-// is right of the editor by default.
-const activityBarWidth = 48
+/**
+The default width of the secondary side bar, see resizeSideBar. It is also its
+minimum width: the side bar does not get narrower.
+*/
+export const defaultSideBarWidth = 220
+
+// The layout of the test page: the secondary side bar is on the other side of
+// the editor than the primary side bar, which is right of the editor by
+// default.
 const windowWidth = 1280
 const sideBarRight = 2
 
 /**
-Drags the sash of the side bar so that the side bar gets this width. Tests
+Drags the sash of the secondary side bar so that it gets this width. Tests
 that resize the side bar restore defaultSideBarWidth, because the tests share
 one page.
 */
 export const resizeSideBar = async (Command: Command, width: number): Promise<void> => {
   // eslint-disable-next-line e2e/prefer-typed-api -- pinned @lvce-editor/test-with-playwright does not type this fixture call
   const position = await Command.execute('Layout.getSideBarPosition')
-  const x = position === sideBarRight ? windowWidth - activityBarWidth - width : activityBarWidth + width
-  await Command.execute('Layout.handleSashSideBarPointerDown')
+  const x = position === sideBarRight ? width : windowWidth - width
+  await Command.execute('Layout.handleSashSecondarySideBarPointerDown')
   await Command.execute('Layout.handleSashPointerMove', x, 300)
   await Command.execute('Layout.handleSashPointerUp')
 }

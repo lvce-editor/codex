@@ -14,8 +14,11 @@ export const test: Test = async ({ Command, ContextMenu, expect, Explorer, FileS
   const input = Locator('.ClaudeInput')
   const chipLabel = Locator('.ClaudeComposerAttachments .ClaudeAttachmentLabel')
 
-  // The Explorer replaces the Claude view in the side bar.
+  // The Claude view is in the secondary side bar, next to the Explorer. Closing
+  // the secondary side bar closes the view.
   await SideBar.open('Explorer')
+  // eslint-disable-next-line e2e/prefer-typed-api -- pinned @lvce-editor/test-with-playwright does not type this fixture call
+  await Command.execute('Layout.hideSecondarySideBar')
   await expect(input).toHaveCount(0)
 
   // Add to Claude opens the Claude view with the file attached, and focuses

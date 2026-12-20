@@ -15,7 +15,7 @@ export const test: Test = async ({ Command, expect, Locator }) => {
     await expect(popup).toHaveCount(0)
     await expect(composer).toHaveJSProperty('offsetTop', 587)
     await expect(composer).toHaveJSProperty('offsetHeight', 80)
-    await expect(composer).toHaveJSProperty('offsetWidth', 220)
+    await expect(composer).toHaveJSProperty('offsetWidth', 200)
     await expect(transcript).toHaveJSProperty('offsetHeight', 548)
 
     // Typing / opens the menu above the composer, which keeps its place and
@@ -24,14 +24,14 @@ export const test: Test = async ({ Command, expect, Locator }) => {
     await expect(slashMenu).toBeVisible()
     await expect(composer).toHaveJSProperty('offsetTop', 587)
     await expect(composer).toHaveJSProperty('offsetHeight', 80)
-    await expect(composer).toHaveJSProperty('offsetWidth', 220)
+    await expect(composer).toHaveJSProperty('offsetWidth', 200)
     await expect(transcript).toHaveJSProperty('offsetHeight', 548)
 
     // The menu has the width of the composer. It is 420px high, its cap, and
     // its bottom is 4px above the top border of the composer: the offsets are
     // relative to the inside of the 1px border.
     await expect(popup).toHaveJSProperty('offsetLeft', -1)
-    await expect(popup).toHaveJSProperty('offsetWidth', 220)
+    await expect(popup).toHaveJSProperty('offsetWidth', 200)
     await expect(popup).toHaveJSProperty('offsetHeight', 420)
     await expect(popup).toHaveJSProperty('offsetTop', -425)
     await expect(slashMenu).toHaveJSProperty('offsetHeight', 420)
