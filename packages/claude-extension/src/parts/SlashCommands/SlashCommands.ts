@@ -90,7 +90,7 @@ export const slashCommands: readonly SlashCommand[] = [
     section: 'Session',
   },
   {
-    description: 'Saved sessions',
+    description: 'Bookmarked responses',
     id: 'bookmarks',
     label: 'Bookmarks',
     section: 'Session',
