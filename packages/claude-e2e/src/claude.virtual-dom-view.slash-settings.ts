@@ -10,10 +10,10 @@ export const test: Test = async ({ Command, expect, KeyBoard, Locator }) => {
   const selected = Locator('.ClaudeSlashItemSelected .ClaudeSlashItemLabel')
   const searchInput = Locator('.SettingsSearchInput')
 
-  // General config opens the settings, filtered to the Claude settings.
+  // Extension settings opens the settings, filtered to the Claude settings.
   await focusPrompt(Command)
-  await setPrompt(Command, '/general')
-  await expect(selected).toHaveText('General config')
+  await setPrompt(Command, '/extension')
+  await expect(selected).toHaveText('Extension settings')
   await KeyBoard.press('Enter')
   await expect(searchInput).toBeVisible()
   await expect(searchInput).toHaveValue('claude.')
