@@ -256,3 +256,11 @@ export const view: InstanceView<ActiveClaudeViewInstance, Readonly<ClaudeViewSta
 }
 
 export { useMockData } from '../UseMockData/UseMockData.ts'
+
+// TEMP flaky diagnostics: trace every view command
+for (const [id, command] of Object.entries(view.commands || {})) {
+  ;(view.commands as Record<string, unknown>)[id] = (...args: never[]) => {
+    ;(((globalThis as any).__claudeTrace ||= []) as unknown[]).push([Math.round(performance.now()), 'cmd', id])
+    return (command as (...args: never[]) => unknown)(...args)
+  }
+}

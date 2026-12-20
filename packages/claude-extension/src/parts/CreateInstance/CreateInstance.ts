@@ -2490,7 +2490,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       return state
     },
     getContext(): Readonly<Record<string, boolean>> {
-      trace('getContext', getHistoryKeyContext(state)['claude.historyMenuFocus'], state.composerFocused)
+      trace('getContext', getHistoryKeyContext(state)['claude.historyMenuFocus'], state.composerFocused, getPromptHistoryKeyContext(state, promptHistory))
       return {
         [addMenuContextKey]: state.addMenu.visible,
         'claude.chatFocus': true,
