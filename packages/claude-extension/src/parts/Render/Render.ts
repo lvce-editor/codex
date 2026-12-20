@@ -13,6 +13,7 @@ import type {
   SignInState,
   ToolBlock,
 } from '../ClaudeTypes/ClaudeTypes.ts'
+import type { FeedbackDialogState } from '../FeedbackDialog/FeedbackDialog.ts'
 import type { TimelineNode } from '../GroupBlocks/GroupBlocks.ts'
 import type { HooksDialogState } from '../HooksDialog/HooksDialog.ts'
 import type { CodeBlockCopyName } from '../Markdown/Markdown.ts'
@@ -103,6 +104,7 @@ import { renderEffortControl } from '../RenderEffortControl/RenderEffortControl.
 import { renderEmpty } from '../RenderEmpty/RenderEmpty.ts'
 import { renderEntryAttachments } from '../RenderEntryAttachments/RenderEntryAttachments.ts'
 import { renderEntryError } from '../RenderEntryError/RenderEntryError.ts'
+import { renderFeedbackDialog } from '../RenderFeedbackDialog/RenderFeedbackDialog.ts'
 import { renderHistorySection } from '../RenderHistorySection/RenderHistorySection.ts'
 import { renderHooksDialog } from '../RenderHooksDialog/RenderHooksDialog.ts'
 import { renderMarkdown } from '../RenderMarkdown/RenderMarkdown.ts'
@@ -179,6 +181,8 @@ export interface ClaudeViewState {
   // Ids of the long prompts whose toggle shows all of the prompt. The others
   // are clamped; see isLongPrompt.
   expandedUserMessages: readonly string[]
+  // The Feedback dialog of the /feedback and /bug commands.
+  feedbackDialog: FeedbackDialogState
   // The index of the first entry that the transcript shows; older entries are
   // behind the Show older messages button, see OlderMessages.
   firstShownEntry: number
@@ -1177,6 +1181,7 @@ export const render = (
       ...(pinnedTodoList ? [renderPinnedTodoList(pinnedTodoList, state.pinnedTodosCollapsed)] : []),
       renderComposer(state, now),
       renderUsagePanel(state.usagePanel, state.account),
+      renderFeedbackDialog(state.feedbackDialog),
       renderHooksDialog(state.hooksDialog),
       // Last, so that opening a menu does not shift the nodes before it. The
       // view is diffed by position, and a shifted prompt would be replaced,

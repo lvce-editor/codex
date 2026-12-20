@@ -99,6 +99,7 @@ test('lists every command for a bare slash and filters by the query', () => {
     'accountUsage',
     'helpDocs',
     'reportProblem',
+    'feedback',
   ])
   expect(getSlashMenuItems(withPrompt('/mod')).map((item) => item.id)).toEqual(['switchModel', 'modes'])
   expect(getSlashMenuItems(withPrompt('/file')).map((item) => item.id)).toEqual(['attachFile', 'mentionFile'])
@@ -162,6 +163,7 @@ test('lists the commands of the Claude CLI after the actions of the extension', 
     'Account and usage',
     'View help docs',
     'Report a problem',
+    'Feedback',
     '/compact',
     '/remote-control',
     '/model',
@@ -218,6 +220,7 @@ test('shows only the actions of the extension without commands of the CLI', () =
     'accountUsage',
     'helpDocs',
     'reportProblem',
+    'feedback',
   ])
 })
 

@@ -732,6 +732,13 @@ export const setPermissionFeedback = async (Command: Command, value: string): Pr
 }
 
 /**
+Types into the text field of the Feedback dialog of /feedback and /bug.
+*/
+export const setFeedbackDialogText = async (Command: Command, value: string): Promise<void> => {
+  await Command.execute('Viewlet.executeViewletCommand', await getViewUid(Command), 'handleInput', 'feedbackDialogText', value)
+}
+
+/**
 Gives "Tell Claude what to do instead" of the permission card the focus, as a
 click on it does.
 */
