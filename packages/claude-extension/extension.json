@@ -66,6 +66,14 @@
       },
       "description": "Environment variables for the Claude Code CLI, as a list of { \"name\", \"value\" } objects."
     },
+    "claude.spinnerVerbs": {
+      "type": "array",
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "description": "The verbs that a running turn shows, one after another, such as Pondering…. Leave empty to use the default verbs."
+    },
     "claude.archiveInactiveSessions": {
       "type": "boolean",
       "default": true,

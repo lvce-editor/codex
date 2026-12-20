@@ -25,6 +25,9 @@ export interface ClaudeSettings {
   readonly respectGitIgnore: boolean
   // Whether a date line is shown where the day changes.
   readonly showMessageTimestamps: boolean
+  // The verbs that a running turn shows, one after another, such as
+  // "Pondering…". An empty list uses the default verbs.
+  readonly spinnerVerbs: readonly string[]
   // Send with Ctrl+Enter, so that Enter starts a new line.
   readonly useCtrlEnterToSend: boolean
 }
@@ -41,6 +44,7 @@ export const defaultSettings: ClaudeSettings = {
   pinPrompt: true,
   respectGitIgnore: true,
   showMessageTimestamps: true,
+  spinnerVerbs: [],
   useCtrlEnterToSend: false,
 }
 
