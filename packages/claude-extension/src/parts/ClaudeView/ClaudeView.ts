@@ -28,6 +28,14 @@ export const view: InstanceView<ActiveClaudeViewInstance, Readonly<ClaudeViewSta
       void instance.attachFile()
       return instance
     },
+    'claude.goToNextPrompt': (instance) => {
+      instance.goToPrompt(1)
+      return instance
+    },
+    'claude.goToPreviousPrompt': (instance) => {
+      instance.goToPrompt(-1)
+      return instance
+    },
     'claude.historyMenu.accept': async (instance) => {
       await instance.acceptHistory()
       return instance
@@ -240,6 +248,12 @@ export const view: InstanceView<ActiveClaudeViewInstance, Readonly<ClaudeViewSta
   create: createInstance,
   displayName: 'Claude Code',
   eventListeners: [
+    {
+      // Where the turn of a focused prompt is: the prompt is in its sticky row,
+      // the first child of the turn. See handlePromptFocus.
+      name: 'handlePromptFocus',
+      params: ['handlePromptFocus', 'event.target.id', 'event.target.parentNode.parentNode.offsetTop'],
+    },
     {
       // Whether the transcript shows its last line; see handleTranscriptScroll.
       name: 'handleTranscriptScroll',
