@@ -14,14 +14,19 @@ import {
   createPermissionCard,
   findPermissionOption,
   getAllowAlwaysLabel,
+  getAllowAlwaysText,
+  getDefaultPermissionScope,
   getPermissionCancelAction,
   getPermissionCardLabel,
   getPermissionCardTitle,
   getPermissionDescription,
   getPermissionDetail,
   getPermissionOptions,
+  getPermissionScopeLabel,
   getPermissionTitle,
+  isPermissionScope,
   permissionOptions,
+  permissionScopes,
 } from '../src/parts/PermissionCard/PermissionCard.ts'
 import { render } from '../src/parts/Render/Render.ts'
 
@@ -77,7 +82,7 @@ test('offers yes, yes for all edits of the session, and no', () => {
 test('offers to save the suggested rule of a Bash command', () => {
   expect(getPermissionOptions(bashPermission()).map((option) => [option.id, option.decision, option.hint, option.label])).toEqual([
     ['allow', 'allow', '1', 'Yes'],
-    ['allowAlways', 'allowAlways', '2', 'Yes, allow npm init * for this project (just you)'],
+    ['allowAlways', 'allowAlways', '2', 'Yes, allow npm init * for'],
     ['deny', 'deny', '3', 'No'],
   ])
   expect(findPermissionOption(bashPermission(), 'allowAll')).toBeUndefined()
@@ -93,16 +98,42 @@ test('offers only yes and no without suggestions', () => {
 
 const rule = (ruleContent: string, toolName = 'Bash'): PermissionRule => ({ ruleContent, toolName })
 
-test('labels "don\'t ask again" with the rules and where they are saved', () => {
+test('labels "don\'t ask again" with the rules, before the scope menu', () => {
   expect(getAllowAlwaysLabel([])).toBe('')
   expect(getAllowAlwaysLabel([{ destination: 'projectSettings', rules: [rule('git status *'), rule('ls')], type: 'addRules' }])).toBe(
-    'Yes, allow git status *, ls for this project',
+    'Yes, allow git status *, ls for',
   )
-  expect(getAllowAlwaysLabel([{ destination: 'userSettings', rules: [rule('', 'WebSearch')], type: 'addRules' }])).toBe(
-    'Yes, allow WebSearch for all projects',
-  )
-  expect(getAllowAlwaysLabel([{ destination: 'session', rules: [], type: 'addDirectories' }])).toBe("Yes, and don't ask again for this session")
-  expect(getAllowAlwaysLabel([{ destination: 'cliArg', rules: [rule('ls')], type: 'addRules' }])).toBe('Yes, allow ls')
+  expect(getAllowAlwaysLabel([{ destination: 'userSettings', rules: [rule('', 'WebSearch')], type: 'addRules' }])).toBe('Yes, allow WebSearch for')
+  expect(getAllowAlwaysLabel([{ destination: 'session', rules: [], type: 'addDirectories' }])).toBe("Yes, and don't ask again")
+  expect(getAllowAlwaysLabel([{ destination: 'cliArg', rules: [rule('ls')], type: 'addRules' }])).toBe('Yes, allow ls for')
+})
+
+test('splits the always-allow label so that the rule can be shown in bold', () => {
+  expect(getAllowAlwaysText([])).toEqual({ prefix: '', rule: '', suffix: '' })
+  expect(getAllowAlwaysText([{ destination: 'localSettings', rules: [rule('npm init *')], type: 'addRules' }])).toEqual({
+    prefix: 'Yes, allow ',
+    rule: 'npm init *',
+    suffix: ' for',
+  })
+  expect(getAllowAlwaysText([{ destination: 'localSettings', rules: [], type: 'addDirectories' }])).toEqual({
+    prefix: "Yes, and don't ask again",
+    rule: '',
+    suffix: '',
+  })
+})
+
+test('offers the three scopes, and starts with the scope that the CLI suggests', () => {
+  expect(permissionScopes.map((scope) => [scope.id, scope.label])).toEqual([
+    ['localSettings', 'this project (just you)'],
+    ['projectSettings', 'this project (shared)'],
+    ['userSettings', 'all projects'],
+  ])
+  expect(getPermissionScopeLabel('projectSettings')).toBe('this project (shared)')
+  expect(isPermissionScope('userSettings')).toBe(true)
+  expect(isPermissionScope('session')).toBe(false)
+  expect(getDefaultPermissionScope([])).toBe('localSettings')
+  expect(getDefaultPermissionScope([{ destination: 'projectSettings', rules: [], type: 'addRules' }])).toBe('projectSettings')
+  expect(getDefaultPermissionScope([{ destination: 'session', rules: [], type: 'addRules' }])).toBe('localSettings')
 })
 
 test('titles the card by the tool', () => {
@@ -136,6 +167,8 @@ test('creates a card with the first option highlighted', () => {
     focusIndex: 0,
     pending: editPermission({ file_path: '/a.js' }),
     runId: 'run-1',
+    scope: 'localSettings',
+    scopeMenuOpen: false,
     submitting: false,
   })
 })
@@ -228,8 +261,22 @@ test('renders the command, the description and the choices of a Bash card', () =
   expect(html).not.toContain('permissionOption:allowAll"')
   expect(html).not.toContain('ClaudePermissionDiff')
   expect(html).not.toContain('sendPermissionFeedback')
+  expect(html).toContain('"className":"ClaudePermissionRule"')
+  expect(html).toContain('togglePermissionScope')
+  expect(html).not.toContain('permissionScope:localSettings')
   const typed = JSON.stringify(render({ ...createInitialState(), permission: { ...card, feedback: 'Use pnpm' } }))
   expect(typed).toContain('sendPermissionFeedback')
+})
+
+test('shows the scope menu with its three scopes only while it is open', () => {
+  const card = createPermissionCard('run-1', bashPermission())
+  const closed = JSON.stringify(render({ ...createInitialState(), permission: card }))
+  expect(closed).not.toContain('ClaudePermissionScopeMenu')
+  const open = JSON.stringify(render({ ...createInitialState(), permission: { ...card, scopeMenuOpen: true } }))
+  expect(open).toContain('ClaudePermissionScopeMenu')
+  expect(open).toContain('permissionScope:localSettings')
+  expect(open).toContain('permissionScope:projectSettings')
+  expect(open).toContain('permissionScope:userSettings')
 })
 
 test('makes Escape clear the feedback field while it has the focus, and deny otherwise', () => {

@@ -123,6 +123,7 @@ import {
   findPermissionOption,
   getPermissionCancelAction,
   getPermissionOptions,
+  isPermissionScope,
   permissionCardSelector,
   permissionFeedbackName,
   type PermissionOption,
@@ -187,6 +188,8 @@ export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
   readonly choosePermissionNumber: (number: number) => Promise<void>
   // Chooses an option of the permission card by its id, such as allowAlways.
   readonly choosePermissionOption: (id: string) => Promise<void>
+  // Chooses the scope that "Yes, allow … for" saves its rule to, such as userSettings.
+  readonly choosePermissionScope: (id: string) => void
   // Chooses a choice of the "Accept this plan?" card.
   readonly choosePlanOption: (id: string) => Promise<void>
   readonly closeAddMenu: () => void
@@ -281,6 +284,8 @@ export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
   readonly toggleMessageMenu: (entryId: string) => void
   readonly toggleModelMenu: () => void
   readonly togglePermissionMenu: () => void
+  // Opens or closes the scope menu of the always-allow option of the permission card.
+  readonly togglePermissionScope: () => void
   // Collapses or expands the pinned todos above the composer.
   readonly togglePinnedTodos: () => void
   // Shows or hides the subagent activity of an Agent tool call.
@@ -350,7 +355,7 @@ export interface FocusTarget {
 }
 
 // The names of the options of the plan and permission cards, see handleEvent.
-const cardOptionPrefixes: readonly string[] = ['planOption:', 'permissionOption:']
+const cardOptionPrefixes: readonly string[] = ['planOption:', 'permissionOption:', 'permissionScope:']
 
 export const focusTargets: readonly FocusTarget[] = [
   {
@@ -848,7 +853,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
   instead of a denied call. Allowing all edits also switches the view to the
   accept edits mode, like the CLI does for the session.
   */
-  const answerPermission = async (decision: PermissionDecision, permissionModeId = '', feedback = ''): Promise<void> => {
+  const answerPermission = async (decision: PermissionDecision, permissionModeId = '', feedback = '', scope = ''): Promise<void> => {
     const card = state.permission
     if (!card || card.submitting) {
       return
@@ -858,7 +863,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     requestRerender()
     try {
       const client = await getClient()
-      await client.answerPermission(card.runId, card.pending.requestId, decision, feedback)
+      await client.answerPermission(card.runId, card.pending.requestId, decision, feedback, scope)
       if (permissionModeId) {
         state.selectedPermissionMode = permissionModeId
       }
@@ -873,7 +878,26 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
   }
 
   const choosePermission = async (option: Readonly<PermissionOption>): Promise<void> => {
-    await answerPermission(option.decision, option.id === 'allowAll' ? 'acceptEdits' : '')
+    // "Yes, allow … for" saves its rule to the chosen scope.
+    const scope = option.decision === 'allowAlways' ? state.permission?.scope || '' : ''
+    await answerPermission(option.decision, option.id === 'allowAll' ? 'acceptEdits' : '', '', scope)
+  }
+
+  // Opens or closes the scope menu, and chooses a scope of it.
+  const toggleScopeMenu = (): void => {
+    if (!state.permission) {
+      return
+    }
+    state.permission = { ...state.permission, scopeMenuOpen: !state.permission.scopeMenuOpen }
+    requestRerender()
+  }
+
+  const selectPermissionScope = (id: string): void => {
+    if (!state.permission || !isPermissionScope(id)) {
+      return
+    }
+    state.permission = { ...state.permission, scope: id, scopeMenuOpen: false }
+    requestRerender()
   }
 
   // The choices of the shown permission card, which depend on the tool.
@@ -988,6 +1012,8 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
   const chooseCardOption = async (name: string): Promise<void> => {
     if (name.startsWith('planOption:')) {
       await instance.choosePlanOption(name.slice('planOption:'.length))
+    } else if (name.startsWith('permissionScope:')) {
+      instance.choosePermissionScope(name.slice('permissionScope:'.length))
     } else {
       await instance.choosePermissionOption(name.slice('permissionOption:'.length))
     }
@@ -2345,6 +2371,9 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         await choosePermission(option)
       }
     },
+    choosePermissionScope(id: string): void {
+      selectPermissionScope(id)
+    },
     async choosePlanOption(id: string): Promise<void> {
       const option = findPlanOption(id)
       if (option) {
@@ -2634,6 +2663,9 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
           return
         case 'togglePermissionMenu':
           instance.togglePermissionMenu()
+          return
+        case 'togglePermissionScope':
+          instance.togglePermissionScope()
           return
         case 'togglePinnedTodos':
           instance.togglePinnedTodos()
@@ -3343,6 +3375,9 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       } else {
         instance.openPermissionMenu()
       }
+    },
+    togglePermissionScope(): void {
+      toggleScopeMenu()
     },
     togglePinnedTodos(): void {
       state.pinnedTodosCollapsed = !state.pinnedTodosCollapsed

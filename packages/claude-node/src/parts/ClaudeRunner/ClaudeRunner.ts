@@ -585,14 +585,14 @@ export class ClaudeRunner {
   and "don't ask again" saves the rules that the CLI suggested. A denied call
   can say what Claude should do instead.
   */
-  answerPermission(runId: string, requestId: string, decision: PermissionDecision, feedback = ''): RunSnapshot {
+  answerPermission(runId: string, requestId: string, decision: PermissionDecision, feedback = '', scope = ''): RunSnapshot {
     assertPermissionDecision(decision)
     const run = this.getRun(runId)
     const request = run.permissions.find((item) => item.permission.requestId === requestId)
     if (!request) {
       throw new Error('The permission was already answered.')
     }
-    const answer = assertPermissionAnswer(request, decision, feedback)
+    const answer = assertPermissionAnswer(request, decision, feedback, scope)
     run.permissions = run.permissions.filter((item) => item !== request)
     if (run.session) {
       this.write(run.session, getPermissionResponse(requestId, request, answer))
