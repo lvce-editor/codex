@@ -300,12 +300,14 @@ void test('lists the same commands as the mock CLI', async () => {
       { argumentHint: '', description: 'Render the morning brief', name: 'morning', source: 'user' },
     ],
     error: '',
+    models: [],
   })
   // Without commands in the response, only the commands of the extension are shown.
-  assert.deepEqual(await createProcessRunner({}).listCommands({ cwd: '' }), { commands: [], error: '' })
+  assert.deepEqual(await createProcessRunner({}).listCommands({ cwd: '' }), { commands: [], error: '', models: [] })
   assert.deepEqual(await createProcessRunner({ commandsError: 'Not logged in' }).listCommands({ cwd: '' }), {
     commands: [],
     error: 'Not logged in',
+    models: [],
   })
 })
 
