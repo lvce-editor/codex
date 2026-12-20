@@ -459,11 +459,18 @@ export interface MockClaudeData {
   readonly sessionId?: string
   // Saved sessions of the Claude CLI in the workspace folder.
   readonly sessions?: readonly MockSession[]
+  // How long the view waits for a run to start, instead of defaultStartTimeout.
+  readonly startTimeoutMs?: number
   readonly stderr?: string
   // Writes this many characters of stderr instead, which keeps long output out of the arguments.
   readonly stderrCharacters?: number
   // Prompts that the mock CLI answers differently; the first match wins.
   readonly turns?: readonly MockTurn[]
+  /**
+  The first start of a run whose prompt contains one of these texts never
+  answers, like a call on a lost connection to the node process.
+  */
+  readonly unansweredStarts?: readonly string[]
   /**
   Behave as if the node process could not start, with this error message.
   */

@@ -157,6 +157,7 @@ import { toSavedSession } from '../ToSavedSession/ToSavedSession.ts'
 import { truncate } from '../Truncate/Truncate.ts'
 import { closedUsagePanel, usagePanelContextKey, usagePanelFocusSelector, type UsagePeriodId } from '../UsagePanel/UsagePanel.ts'
 import { waitForLogin } from '../WaitForLogin/WaitForLogin.ts'
+import { TimeoutError, withTimeout } from '../WithTimeout/WithTimeout.ts'
 import { writeClipboardText } from '../WriteClipboardText/WriteClipboardText.ts'
 
 export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
@@ -430,19 +431,34 @@ export const getFocusSelector = (
   return ''
 }
 
+/**
+The node process starts a run right away; it only writes the prompt to the CLI.
+A start that takes much longer means that the connection to the process was
+lost, because a call on a lost connection never settles.
+*/
+export const defaultStartTimeout = 15_000
+
+export const startTimeoutMessage = 'Claude did not respond. Press Enter to send the prompt again.'
+
 // All Claude views share one node process connection, so recreating a view
 // (for example after switching the side bar) does not restart that process.
 export const clientState: {
+  // Creates the client; mock data replaces it, see UseMockData.
+  create: (workspaceUri: string) => Promise<ClaudeClient>
   generation: number
   promise: Promise<ClaudeClient> | undefined
+  // How long the view waits for the node process to start a run.
+  startTimeout: number
 } = {
+  create: (workspaceUri) => createClaudeClient({ workspaceUri }),
   generation: 0,
   promise: undefined,
+  startTimeout: defaultStartTimeout,
 }
 
 export const createSharedClient = async (generation: number, workspaceUri: string): Promise<ClaudeClient> => {
   try {
-    return await createClaudeClient({ workspaceUri })
+    return await clientState.create(workspaceUri)
   } catch (error) {
     // Allow the next prompt to retry starting the node process, unless mock
     // data replaced the client in the meantime.
@@ -456,6 +472,26 @@ export const createSharedClient = async (generation: number, workspaceUri: strin
 export const getSharedClient = (workspaceUri: string): Promise<ClaudeClient> => {
   clientState.promise ||= createSharedClient(clientState.generation, workspaceUri)
   return clientState.promise
+}
+
+/**
+Forgets a client whose connection was lost, so that the next call connects to
+the node process again. A client that was replaced meanwhile stays.
+*/
+export const dropSharedClient = async (client: ClaudeClient): Promise<void> => {
+  const { generation, promise } = clientState
+  if (!promise) {
+    return
+  }
+  let current: ClaudeClient
+  try {
+    current = await promise
+  } catch {
+    return
+  }
+  if (current === client && clientState.generation === generation && clientState.promise === promise) {
+    clientState.promise = undefined
+  }
 }
 
 export const activeInstances = new Set<ActiveClaudeViewInstance>()
@@ -525,6 +561,16 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
   let activeFileRequest = 0
   // Whether saved state was restored, so that the view shows an earlier chat.
   let restored = false
+  // Incremented for each start of a prompt, and when Stop cancels a start that
+  // has not answered, so that only the latest start is shown.
+  let startRequest = 0
+  // The composer prompt that is being started, so that Enter does not queue
+  // it a second time while its start has not answered.
+  let startingComposerPrompt = ''
+  // The prompt that is being started, until its start answered.
+  let pendingStart:
+    | { readonly attachments: readonly string[]; readonly cancel: () => void; readonly fromComposer: boolean; readonly prompt: string }
+    | undefined
   // Scrolls the transcript to its last line when the chat changed, while it
   // follows new output, see transcriptScrolledUp.
   const transcriptScroller = createTranscriptScroller()
@@ -1845,10 +1891,123 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     await instance.submit()
   }
 
+  // Stops a run whose start answered after the view stopped waiting for it.
+  const stopLateRun = async (client: ClaudeClient, runPromise: Readonly<Promise<RunSnapshot>>): Promise<void> => {
+    try {
+      const snapshot = await runPromise
+      if (snapshot.status === 'running') {
+        await client.stopRun(snapshot.id)
+      }
+    } catch {
+      // The run did not start, or the connection is lost.
+    }
+  }
+
+  /**
+  Waits until the node process started a run. Returns undefined when Stop
+  cancelled the start meanwhile. A run that starts after that is stopped.
+  */
+  const waitForStart = async (
+    client: ClaudeClient,
+    runPromise: Readonly<Promise<RunSnapshot>>,
+    cancelled: Readonly<Promise<undefined>>,
+  ): Promise<RunSnapshot | undefined> => {
+    let snapshot: RunSnapshot | undefined
+    try {
+      snapshot = await withTimeout(Promise.race([runPromise, cancelled]), clientState.startTimeout, startTimeoutMessage)
+    } catch (error) {
+      if (error instanceof TimeoutError) {
+        // A call on a lost connection never settles, so the next prompt
+        // connects again.
+        void stopLateRun(client, runPromise)
+        void dropSharedClient(client)
+      }
+      throw error
+    }
+    if (!snapshot) {
+      void stopLateRun(client, runPromise)
+    }
+    return snapshot
+  }
+
+  /**
+  Adds the turn of a started run to the chat and follows it. Returns whether
+  the run already ended, so that the queue goes on.
+  */
+  const showStartedRun = (
+    snapshot: Readonly<RunSnapshot>,
+    prompt: string,
+    attachments: readonly string[],
+    fromComposer: boolean,
+    modelChoice: string,
+  ): boolean => {
+    modelChoiceRun = { choice: modelChoice, runId: snapshot.id }
+    syncResolvedModel(snapshot)
+    state.chatUpdatedAt = Date.now()
+    state.entries = [
+      ...state.entries,
+      {
+        attachments,
+        blocks: snapshot.blocks,
+        createdAt: Date.now(),
+        error: snapshot.error,
+        errorDetail: snapshot.errorDetail,
+        errorKind: snapshot.errorKind,
+        id: snapshot.id,
+        ...(snapshot.messageId && { messageId: snapshot.messageId }),
+        output: snapshot.output,
+        prompt,
+        ...(snapshot.promptId && { promptId: snapshot.promptId }),
+        rateLimit: snapshot.rateLimit,
+        ...(snapshot.sessionId && { sessionId: snapshot.sessionId }),
+        status: snapshot.status,
+      },
+    ]
+    if (fromComposer) {
+      setPromptHistory(addPromptHistoryEntry(promptHistory, prompt))
+      // Text typed while the prompt was starting stays.
+      if (state.prompt.trim() === prompt) {
+        state.prompt = ''
+      }
+      // Keep files attached while the run was starting.
+      state.attachments = state.attachments.filter((path) => !attachments.includes(path))
+    }
+    // Like the Claude Code VS Code extension, a new prompt shows its turn
+    // and follows its output, also when the transcript was scrolled up.
+    state.transcriptScrolledUp = false
+    transcriptScroller.scrollToBottom()
+    if (snapshot.status !== 'running') {
+      return shouldRunQueueAfter(snapshot.status)
+    }
+    // Mock runs reuse the ids of control requests.
+    answeredQuestions.clear()
+    answeredPlans.clear()
+    answeredPermissions.clear()
+    state.activeRunId = snapshot.id
+    scheduleRunElapsedRerender()
+    void followRun(snapshot.id)
+    return false
+  }
+
+  // Ends the start of a prompt that was not cancelled.
+  const endStart = (runEnded: boolean): void => {
+    pendingStart = undefined
+    startingComposerPrompt = ''
+    state.starting = false
+    requestRerender()
+    if (runEnded) {
+      runNextQueuedPrompt()
+    }
+  }
+
   // Sends a prompt with the given attachments to the Claude CLI and adds its
   // turn to the chat. The prompt of the composer is cleared only when it was
   // the prompt that was sent.
   const startPrompt = async (prompt: string, attachments: readonly string[], fromComposer: boolean): Promise<void> => {
+    const request = ++startRequest
+    const cancelled = Promise.withResolvers<undefined>()
+    pendingStart = { attachments, cancel: (): void => cancelled.resolve(undefined), fromComposer, prompt }
+    startingComposerPrompt = fromComposer ? prompt : ''
     state.starting = true
     state.error = ''
     state.info = ''
@@ -1858,12 +2017,16 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     try {
       const client = await getClient()
       await loadSettings()
+      if (request !== startRequest) {
+        // Stop cancelled the start before the prompt was sent.
+        return
+      }
       const permissionMode = getPermissionCliValue(state.selectedPermissionMode)
       // The first prompt of a forked chat continues the session it was
       // forked from, in a new session.
       const fork = state.sessionId ? null : state.forkSource
       const modelChoice = state.selectedModel
-      const snapshot = await client.startRun({
+      const runPromise = client.startRun({
         cwd: state.cwd,
         prompt: getPromptWithAttachments(prompt, attachments),
         sessionId: fork ? fork.sessionId : state.sessionId,
@@ -1872,66 +2035,47 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         ...(permissionMode && { permissionMode }),
         ...getModelRunOptions(modelChoice, state.selectedEffort, state.selectedUltracode),
       })
-      modelChoiceRun = { choice: modelChoice, runId: snapshot.id }
-      syncResolvedModel(snapshot)
-      state.chatUpdatedAt = Date.now()
-      state.entries = [
-        ...state.entries,
-        {
-          attachments,
-          blocks: snapshot.blocks,
-          createdAt: Date.now(),
-          error: snapshot.error,
-          errorDetail: snapshot.errorDetail,
-          errorKind: snapshot.errorKind,
-          id: snapshot.id,
-          ...(snapshot.messageId && { messageId: snapshot.messageId }),
-          output: snapshot.output,
-          prompt,
-          ...(snapshot.promptId && { promptId: snapshot.promptId }),
-          rateLimit: snapshot.rateLimit,
-          ...(snapshot.sessionId && { sessionId: snapshot.sessionId }),
-          status: snapshot.status,
-        },
-      ]
-      if (fromComposer) {
-        setPromptHistory(addPromptHistoryEntry(promptHistory, prompt))
-        state.prompt = ''
-      }
-      // Like the Claude Code VS Code extension, a new prompt shows its turn
-      // and follows its output, also when the transcript was scrolled up.
-      state.transcriptScrolledUp = false
-      transcriptScroller.scrollToBottom()
-      if (fromComposer) {
-        // Keep files attached while the run was starting.
-        state.attachments = state.attachments.filter((path) => !attachments.includes(path))
-      }
-      if (snapshot.status === 'running') {
-        // Mock runs reuse the ids of control requests.
-        answeredQuestions.clear()
-        answeredPlans.clear()
-        answeredPermissions.clear()
-        state.activeRunId = snapshot.id
-        scheduleRunElapsedRerender()
-        void followRun(snapshot.id)
-      } else {
-        runEnded = shouldRunQueueAfter(snapshot.status)
+      const snapshot = await waitForStart(client, runPromise, cancelled.promise)
+      if (snapshot && request === startRequest) {
+        runEnded = showStartedRun(snapshot, prompt, attachments, fromComposer, modelChoice)
       }
     } catch (error) {
-      state.error = getErrorMessage(error)
-      if (!fromComposer) {
-        // The prompt goes back to the front of the queue, so that its text is
-        // not lost. It is not sent again automatically, which would retry a
-        // failing start.
-        state.queuedPrompts = [...enqueuePrompt([], prompt, attachments), ...state.queuedPrompts]
+      if (request === startRequest) {
+        state.error = getErrorMessage(error)
+        if (!fromComposer) {
+          // The prompt goes back to the front of the queue, so that its text
+          // is not lost. It is not sent again automatically, which would retry
+          // a failing start.
+          state.queuedPrompts = [...enqueuePrompt([], prompt, attachments), ...state.queuedPrompts]
+        }
       }
     } finally {
-      state.starting = false
-      requestRerender()
-      if (runEnded) {
-        runNextQueuedPrompt()
+      // A cancelled start was already ended by Stop.
+      if (request === startRequest) {
+        endStart(runEnded)
       }
     }
+  }
+
+  /**
+  Stop while a prompt starts: the view stops waiting for the node process, so
+  that a start that does not answer cannot keep the view busy. A prompt of the
+  composer stays there, and a queued prompt goes back to the front of the
+  queue.
+  */
+  const cancelStart = (): void => {
+    const start = pendingStart
+    startRequest++
+    pendingStart = undefined
+    startingComposerPrompt = ''
+    state.starting = false
+    if (start) {
+      start.cancel()
+      if (!start.fromComposer) {
+        state.queuedPrompts = [...enqueuePrompt([], start.prompt, start.attachments), ...state.queuedPrompts]
+      }
+    }
+    requestRerender()
   }
 
   /**
@@ -2667,6 +2811,11 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       sessionsRequest++
       commandsRequest++
       signInRequest++
+      // A prompt that is starting for the previous mock data is not shown.
+      startRequest++
+      pendingStart?.cancel()
+      pendingStart = undefined
+      startingComposerPrompt = ''
       commandsLoad = 'idle'
       await loadSettings()
       // Starting a new chat keeps the chosen mode, like the Modes picker of
@@ -2826,6 +2975,10 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         // Saved settings can be stale; they are read again below.
         settings: state.settings,
         slashMenu: closedSlashMenu,
+        // A start or stop that was waiting when the state was saved does not
+        // answer this view, so it must not keep the view busy.
+        starting: false,
+        stopping: false,
         // A restored chat opens at its latest output.
         transcriptScrolledUp: false,
         unavailable: state.unavailable,
@@ -2880,6 +3033,10 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     },
     async stop(): Promise<void> {
       const runId = state.activeRunId
+      if (!runId && state.starting) {
+        cancelStart()
+        return
+      }
       if (!runId || state.stopping) {
         return
       }
@@ -2912,7 +3069,8 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         return
       }
       if (isBusy(state)) {
-        if (prompt) {
+        // The prompt that is starting is not queued a second time.
+        if (prompt && prompt !== startingComposerPrompt) {
           queueComposerPrompt(prompt)
         }
         return

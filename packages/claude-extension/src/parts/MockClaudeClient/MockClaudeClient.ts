@@ -1,5 +1,5 @@
 import type { ClaudeClient } from '../ClaudeClient/ClaudeClient.ts'
-import type { MockClaudeData } from '../ClaudeTypes/ClaudeTypes.ts'
+import type { MockClaudeData, RunSnapshot, StartRunOptions } from '../ClaudeTypes/ClaudeTypes.ts'
 import { MockClaudeRunner } from '../../../../claude-node/src/parts/MockClaudeRunner/MockClaudeRunner.ts'
 import { createUnavailableClaudeClient } from '../CreateUnavailableClaudeClient/CreateUnavailableClaudeClient.ts'
 
@@ -13,6 +13,16 @@ export const createMockClaudeClient = (data: Readonly<MockClaudeData>): ClaudeCl
     return createUnavailableClaudeClient(data.unavailable)
   }
   const runner = new MockClaudeRunner(data)
+  const unansweredStarts = [...(data.unansweredStarts || [])]
+  const startRun = async (options: Readonly<StartRunOptions>): Promise<RunSnapshot> => {
+    const index = unansweredStarts.findIndex((text) => options.prompt.includes(text))
+    if (index !== -1) {
+      unansweredStarts.splice(index, 1)
+      // Never settles.
+      return new Promise<RunSnapshot>(() => {})
+    }
+    return runner.start(options)
+  }
   return {
     answerPermission: async (runId, requestId, decision, feedback) => runner.answerPermission(runId, requestId, decision, feedback),
     answerPlan: async (runId, requestId, decision) => runner.answerPlan(runId, requestId, decision),
@@ -33,7 +43,7 @@ export const createMockClaudeClient = (data: Readonly<MockClaudeData>): ClaudeCl
     readRun: (runId, afterVersion) => runner.read(runId, afterVersion),
     readSession: (_cwd, sessionId) => runner.readSession(sessionId),
     rewindFiles: (options) => runner.rewindFiles(options),
-    startRun: async (options) => runner.start(options),
+    startRun,
     stopRun: async (runId) => runner.stop(runId),
   }
 }
