@@ -686,7 +686,7 @@ export const usageLimitEvents = (rateLimitType: string, resetsAt?: number): read
   ...apiErrorEvents('rate_limit', "You've hit your usage limit"),
 ]
 
-const getViewUid = async (Command: Command): Promise<number> => {
+export const getViewUid = async (Command: Command): Promise<number> => {
   // eslint-disable-next-line e2e/prefer-typed-api -- pinned @lvce-editor/test-with-playwright does not type this fixture call
   const components = (await Command.execute('ComponentState.getComponents')) as readonly ComponentInfo[]
   const component = components.find((item) => item.moduleId === 'ExtensionView')
@@ -925,6 +925,22 @@ export const resizeSideBar = async (Command: Command, width: number): Promise<vo
   await Command.execute('Layout.handleSashSideBarPointerDown')
   await Command.execute('Layout.handleSashPointerMove', x, 300)
   await Command.execute('Layout.handleSashPointerUp')
+}
+
+/**
+The height of the Claude view on the test page, see setViewHeight.
+*/
+export const viewHeight = 677
+
+/**
+Makes the Claude view this many pixels high, like Lvce Editor sizes its views,
+for example a view below other views of the side bar. Only the height changes.
+Tests that change the height restore viewHeight, because the tests share one
+page.
+*/
+export const setViewHeight = async (Command: Command, height: number): Promise<void> => {
+  const uid = await getViewUid(Command)
+  await Command.execute('Viewlet.applyCommands', [['Viewlet.setBounds', uid, null, null, null, height]])
 }
 
 /**
