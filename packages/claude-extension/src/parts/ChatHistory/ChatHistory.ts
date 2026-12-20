@@ -23,10 +23,23 @@ export interface ClaudeChat {
   readonly updatedAt: number
 }
 
+/**
+A part of a title that the search text matches, as character indexes of the
+title.
+*/
+export interface TitleMatch {
+  // The index after the last matched character.
+  readonly end: number
+  // The index of the first matched character.
+  readonly start: number
+}
+
 export interface ChatHistoryItem {
   readonly bookmarked: boolean
   readonly current: boolean
   readonly id: string
+  // The parts of the title that the search text matches. Missing without a filter.
+  readonly matches?: readonly TitleMatch[]
   // Whether a turn of the chat is running, also while another chat is shown.
   readonly running: boolean
   readonly time: string
