@@ -11,21 +11,20 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   const statuses = Locator('.ClaudeRunStatus')
   await expect(promptTimes).toHaveCount(0)
 
-  // The time of the turn, for example "3:38 PM", is shown on its prompt. The
-  // time under the answer appears once the turn has finished. The current
-  // time changes, so the test only checks that it is a time of the day.
+  // The time of the turn, for example "3:38 PM", is shown in the response footer
+  // under the answer, next to the copy button, and not under the prompt. The
+  // footer appears once the turn has finished. The current time changes, so the
+  // test only checks that it is a time of the day.
   await submitPrompt(Command, 'First question')
   await expect(statuses).toHaveCount(1)
-  await expect(promptTimes).toHaveCount(1)
+  await expect(promptTimes).toHaveCount(0)
   await expect(answerTimes).toHaveCount(1)
-  const firstPromptTime = promptTimes.nth(0)
   const firstAnswerTime = answerTimes.nth(0)
-  await expect(firstPromptTime).toContainText(':')
   await expect(firstAnswerTime).toContainText(':')
 
   // A follow-up prompt shows its own time.
   await submitPrompt(Command, 'Follow-up question')
   await expect(statuses).toHaveCount(2)
-  await expect(promptTimes).toHaveCount(2)
+  await expect(promptTimes).toHaveCount(0)
   await expect(answerTimes).toHaveCount(2)
 }
