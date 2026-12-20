@@ -26,8 +26,8 @@ export { ClaudeRunner, getClaudeArgs, parseAccountStatus } from './parts/ClaudeR
 const runner = new ClaudeRunner()
 
 export const commandMap = {
-  'Claude.answerPermission': (runId: string, requestId: string, decision: PermissionDecision, feedback?: string): RunSnapshot =>
-    runner.answerPermission(runId, requestId, decision, feedback),
+  'Claude.answerPermission': (runId: string, requestId: string, decision: PermissionDecision, feedback?: string, scope?: string): RunSnapshot =>
+    runner.answerPermission(runId, requestId, decision, feedback, scope),
   'Claude.answerPlan': (runId: string, requestId: string, decision: Readonly<PlanDecision>): RunSnapshot =>
     runner.answerPlan(runId, requestId, decision),
   'Claude.answerQuestion': (runId: string, requestId: string, answers: QuestionAnswers | null): RunSnapshot =>

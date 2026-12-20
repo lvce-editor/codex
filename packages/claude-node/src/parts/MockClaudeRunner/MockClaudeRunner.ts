@@ -505,14 +505,14 @@ export class MockClaudeRunner {
     return this.snapshot(run)
   }
 
-  answerPermission(runId: string, requestId: string, decision: PermissionDecision, feedback = ''): RunSnapshot {
+  answerPermission(runId: string, requestId: string, decision: PermissionDecision, feedback = '', scope = ''): RunSnapshot {
     assertPermissionDecision(decision)
     const run = this.getRun(runId)
     const pending = run.permissions.find((item) => item.request.permission.requestId === requestId)
     if (!pending) {
       throw new Error('The permission was already answered.')
     }
-    const answer = assertPermissionAnswer(pending.request, decision, feedback)
+    const answer = assertPermissionAnswer(pending.request, decision, feedback, scope)
     run.permissions = run.permissions.filter((item) => item !== pending)
     pending.respond(getPermissionResponse(requestId, pending.request, answer))
     this.notify(run)
