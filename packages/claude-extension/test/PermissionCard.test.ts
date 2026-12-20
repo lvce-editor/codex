@@ -21,6 +21,7 @@ import {
   getPermissionCardTitle,
   getPermissionDescription,
   getPermissionDetail,
+  getPermissionDiffToggleLabel,
   getPermissionOptions,
   getPermissionScopeLabel,
   getPermissionTitle,
@@ -162,6 +163,7 @@ test('titles the card with the file name', () => {
 
 test('creates a card with the first option highlighted', () => {
   expect(createPermissionCard('run-1', editPermission({ file_path: '/a.js' }))).toEqual({
+    collapsed: false,
     feedback: '',
     feedbackFocused: false,
     focusIndex: 0,
@@ -285,4 +287,25 @@ test('makes Escape clear the feedback field while it has the focus, and deny oth
   expect(getPermissionCancelAction({ ...card, feedback: 'Use pnpm' })).toBe('deny')
   expect(getPermissionCancelAction({ ...card, feedbackFocused: true })).toBe('clearFeedback')
   expect(getPermissionCancelAction({ ...card, feedback: 'Use pnpm', feedbackFocused: true })).toBe('clearFeedback')
+})
+
+test('shows the full path of an edit, and its diff until the chevron collapses it', () => {
+  const card = createPermissionCard('run-1', editPermission({ file_path: '/test/math.js', new_string: 'b', old_string: 'a' }))
+  expect(card.collapsed).toBe(false)
+  const shown = JSON.stringify(render({ ...createInitialState(), permission: card }))
+  expect(shown).toContain('"/test/math.js"')
+  expect(shown).toContain('"className":"ClaudePermissionDiff"')
+  expect(shown).toContain('permissionDiff:toggle')
+  expect(shown).toContain('Hide the diff')
+  expect(getPermissionDiffToggleLabel(false)).toBe('Hide the diff')
+  expect(getPermissionDiffToggleLabel(true)).toBe('Show the diff')
+
+  const collapsed = JSON.stringify(render({ ...createInitialState(), permission: { ...card, collapsed: true } }))
+  expect(collapsed).not.toContain('"className":"ClaudePermissionDiff"')
+  expect(collapsed).toContain('"/test/math.js"')
+  expect(collapsed).toContain('ClaudePermissionDiffToggleCollapsed')
+  expect(collapsed).toContain('Show the diff')
+  // The choices of the card stay while the diff is collapsed.
+  expect(collapsed).toContain('permissionOption:allow')
+  expect(collapsed).toContain('permissionOption:deny')
 })
