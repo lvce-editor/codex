@@ -20,7 +20,7 @@ export const test: Test = async ({ Command, expect, KeyBoard, Locator, Settings 
     const bookmark = Locator('.ClaudeBookmarkButton')
     await submitPrompt(Command, 'Long task')
     await expect(output).toHaveText('Working on it')
-    await expect(status).toHaveText('Running…')
+    await expect(status).toHaveClass('ClaudeRunStatusRunning')
 
     // With claude.escapeStopsClaude off, only the Stop button stops Claude.
     await focusPrompt(Command)
@@ -29,7 +29,7 @@ export const test: Test = async ({ Command, expect, KeyBoard, Locator, Settings 
     // the Escape key was handled too.
     await clickButton(Command, 'toggleBookmark')
     await expect(bookmark).toHaveAttribute('aria-pressed', 'true')
-    await expect(status).toHaveText('Running…')
+    await expect(status).toHaveClass('ClaudeRunStatusRunning')
     await expect(stop).toBeVisible()
     await clickButton(Command, 'toggleBookmark')
 

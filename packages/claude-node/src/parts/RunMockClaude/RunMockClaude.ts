@@ -7,6 +7,7 @@ import { getAllowedRules, isAllowResponse } from '../GetAllowedRules/GetAllowedR
 import { getMockAuthStatus } from '../GetMockAuthStatus/GetMockAuthStatus.ts'
 import { getMockCommandsOutput } from '../GetMockCommandsOutput/GetMockCommandsOutput.ts'
 import { getMockControlResult } from '../GetMockControlResult/GetMockControlResult.ts'
+import { getMockHooksOutput } from '../GetMockHooksOutput/GetMockHooksOutput.ts'
 import { getMockInterruptedEvents } from '../GetMockInterruptedEvents/GetMockInterruptedEvents.ts'
 import { getMockRewindOutput, getMockRunOutput, getMockSessionId } from '../GetMockRunOutput/GetMockRunOutput.ts'
 import { getMockUsageOutput } from '../GetMockUsageOutput/GetMockUsageOutput.ts'
@@ -184,10 +185,11 @@ export const runMockClaude = async (args: readonly string[]): Promise<void> => {
   }
   const stdin = new StdinLines()
   const firstInput = await readInput(stdin)
-  // An initialize control request without a prompt lists the commands.
+  // An initialize control request without a prompt lists the commands, and a
+  // get_hooks_listing request lists the hooks.
   const firstPrompt = firstInput.trim().split('\n').at(-1) || ''
   if (!isPromptLine(firstPrompt)) {
-    process.stdout.write(getMockCommandsOutput(data, firstInput) || '')
+    process.stdout.write(getMockCommandsOutput(data, firstInput) || getMockHooksOutput(data, firstInput) || '')
     stdin.close()
     return
   }
