@@ -451,6 +451,13 @@ export interface LoginResult {
   readonly finished: boolean
 }
 
+export interface LogoutResult {
+  /**
+  Why `claude auth logout` failed, or an empty string.
+  */
+  readonly error: string
+}
+
 /**
 The sign-in that the Sign in button of the not logged in notice started:
 waiting while `claude auth login` runs in the terminal, or why it failed.
@@ -517,6 +524,8 @@ export interface MockClaudeData {
   readonly isError?: boolean
   // How `claude auth login` ends, see MockLogin.
   readonly login?: MockLogin
+  // How `claude auth logout` ends, see MockLogin.
+  readonly logout?: MockLogin
   // The models of the initialize control response of the CLI.
   readonly models?: readonly unknown[]
   readonly notInstalled?: boolean
