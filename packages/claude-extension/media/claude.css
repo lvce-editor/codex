@@ -1646,6 +1646,50 @@ H4 (H4 to H6 are the size of body text) and are brighter than body text. */
   content: '- ';
 }
 
+/* A line of an edit whose number in the file is known: the number, the sign
+   and the text in columns, so that the sign comes after the number. */
+.ClaudeEditNumbered {
+  display: flex;
+  overflow-wrap: anywhere;
+  padding-right: 8px;
+  white-space: pre-wrap;
+}
+
+.ClaudeEditNumber {
+  color: var(--EditorLineNumberForeground, #6e7681);
+  flex: 0 0 auto;
+  min-width: 3ch;
+  padding: 0 8px;
+  text-align: right;
+  user-select: none;
+}
+
+.ClaudeEditSign {
+  flex: 0 0 auto;
+  user-select: none;
+  width: 2ch;
+}
+
+.ClaudeEditText {
+  min-width: 0;
+}
+
+.ClaudeEditNumberedAdded {
+  background: rgba(116, 201, 145, 0.14);
+}
+
+.ClaudeEditNumberedAdded > .ClaudeEditSign {
+  color: #74c991;
+}
+
+.ClaudeEditNumberedRemoved {
+  background: rgba(199, 78, 57, 0.14);
+}
+
+.ClaudeEditNumberedRemoved > .ClaudeEditSign {
+  color: #c74e39;
+}
+
 /* A TodoWrite call as the Update todos checklist of the Claude Code VS Code
    extension: completed todos are struck through and the current todo is
    marked. */
@@ -3634,6 +3678,14 @@ panel of the Claude Code VS Code extension. */
 
 .ClaudePermissionSign {
   flex: 0 0 auto;
+  user-select: none;
+}
+
+.ClaudePermissionNumber {
+  color: var(--EditorLineNumberForeground, #6e7681);
+  flex: 0 0 auto;
+  min-width: 3ch;
+  text-align: right;
   user-select: none;
 }
 
