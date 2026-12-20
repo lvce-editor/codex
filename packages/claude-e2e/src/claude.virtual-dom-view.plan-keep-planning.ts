@@ -47,7 +47,7 @@ export const test: Test = async ({ Command, expect, KeyBoard, Locator }) => {
     await expect(firstResult).toContainText(keepPlanningText)
     await expect(firstTool).toHaveClass('ClaudeDotFailure')
     await expect(modeButton).toHaveText('Plan')
-    await expect(status).toHaveText('Running…')
+    await expect(status).toHaveClass('ClaudeRunStatusRunning')
 
     // Claude presents the revised plan; No, keep planning works with the mouse
     // too.
