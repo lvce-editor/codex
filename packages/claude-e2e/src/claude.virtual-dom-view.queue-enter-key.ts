@@ -9,7 +9,10 @@ export const test: Test = async ({ Command, expect, KeyBoard, Locator, Settings 
     'claude.useCtrlEnterToSend': false,
   })
   try {
-    await useMockDataAndShowClaude(Command, { delayMs: 300 })
+    // The first answer takes long enough to queue another prompt meanwhile.
+    // The queued prompt is answered right away, because a timer of 300ms can
+    // fire much later on the macOS runners.
+    await useMockDataAndShowClaude(Command, { delayMs: 300, turns: [{ delayMs: 0, prompt: 'Second' }] })
     await submitPrompt(Command, 'First')
 
     const input = Locator('.ClaudeInput')

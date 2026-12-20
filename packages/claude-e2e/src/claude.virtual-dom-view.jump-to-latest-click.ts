@@ -2,6 +2,7 @@ import type { Test } from '@lvce-editor/test-with-playwright'
 // eslint-disable-next-line e2e/no-imports
 import {
   clickButton,
+  expectParagraphs,
   longAnswerChunks,
   measureTranscriptScroll,
   reportTranscriptScroll,
@@ -31,9 +32,9 @@ export const test: Test = async ({ Command, expect, Locator }) => {
 
   // Following resumes: the output that arrives later keeps the transcript at
   // its last line.
-  await expect(output).toContainText('Paragraph 30 of the long answer.')
-  await expect(output).toContainText('Paragraph 60 of the long answer.')
-  await expect(jump).toHaveCount(0)
+  await expectParagraphs(expect, output, 4, 60, async () => {
+    await expect(jump).toHaveCount(0)
+  })
   // Check where the transcript actually is: after a scroll up is reported,
   // a scroll event at the real position hides the button again only at the
   // bottom of the answer.
