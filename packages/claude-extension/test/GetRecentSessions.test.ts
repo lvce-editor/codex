@@ -47,9 +47,9 @@ test('lists earlier chats and saved sessions newest first with relative times', 
   const saved = [savedSession('saved-1', 'Saved session', now - hourMs)]
 
   expect(getRecentSessions(history, emptyChat, now, saved)).toEqual([
-    { bookmarked: true, current: false, id: 'Newer chat', time: '5m', title: 'Newer chat' },
-    { bookmarked: false, current: false, id: 'session:saved-1', time: '1h', title: 'Saved session' },
-    { bookmarked: false, current: false, id: 'Older chat', time: '2h', title: 'Older chat' },
+    { bookmarked: true, current: false, id: 'Newer chat', running: false, time: '5m', title: 'Newer chat' },
+    { bookmarked: false, current: false, id: 'session:saved-1', running: false, time: '1h', title: 'Saved session' },
+    { bookmarked: false, current: false, id: 'Older chat', running: false, time: '2h', title: 'Older chat' },
   ])
 })
 
