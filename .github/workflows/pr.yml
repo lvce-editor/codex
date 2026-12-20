@@ -47,6 +47,24 @@ jobs:
         run: npm run e2e:headless
         env:
           PLAYWRIGHT_BROWSERS_PATH: 0
+      - name: Print renderer trace on failure (diagnostic, do not merge)
+        if: failure()
+        shell: bash
+        run: |
+          node -e '
+          const fs = require("fs")
+          const t = JSON.parse(fs.readFileSync("packages/claude-e2e/renderer-worker-traces/_all.json", "utf8"))
+          const pattern = /handleKeyBinding|handleFocus|ClaudeHistoryItemSelected|historyFilter|KeyBindings\.setIdentifiers/
+          let n = 0
+          for (const e of t.entries) {
+            const text = JSON.stringify(e)
+            if (pattern.test(text)) {
+              n++
+              console.log(e.timestamp.toFixed(1), e.direction, e.method, JSON.stringify(e.params).slice(0, 220))
+            }
+          }
+          console.log("TRACE_ENTRIES_TOTAL", t.entries.length, "MATCHED", n)
+          '
       - name: Ensure static build dependencies
         run: node -e "const { createRequire } = require('node:module'); createRequire(process.cwd() + '/packages/server/package.json').resolve('@lvce-editor/shared-process')" || npm ci
         shell: bash
