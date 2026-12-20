@@ -15,7 +15,8 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   const status = Locator('.ClaudeRunStatus')
   const error = Locator('.ClaudeEntry .ClaudeErrorMessage')
   const spinner = Locator('.ClaudeRunSpinner')
-  await expect(status).toHaveText('Failed')
+  // The error row says that the turn failed, without a separate Failed label.
+  await expect(status).toHaveCount(0)
   await expect(error).toHaveText('Request failed: rate limited.')
   await expect(spinner).toHaveCount(0)
 }

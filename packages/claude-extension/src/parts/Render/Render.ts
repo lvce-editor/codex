@@ -13,6 +13,7 @@ import type {
   SignInState,
   ToolBlock,
 } from '../ClaudeTypes/ClaudeTypes.ts'
+import type { FeedbackDialogState } from '../FeedbackDialog/FeedbackDialog.ts'
 import type { TranscriptEdgeFade } from '../GetTranscriptEdgeFade/GetTranscriptEdgeFade.ts'
 import type { TimelineNode } from '../GroupBlocks/GroupBlocks.ts'
 import type { CodeBlockCopyName } from '../Markdown/Markdown.ts'
@@ -80,6 +81,7 @@ import { getUsageBanner } from '../GetUsageBanner/GetUsageBanner.ts'
 import { getVisibleHistorySections } from '../GetVisibleHistorySections/GetVisibleHistorySections.ts'
 import { getWriteContent } from '../GetWriteContent/GetWriteContent.ts'
 import { groupBlocks } from '../GroupBlocks/GroupBlocks.ts'
+import { hasEntryErrorRow } from '../HasEntryErrorRow/HasEntryErrorRow.ts'
 import { headerButton } from '../HeaderButton/HeaderButton.ts'
 import { getVisibleBlocks } from '../HiddenTools/HiddenTools.ts'
 import { type CodeHighlighter, noHighlighter } from '../HighlightedCode/HighlightedCode.ts'
@@ -102,6 +104,7 @@ import { renderEffortControl } from '../RenderEffortControl/RenderEffortControl.
 import { renderEmpty } from '../RenderEmpty/RenderEmpty.ts'
 import { renderEntryAttachments } from '../RenderEntryAttachments/RenderEntryAttachments.ts'
 import { renderEntryError } from '../RenderEntryError/RenderEntryError.ts'
+import { renderFeedbackDialog } from '../RenderFeedbackDialog/RenderFeedbackDialog.ts'
 import { renderHistorySection } from '../RenderHistorySection/RenderHistorySection.ts'
 import { renderMarkdown } from '../RenderMarkdown/RenderMarkdown.ts'
 import { renderMentionMenu } from '../RenderMentionMenu/RenderMentionMenu.ts'
@@ -177,6 +180,8 @@ export interface ClaudeViewState {
   // Ids of the long prompts whose toggle shows all of the prompt. The others
   // are clamped; see isLongPrompt.
   expandedUserMessages: readonly string[]
+  // The Feedback dialog of the /feedback and /bug commands.
+  feedbackDialog: FeedbackDialogState
   // The index of the first entry that the transcript shows; older entries are
   // behind the Show older messages button, see OlderMessages.
   firstShownEntry: number
@@ -770,9 +775,14 @@ export const renderTimeline = (
 
 /**
 A running turn shows one row with a spinner, its label and the elapsed time.
-The row follows the timeline, so it stays below a running tool call.
+The row follows the timeline, so it stays below a running tool call. A turn
+with an error row shows no separate Failed label, like the Claude Code VS Code
+extension: the red error row says that it failed.
 */
 const renderRunStatus = (entry: Readonly<ClaudeEntry>, now: number): TreeNode[] => {
+  if (hasEntryErrorRow(entry)) {
+    return []
+  }
   const label = span(`ClaudeRunStatus ClaudeRunStatus${entry.status}`, statusLabels[entry.status])
   if (entry.status !== 'running') {
     return [label]
@@ -808,8 +818,9 @@ export const renderEntry = (
     ...renderEntryAttachments(entry.attachments || []),
     ...renderTimeline(entry, state.expandedTools, highlighter, state.cwd, getAnswerElementId(index)),
     ...renderRunStatus(entry, now),
-    ...renderResponseFooter(entry, time),
+    // The error is part of the answer, so the footer with its time follows it.
     ...renderEntryError(entry, state.account, isBusy(state), state.dismissedErrors),
+    ...renderResponseFooter(entry, time),
   ])
 }
 
@@ -1188,6 +1199,7 @@ export const render = (
       ...(pinnedTodoList ? [renderPinnedTodoList(pinnedTodoList, state.pinnedTodosCollapsed)] : []),
       renderComposer(state, now),
       renderUsagePanel(state.usagePanel, state.account),
+      renderFeedbackDialog(state.feedbackDialog),
       // Last, so that opening a menu does not shift the nodes before it. The
       // view is diffed by position, and a shifted prompt would be replaced,
       // losing its focus.

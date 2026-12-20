@@ -46,6 +46,15 @@ import { createCodeHighlighter } from '../CreateCodeHighlighter/CreateCodeHighli
 import { createTranscriptScroller } from '../CreateTranscriptScroller/CreateTranscriptScroller.ts'
 import { cyclePermissionMode } from '../CyclePermissionMode/CyclePermissionMode.ts'
 import { delay } from '../Delay/Delay.ts'
+import {
+  canSendFeedback,
+  closedFeedbackDialog,
+  feedbackDialogContextKey,
+  feedbackDialogFieldName,
+  feedbackInputSelector,
+  getFeedbackIssueUrl,
+  isFeedbackTooLong,
+} from '../FeedbackDialog/FeedbackDialog.ts'
 import { findPermissionMode } from '../FindPermissionMode/FindPermissionMode.ts'
 import { findPromptCommand } from '../FindPromptCommand/FindPromptCommand.ts'
 import { getActiveContextFile } from '../GetActiveContextFile/GetActiveContextFile.ts'
@@ -55,6 +64,7 @@ import { getClaudeSettings } from '../GetClaudeSettings/GetClaudeSettings.ts'
 import { getCliResolvedModels } from '../GetCliResolvedModels/GetCliResolvedModels.ts'
 import { codeBlockCopyPrefix } from '../GetCodeBlockCopyName/GetCodeBlockCopyName.ts'
 import { getCodeBlockCopyText } from '../GetCodeBlockCopyText/GetCodeBlockCopyText.ts'
+import { getEntryErrorCopyText } from '../GetEntryErrorCopyText/GetEntryErrorCopyText.ts'
 import { getErrorMessage } from '../GetErrorMessage/GetErrorMessage.ts'
 import { getExportFileName } from '../GetExportFileName/GetExportFileName.ts'
 import { getForkSource } from '../GetForkSource/GetForkSource.ts'
@@ -106,6 +116,7 @@ import { getTranscriptEdgeFade, noTranscriptEdgeFade } from '../GetTranscriptEdg
 import { getUsageBanner } from '../GetUsageBanner/GetUsageBanner.ts'
 import { getVisibleHistorySections } from '../GetVisibleHistorySections/GetVisibleHistorySections.ts'
 import { getWorkspaceRelativePath } from '../GetWorkspaceRelativePath/GetWorkspaceRelativePath.ts'
+import { hasEntryErrorRow } from '../HasEntryErrorRow/HasEntryErrorRow.ts'
 import { createInitialState } from '../InitialState/InitialState.ts'
 import { insertMention } from '../InsertMention/InsertMention.ts'
 import { isAddMenuItemId } from '../IsAddMenuItemId/IsAddMenuItemId.ts'
@@ -168,6 +179,7 @@ import { recallPromptHistoryUp, type RecalledPrompt } from '../RecallPromptHisto
 import { removeAttachment } from '../RemoveAttachment/RemoveAttachment.ts'
 import { removeChat } from '../RemoveChat/RemoveChat.ts'
 import { getCurrentChat, isBusy, isMessageActionBusy, render, type ClaudeViewState } from '../Render/Render.ts'
+import { copyErrorPrefix } from '../RenderErrorCopyButton/RenderErrorCopyButton.ts'
 import { toggleArchivedSessionsName } from '../RenderHistorySection/RenderHistorySection.ts'
 import { closeMenusName } from '../RenderMenuBackdrop/RenderMenuBackdrop.ts'
 import { canCopyResponse } from '../RenderResponseFooter/RenderResponseFooter.ts'
@@ -216,6 +228,8 @@ export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
   // Chooses a choice of the "Accept this plan?" card.
   readonly choosePlanOption: (id: string) => Promise<void>
   readonly closeAddMenu: () => void
+  // Closes the Feedback dialog without sending anything.
+  readonly closeFeedbackDialog: () => void
   readonly closeHistory: () => void
   readonly closeMentionMenu: () => void
   // Closes the open menus of the view, see isMenuOpen.
@@ -227,6 +241,8 @@ export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
   readonly closeUsagePanel: () => void
   // Copies the code of one code block of an answer, named by its copy button.
   readonly copyCodeBlock: (name: string) => Promise<void>
+  // Copies the error text of a failed entry, see getEntryErrorCopyText.
+  readonly copyError: (entryId: string) => Promise<void>
   // Copies the Markdown source of the answer of a finished entry.
   readonly copyResponse: (entryId: string) => Promise<void>
   readonly cyclePermissionMode: () => void
@@ -413,6 +429,13 @@ export const focusTargets: readonly FocusTarget[] = [
   {
     contextKey: usagePanelContextKey,
     menuSelector: usagePanelFocusSelector,
+    triggerSelector: inputSelector,
+  },
+  // The Feedback dialog of /feedback and /bug takes the focus, and the prompt
+  // gets it back when the dialog closes.
+  {
+    contextKey: feedbackDialogContextKey,
+    menuSelector: feedbackInputSelector,
     triggerSelector: inputSelector,
   },
   // Like the Claude Code VS Code extension, the question card takes the focus
@@ -1049,6 +1072,43 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     if (feedback) {
       await answerPlan({ feedback, kind: 'feedback' })
     }
+  }
+
+  // Opens the Feedback dialog of the /feedback and /bug commands.
+  const openFeedbackDialog = (): void => {
+    state.feedbackDialog = { ...closedFeedbackDialog, visible: true }
+    requestRerender()
+  }
+
+  // Input, focus and blur of the text field of the Feedback dialog. Only the
+  // Send button depends on the text, so the view renders again only when it
+  // or the length note changes.
+  const handleFeedbackDialogEvent = (event: Readonly<ViewEvent>): void => {
+    if (!state.feedbackDialog.visible) {
+      return
+    }
+    if (event.type === 'input') {
+      const text = getEventValue(event)
+      const { text: before } = state.feedbackDialog
+      state.feedbackDialog = { ...state.feedbackDialog, text }
+      if (canSendFeedback(before) !== canSendFeedback(text) || isFeedbackTooLong(before) !== isFeedbackTooLong(text)) {
+        requestRerender()
+      }
+    } else if (event.type === 'focus' || event.type === 'blur') {
+      state.feedbackDialog = { ...state.feedbackDialog, focused: event.type === 'focus' }
+    }
+  }
+
+  // Sends the feedback as a new issue, with the text in its body. The dialog
+  // closes and the issue page opens in the browser, where the user submits it.
+  const sendFeedback = async (): Promise<void> => {
+    const { text } = state.feedbackDialog
+    if (!canSendFeedback(text)) {
+      return
+    }
+    state.feedbackDialog = closedFeedbackDialog
+    requestRerender()
+    await openExternalUrl(getFeedbackIssueUrl(reportProblemUrl, text))
   }
 
   // Typing in the text field of an Other option.
@@ -1762,6 +1822,10 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       await instance.copyResponse(name.slice('copyResponse:'.length))
       return
     }
+    if (name.startsWith(copyErrorPrefix)) {
+      await instance.copyError(name.slice(copyErrorPrefix.length))
+      return
+    }
     if (name.startsWith(codeBlockCopyPrefix)) {
       await instance.copyCodeBlock(name)
       return
@@ -2036,6 +2100,11 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       case 'browseCommands':
       case 'help': {
         await browseCommands()
+        return
+      }
+      case 'bugReport':
+      case 'feedback': {
+        openFeedbackDialog()
         return
       }
       case 'clear':
@@ -2359,6 +2428,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
   // Text fields that handle their own events, by name.
   const fieldEventHandlers = new Map<string, (event: Readonly<ViewEvent>) => void>([
     [planFeedbackName, handlePlanFeedbackEvent],
+    [feedbackDialogFieldName, handleFeedbackDialogEvent],
     [permissionFeedbackName, handlePermissionFeedbackEvent],
     [historyFilterName, handleHistoryFilterEvent],
   ])
@@ -2473,6 +2543,16 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       state.addMenu = closedAddMenu
       instance.focusInput()
     },
+    // The report stays for the next time the panel opens, while it reads the
+    // usage again.
+    // Escape and Cancel close the dialog without sending the feedback.
+    closeFeedbackDialog(): void {
+      if (!state.feedbackDialog.visible) {
+        return
+      }
+      state.feedbackDialog = closedFeedbackDialog
+      requestRerender()
+    },
     // The first Escape clears the search, the next one closes the session
     // history and focuses the prompt. The search keeps the focus while it has a
     // filter.
@@ -2524,8 +2604,6 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       state.slashMenu = { ...state.slashMenu, dismissedPrompt: state.prompt }
       instance.focusInput()
     },
-    // The report stays for the next time the panel opens, while it reads the
-    // usage again.
     closeUsagePanel(): void {
       if (!state.usagePanel.visible) {
         return
@@ -2552,6 +2630,17 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       }
       try {
         await writeClipboardText(getCodeBlockCopyText(code.lines))
+      } catch (error) {
+        showError(error)
+      }
+    },
+    async copyError(entryId: string): Promise<void> {
+      const entry = state.entries.find((item) => item.id === entryId)
+      if (!entry || !hasEntryErrorRow(entry)) {
+        return
+      }
+      try {
+        await writeClipboardText(getEntryErrorCopyText(entry, state.account))
       } catch (error) {
         showError(error)
       }
@@ -2631,6 +2720,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         [addMenuContextKey]: state.addMenu.visible,
         'claude.chatFocus': true,
         'claude.running': isBusy(state),
+        [feedbackDialogContextKey]: state.feedbackDialog.visible,
         // The keys of the @ picker work while the prompt has the focus.
         [mentionMenuContextKey]: isMentionMenuOpen(state) && state.composerFocused,
         [messageMenuContextKey]: Boolean(state.messageMenu.entryId),
@@ -2707,6 +2797,15 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         return
       }
       if (event.type !== 'click') {
+        return
+      }
+      // The buttons of the Feedback dialog, which has its own text field.
+      if (name === 'closeFeedbackDialog') {
+        instance.closeFeedbackDialog()
+        return
+      }
+      if (name === 'sendFeedback') {
+        await sendFeedback()
         return
       }
       switch (name) {
