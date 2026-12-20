@@ -18,7 +18,7 @@ export const test: Test = async ({ Command, expect, KeyBoard, Locator }) => {
   await setPrompt(Command, 'hello /')
   await expect(menu).toBeVisible()
   await expect(items).toHaveCount(15)
-  await expect(selected).toHaveText('Attach file…')
+  await expect(selected).toHaveText('Attach file')
   await expect(input).toHaveValue('hello /')
 
   // Typing after the slash filters the commands.

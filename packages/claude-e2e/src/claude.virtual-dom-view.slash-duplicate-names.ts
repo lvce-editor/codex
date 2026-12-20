@@ -32,7 +32,7 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   await expect(selected).toHaveText('Clear session')
   await setPrompt(Command, '/usage')
   await expect(items).toHaveCount(1)
-  await expect(selected).toHaveText('Account & usage')
+  await expect(selected).toHaveText('Account and usage')
   await setPrompt(Command, '/review')
   await expect(items).toHaveCount(1)
   await expect(review).toHaveCount(1)

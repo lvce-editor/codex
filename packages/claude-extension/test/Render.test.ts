@@ -1158,18 +1158,44 @@ test('renders the / menu with its sections while the prompt is a slash', () => {
   expect(getTexts(state)).toEqual(
     expect.arrayContaining([
       'Context',
-      'Attach file…',
-      'Mention file from this project…',
+      'Attach file',
+      'Mention file from this project',
+      'Session',
       'Rewind',
       'Clear session',
       'Model',
       'Switch model',
-      'Mode',
       'Modes',
+      'Account',
       'Support',
     ]),
   )
   expect(findByClass(state, 'ClaudeSlashItemSelected')).toHaveLength(1)
+})
+
+test('separates the sections of the / menu with a line, like in the Claude Code VS Code extension', () => {
+  const state: ClaudeViewState = { ...createInitialState(), prompt: '/' }
+  const nodes = render(state)
+  const classNames = nodes.map((node) => node.className)
+  const menuIndex = classNames.indexOf('ClaudeSlashMenu')
+  const headersAfterSeparators = classNames.filter((_className, index) => index > 0 && classNames[index - 1] === 'ClaudeSlashSeparator')
+
+  expect(findByClass(state, 'ClaudeSlashSection')).toHaveLength(7)
+  expect(findByClass(state, 'ClaudeSlashSeparator')).toEqual(Array.from({ length: 6 }, () => expect.objectContaining({ role: 'separator' })))
+  // The first section has no line above it, and every line is followed by the
+  // header of the next section.
+  expect(classNames[menuIndex + 1]).toBe('ClaudeSlashSection')
+  expect(headersAfterSeparators).toHaveLength(6)
+  expect(new Set(headersAfterSeparators)).toEqual(new Set(['ClaudeSlashSection']))
+})
+
+test('shows only the sections of the / menu with matching commands', () => {
+  const state: ClaudeViewState = { ...createInitialState(), prompt: '/rewind' }
+
+  expect(findByClass(state, 'ClaudeSlashSection')).toHaveLength(1)
+  expect(findByClass(state, 'ClaudeSlashSeparator')).toHaveLength(0)
+  expect(getTexts(state)).toEqual(expect.arrayContaining(['Session', 'Rewind', 'Code and conversation']))
+  expect(getTexts(state)).not.toContain('Context')
 })
 
 test('renders the / menu only for a prompt that matches a command', () => {
