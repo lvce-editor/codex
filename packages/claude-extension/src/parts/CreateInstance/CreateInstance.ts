@@ -126,6 +126,7 @@ import {
   findPermissionOption,
   getPermissionCancelAction,
   getPermissionOptions,
+  isPermissionScope,
   permissionCardSelector,
   permissionFeedbackName,
   type PermissionOption,
@@ -149,6 +150,7 @@ import { removeChat } from '../RemoveChat/RemoveChat.ts'
 import { getCurrentChat, isBusy, isMessageActionBusy, render, type ClaudeViewState } from '../Render/Render.ts'
 import { closeMenusName } from '../RenderMenuBackdrop/RenderMenuBackdrop.ts'
 import { canCopyResponse } from '../RenderResponseFooter/RenderResponseFooter.ts'
+import { replaceSlashQuery } from '../ReplaceSlashQuery/ReplaceSlashQuery.ts'
 import { setQuestionOtherText } from '../SetQuestionOtherText/SetQuestionOtherText.ts'
 import { showErrorLogs } from '../ShowErrorLogs/ShowErrorLogs.ts'
 import {
@@ -188,6 +190,8 @@ export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
   readonly choosePermissionNumber: (number: number) => Promise<void>
   // Chooses an option of the permission card by its id, such as allowAlways.
   readonly choosePermissionOption: (id: string) => Promise<void>
+  // Chooses the scope that "Yes, allow … for" saves its rule to, such as userSettings.
+  readonly choosePermissionScope: (id: string) => void
   // Chooses a choice of the "Accept this plan?" card.
   readonly choosePlanOption: (id: string) => Promise<void>
   readonly closeAddMenu: () => void
@@ -288,6 +292,8 @@ export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
   readonly toggleMessageMenu: (entryId: string) => void
   readonly toggleModelMenu: () => void
   readonly togglePermissionMenu: () => void
+  // Opens or closes the scope menu of the always-allow option of the permission card.
+  readonly togglePermissionScope: () => void
   // Collapses or expands the pinned todos above the composer.
   readonly togglePinnedTodos: () => void
   // Shows or hides the subagent activity of an Agent tool call.
@@ -361,7 +367,7 @@ export interface FocusTarget {
 }
 
 // The names of the options of the plan and permission cards, see handleEvent.
-const cardOptionPrefixes: readonly string[] = ['planOption:', 'permissionOption:']
+const cardOptionPrefixes: readonly string[] = ['planOption:', 'permissionOption:', 'permissionScope:']
 
 export const focusTargets: readonly FocusTarget[] = [
   {
@@ -876,7 +882,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
   instead of a denied call. Allowing all edits also switches the view to the
   accept edits mode, like the CLI does for the session.
   */
-  const answerPermission = async (decision: PermissionDecision, permissionModeId = '', feedback = ''): Promise<void> => {
+  const answerPermission = async (decision: PermissionDecision, permissionModeId = '', feedback = '', scope = ''): Promise<void> => {
     const card = state.permission
     if (!card || card.submitting) {
       return
@@ -886,7 +892,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     requestRerender()
     try {
       const client = await getClient()
-      await client.answerPermission(card.runId, card.pending.requestId, decision, feedback)
+      await client.answerPermission(card.runId, card.pending.requestId, decision, feedback, scope)
       if (permissionModeId) {
         state.selectedPermissionMode = permissionModeId
       }
@@ -901,7 +907,26 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
   }
 
   const choosePermission = async (option: Readonly<PermissionOption>): Promise<void> => {
-    await answerPermission(option.decision, option.id === 'allowAll' ? 'acceptEdits' : '')
+    // "Yes, allow … for" saves its rule to the chosen scope.
+    const scope = option.decision === 'allowAlways' ? state.permission?.scope || '' : ''
+    await answerPermission(option.decision, option.id === 'allowAll' ? 'acceptEdits' : '', '', scope)
+  }
+
+  // Opens or closes the scope menu, and chooses a scope of it.
+  const toggleScopeMenu = (): void => {
+    if (!state.permission) {
+      return
+    }
+    state.permission = { ...state.permission, scopeMenuOpen: !state.permission.scopeMenuOpen }
+    requestRerender()
+  }
+
+  const selectPermissionScope = (id: string): void => {
+    if (!state.permission || !isPermissionScope(id)) {
+      return
+    }
+    state.permission = { ...state.permission, scope: id, scopeMenuOpen: false }
+    requestRerender()
   }
 
   // The choices of the shown permission card, which depend on the tool.
@@ -1016,6 +1041,8 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
   const chooseCardOption = async (name: string): Promise<void> => {
     if (name.startsWith('planOption:')) {
       await instance.choosePlanOption(name.slice('planOption:'.length))
+    } else if (name.startsWith('permissionScope:')) {
+      instance.choosePermissionScope(name.slice('permissionScope:'.length))
     } else {
       await instance.choosePermissionOption(name.slice('permissionOption:'.length))
     }
@@ -2005,7 +2032,9 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
   /**
   Sends a command of the Claude CLI as a prompt, like typing it. A command that
   needs an argument, such as /model, is put in the prompt instead, so the user
-  can add the argument.
+  can add the argument. A command typed after other text, such as "hello /mod",
+  only replaces the slash command being typed, like in the Claude Code VS Code
+  extension, and is not sent.
   */
   const selectCliCommand = async (name: string): Promise<void> => {
     const command = state.cliCommands.find((candidate) => candidate.name === name)
@@ -2013,8 +2042,9 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       return
     }
     state.slashMenu = closedSlashMenu
-    if (needsCommandArgument(command.argumentHint)) {
-      state.prompt = `/${command.name} `
+    const textBefore = replaceSlashQuery(state.prompt, '')
+    if (needsCommandArgument(command.argumentHint) || textBefore.trim()) {
+      state.prompt = replaceSlashQuery(state.prompt, `/${command.name} `)
       // The context change requests focus for the prompt, also after a click
       // on the menu.
       newChatFocusToggle = !newChatFocusToggle
@@ -2361,6 +2391,9 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         await choosePermission(option)
       }
     },
+    choosePermissionScope(id: string): void {
+      selectPermissionScope(id)
+    },
     async choosePlanOption(id: string): Promise<void> {
       const option = findPlanOption(id)
       if (option) {
@@ -2681,6 +2714,9 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
           return
         case 'togglePermissionMenu':
           instance.togglePermissionMenu()
+          return
+        case 'togglePermissionScope':
+          instance.togglePermissionScope()
           return
         case 'togglePinnedTodos':
           instance.togglePinnedTodos()
@@ -3113,9 +3149,10 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       }
       requestRerender()
     },
-    // Replaces the / prompt with the command and runs it, such as Attach
-    // file, which opens the file picker. Commands of the Claude CLI are sent
-    // as a prompt.
+    // Removes the slash command being typed from the prompt and runs the
+    // command, such as Attach file, which opens the file picker. Text before
+    // the slash command stays in the prompt. Commands of the Claude CLI are
+    // sent as a prompt.
     async selectSlashCommand(id: string): Promise<void> {
       if (id.startsWith(cliCommandPrefix)) {
         await selectCliCommand(id.slice(cliCommandPrefix.length))
@@ -3125,7 +3162,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       if (!command) {
         return
       }
-      state.prompt = ''
+      state.prompt = replaceSlashQuery(state.prompt, '')
       state.slashMenu = closedSlashMenu
       requestRerender()
       await runSlashAction(command.id)
@@ -3396,6 +3433,9 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       } else {
         instance.openPermissionMenu()
       }
+    },
+    togglePermissionScope(): void {
+      toggleScopeMenu()
     },
     togglePinnedTodos(): void {
       state.pinnedTodosCollapsed = !state.pinnedTodosCollapsed

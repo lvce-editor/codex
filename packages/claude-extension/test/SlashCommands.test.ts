@@ -11,6 +11,7 @@ import { isSlashMenuOpen } from '../src/parts/IsSlashMenuOpen/IsSlashMenuOpen.ts
 import { moveSlashSelection } from '../src/parts/MoveSlashSelection/MoveSlashSelection.ts'
 import { needsCommandArgument } from '../src/parts/NeedsCommandArgument/NeedsCommandArgument.ts'
 import { renderSlashItem } from '../src/parts/RenderSlashItem/RenderSlashItem.ts'
+import { replaceSlashQuery } from '../src/parts/ReplaceSlashQuery/ReplaceSlashQuery.ts'
 
 const withPrompt = (prompt: string, cliCommands: readonly CliCommand[] = []): ClaudeViewState => ({
   ...createInitialState(),
@@ -46,6 +47,38 @@ test('reads the query of a prompt that starts with a slash', () => {
   expect(getSlashQuery('/Mod')).toBe('mod')
   expect(getSlashQuery('hello')).toBeUndefined()
   expect(getSlashQuery('/mod now')).toBeUndefined()
+})
+
+test('reads the query of a slash typed after whitespace in the middle of text', () => {
+  expect(getSlashQuery('hello /')).toBe('')
+  expect(getSlashQuery('hello /Mod')).toBe('mod')
+  expect(getSlashQuery('first line\n/comp')).toBe('comp')
+  expect(getSlashQuery('hello\t/')).toBe('')
+})
+
+test('does not read a query for a slash inside a word or path', () => {
+  expect(getSlashQuery('src/a')).toBeUndefined()
+  expect(getSlashQuery('hello/')).toBeUndefined()
+  expect(getSlashQuery('see src/a')).toBeUndefined()
+  expect(getSlashQuery('@src/a')).toBeUndefined()
+  expect(getSlashQuery('hello /mod now')).toBeUndefined()
+  expect(getSlashQuery('hello / ')).toBeUndefined()
+})
+
+test('opens the menu for a slash typed after a space in the middle of text', () => {
+  expect(isSlashMenuOpen(withPrompt('hello /'))).toBe(true)
+  expect(getSlashMenuItems(withPrompt('hello /mod', cliCommands)).map((item) => item.id)).toEqual(['switchModel', 'modes', 'cli:model', 'cli:fast'])
+  expect(isSlashMenuOpen(withPrompt('src/a', cliCommands))).toBe(false)
+})
+
+test('replaces only the slash command being typed', () => {
+  expect(replaceSlashQuery('hello /mod', '/model ')).toBe('hello /model ')
+  expect(replaceSlashQuery('/mod', '/model ')).toBe('/model ')
+  expect(replaceSlashQuery('hello /att', '')).toBe('hello ')
+  expect(replaceSlashQuery('/att', '')).toBe('')
+  expect(replaceSlashQuery('a /b\nhello /mod', '/model ')).toBe('a /b\nhello /model ')
+  expect(replaceSlashQuery('hello /mod', '/$&cost ')).toBe('hello /$&cost ')
+  expect(replaceSlashQuery('src/a', '/model ')).toBe('src/a')
 })
 
 test('lists every command for a bare slash and filters by the query', () => {
