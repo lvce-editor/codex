@@ -9,7 +9,9 @@ export type SlashCommandId =
   | 'browseCommands'
   | 'clear'
   | 'effort'
+  | 'bugReport'
   | 'exportSession'
+  | 'feedback'
   | 'generalConfig'
   | 'help'
   | 'helpDocs'
@@ -172,6 +174,23 @@ export const slashCommands: readonly SlashCommand[] = [
     description: '',
     id: 'reportProblem',
     label: 'Report a problem',
+    section: 'Support',
+  },
+  {
+    cliName: 'feedback',
+    description: '',
+    id: 'feedback',
+    label: 'Feedback',
+    section: 'Support',
+  },
+  // /bug is an alias of /feedback. It is only listed for a typed query, like
+  // the other aliases of the commands of the CLI.
+  {
+    cliName: 'bug',
+    description: '',
+    filterOnly: true,
+    id: 'bugReport',
+    label: '/bug',
     section: 'Support',
   },
   {

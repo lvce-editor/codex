@@ -3796,3 +3796,129 @@ wraps below them. */
 .ClaudePermissionScopeItemSelected {
   background: var(--ListInactiveSelectionBackground, #37373d);
 }
+
+.ClaudeFeedbackOverlay {
+  align-items: flex-start;
+  background: rgb(0 0 0 / 0.4);
+  box-sizing: border-box;
+  display: flex;
+  inset: 0;
+  justify-content: center;
+  padding: 36px 8px 8px;
+  position: absolute;
+  z-index: 30;
+}
+
+.ClaudeFeedbackOverlayHidden {
+  display: none;
+}
+
+.ClaudeFeedbackDialog {
+  background: var(--MenuBackground, #252526);
+  border: 1px solid var(--MenuBorder, #454545);
+  border-radius: 6px;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.45);
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 100%;
+  outline: none;
+  padding: 12px 16px 16px;
+  width: 420px;
+}
+
+.ClaudeFeedbackHeader {
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+}
+
+.ClaudeFeedbackTitle {
+  font-size: 15px;
+  font-weight: 600;
+  margin: 0;
+}
+
+.ClaudeFeedbackClose {
+  align-items: center;
+  background: transparent;
+  border: none;
+  border-radius: 3px;
+  color: var(--ClaudeSecondaryForeground);
+  cursor: pointer;
+  display: flex;
+  font-size: 18px;
+  height: 22px;
+  justify-content: center;
+  padding: 0;
+  width: 22px;
+}
+
+.ClaudeFeedbackClose::before {
+  content: '×';
+  line-height: 1;
+}
+
+.ClaudeFeedbackClose:hover {
+  background: var(--ToolbarHoverBackground, rgb(90 93 94 / 0.31));
+  color: inherit;
+}
+
+.ClaudeFeedbackBody {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ClaudeFeedbackInput {
+  background: var(--InputBackground, #3c3c3c);
+  border: 1px solid var(--InputBorder, #454545);
+  border-radius: 4px;
+  box-sizing: border-box;
+  color: inherit;
+  font: inherit;
+  min-height: 120px;
+  padding: 8px;
+  resize: vertical;
+  width: 100%;
+}
+
+.ClaudeFeedbackNote {
+  color: var(--ClaudeSecondaryForeground);
+  font-size: 12px;
+}
+
+.ClaudeFeedbackError {
+  color: var(--ErrorForeground, #f48771);
+}
+
+.ClaudeFeedbackActions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+.ClaudeFeedbackCancel,
+.ClaudeFeedbackSend {
+  border: 1px solid var(--ButtonBorder, transparent);
+  border-radius: 3px;
+  cursor: pointer;
+  font: inherit;
+  padding: 4px 12px;
+}
+
+.ClaudeFeedbackCancel {
+  background: var(--ButtonSecondaryBackground, #3a3d41);
+  color: var(--ButtonSecondaryForeground, #ffffff);
+}
+
+.ClaudeFeedbackSend {
+  background: var(--ButtonBackground, #0e639c);
+  color: var(--ButtonForeground, #ffffff);
+}
+
+.ClaudeFeedbackSend[disabled] {
+  cursor: default;
+  opacity: 0.5;
+}

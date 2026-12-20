@@ -46,6 +46,15 @@ import { createCodeHighlighter } from '../CreateCodeHighlighter/CreateCodeHighli
 import { createTranscriptScroller } from '../CreateTranscriptScroller/CreateTranscriptScroller.ts'
 import { cyclePermissionMode } from '../CyclePermissionMode/CyclePermissionMode.ts'
 import { delay } from '../Delay/Delay.ts'
+import {
+  canSendFeedback,
+  closedFeedbackDialog,
+  feedbackDialogContextKey,
+  feedbackDialogFieldName,
+  feedbackInputSelector,
+  getFeedbackIssueUrl,
+  isFeedbackTooLong,
+} from '../FeedbackDialog/FeedbackDialog.ts'
 import { findPermissionMode } from '../FindPermissionMode/FindPermissionMode.ts'
 import { findPromptCommand } from '../FindPromptCommand/FindPromptCommand.ts'
 import { getActiveContextFile } from '../GetActiveContextFile/GetActiveContextFile.ts'
@@ -215,6 +224,8 @@ export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
   // Chooses a choice of the "Accept this plan?" card.
   readonly choosePlanOption: (id: string) => Promise<void>
   readonly closeAddMenu: () => void
+  // Closes the Feedback dialog without sending anything.
+  readonly closeFeedbackDialog: () => void
   readonly closeHistory: () => void
   readonly closeMentionMenu: () => void
   // Closes the open menus of the view, see isMenuOpen.
@@ -412,6 +423,13 @@ export const focusTargets: readonly FocusTarget[] = [
   {
     contextKey: usagePanelContextKey,
     menuSelector: usagePanelFocusSelector,
+    triggerSelector: inputSelector,
+  },
+  // The Feedback dialog of /feedback and /bug takes the focus, and the prompt
+  // gets it back when the dialog closes.
+  {
+    contextKey: feedbackDialogContextKey,
+    menuSelector: feedbackInputSelector,
     triggerSelector: inputSelector,
   },
   // Like the Claude Code VS Code extension, the question card takes the focus
@@ -1048,6 +1066,43 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     if (feedback) {
       await answerPlan({ feedback, kind: 'feedback' })
     }
+  }
+
+  // Opens the Feedback dialog of the /feedback and /bug commands.
+  const openFeedbackDialog = (): void => {
+    state.feedbackDialog = { ...closedFeedbackDialog, visible: true }
+    requestRerender()
+  }
+
+  // Input, focus and blur of the text field of the Feedback dialog. Only the
+  // Send button depends on the text, so the view renders again only when it
+  // or the length note changes.
+  const handleFeedbackDialogEvent = (event: Readonly<ViewEvent>): void => {
+    if (!state.feedbackDialog.visible) {
+      return
+    }
+    if (event.type === 'input') {
+      const text = getEventValue(event)
+      const { text: before } = state.feedbackDialog
+      state.feedbackDialog = { ...state.feedbackDialog, text }
+      if (canSendFeedback(before) !== canSendFeedback(text) || isFeedbackTooLong(before) !== isFeedbackTooLong(text)) {
+        requestRerender()
+      }
+    } else if (event.type === 'focus' || event.type === 'blur') {
+      state.feedbackDialog = { ...state.feedbackDialog, focused: event.type === 'focus' }
+    }
+  }
+
+  // Sends the feedback as a new issue, with the text in its body. The dialog
+  // closes and the issue page opens in the browser, where the user submits it.
+  const sendFeedback = async (): Promise<void> => {
+    const { text } = state.feedbackDialog
+    if (!canSendFeedback(text)) {
+      return
+    }
+    state.feedbackDialog = closedFeedbackDialog
+    requestRerender()
+    await openExternalUrl(getFeedbackIssueUrl(reportProblemUrl, text))
   }
 
   // Typing in the text field of an Other option.
@@ -2031,6 +2086,11 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         await browseCommands()
         return
       }
+      case 'bugReport':
+      case 'feedback': {
+        openFeedbackDialog()
+        return
+      }
       case 'clear':
       case 'newChat': {
         await instance.newChat()
@@ -2352,6 +2412,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
   // Text fields that handle their own events, by name.
   const fieldEventHandlers = new Map<string, (event: Readonly<ViewEvent>) => void>([
     [planFeedbackName, handlePlanFeedbackEvent],
+    [feedbackDialogFieldName, handleFeedbackDialogEvent],
     [permissionFeedbackName, handlePermissionFeedbackEvent],
     [historyFilterName, handleHistoryFilterEvent],
   ])
@@ -2464,6 +2525,16 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       state.addMenu = closedAddMenu
       requestRerender()
     },
+    // The report stays for the next time the panel opens, while it reads the
+    // usage again.
+    // Escape and Cancel close the dialog without sending the feedback.
+    closeFeedbackDialog(): void {
+      if (!state.feedbackDialog.visible) {
+        return
+      }
+      state.feedbackDialog = closedFeedbackDialog
+      requestRerender()
+    },
     // The first Escape clears the search, the next one closes the session
     // history.
     closeHistory(): void {
@@ -2513,8 +2584,6 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       state.slashMenu = { ...state.slashMenu, dismissedPrompt: state.prompt }
       requestRerender()
     },
-    // The report stays for the next time the panel opens, while it reads the
-    // usage again.
     closeUsagePanel(): void {
       if (!state.usagePanel.visible) {
         return
@@ -2620,6 +2689,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         [addMenuContextKey]: state.addMenu.visible,
         'claude.chatFocus': true,
         'claude.running': isBusy(state),
+        [feedbackDialogContextKey]: state.feedbackDialog.visible,
         // The keys of the @ picker work while the prompt has the focus.
         [mentionMenuContextKey]: isMentionMenuOpen(state) && state.composerFocused,
         [messageMenuContextKey]: Boolean(state.messageMenu.entryId),
@@ -2696,6 +2766,15 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         return
       }
       if (event.type !== 'click') {
+        return
+      }
+      // The buttons of the Feedback dialog, which has its own text field.
+      if (name === 'closeFeedbackDialog') {
+        instance.closeFeedbackDialog()
+        return
+      }
+      if (name === 'sendFeedback') {
+        await sendFeedback()
         return
       }
       switch (name) {
