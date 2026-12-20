@@ -107,6 +107,7 @@ import { getUsageBanner } from '../GetUsageBanner/GetUsageBanner.ts'
 import { getVisibleHistorySections } from '../GetVisibleHistorySections/GetVisibleHistorySections.ts'
 import { getWorkspaceRelativePath } from '../GetWorkspaceRelativePath/GetWorkspaceRelativePath.ts'
 import { hasEntryErrorRow } from '../HasEntryErrorRow/HasEntryErrorRow.ts'
+import { closedHooksDialog, hooksDialogContextKey, hooksDialogFocusSelector, hooksDocsUrl } from '../HooksDialog/HooksDialog.ts'
 import { createInitialState } from '../InitialState/InitialState.ts'
 import { insertMention } from '../InsertMention/InsertMention.ts'
 import { isAddMenuItemId } from '../IsAddMenuItemId/IsAddMenuItemId.ts'
@@ -219,6 +220,7 @@ export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
   readonly choosePlanOption: (id: string) => Promise<void>
   readonly closeAddMenu: () => void
   readonly closeHistory: () => void
+  readonly closeHooksDialog: () => void
   readonly closeMentionMenu: () => void
   // Closes the open menus of the view, see isMenuOpen.
   readonly closeMenus: () => void
@@ -292,6 +294,8 @@ export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
   readonly selectSlashCommand: (id: string) => Promise<void>
   readonly selectUsagePeriod: (period: UsagePeriodId) => void
   readonly setComponentState: (state: Readonly<ClaudeViewState>) => void
+  // Opens the Hooks dialog of the /hooks command and reads the hooks again.
+  readonly showHooks: () => Promise<void>
   // Arrow Down in the composer, see the prompt history.
   readonly showNewerPrompt: () => void
   // Shows the turns of the open chat before the shown ones, see OlderMessages.
@@ -417,6 +421,12 @@ export const focusTargets: readonly FocusTarget[] = [
   {
     contextKey: usagePanelContextKey,
     menuSelector: usagePanelFocusSelector,
+    triggerSelector: inputSelector,
+  },
+  // The Hooks dialog opens from the / menu in the same way.
+  {
+    contextKey: hooksDialogContextKey,
+    menuSelector: hooksDialogFocusSelector,
     triggerSelector: inputSelector,
   },
   // Like the Claude Code VS Code extension, the question card takes the focus
@@ -624,6 +634,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
   // are read again for a new chat, for example after skills were added.
   let commandsLoad: 'idle' | 'loaded' | 'loading' = 'idle'
   let usageRequest = 0
+  let hooksRequest = 0
   // Where focus goes when the message actions menu closes: back to its button,
   // or to the prompt input after a fork.
   let messageMenuReturnFocus = ''
@@ -1287,6 +1298,31 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
   }
 
   /**
+  Reads the hooks of the settings of the Claude CLI for the Hooks dialog with
+  its get_hooks_listing control request. The previous hooks stay visible
+  meanwhile.
+  */
+  const loadHooks = async (): Promise<void> => {
+    const request = ++hooksRequest
+    try {
+      const client = await getClient()
+      await loadSettings()
+      const listing = await client.getHooks({ cwd: state.cwd, ...getEnvironmentOption(state) })
+      if (disposed || request !== hooksRequest) {
+        return
+      }
+      state.hooksDialog = { ...state.hooksDialog, error: listing.error, listing, loading: false }
+    } catch (error) {
+      if (disposed || request !== hooksRequest) {
+        return
+      }
+      // The node process cannot start, or is from a version without hooks.
+      state.hooksDialog = { ...state.hooksDialog, error: getErrorMessage(error), loading: false }
+    }
+    requestRerender()
+  }
+
+  /**
   Reads the commands, skills and custom commands of the Claude CLI for the /
   menu. The menu shows the actions of the extension meanwhile, and keeps the
   previous commands when they cannot be read.
@@ -1913,6 +1949,21 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     }
   }
 
+  // The buttons of the Account & Usage panel and the Hooks dialog.
+  const handleDialogClick = async (name: string): Promise<void> => {
+    switch (name) {
+      case 'closeHooksDialog':
+        instance.closeHooksDialog()
+        return
+      case 'closeUsagePanel':
+        instance.closeUsagePanel()
+        return
+      case 'openHooksDocs':
+        await openExternalUrl(hooksDocsUrl)
+        return
+    }
+  }
+
   // The workspace folder as a uri without a trailing slash, or an empty
   // string when no folder is open.
   const getWorkspaceFolderUri = async (): Promise<string> => {
@@ -2065,6 +2116,10 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       }
       case 'helpDocs': {
         await openExternalUrl(helpDocsUrl)
+        return
+      }
+      case 'hooks': {
+        await instance.showHooks()
         return
       }
       case 'instructions': {
@@ -2494,6 +2549,16 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         instance.focusInput()
       }
     },
+    // The hooks stay for the next time the dialog opens, while it reads them
+    // again.
+    closeHooksDialog(): void {
+      if (!state.hooksDialog.visible) {
+        return
+      }
+      hooksRequest++
+      state.hooksDialog = { ...state.hooksDialog, loading: false, visible: false }
+      requestRerender()
+    },
     // Keeps the typed text, but hides the picker until the prompt changes.
     closeMentionMenu(): void {
       state.mentionMenu = { ...state.mentionMenu, dismissedPrompt: state.prompt }
@@ -2650,6 +2715,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         [addMenuContextKey]: state.addMenu.visible,
         'claude.chatFocus': true,
         'claude.running': isBusy(state),
+        [hooksDialogContextKey]: state.hooksDialog.visible,
         // The keys of the @ picker work while the prompt has the focus.
         [mentionMenuContextKey]: isMentionMenuOpen(state) && state.composerFocused,
         [messageMenuContextKey]: Boolean(state.messageMenu.entryId),
@@ -2732,11 +2798,13 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         case 'cancelQuestion':
           await instance.cancelQuestion()
           return
+        case 'closeHooksDialog':
+        case 'closeUsagePanel':
+        case 'openHooksDocs':
+          await handleDialogClick(name)
+          return
         case closeMenusName:
           instance.closeMenus()
-          return
-        case 'closeUsagePanel':
-          instance.closeUsagePanel()
           return
         case 'dismissActiveFile':
           instance.dismissActiveFile()
@@ -3284,6 +3352,9 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         cliCommands: state.cliCommands,
         composerFocused: false,
         historyVisible: false,
+        // The hooks can be outdated, so the dialog reads them again when it
+        // opens.
+        hooksDialog: closedHooksDialog,
         info: '',
         loadingSessions: false,
         messageMenu: closedMessageMenu,
@@ -3330,6 +3401,22 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         void loadSessionTitle()
       }
     },
+    // Opens the Hooks dialog, like the /hooks command of the Claude Code VS
+    // Code extension, and reads the hooks of the Claude CLI again.
+    async showHooks(): Promise<void> {
+      state.addMenu = closedAddMenu
+      state.historyVisible = false
+      state.messageMenu = closedMessageMenu
+      state.modelMenu = closedModelMenu
+      state.permissionMenu = closedPermissionMenu
+      if (state.usagePanel.visible) {
+        usageRequest++
+        state.usagePanel = { ...state.usagePanel, loading: false, visible: false }
+      }
+      state.hooksDialog = { ...state.hooksDialog, error: '', loading: true, visible: true }
+      requestRerender()
+      await loadHooks()
+    },
     showNewerPrompt(): void {
       showRecalledPrompt(recallPromptHistoryDown(promptHistory))
     },
@@ -3356,6 +3443,10 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       state.messageMenu = closedMessageMenu
       state.modelMenu = closedModelMenu
       state.permissionMenu = closedPermissionMenu
+      if (state.hooksDialog.visible) {
+        hooksRequest++
+        state.hooksDialog = { ...state.hooksDialog, loading: false, visible: false }
+      }
       state.usagePanel = { ...state.usagePanel, error: '', loading: true, visible: true }
       requestRerender()
       await Promise.all([loadAccount(), loadUsage()])

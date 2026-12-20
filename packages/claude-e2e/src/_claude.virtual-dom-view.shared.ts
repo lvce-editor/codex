@@ -104,6 +104,16 @@ export interface MockClaudeData {
   */
   readonly files?: readonly string[]
   readonly hang?: boolean
+  /**
+  The get_hooks_listing control response of the mock CLI, such as
+  `{ events: [{ name: 'PreToolUse', summary: 'Before tool execution' }], hooks: [{ event: 'PreToolUse', matcher: 'Bash', displayText: 'npm run lint' }] }`.
+  Without it, the CLI lists no hooks.
+  */
+  readonly hooks?: unknown
+  /**
+  Why the mock CLI cannot list its hooks.
+  */
+  readonly hooksError?: string
   readonly isError?: boolean
   readonly login?: MockLogin
   /**

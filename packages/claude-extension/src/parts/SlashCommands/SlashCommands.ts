@@ -13,6 +13,7 @@ export type SlashCommandId =
   | 'generalConfig'
   | 'help'
   | 'helpDocs'
+  | 'hooks'
   | 'instructions'
   | 'mentionFile'
   | 'modes'
@@ -62,8 +63,9 @@ export const cliCommandSection = 'Slash commands'
 // The actions follow the sections, their order, the labels and the short
 // descriptions of the / menu of the Claude Code VS Code extension: Context,
 // Session, Model, Customize, Settings, Account, Support and Slash commands.
-// Actions that need a dialog of that extension, such as MCP servers or Hooks,
-// are left out. The menu shows a section only when it has matching actions.
+// Actions that need a dialog of that extension that is not implemented yet,
+// such as MCP servers, are left out. The menu shows a section only when it
+// has matching actions.
 export const slashCommands: readonly SlashCommand[] = [
   {
     description: '',
@@ -135,6 +137,13 @@ export const slashCommands: readonly SlashCommand[] = [
     id: 'modes',
     label: 'Modes',
     section: 'Model',
+  },
+  {
+    cliName: 'hooks',
+    description: 'View hooks',
+    id: 'hooks',
+    label: 'Hooks',
+    section: 'Customize',
   },
   {
     description: '',

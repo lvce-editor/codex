@@ -52,6 +52,10 @@ export const view: InstanceView<ActiveClaudeViewInstance, Readonly<ClaudeViewSta
       instance.moveHistorySelection(-1)
       return instance
     },
+    'claude.hooksDialog.close': (instance) => {
+      instance.closeHooksDialog()
+      return instance
+    },
     'claude.mentionMenu.accept': (instance) => {
       instance.acceptMentionMenu()
       return instance

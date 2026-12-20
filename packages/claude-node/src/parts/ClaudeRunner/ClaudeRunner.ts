@@ -15,6 +15,8 @@ import type {
   ErrorKind,
   ConfigureOptions,
   ExecutableResolution,
+  HooksListing,
+  HooksOptions,
   MockClaudeData,
   PermissionDecision,
   PlanDecision,
@@ -36,6 +38,8 @@ import { createStreamState } from '../CreateStreamState/CreateStreamState.ts'
 import { getCommandsErrorList, getCommandsResponse } from '../GetCommandsResponse/GetCommandsResponse.ts'
 import { getControlErrorResponse, getControlResponse } from '../GetControlResponse/GetControlResponse.ts'
 import { getExecutableEnvironment } from '../GetExecutableEnvironment/GetExecutableEnvironment.ts'
+import { getHooksListingRequest, hooksRequestId } from '../GetHooksListingRequest/GetHooksListingRequest.ts'
+import { getHooksErrorListing, getHooksResponse } from '../GetHooksResponse/GetHooksResponse.ts'
 import { commandsRequestId, getInitializeRequest } from '../GetInitializeRequest/GetInitializeRequest.ts'
 import { getInterruptRequest } from '../GetInterruptRequest/GetInterruptRequest.ts'
 import { assertPermissionAnswer, assertPermissionDecision, getPermissionResponse } from '../GetPermissionResponse/GetPermissionResponse.ts'
@@ -139,6 +143,20 @@ export const commandsTimeout = 30_000
 
 // The commands with their descriptions, which can be long for many skills.
 export const maximumCommandsOutput = 4_000_000
+
+// A control request of requestControl, such as the initialize request that
+// lists the commands of the CLI.
+interface ControlRequestOptions<T> {
+  readonly getError: (error: string) => T
+  // The result of the control response to the request, or undefined for other
+  // output.
+  readonly getResponse: (event: unknown) => T | undefined
+  // The error when the CLI exits or times out without answering.
+  readonly noAnswer: string
+  readonly request: string
+  // The error when the CLI writes more than maximumCommandsOutput.
+  readonly tooLong: string
+}
 
 /**
 Lets the CLI save the files before each prompt changes them, so code can be
@@ -729,6 +747,36 @@ export class ClaudeRunner {
   starts the CLI. The CLI answers it without asking the model.
   */
   async listCommands(options: Readonly<CommandOptions>, timeout = commandsTimeout): Promise<CommandList> {
+    return this.requestControl(options, timeout, {
+      getError: getCommandsErrorList,
+      getResponse: (event) => getCommandsResponse(event, commandsRequestId),
+      noAnswer: 'The Claude CLI did not list its commands.',
+      request: getInitializeRequest(commandsRequestId),
+      tooLong: 'The Claude CLI listed too many commands.',
+    })
+  }
+
+  /**
+  Lists the hooks of the settings of the Claude CLI, grouped by event, with
+  the get_hooks_listing control request that the Claude Code VS Code extension
+  sends for its Hooks dialog. The CLI answers it without asking the model.
+  */
+  async getHooks(options: Readonly<HooksOptions>, timeout = commandsTimeout): Promise<HooksListing> {
+    return this.requestControl(options, timeout, {
+      getError: getHooksErrorListing,
+      getResponse: (event) => getHooksResponse(event, hooksRequestId),
+      noAnswer: 'The Claude CLI did not list its hooks.',
+      request: getHooksListingRequest(hooksRequestId),
+      tooLong: 'The Claude CLI listed too many hooks.',
+    })
+  }
+
+  /**
+  Starts the Claude CLI with stream-json input, writes one control request and
+  resolves with its control response. A CLI that does not answer, for example
+  an older version that does not know the request, resolves with an error.
+  */
+  private async requestControl<T>(options: Readonly<CommandOptions>, timeout: number, control: Readonly<ControlRequestOptions<T>>): Promise<T> {
     const { executable } = this
     const cwd = resolveCwd(options.cwd)
     let child: ChildProcessWithoutNullStreams
@@ -744,15 +792,15 @@ export class ClaudeRunner {
         stdio: ['pipe', 'pipe', 'pipe'],
       })
     } catch (error) {
-      return getCommandsErrorList(getSpawnError(executable, error))
+      return control.getError(getSpawnError(executable, error))
     }
-    const { promise, resolve } = Promise.withResolvers<CommandList>()
+    const { promise, resolve } = Promise.withResolvers<T>()
     const decoder = new JsonLineDecoder()
     let outputLength = 0
     let stderr = ''
     const timer = setTimeout(() => {
       child.kill()
-      resolve(getCommandsErrorList('The Claude CLI did not list its commands.'))
+      resolve(control.getError(control.noAnswer))
     }, timeout)
     child.stdout.setEncoding('utf8')
     child.stderr.setEncoding('utf8')
@@ -760,13 +808,13 @@ export class ClaudeRunner {
       outputLength += chunk.length
       if (outputLength > maximumCommandsOutput) {
         child.kill()
-        resolve(getCommandsErrorList('The Claude CLI listed too many commands.'))
+        resolve(control.getError(control.tooLong))
         return
       }
       for (const event of decoder.push(chunk)) {
-        const list = getCommandsResponse(event, commandsRequestId)
-        if (list) {
-          resolve(list)
+        const result = control.getResponse(event)
+        if (result) {
+          resolve(result)
         }
       }
     })
@@ -774,14 +822,14 @@ export class ClaudeRunner {
       stderr = `${stderr}${chunk}`.slice(-maximumErrorCharacters)
     })
     child.stdin.on('error', () => {})
-    child.stdin.end(getInitializeRequest(commandsRequestId))
+    child.stdin.end(control.request)
     child.on('error', (error) => {
-      resolve(getCommandsErrorList(getSpawnError(executable, error)))
+      resolve(control.getError(getSpawnError(executable, error)))
     })
     child.on('close', () => {
       clearTimeout(timer)
       // Older versions of the CLI do not answer the request.
-      resolve(getCommandsErrorList(stderr.trim() || 'The Claude CLI did not list its commands.'))
+      resolve(control.getError(stderr.trim() || control.noAnswer))
     })
     return promise
   }
