@@ -925,15 +925,23 @@ turns of a long chat shows older turns. */
  * The user message is the first child of its turn (.ClaudeEntry), so sticky
  * positioning keeps it pinned to the top of the transcript only while that
  * turn is on screen. The next turn's message then replaces it.
+ *
+ * The message is a bubble on the right, sized to its text, like in the Claude
+ * Code VS Code extension. A long message wraps at 85% of the transcript width.
  */
 .ClaudeUserMessage {
+  align-self: flex-end;
   background: var(--InputBackground, #313131);
   border: 1px solid var(--ContrastBorder, var(--InputBorder, #3c3c3c));
-  border-radius: 6px;
+  border-radius: 12px;
+  box-sizing: border-box;
   margin: 0;
   max-height: 40vh;
+  max-width: 85%;
+  padding: 7px 11px;
   position: sticky;
   top: 0;
+  width: fit-content;
   z-index: 1;
 }
 
@@ -1012,9 +1020,10 @@ turns of a long chat shows older turns. */
 .ClaudeUserMessageText {
   box-sizing: border-box;
   margin: 0;
-  max-height: calc(40vh - 2px);
+  max-height: calc(40vh - 16px);
   overflow: auto;
-  padding: 6px 34px 6px 10px;
+  overflow-wrap: anywhere;
+  padding: 0 24px 0 0;
   white-space: pre-wrap;
   word-break: break-word;
 }
@@ -1041,7 +1050,7 @@ turns of a long chat shows older turns. */
   font: inherit;
   font-size: 12px;
   margin: 0;
-  padding: 0 10px 6px;
+  padding: 4px 0 0;
   text-align: left;
 }
 

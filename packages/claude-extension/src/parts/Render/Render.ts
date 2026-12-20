@@ -641,9 +641,7 @@ export const renderAgentCard = (
           ? [
               div(
                 'ClaudeAgentChildren',
-                children.map((child, index) =>
-                  renderTimelineNode(child, index === children.length - 1, entryStatus, expandedTools, highlighter, copyNames, thinkingKeys, cwd),
-                ),
+                children.map((child) => renderTimelineNode(child, entryStatus, expandedTools, highlighter, copyNames, thinkingKeys, cwd)),
               ),
             ]
           : []),
@@ -673,7 +671,6 @@ const noThinkingKeys: ThinkingKeys = () => ''
 
 export const renderBlock = (
   block: Readonly<OutputBlock>,
-  isLast: boolean,
   entryStatus: RunStatus,
   expandedTools: readonly string[] = [],
   highlighter: CodeHighlighter = noHighlighter,
@@ -688,13 +685,12 @@ export const renderBlock = (
     const key = thinkingKeys(block)
     return renderThinkingBlock(block, getToggleToolName(key), expandedTools.includes(key), entryStatus)
   }
-  const dot = isLast && entryStatus === 'running' ? ' ClaudeDotProgress' : ''
-  return div(`ClaudeTimelineItem ClaudeAssistantText${dot}`, renderMarkdown(block.text, highlighter, copyNames(block)))
+  // Plain text has no bullet, unlike a tool call (see ClaudeTimelineItem).
+  return div('ClaudeAssistantText', renderMarkdown(block.text, highlighter, copyNames(block)))
 }
 
 export const renderTimelineNode = (
   node: Readonly<TimelineNode>,
-  isLast: boolean,
   entryStatus: RunStatus,
   expandedTools: readonly string[],
   highlighter: CodeHighlighter = noHighlighter,
@@ -705,7 +701,7 @@ export const renderTimelineNode = (
   if (node.block.type === 'tool' && isAgentCard(node)) {
     return renderAgentCard(node.block, node.children, entryStatus, expandedTools, highlighter, copyNames, thinkingKeys, cwd)
   }
-  return renderBlock(node.block, isLast, entryStatus, expandedTools, highlighter, copyNames, thinkingKeys, cwd)
+  return renderBlock(node.block, entryStatus, expandedTools, highlighter, copyNames, thinkingKeys, cwd)
 }
 
 export const renderTimeline = (
@@ -731,9 +727,7 @@ export const renderTimeline = (
   return [
     div(
       'ClaudeTimeline',
-      nodes.map((node, index) =>
-        renderTimelineNode(node, index === nodes.length - 1, entry.status, expandedTools, highlighter, copyNames, thinkingKeys, cwd),
-      ),
+      nodes.map((node) => renderTimelineNode(node, entry.status, expandedTools, highlighter, copyNames, thinkingKeys, cwd)),
     ),
   ]
 }
@@ -761,13 +755,13 @@ export const renderEntry = (
   if (!entry) {
     return div('ClaudeEntry', [])
   }
-  // The time of the turn, which is when its prompt was sent. Like the date
-  // line, it is shown only when claude.showMessageTimestamps is on, and
-  // entries without a valid time show none.
+  // The time of the turn, which is when its prompt was sent. It is shown in the
+  // response footer, under the answer, like in the Claude Code VS Code
+  // extension. Like the date line, it is shown only when
+  // claude.showMessageTimestamps is on, and entries without a valid time show none.
   const time = state.settings.showMessageTimestamps ? formatEntryTime(entry.createdAt) : ''
   return div(getEntryClassName(entry), [
     renderUserMessage(state.entries, index, state.messageMenu, isMessageActionBusy(state), state.expandedUserMessages),
-    ...(time ? [span('ClaudeMessageTime ClaudeMessageTimePrompt', time)] : []),
     ...renderEntryAttachments(entry.attachments || []),
     ...renderTimeline(entry, state.expandedTools, highlighter, state.cwd),
     ...renderRunStatus(entry, now),

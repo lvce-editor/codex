@@ -130,9 +130,10 @@ test('renders markdown text, tool calls and a stop button while running', () => 
   )
   expect(findByClass(state, 'ClaudeMarkdownHeading')).toHaveLength(1)
   expect(findByClass(state, 'ClaudeInlineCode')).toHaveLength(1)
+  // Plain answer text has no bullet, not even while it streams: the run status row shows progress.
   expect(findByClass(state, 'ClaudeAssistantText')[1]).toEqual(
     expect.objectContaining({
-      className: expect.stringContaining('ClaudeDotProgress'),
+      className: 'ClaudeAssistantText',
     }),
   )
   expect(getTexts(state)).toEqual(expect.arrayContaining(['Explain', 'Checking files', 'Bash', 'ls -la', 'a.txt', 'Result', 'Running…', 'Stop']))
@@ -1469,7 +1470,8 @@ test('renders the time of a prompt and of its answer when claude.showMessageTime
     ...createInitialState(),
     entries: [{ ...createTurn('turn-1', 'First'), createdAt: decTenFifteenThirtyEight }],
   }
-  expect(findByClass(state, 'ClaudeMessageTimePrompt')).toHaveLength(1)
+  // The time is in the response footer, under the answer, not under the prompt.
+  expect(findByClass(state, 'ClaudeMessageTimePrompt')).toHaveLength(0)
   expect(findByClass(state, 'ClaudeMessageTimeAnswer')).toHaveLength(1)
 
   const hidden: ClaudeViewState = {
@@ -1488,13 +1490,26 @@ test('renders no time for an entry without a valid time', () => {
   expect(getTexts(state).some((text) => text.includes('Invalid'))).toBe(false)
 })
 
-test('renders the time of a prompt but not of an answer that is still running', () => {
+test('renders no time while the answer is still running, the footer appears once it finished', () => {
   const state: ClaudeViewState = {
     ...createInitialState(),
     entries: [{ ...createTurn('turn-1', 'First'), createdAt: decTenFifteenThirtyEight, status: 'running' }],
   }
-  expect(findByClass(state, 'ClaudeMessageTimePrompt')).toHaveLength(1)
-  expect(findByClass(state, 'ClaudeMessageTimeAnswer')).toHaveLength(0)
+  expect(findByClass(state, 'ClaudeMessageTime')).toHaveLength(0)
+  expect(findByClass(state, 'ClaudeResponseFooter')).toHaveLength(0)
+})
+
+test('renders plain answer text without the timeline bullet class', () => {
+  const state: ClaudeViewState = {
+    ...createInitialState(),
+    entries: [createTurn('turn-1', 'First')],
+  }
+  const texts = findByClass(state, 'ClaudeAssistantText')
+  expect(texts.length).toBeGreaterThan(0)
+  for (const text of texts) {
+    expect(text.className).toBe('ClaudeAssistantText')
+  }
+  expect(findByClass(state, 'ClaudeTimelineItem')).toHaveLength(0)
 })
 
 test('renders a copy button under a finished answer, also when it failed or was stopped', () => {
