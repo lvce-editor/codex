@@ -390,6 +390,54 @@ void test('checks the account with the resolved Claude executable', async () => 
   assert.equal(account.error, '')
 })
 
+void test('logs out with claude auth logout', async () => {
+  const calls: (readonly string[])[] = []
+  const runner = new ClaudeRunner({
+    resolveExecutable: (): ExecutableResolution => ({ command: 'claude', directory: undefined }),
+    spawn: (_command, args): ChildProcessWithoutNullStreams => {
+      calls.push(args)
+      return spawnNode('process.exit(0)')
+    },
+  })
+
+  assert.deepEqual(await runner.logout(), { error: '' })
+  assert.deepEqual(calls, [['auth', 'logout']])
+})
+
+void test('reports the stderr of a failed logout and keeps it in the logs', async () => {
+  const runner = new ClaudeRunner({
+    resolveExecutable: (): ExecutableResolution => ({ command: 'claude', directory: undefined }),
+    spawn: (): ChildProcessWithoutNullStreams => spawnNode('process.stderr.write("Failed to remove credentials\\n"); process.exitCode = 1'),
+  })
+
+  assert.deepEqual(await runner.logout(), { error: 'Failed to remove credentials' })
+  assert.equal(runner.getLogs(), 'Failed to remove credentials\n')
+})
+
+void test('reports a logout that does not respond', async () => {
+  const runner = new ClaudeRunner({
+    resolveExecutable: (): ExecutableResolution => ({ command: 'claude', directory: undefined }),
+    spawn: (): ChildProcessWithoutNullStreams => spawnNode('setTimeout(() => {}, 60_000)'),
+  })
+
+  assert.deepEqual(await runner.logout(50), { error: '"claude auth logout" did not respond.' })
+})
+
+void test('reports a missing Claude CLI when logging out', async () => {
+  const runner = createRunner({ notInstalled: true })
+  const result = await runner.logout()
+  assert.match(result.error, missingCliRegex)
+})
+
+void test('logs the stderr and the exit code of a session process that fails', async () => {
+  const runner = createRunner({ chunks: [], exitCode: 1, stderr: 'Invalid API key' })
+  assert.equal(runner.getLogs(), '')
+  const started = runner.start({ prompt: 'Hello' })
+  const snapshot = await waitForEnd(runner, started.id)
+  assert.equal(snapshot.status, 'failed')
+  assert.equal(runner.getLogs(), 'Invalid API key\nClaude Code process exited with code 1.\n')
+})
+
 void test('reports the not-installed notice when the resolver finds nothing', async () => {
   const runner = new ClaudeRunner({
     resolveExecutable: (executable): ExecutableResolution => ({

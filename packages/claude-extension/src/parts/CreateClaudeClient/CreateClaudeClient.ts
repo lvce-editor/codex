@@ -5,6 +5,7 @@ import type {
   CommandList,
   HooksListing,
   LoginResult,
+  LogoutResult,
   RunSnapshot,
   SessionSummary,
   UsageReport,
@@ -41,6 +42,7 @@ export const createClaudeClient = async (options: Readonly<CreateClaudeClientOpt
     },
     getAccount: async () => (await rpc.invoke('Claude.getAccount')) as AccountStatus,
     getHooks: async (hooksOptions) => (await rpc.invoke('Claude.getHooks', hooksOptions)) as HooksListing,
+    getLogs: async () => (await rpc.invoke('Claude.getLogs')) as string,
     getSessionTitle: async (cwd, sessionId, sessionOptions = {}) =>
       (await rpc.invoke('Claude.getSessionTitle', cwd, sessionId, sessionOptions)) as string,
     getUsage: async (usageOptions) => (await rpc.invoke('Claude.getUsage', usageOptions)) as UsageReport,
@@ -57,6 +59,7 @@ export const createClaudeClient = async (options: Readonly<CreateClaudeClientOpt
       await (options.runInTerminal || runInTerminal)({ args: getLoginArgs(loginOptions.method), command: executable, cwd: loginOptions.cwd })
       return { error: '', finished: false }
     },
+    logout: async () => (await rpc.invoke('Claude.logout')) as LogoutResult,
     readRun: async (runId, afterVersion) => (await rpc.invoke('Claude.readRun', runId, afterVersion)) as RunSnapshot,
     readSession: async (cwd, sessionId, sessionOptions = {}) =>
       (await rpc.invoke('Claude.readSession', cwd, sessionId, sessionOptions)) as readonly ClaudeEntry[],

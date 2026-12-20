@@ -7,6 +7,7 @@ import type {
   HooksListing,
   LoginOptions,
   LoginResult,
+  LogoutResult,
   MockClaudeData,
   PermissionDecision,
   PermissionRule,
@@ -23,6 +24,7 @@ import type {
 import type { PermissionRequest, PlanRequest, QuestionRequest } from '../HandleControlRequest/HandleControlRequest.ts'
 import type { MockRunOutput } from '../MockClaudeOutput/MockClaudeOutput.ts'
 import type { StreamState } from '../StreamJsonParser/StreamJsonParser.ts'
+import { appendLog, appendLogLine } from '../AppendLog/AppendLog.ts'
 import { classifyRunError } from '../ClassifyRunError/ClassifyRunError.ts'
 import { getClaudeArgs, getRewindFilesArgs } from '../ClaudeArgs/ClaudeArgs.ts'
 import { createStreamState } from '../CreateStreamState/CreateStreamState.ts'
@@ -149,6 +151,8 @@ const delay = async (ms: number): Promise<void> => {
 
 export class MockClaudeRunner {
   private data: Readonly<MockClaudeData>
+  // The stderr of the mock CLI, for the Show Logs command.
+  private log = ''
   private newSessionCount = 0
   private nextRunId = 1
   // Sessions that received a prompt, which the CLI gives a title.
@@ -166,6 +170,7 @@ export class MockClaudeRunner {
     this.stopAll()
     this.promptedSessionIds.clear()
     this.renamedSessions.clear()
+    this.log = ''
     this.data = data
   }
 
@@ -405,6 +410,10 @@ export class MockClaudeRunner {
   private exitSession(session: MockSession, output: Readonly<MockRunOutput>): void {
     session.closed = true
     this.sessions.delete(session)
+    this.log = appendLog(this.log, output.stderr)
+    if (output.exitCode) {
+      this.log = appendLogLine(this.log, `Claude Code process exited with code ${output.exitCode}.`)
+    }
     for (const turn of session.turns.splice(0)) {
       if (turn.status !== 'running') {
         continue
@@ -630,6 +639,34 @@ export class MockClaudeRunner {
       account: { ...account, ...(authMethod && authMethod !== 'none' && { authMethod }), loggedIn: true },
     }
     return { error: '', finished: true }
+  }
+
+  /**
+  Logs out like `claude auth logout`. After a successful logout, the mock
+  account is logged out; a failed logout keeps it.
+  */
+  async logout(): Promise<LogoutResult> {
+    if (this.data.notInstalled) {
+      return { error: getNotInstalledMessage(mockExecutable) }
+    }
+    const logout = this.data.logout || {}
+    if (logout.delayMs) {
+      await delay(logout.delayMs)
+    }
+    this.log = appendLog(this.log, logout.stderr || '')
+    if (logout.exitCode) {
+      return { error: logout.stderr?.trim() || `"claude auth logout" exited with code ${logout.exitCode}.` }
+    }
+    this.data = {
+      ...this.data,
+      account: { ...this.data.account, authMethod: 'none', loggedIn: false },
+    }
+    return { error: '' }
+  }
+
+  // The stderr of the mock CLI so far, like getLogs of ClaudeRunner.
+  getLogs(): string {
+    return this.log
   }
 
   async getUsage(): Promise<UsageReport> {
