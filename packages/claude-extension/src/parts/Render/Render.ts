@@ -82,8 +82,9 @@ import { groupBlocks } from '../GroupBlocks/GroupBlocks.ts'
 import { headerButton } from '../HeaderButton/HeaderButton.ts'
 import { getVisibleBlocks } from '../HiddenTools/HiddenTools.ts'
 import { type CodeHighlighter, noHighlighter } from '../HighlightedCode/HighlightedCode.ts'
-import { iconButton } from '../IconButton/IconButton.ts'
+import { composerIconButton, composerTooltip, iconButton } from '../IconButton/IconButton.ts'
 import { isCurrentPrompt } from '../IsCurrentPrompt/IsCurrentPrompt.ts'
+import { isMenuOpen } from '../IsMenuOpen/IsMenuOpen.ts'
 import { isPromptBlank } from '../IsPromptBlank/IsPromptBlank.ts'
 import { moveHistorySelection } from '../MoveHistorySelection/MoveHistorySelection.ts'
 import { moveModelMenuSelection } from '../MoveModelMenuSelection/MoveModelMenuSelection.ts'
@@ -160,8 +161,14 @@ export interface ClaudeViewState {
   // The commands, skills and custom commands of the Claude CLI for the / menu.
   // They are read when the menu opens.
   cliCommands: readonly CliCommand[]
+  // Whether a button of the composer has the keyboard focus. Its tooltip is
+  // shown then, see isComposerTooltipVisible.
+  composerButtonFocused: boolean
   // Whether the prompt has the focus. The keys of the / menu only work then.
   composerFocused: boolean
+  // Whether Escape hid the tooltip of the focused composer button. Focusing
+  // another button shows tooltips again.
+  composerTooltipDismissed: boolean
   cwd: string
   // Ids of the entries whose CLI crash banner the user closed. The partial
   // answer of the entry stays.
@@ -978,14 +985,20 @@ export const renderPermissionButton = (state: Readonly<ClaudeViewState>): TreeNo
     ...(state.permissionMenu.visible ? ['ClaudePermissionButtonActive'] : []),
   ].join(' ')
   const title = getPermissionButtonTitle(state.selectedPermissionMode)
-  return element(VirtualDomElements.Button, className, [renderPermissionIcon(modeId), span('ClaudePermissionButtonLabel', label)], {
-    ariaExpanded: state.permissionMenu.visible,
-    ariaHasPopup: 'menu',
-    ariaLabel: `Mode: ${label}. ${title}`,
-    name: 'togglePermissionMenu',
-    onClick: 'handleClick',
-    title,
-  })
+  return element(
+    VirtualDomElements.Button,
+    className,
+    [renderPermissionIcon(modeId), span('ClaudePermissionButtonLabel', label), composerTooltip(title)],
+    {
+      ariaExpanded: state.permissionMenu.visible,
+      ariaHasPopup: 'menu',
+      ariaLabel: `Mode: ${label}. ${title}`,
+      name: 'togglePermissionMenu',
+      onBlur: 'handleBlur',
+      onClick: 'handleClick',
+      onFocus: 'handleFocus',
+    },
+  )
 }
 
 /**
@@ -997,14 +1010,15 @@ export const renderModelButton = (state: Readonly<ClaudeViewState>): TreeNode =>
   return element(
     VirtualDomElements.Button,
     state.modelMenu.visible ? 'ClaudeModelButton ClaudeModelButtonActive' : 'ClaudeModelButton',
-    [span('ClaudeModelButtonLabel', label)],
+    [span('ClaudeModelButtonLabel', label), composerTooltip('Switch model or effort')],
     {
       ariaExpanded: state.modelMenu.visible,
       ariaHasPopup: 'menu',
       ariaLabel: `Model: ${label}`,
       name: 'toggleModelMenu',
+      onBlur: 'handleBlur',
       onClick: 'handleClick',
-      title: 'Choose the model and effort of Claude',
+      onFocus: 'handleFocus',
     },
   )
 }
@@ -1065,14 +1079,15 @@ export const renderAddButton = (state: Readonly<ClaudeViewState>): TreeNode =>
   element(
     VirtualDomElements.Button,
     state.addMenu.visible || state.pickingFile ? 'ClaudeAddButton ClaudeAddButtonActive' : 'ClaudeAddButton',
-    [span('ClaudeVisuallyHidden', addMenuTitle)],
+    [span('ClaudeVisuallyHidden', addMenuTitle), composerTooltip('Add')],
     {
       ariaExpanded: state.addMenu.visible,
       ariaHasPopup: 'menu',
       ariaLabel: addMenuTitle,
       name: 'toggleAddMenu',
+      onBlur: 'handleBlur',
       onClick: 'handleClick',
-      title: 'Attach or mention files',
+      onFocus: 'handleFocus',
     },
   )
 
@@ -1087,6 +1102,8 @@ export const renderComposer = (state: Readonly<ClaudeViewState>, now: number): T
   // takes the color of the mode, see the stylesheet.
   const modeId = getCurrentPermissionModeId(state.selectedPermissionMode)
   const className = ['ClaudeComposer', `ClaudeComposer-${modeId}`, ...(busy ? ['ClaudeComposerBusy'] : [])].join(' ')
+  // Escape hides the tooltips, and so do the open menus, which cover them.
+  const tooltipsHidden = state.composerTooltipDismissed || isMenuOpen(state)
   return div(className, [
     ...renderComposerAttachments(state.attachments),
     element(VirtualDomElements.TextArea, 'ClaudeInput', [], {
@@ -1107,7 +1124,7 @@ export const renderComposer = (state: Readonly<ClaudeViewState>, now: number): T
     ...renderAddMenu(state),
     ...renderPermissionMenu(state),
     ...renderModelMenu(state),
-    div('ClaudeComposerFooter', [
+    div(tooltipsHidden ? 'ClaudeComposerFooter ClaudeComposerFooterTooltipsHidden' : 'ClaudeComposerFooter', [
       renderAddButton(state),
       ...(folder ? [renderContextPill(folder, state.cwd)] : []),
       ...renderActiveFileChip(activeFile, state.activeSelectionStart, state.activeSelectionEnd),
@@ -1120,10 +1137,10 @@ export const renderComposer = (state: Readonly<ClaudeViewState>, now: number): T
       ...(busy
         ? [
             // A message sent while Claude works waits in the queue.
-            iconButton('submit', 'Queue message', 'ClaudeIconButton ClaudeQueueButton'),
-            iconButton('stop', stopLabel, 'ClaudeIconButton ClaudeStopButton'),
+            composerIconButton('submit', 'Queue message', 'ClaudeIconButton ClaudeQueueButton'),
+            composerIconButton('stop', stopLabel, 'ClaudeIconButton ClaudeStopButton'),
           ]
-        : [iconButton('submit', 'Send', 'ClaudeIconButton ClaudeSendButton ClaudeSubmitButton', sendDisabled)]),
+        : [composerIconButton('submit', 'Send', 'ClaudeIconButton ClaudeSendButton ClaudeSubmitButton', sendDisabled)]),
     ]),
   ])
 }

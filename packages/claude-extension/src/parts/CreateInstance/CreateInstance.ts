@@ -55,6 +55,7 @@ import { getClaudeSettings } from '../GetClaudeSettings/GetClaudeSettings.ts'
 import { getCliResolvedModels } from '../GetCliResolvedModels/GetCliResolvedModels.ts'
 import { codeBlockCopyPrefix } from '../GetCodeBlockCopyName/GetCodeBlockCopyName.ts'
 import { getCodeBlockCopyText } from '../GetCodeBlockCopyText/GetCodeBlockCopyText.ts'
+import { getComposerTooltipKeyContext } from '../GetComposerTooltipKeyContext/GetComposerTooltipKeyContext.ts'
 import { getErrorMessage } from '../GetErrorMessage/GetErrorMessage.ts'
 import { getExportFileName } from '../GetExportFileName/GetExportFileName.ts'
 import { getForkSource } from '../GetForkSource/GetForkSource.ts'
@@ -108,6 +109,7 @@ import { getWorkspaceRelativePath } from '../GetWorkspaceRelativePath/GetWorkspa
 import { createInitialState } from '../InitialState/InitialState.ts'
 import { insertMention } from '../InsertMention/InsertMention.ts'
 import { isAddMenuItemId } from '../IsAddMenuItemId/IsAddMenuItemId.ts'
+import { isComposerButtonName } from '../IsComposerButtonName/IsComposerButtonName.ts'
 import { isMentionMenuOpen } from '../IsMentionMenuOpen/IsMentionMenuOpen.ts'
 import { isMessageActionEnabled } from '../IsMessageActionEnabled/IsMessageActionEnabled.ts'
 import { isPromptBlank } from '../IsPromptBlank/IsPromptBlank.ts'
@@ -232,6 +234,9 @@ export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
   // Hides the chip of the active file, so that the next prompts are sent
   // without it until another file becomes active.
   readonly dismissActiveFile: () => void
+  // Hides the tooltip of the focused composer button until another button gets
+  // the focus. The button keeps the focus.
+  readonly dismissComposerTooltip: () => void
   // Hides the CLI crash banner of an entry. Its partial answer stays.
   readonly dismissError: (entryId: string) => void
   // Focuses the prompt, for example from the editor.
@@ -1781,6 +1786,14 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     await handlePrefixedClick(name)
   }
 
+  // A button of the composer has the focus or lost it. Another button shows its
+  // tooltip again, even after Escape hid the previous one.
+  const setComposerButtonFocused = (focused: boolean): void => {
+    state.composerButtonFocused = focused
+    state.composerTooltipDismissed = false
+    requestRerender()
+  }
+
   // The prompt has the focus or lost it. Focus keeps the keys of the composer
   // enabled, so the keybindings are updated when they change.
   const setComposerFocused = async (focused: boolean): Promise<void> => {
@@ -2567,6 +2580,10 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       state.activeFileDismissed = true
       requestRerender()
     },
+    dismissComposerTooltip(): void {
+      state.composerTooltipDismissed = true
+      requestRerender()
+    },
     dismissError(entryId: string): void {
       if (!entryId || state.dismissedErrors.includes(entryId)) {
         return
@@ -2633,6 +2650,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         [usagePanelContextKey]: state.usagePanel.visible,
         ...getHistoryKeyContext(state),
         ...getSettingsKeyContext(state),
+        ...getComposerTooltipKeyContext(state),
         ...getQuestionKeyContext(state),
         ...getPlanKeyContext(state),
         ...getPromptHistoryKeyContext(state, promptHistory),
@@ -2693,6 +2711,10 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       }
       if (name === 'prompt' && (event.type === 'focus' || event.type === 'blur')) {
         await setComposerFocused(event.type === 'focus')
+        return
+      }
+      if (isComposerButtonName(name) && (event.type === 'focus' || event.type === 'blur')) {
+        setComposerButtonFocused(event.type === 'focus')
         return
       }
       if (event.type !== 'click') {
@@ -3252,7 +3274,9 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         attachments: addAttachments({ ...createInitialState(), ...newState }.attachments, state.attachments),
         // The commands of the CLI can be stale, so the current ones are kept.
         cliCommands: state.cliCommands,
+        composerButtonFocused: false,
         composerFocused: false,
+        composerTooltipDismissed: false,
         historyVisible: false,
         info: '',
         loadingSessions: false,

@@ -1,4 +1,5 @@
 import type { ClaudeViewState } from '../Render/Render.ts'
+import { isComposerTooltipVisible } from '../IsComposerTooltipVisible/IsComposerTooltipVisible.ts'
 import { isMenuOpen } from '../IsMenuOpen/IsMenuOpen.ts'
 import { isBusy } from '../Render/Render.ts'
 
@@ -21,10 +22,12 @@ export const getSettingsKeyContext = (state: Readonly<ClaudeViewState>): Readonl
     [composerFocusContextKey]: composerFocus,
     [enterSendsContextKey]: composerFocus && !state.settings.useCtrlEnterToSend,
     // While Claude asks questions or for the approval of a plan, Escape
-    // cancels them or keeps planning instead.
+    // cancels them or keeps planning instead. Escape first hides the tooltip of
+    // a focused composer button.
     [escapeStopsContextKey]:
       state.settings.escapeStopsClaude &&
       isBusy(state) &&
+      !isComposerTooltipVisible(state) &&
       !isMenuOpen(state) &&
       !state.historyVisible &&
       !state.question &&

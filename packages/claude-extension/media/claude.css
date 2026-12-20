@@ -3166,6 +3166,42 @@ the check mark. */
   filter: brightness(1.1);
 }
 
+/* The tooltip of a composer button, like the Claude Code VS Code extension. It
+shows on hover and on keyboard focus, hides when the focus moves, and Escape
+or an open menu hides it too. */
+.ClaudeComposerFooter button {
+  position: relative;
+}
+
+.ClaudeComposerTooltip {
+  background: var(--EditorHoverWidgetBackground, #252526);
+  border: 1px solid var(--EditorHoverWidgetBorder, #454545);
+  border-radius: 4px;
+  bottom: calc(100% + 6px);
+  color: var(--EditorHoverWidgetForeground, #cccccc);
+  display: none;
+  font-size: 12px;
+  left: 50%;
+  max-width: 240px;
+  padding: 3px 8px;
+  pointer-events: none;
+  position: absolute;
+  text-align: center;
+  transform: translateX(-50%);
+  white-space: normal;
+  width: max-content;
+  z-index: 10;
+}
+
+.ClaudeComposerFooter button:hover > .ClaudeComposerTooltip,
+.ClaudeComposerFooter button:focus-visible > .ClaudeComposerTooltip {
+  display: block;
+}
+
+.ClaudeComposerFooterTooltipsHidden .ClaudeComposerTooltip {
+  display: none;
+}
+
 /* Send without text, like the Claude Code VS Code extension. */
 .ClaudeSendButton:disabled {
   background: var(--ButtonSecondaryBackground, #3a3a3a);

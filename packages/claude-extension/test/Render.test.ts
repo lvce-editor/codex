@@ -608,9 +608,10 @@ test('describes the Mode button with the mode and how to change it', () => {
   expect(findByClass(state, 'ClaudePermissionButton')).toEqual([
     expect.objectContaining({
       ariaLabel: 'Mode: Auto. Runs what it judges lower-risk, blocks the rest, rarely asks. Click to change, or press Shift+Tab to switch.',
-      title: 'Runs what it judges lower-risk, blocks the rest, rarely asks. Click to change, or press Shift+Tab to switch.',
     }),
   ])
+  // The description is a tooltip of the button, shown on hover and keyboard focus.
+  expect(getTexts(state)).toContain('Runs what it judges lower-risk, blocks the rest, rarely asks. Click to change, or press Shift+Tab to switch.')
 })
 
 test('renders the add button, its menu and attached files', () => {
