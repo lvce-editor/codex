@@ -407,10 +407,15 @@ export const renderParagraph = (lines: readonly string[], footnotes: readonly Fo
   return element(VirtualDomElements.P, 'ClaudeMarkdownParagraph', children)
 }
 
+// Levels 4 to 6 share the smallest heading size, which is still the size of body text.
+const maxHeadingSizeLevel = 4
+
+export const getHeadingClassName = (level: number): string => `ClaudeMarkdownHeading ClaudeMarkdownHeading${Math.min(level, maxHeadingSizeLevel)}`
+
 export const renderHeading = (heading: Readonly<Heading>, footnotes: readonly FootnoteDefinition[] = noFootnotes): TreeNode => {
   const type = heading.level <= 2 ? VirtualDomElements.H3 : VirtualDomElements.H4
   const children = renderInline(heading.text, footnotes)
-  return element(type, 'ClaudeMarkdownHeading', children)
+  return element(type, getHeadingClassName(heading.level), children)
 }
 
 // A read-only checkbox for a task list item. It is not an input, so it cannot be toggled.

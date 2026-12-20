@@ -1293,10 +1293,29 @@ turns of a long chat shows older turns. */
   padding-left: 10px;
 }
 
+/* Like the Claude Code VS Code extension, headings step down in size from H1 to
+H4 (H4 to H6 are the size of body text) and are brighter than body text. */
 .ClaudeMarkdownHeading {
-  font-size: 13px;
+  color: var(--ClaudeMarkdownHeadingForeground, var(--TabActiveForeground, #e9e9e9));
+  font-size: 1em;
   font-weight: 600;
   margin: 8px 0 4px;
+}
+
+.ClaudeMarkdownHeading1 {
+  font-size: 1.3em;
+}
+
+.ClaudeMarkdownHeading2 {
+  font-size: 1.2em;
+}
+
+.ClaudeMarkdownHeading3 {
+  font-size: 1.1em;
+}
+
+.ClaudeMarkdownHeading4 {
+  font-size: 1em;
 }
 
 .ClaudeInlineCode {
