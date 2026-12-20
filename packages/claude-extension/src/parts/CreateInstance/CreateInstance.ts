@@ -47,6 +47,16 @@ import { createTranscriptScroller } from '../CreateTranscriptScroller/CreateTran
 import { cyclePermissionMode } from '../CyclePermissionMode/CyclePermissionMode.ts'
 import { delay } from '../Delay/Delay.ts'
 import {
+  closedExportDialog,
+  copiedExportMessage,
+  exportDialogContextKey,
+  exportDialogSelector,
+  exportNoFolderMessage,
+  getSavedExportMessage,
+  openExportDialog as createExportDialog,
+  setExportDialogError,
+} from '../ExportDialog/ExportDialog.ts'
+import {
   canSendFeedback,
   closedFeedbackDialog,
   feedbackDialogContextKey,
@@ -107,7 +117,7 @@ import { getSelectedAddMenuItemId } from '../GetSelectedAddMenuItemId/GetSelecte
 import { getSelectedPermissionModeId } from '../GetSelectedPermissionModeId/GetSelectedPermissionModeId.ts'
 import { getSelectionLines } from '../GetSelectionLines/GetSelectionLines.ts'
 import { getSessionText } from '../GetSessionText/GetSessionText.ts'
-import { getSettingsKeyContext } from '../GetSettingsKeyContext/GetSettingsKeyContext.ts'
+import { getPermissionModeCycleKeyContext, getSettingsKeyContext } from '../GetSettingsKeyContext/GetSettingsKeyContext.ts'
 import { getSlashMenuItems } from '../GetSlashMenuItems/GetSlashMenuItems.ts'
 import { getSlashQuery } from '../GetSlashQuery/GetSlashQuery.ts'
 import { getSlashSelectedIndex } from '../GetSlashSelectedIndex/GetSlashSelectedIndex.ts'
@@ -233,6 +243,8 @@ export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
   readonly choosePlanOption: (id: string) => Promise<void>
   readonly closeAddMenu: () => void
   // Closes the Feedback dialog without sending anything.
+  // Closes the Export session dialog without copying or saving.
+  readonly closeExportDialog: () => void
   readonly closeFeedbackDialog: () => void
   readonly closeHistory: () => void
   readonly closeHooksDialog: () => void
@@ -450,6 +462,12 @@ export const focusTargets: readonly FocusTarget[] = [
   {
     contextKey: feedbackDialogContextKey,
     menuSelector: feedbackInputSelector,
+    triggerSelector: inputSelector,
+  },
+  // The Export session dialog takes the focus in the same way.
+  {
+    contextKey: exportDialogContextKey,
+    menuSelector: exportDialogSelector,
     triggerSelector: inputSelector,
   },
   // The Hooks dialog opens from the / menu in the same way.
@@ -1929,6 +1947,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
   // enabled, so the keybindings are updated when they change.
   const setComposerFocused = async (focused: boolean): Promise<void> => {
     const historyKeysBefore = JSON.stringify(getPromptHistoryKeyContext(state, promptHistory))
+    const cycleKeysBefore = JSON.stringify(getPermissionModeCycleKeyContext(state))
     state.composerFocused = focused
     // Typing goes to the prompt once it has the focus, so a session history
     // that covers the prompt closes.
@@ -1940,7 +1959,12 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       // For example whether Enter sends the prompt.
       await loadSettings()
     }
-    if (closesHistory || historyKeysBefore !== JSON.stringify(getPromptHistoryKeyContext(state, promptHistory))) {
+    // Shift+Tab cycles the mode only while the prompt has the focus, so its key
+    // is updated when the focus moves.
+    const keysChanged =
+      historyKeysBefore !== JSON.stringify(getPromptHistoryKeyContext(state, promptHistory)) ||
+      cycleKeysBefore !== JSON.stringify(getPermissionModeCycleKeyContext(state))
+    if (closesHistory || keysChanged) {
       requestRerender()
     }
   }
@@ -1978,8 +2002,8 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     const sendStateChanged = isPromptBlank(state.prompt) !== isPromptBlank(value)
     const historyKeysBefore = JSON.stringify(getPromptHistoryKeyContext(state, promptHistory))
     // Typing ends browsing the prompt history: the text is no longer a recalled
-    // prompt, so Arrow Down has no draft to bring back.
-    setPromptHistory({ ...promptHistory, draft: '', index: -1 })
+    // prompt, so Arrow Down shows nothing.
+    setPromptHistory({ ...promptHistory, index: -1 })
     // The prompt grows and shrinks with its lines, which changes the height of
     // the transcript above it. While the transcript shows its last line, it
     // keeps showing it.
@@ -2011,7 +2035,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     }
   }
 
-  // Shows a prompt of the history, or the draft, in the composer. The view is
+  // Shows a prompt of the history in the composer. The view is
   // rendered again so that the text field shows it.
   const showRecalledPrompt = (recalled: RecalledPrompt | undefined): void => {
     if (!recalled) {
@@ -2073,18 +2097,43 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     return uri.endsWith('/') ? uri.slice(0, -1) : uri
   }
 
-  // Export session saves the chat as plain text to a new file in the
-  // workspace and opens it, like the /export command of the Claude CLI.
-  const exportSession = async (): Promise<void> => {
-    const text = getSessionText(state.entries, state.cwd)
-    if (!text) {
-      showInfo('There is no conversation to export yet.')
+  // Export session opens a dialog that copies the chat as plain text to the
+  // clipboard or saves it to a file, like the Claude Code VS Code extension.
+  // Nothing is written into the workspace until the user picks Save to file.
+  const openExportDialog = (): void => {
+    state.exportDialog = createExportDialog(getSessionText(state.entries, state.cwd))
+    requestRerender()
+  }
+
+  // Copy to clipboard closes the dialog and confirms below the prompt.
+  const copyExport = async (): Promise<void> => {
+    const { text, visible } = state.exportDialog
+    if (!visible || !text) {
+      return
+    }
+    try {
+      await writeClipboardText(text)
+      state.exportDialog = closedExportDialog
+      showInfo(copiedExportMessage)
+    } catch (error) {
+      state.exportDialog = setExportDialogError(state.exportDialog, getErrorMessage(error))
+      requestRerender()
+    }
+  }
+
+  // Save to file writes the chat to a new file in the workspace, like the
+  // /export command of the Claude CLI. The file is not opened, so it does not
+  // become the open file that is attached to the next prompt.
+  const saveExport = async (): Promise<void> => {
+    const { text, visible } = state.exportDialog
+    if (!visible || !text) {
       return
     }
     try {
       const folderUri = await getWorkspaceFolderUri()
       if (!folderUri) {
-        showInfo('Open a folder to export the session to.')
+        state.exportDialog = setExportDialogError(state.exportDialog, exportNoFolderMessage)
+        requestRerender()
         return
       }
       const date = new Date()
@@ -2093,12 +2142,12 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         attempt++
       }
       const fileName = getExportFileName(date, attempt)
-      const uri = `${folderUri}/${fileName}`
-      await writeFile(uri, text)
-      await openUri(uri)
-      showInfo(`Exported the session to ${fileName}.`)
+      await writeFile(`${folderUri}/${fileName}`, text)
+      state.exportDialog = closedExportDialog
+      showInfo(getSavedExportMessage(fileName))
     } catch (error) {
-      showError(error)
+      state.exportDialog = setExportDialogError(state.exportDialog, getErrorMessage(error))
+      requestRerender()
     }
   }
 
@@ -2210,7 +2259,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         return
       }
       case 'exportSession': {
-        await exportSession()
+        openExportDialog()
         return
       }
       case 'generalConfig': {
@@ -2536,6 +2585,15 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     [historyFilterName, handleHistoryFilterEvent],
   ])
 
+  // The buttons of the dialogs over the chat, by name.
+  const dialogButtonHandlers = new Map<string, () => Promise<void> | void>([
+    ['closeExportDialog', (): void => instance.closeExportDialog()],
+    ['copyExport', copyExport],
+    ['saveExport', saveExport],
+    ['closeFeedbackDialog', (): void => instance.closeFeedbackDialog()],
+    ['sendFeedback', sendFeedback],
+  ])
+
   const instance: ActiveClaudeViewInstance = {
     async acceptAddMenu(): Promise<void> {
       if (state.addMenu.visible) {
@@ -2648,6 +2706,14 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     },
     // The report stays for the next time the panel opens, while it reads the
     // usage again.
+    // Escape, Close and the close button close the dialog.
+    closeExportDialog(): void {
+      if (!state.exportDialog.visible) {
+        return
+      }
+      state.exportDialog = closedExportDialog
+      requestRerender()
+    },
     // Escape and Cancel close the dialog without sending the feedback.
     closeFeedbackDialog(): void {
       if (!state.feedbackDialog.visible) {
@@ -2833,6 +2899,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         [addMenuContextKey]: state.addMenu.visible,
         'claude.chatFocus': true,
         'claude.running': isBusy(state),
+        [exportDialogContextKey]: state.exportDialog.visible,
         [feedbackDialogContextKey]: state.feedbackDialog.visible,
         [hooksDialogContextKey]: state.hooksDialog.visible,
         // The keys of the @ picker work while the prompt has the focus.
@@ -2848,6 +2915,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         [usagePanelContextKey]: state.usagePanel.visible,
         ...getHistoryKeyContext(state),
         ...getSettingsKeyContext(state),
+        ...getPermissionModeCycleKeyContext(state),
         ...getQuestionKeyContext(state),
         ...getPlanKeyContext(state),
         ...getPromptHistoryKeyContext(state, promptHistory),
@@ -2915,13 +2983,10 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       if (event.type !== 'click' || handleResponseBookmarkClick(name)) {
         return
       }
-      // The buttons of the Feedback dialog, which has its own text field.
-      if (name === 'closeFeedbackDialog') {
-        instance.closeFeedbackDialog()
-        return
-      }
-      if (name === 'sendFeedback') {
-        await sendFeedback()
+      // The buttons of the Export session and Feedback dialogs.
+      const dialogButtonHandler = dialogButtonHandlers.get(name)
+      if (dialogButtonHandler) {
+        await dialogButtonHandler()
         return
       }
       switch (name) {
@@ -3501,6 +3566,8 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         // The commands of the CLI can be stale, so the current ones are kept.
         cliCommands: state.cliCommands,
         composerFocused: false,
+        // The export dialog holds the text of the chat when it opened.
+        exportDialog: closedExportDialog,
         historyVisible: false,
         // The hooks can be outdated, so the dialog reads them again when it
         // opens.

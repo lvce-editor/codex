@@ -29,7 +29,7 @@ test('declares an isolated Claude view and node cli rpc', async () => {
   expect(manifest.keybindings).toContainEqual({
     command: 'claude.permissionMode.cycle',
     key: 'Shift+Tab',
-    when: 'claude.chatFocus',
+    when: 'claude.permissionModeCycle',
   })
   for (const keybinding of [
     { command: 'claude.modelMenu.accept', key: 'Enter', when: 'claude.modelMenuFocus' },

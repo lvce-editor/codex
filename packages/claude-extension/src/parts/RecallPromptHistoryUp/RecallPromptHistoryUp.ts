@@ -6,8 +6,8 @@ export interface RecalledPrompt {
 }
 
 /**
-Shows the previous prompt. The first press keeps the text of the composer as
-the draft. Without any entries there is nothing to show.
+Shows the previous prompt. Only an empty composer starts browsing, so a typed
+draft is never replaced. Without any entries there is nothing to show.
 */
 export const recallPromptHistoryUp = (history: PromptHistory, currentValue: string): RecalledPrompt | undefined => {
   const { entries } = history
@@ -15,8 +15,11 @@ export const recallPromptHistoryUp = (history: PromptHistory, currentValue: stri
     return undefined
   }
   if (history.index === -1) {
+    if (currentValue !== '') {
+      return undefined
+    }
     const index = entries.length - 1
-    return { history: { draft: currentValue, entries, index }, value: entries[index] }
+    return { history: { entries, index }, value: entries[index] }
   }
   // The oldest entry stays shown when there is nothing older.
   const index = Math.max(0, history.index - 1)

@@ -1,6 +1,6 @@
 import type { Test } from '@lvce-editor/test-with-playwright'
 // eslint-disable-next-line e2e/no-imports
-import { clickButton, useMockDataAndShowClaude } from './_claude.virtual-dom-view.shared.ts'
+import { clickButton, focusPrompt, useMockDataAndShowClaude } from './_claude.virtual-dom-view.shared.ts'
 
 export const name = 'claude.virtual-dom-view.shift-tab-menu-open'
 
@@ -38,7 +38,11 @@ export const test: Test = async ({ Command, expect, KeyBoard, Locator }) => {
     await expect(menu).toHaveCount(0)
     await expect(button).toHaveText('Plan')
 
-    // With the menu closed, Shift+Tab still switches one mode at a time.
+    // Shift+Tab cycles the mode while the prompt has the focus. Enter closes
+    // the Mode menu without giving the focus back to the prompt, so the prompt
+    // is focused again. With the menu closed, Shift+Tab still switches one
+    // mode at a time.
+    await focusPrompt(Command)
     await KeyBoard.press('Shift+Tab')
     await expect(button).toHaveText('Auto')
   } finally {

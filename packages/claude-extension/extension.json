@@ -219,6 +219,10 @@
       "label": "Claude Code: Close Feedback"
     },
     {
+      "id": "claude.exportDialog.close",
+      "label": "Claude Code: Close Export Session"
+    },
+    {
       "id": "claude.hooksDialog.close",
       "label": "Claude Code: Close Hooks"
     },
@@ -588,6 +592,11 @@
     },
     {
       "key": "Escape",
+      "command": "claude.exportDialog.close",
+      "when": "claude.exportDialogFocus"
+    },
+    {
+      "key": "Escape",
       "command": "claude.hooksDialog.close",
       "when": "claude.hooksDialogFocus"
     },
@@ -684,7 +693,7 @@
     {
       "key": "Shift+Tab",
       "command": "claude.permissionMode.cycle",
-      "when": "claude.chatFocus"
+      "when": "claude.permissionModeCycle"
     },
     {
       "key": "Enter",
