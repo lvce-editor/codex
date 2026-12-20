@@ -10,7 +10,9 @@ import { getTaskMarker } from '../GetTaskMarker/GetTaskMarker.ts'
 import { isDigit } from '../IsDigit/IsDigit.ts'
 import { isFence } from '../IsFence/IsFence.ts'
 import { isFileReferenceCode } from '../IsFileReferenceCode/IsFileReferenceCode.ts'
+import { isHeadingUnderline } from '../IsHeadingUnderline/IsHeadingUnderline.ts'
 import { isSafeLinkUrl } from '../IsSafeLinkUrl/IsSafeLinkUrl.ts'
+import { isThematicBreak } from '../IsThematicBreak/IsThematicBreak.ts'
 import { parseFileReference } from '../ParseFileReference/ParseFileReference.ts'
 import { renderCodeBlock } from '../RenderCodeBlock/RenderCodeBlock.ts'
 import { strongNode } from '../StrongNode/StrongNode.ts'
@@ -737,6 +739,23 @@ export class MarkdownRenderer {
     ])
   }
 
+  // A dash line under a paragraph is a level 2 heading of that paragraph. Any other thematic break is a rule.
+  // Returns false when the line is neither.
+  private addUnderlineOrRule(line: string): boolean {
+    if (this.paragraphLines.length > 0 && isHeadingUnderline(line)) {
+      const text = this.paragraphLines.map((paragraphLine) => paragraphLine.trim()).join(' ')
+      this.paragraphLines = []
+      this.nodes.push(renderHeading({ level: 2, text }, this.footnoteDefinitions))
+      return true
+    }
+    if (isThematicBreak(line)) {
+      this.flush()
+      this.nodes.push(element(VirtualDomElements.Hr, 'ClaudeMarkdownRule', []))
+      return true
+    }
+    return false
+  }
+
   addLine(line: string): void {
     if (this.code) {
       this.addCodeLine(line)
@@ -773,6 +792,10 @@ export class MarkdownRenderer {
     if (heading) {
       this.flush()
       this.nodes.push(renderHeading(heading, this.footnoteDefinitions))
+      return
+    }
+    // Checked before list items, so that `* * *` and `- - -` are rules rather than empty list items.
+    if (this.addUnderlineOrRule(line)) {
       return
     }
     const item = getListItem(line)
