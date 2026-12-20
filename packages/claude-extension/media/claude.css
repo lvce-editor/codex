@@ -2881,6 +2881,12 @@ extension. */
   padding: 4px 0;
 }
 
+.ClaudeSlashSeparator {
+  border-top: 1px solid var(--MenuSeparatorBackground, #454545);
+  flex: 0 0 auto;
+  margin: 4px 10px;
+}
+
 .ClaudeSlashSection {
   color: var(--ClaudeSecondaryForeground);
   font-size: 11px;
