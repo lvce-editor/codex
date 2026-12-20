@@ -2042,6 +2042,64 @@ H4 (H4 to H6 are the size of body text) and are brighter than body text. */
   word-break: break-word;
 }
 
+/* The error of a failed turn as one row, like the Claude Code VS Code
+   extension: a red dot and the message of the CLI, an optional hint, then
+   Copy and Try again. */
+.ClaudeErrorRow {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-left: 14px;
+  position: relative;
+}
+
+.ClaudeErrorRow::before {
+  background: var(--ErrorForeground, #f48771);
+  border-radius: 50%;
+  content: '';
+  height: 6px;
+  left: 2px;
+  position: absolute;
+  top: 0.6em;
+  width: 6px;
+}
+
+.ClaudeErrorHint {
+  color: var(--ClaudeSecondaryForeground);
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+.ClaudeErrorActions {
+  align-items: center;
+  display: flex;
+  gap: 6px;
+}
+
+.ClaudeErrorCopyButton::before {
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.2' stroke-linejoin='round'%3E%3Crect x='5.5' y='5.5' width='8' height='8' rx='1.5'/%3E%3Cpath d='M10.5 5.5v-2a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2'/%3E%3C/svg%3E");
+}
+
+.ClaudeErrorActions .ClaudeRetryButton {
+  background: none;
+  border: 1px solid var(--InputBorder, #3c3c3c);
+  border-radius: 4px;
+  color: var(--ForegroundColor, #cccccc);
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  padding: 2px 8px;
+}
+
+.ClaudeErrorActions .ClaudeRetryButton:hover:not([disabled]) {
+  background: var(--ListHoverBackground, rgba(255, 255, 255, 0.08));
+}
+
+.ClaudeErrorActions .ClaudeRetryButton[disabled] {
+  cursor: default;
+  opacity: 0.5;
+}
+
 /* The banner of a CLI process that exited with an error, like the Claude Code
    VS Code extension: the exit code, the end of the stderr and two actions. */
 .ClaudeErrorBanner {

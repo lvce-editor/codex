@@ -64,6 +64,7 @@ import { getClaudeSettings } from '../GetClaudeSettings/GetClaudeSettings.ts'
 import { getCliResolvedModels } from '../GetCliResolvedModels/GetCliResolvedModels.ts'
 import { codeBlockCopyPrefix } from '../GetCodeBlockCopyName/GetCodeBlockCopyName.ts'
 import { getCodeBlockCopyText } from '../GetCodeBlockCopyText/GetCodeBlockCopyText.ts'
+import { getEntryErrorCopyText } from '../GetEntryErrorCopyText/GetEntryErrorCopyText.ts'
 import { getErrorMessage } from '../GetErrorMessage/GetErrorMessage.ts'
 import { getExportFileName } from '../GetExportFileName/GetExportFileName.ts'
 import { getForkSource } from '../GetForkSource/GetForkSource.ts'
@@ -114,6 +115,7 @@ import { getToolFileTarget } from '../GetToolFileTarget/GetToolFileTarget.ts'
 import { getUsageBanner } from '../GetUsageBanner/GetUsageBanner.ts'
 import { getVisibleHistorySections } from '../GetVisibleHistorySections/GetVisibleHistorySections.ts'
 import { getWorkspaceRelativePath } from '../GetWorkspaceRelativePath/GetWorkspaceRelativePath.ts'
+import { hasEntryErrorRow } from '../HasEntryErrorRow/HasEntryErrorRow.ts'
 import { createInitialState } from '../InitialState/InitialState.ts'
 import { insertMention } from '../InsertMention/InsertMention.ts'
 import { isAddMenuItemId } from '../IsAddMenuItemId/IsAddMenuItemId.ts'
@@ -176,6 +178,7 @@ import { recallPromptHistoryUp, type RecalledPrompt } from '../RecallPromptHisto
 import { removeAttachment } from '../RemoveAttachment/RemoveAttachment.ts'
 import { removeChat } from '../RemoveChat/RemoveChat.ts'
 import { getCurrentChat, isBusy, isMessageActionBusy, render, type ClaudeViewState } from '../Render/Render.ts'
+import { copyErrorPrefix } from '../RenderErrorCopyButton/RenderErrorCopyButton.ts'
 import { toggleArchivedSessionsName } from '../RenderHistorySection/RenderHistorySection.ts'
 import { closeMenusName } from '../RenderMenuBackdrop/RenderMenuBackdrop.ts'
 import { canCopyResponse } from '../RenderResponseFooter/RenderResponseFooter.ts'
@@ -237,6 +240,8 @@ export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
   readonly closeUsagePanel: () => void
   // Copies the code of one code block of an answer, named by its copy button.
   readonly copyCodeBlock: (name: string) => Promise<void>
+  // Copies the error text of a failed entry, see getEntryErrorCopyText.
+  readonly copyError: (entryId: string) => Promise<void>
   // Copies the Markdown source of the answer of a finished entry.
   readonly copyResponse: (entryId: string) => Promise<void>
   readonly cyclePermissionMode: () => void
@@ -1816,6 +1821,10 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       await instance.copyResponse(name.slice('copyResponse:'.length))
       return
     }
+    if (name.startsWith(copyErrorPrefix)) {
+      await instance.copyError(name.slice(copyErrorPrefix.length))
+      return
+    }
     if (name.startsWith(codeBlockCopyPrefix)) {
       await instance.copyCodeBlock(name)
       return
@@ -2620,6 +2629,17 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       }
       try {
         await writeClipboardText(getCodeBlockCopyText(code.lines))
+      } catch (error) {
+        showError(error)
+      }
+    },
+    async copyError(entryId: string): Promise<void> {
+      const entry = state.entries.find((item) => item.id === entryId)
+      if (!entry || !hasEntryErrorRow(entry)) {
+        return
+      }
+      try {
+        await writeClipboardText(getEntryErrorCopyText(entry, state.account))
       } catch (error) {
         showError(error)
       }
