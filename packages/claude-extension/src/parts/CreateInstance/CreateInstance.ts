@@ -153,6 +153,7 @@ import { removeChat } from '../RemoveChat/RemoveChat.ts'
 import { getCurrentChat, isBusy, isMessageActionBusy, render, type ClaudeViewState } from '../Render/Render.ts'
 import { closeMenusName } from '../RenderMenuBackdrop/RenderMenuBackdrop.ts'
 import { canCopyResponse } from '../RenderResponseFooter/RenderResponseFooter.ts'
+import { replaceSlashQuery } from '../ReplaceSlashQuery/ReplaceSlashQuery.ts'
 import { setQuestionOtherText } from '../SetQuestionOtherText/SetQuestionOtherText.ts'
 import { showErrorLogs } from '../ShowErrorLogs/ShowErrorLogs.ts'
 import {
@@ -1980,7 +1981,9 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
   /**
   Sends a command of the Claude CLI as a prompt, like typing it. A command that
   needs an argument, such as /model, is put in the prompt instead, so the user
-  can add the argument.
+  can add the argument. A command typed after other text, such as "hello /mod",
+  only replaces the slash command being typed, like in the Claude Code VS Code
+  extension, and is not sent.
   */
   const selectCliCommand = async (name: string): Promise<void> => {
     const command = state.cliCommands.find((candidate) => candidate.name === name)
@@ -1988,8 +1991,9 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       return
     }
     state.slashMenu = closedSlashMenu
-    if (needsCommandArgument(command.argumentHint)) {
-      state.prompt = `/${command.name} `
+    const textBefore = replaceSlashQuery(state.prompt, '')
+    if (needsCommandArgument(command.argumentHint) || textBefore.trim()) {
+      state.prompt = replaceSlashQuery(state.prompt, `/${command.name} `)
       // The context change requests focus for the prompt, also after a click
       // on the menu.
       newChatFocusToggle = !newChatFocusToggle
@@ -3042,9 +3046,10 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       }
       requestRerender()
     },
-    // Replaces the / prompt with the command and runs it, such as Attach
-    // file, which opens the file picker. Commands of the Claude CLI are sent
-    // as a prompt.
+    // Removes the slash command being typed from the prompt and runs the
+    // command, such as Attach file, which opens the file picker. Text before
+    // the slash command stays in the prompt. Commands of the Claude CLI are
+    // sent as a prompt.
     async selectSlashCommand(id: string): Promise<void> {
       if (id.startsWith(cliCommandPrefix)) {
         await selectCliCommand(id.slice(cliCommandPrefix.length))
@@ -3054,7 +3059,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       if (!command) {
         return
       }
-      state.prompt = ''
+      state.prompt = replaceSlashQuery(state.prompt, '')
       state.slashMenu = closedSlashMenu
       requestRerender()
       await runSlashAction(command.id)
