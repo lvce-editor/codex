@@ -29,6 +29,22 @@ test('keeps each prompt sticky at the top of its turn with an opaque background'
   expect(css).not.toMatch(entryRulePattern)
 })
 
+test('draws a prompt as a bubble on the right, sized to its text up to 85% of the transcript', async () => {
+  const stylesheetUrl = new URL('../media/claude.css', import.meta.url)
+  const css = await readFile(stylesheetUrl, 'utf8')
+  const bubble = getRuleBody(css, '.ClaudeUserMessage')
+
+  expect(bubble).toContain('align-self: flex-end;')
+  expect(bubble).toContain('width: fit-content;')
+  expect(bubble).toContain('max-width: 85%;')
+  expect(bubble).toContain('border-radius: 12px;')
+  expect(bubble).toContain('padding: 7px 11px;')
+  // The text and the toggle sit inside the bubble, so they do not add their own
+  // horizontal padding. A long unbroken word wraps inside the bubble.
+  expect(getRuleBody(css, '.ClaudeUserMessageToggle')).toContain('padding: 4px 0 0;')
+  expect(getRuleBody(css, '.ClaudeUserMessageText')).toContain('overflow-wrap: anywhere;')
+})
+
 test('shows no earlier output above a pinned prompt', async () => {
   const stylesheetUrl = new URL('../media/claude.css', import.meta.url)
   const css = await readFile(stylesheetUrl, 'utf8')

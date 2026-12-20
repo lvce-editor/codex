@@ -14,6 +14,10 @@ export const test: Test = async ({ Command, expect, KeyBoard, Locator }) => {
 
   await clickButton(Command, 'toggleHistory')
   await focusHistorySearch(Command)
+  // The search field takes the focus when the history opens. Wait for it, so
+  // that the key presses below do not race with the focus moving to it.
+  const historyFilter = Locator('[name="historyFilter"]')
+  await expect(historyFilter).toBeFocused()
   // The first session is highlighted when the history opens.
   await expect(selected).toHaveText('Fix flaky login')
 

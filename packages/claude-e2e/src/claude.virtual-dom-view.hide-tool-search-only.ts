@@ -23,7 +23,8 @@ export const test: Test = async ({ Command, expect, Locator }) => {
 
   await submitPrompt(Command, 'Find the test files')
 
-  const items = Locator('.ClaudeTimelineItem')
+  // The answer text is the only block, so it is the only item of the timeline.
+  const items = Locator('.ClaudeAssistantText')
   await expect(items).toHaveCount(1)
   await expect(items).toHaveClass('ClaudeAssistantText')
   await expect(items).toHaveText('No search tools are needed.')
