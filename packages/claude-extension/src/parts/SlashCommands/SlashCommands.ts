@@ -203,6 +203,8 @@ export const closedSlashMenu: SlashMenuState = {
   selectedIndex: 0,
 }
 
-// The menu opens for a prompt that is a slash followed by a query without
-// whitespace, such as "/" or "/mod".
-export const slashQueryRegex = /^\/(\S*)$/
+// The menu opens for a slash followed by a query without whitespace at the end
+// of the prompt, such as "/", "/mod" or "hello /mod", like in the Claude Code
+// VS Code extension. The slash starts the prompt or follows whitespace, so a
+// path such as "src/a" does not open the menu.
+export const slashQueryRegex = /(^|\s)\/(\S*)$/

@@ -64,7 +64,7 @@ export const test: Test = async ({ Command, expect, KeyBoard, Locator, QuickPick
   await QuickPick.selectItem('src/main.ts')
   await expect(attachment).toHaveText('main.ts')
 
-  // Prompts that do not start with a slash never open the menu.
+  // A slash command without matching commands does not open the menu.
   await setPrompt(Command, 'Explain /tmp')
   await expect(menu).toHaveCount(0)
 }
