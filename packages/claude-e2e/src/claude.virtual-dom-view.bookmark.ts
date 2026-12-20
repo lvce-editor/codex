@@ -14,6 +14,7 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   const recentTitle = sectionTitles.nth(1)
   const bookmarkedItem = Locator('.ClaudeHistoryItemBookmarked')
   const bookmarkedTitle = Locator('.ClaudeHistoryItemBookmarked .ClaudeHistoryItemTitle')
+  const input = Locator('.ClaudeInput')
   await expect(bookmarkButton).toHaveAttribute('aria-pressed', 'false')
   await expect(bookmarkButton).toHaveAttribute('aria-label', 'Bookmark chat')
 
@@ -28,6 +29,8 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   await expect(bookmarkButton).toHaveAttribute('aria-pressed', 'false')
   await submitPrompt(Command, 'Other chat')
   await expect(outputs).toHaveText('Mock Claude received: Other chat')
+  // The prompt has the focus once the turn is done. A focus that arrives while the history is open closes it.
+  await expect(input).toBeFocused()
 
   await clickButton(Command, 'toggleHistory')
   await expect(sectionTitles).toHaveCount(2)
