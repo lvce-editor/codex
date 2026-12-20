@@ -47,6 +47,7 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   const allowDomain = Locator('.ClaudePermissionOption').nth(1)
   const tool = Locator('.ClaudeToolCall').nth(0)
   const result = tool.locator('.ClaudeToolResult')
+  const scope = Locator('.ClaudePermissionScope')
   const transcript = Locator('.ClaudeTranscript')
   const status = Locator('.ClaudeRunStatus')
 
@@ -55,7 +56,8 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   await expect(title).toHaveText('Allow this fetch?')
   await expect(detail).toHaveText('https://example.com')
   await expect(description).toHaveCount(0)
-  await expect(allowDomain).toHaveText('2Yes, allow domain:example.com for this project (just you)')
+  await expect(allowDomain).toHaveText('2Yes, allow domain:example.com for')
+  await expect(scope).toHaveText('this project (just you)⌄')
 
   // No denies the fetch, and the turn continues.
   await clickButton(Command, 'permissionOption:deny')
