@@ -32,31 +32,68 @@ export const permissionOptions: readonly PermissionOption[] = [
 ]
 
 /**
-Where the CLI saves a suggested permission update, in the words of the Claude
-Code VS Code extension, such as "for this project (just you)" for the
-.claude/settings.local.json file of the project.
+Where "don't ask again" saves its rules, chosen in the scope menu of the card.
+These are the destinations of the CLI, where localSettings is this project
+(just you) and projectSettings is this project (shared).
 */
-const destinationLabels: Readonly<Record<string, string>> = {
-  localSettings: 'for this project (just you)',
-  projectSettings: 'for this project',
-  session: 'for this session',
-  userSettings: 'for all projects',
+export type PermissionScope = 'localSettings' | 'projectSettings' | 'userSettings'
+
+export interface PermissionScopeOption {
+  readonly id: PermissionScope
+  readonly label: string
 }
 
 /**
-The label of "Yes, and don't ask again" for the permission updates that the
-CLI suggests, such as "Yes, allow npm init * for this project (just you)" for
-the rule `Bash(npm init *)` in the local settings. Returns an empty string
-without suggestions.
+The scopes of the scope menu of "Yes, allow … for", in its order.
 */
-export const getAllowAlwaysLabel = (suggestions: readonly PermissionSuggestion[]): string => {
+export const permissionScopes: readonly PermissionScopeOption[] = [
+  { id: 'localSettings', label: 'this project (just you)' },
+  { id: 'projectSettings', label: 'this project (shared)' },
+  { id: 'userSettings', label: 'all projects' },
+]
+
+export const isPermissionScope = (value: string): value is PermissionScope => permissionScopes.some((scope) => scope.id === value)
+
+export const getPermissionScopeLabel = (scope: PermissionScope): string => permissionScopes.find((item) => item.id === scope)?.label || ''
+
+/**
+The scope that the card starts with: the destination that the CLI suggests when
+it is one of the scopes of the menu, and this project (just you) otherwise.
+*/
+export const getDefaultPermissionScope = (suggestions: readonly PermissionSuggestion[]): PermissionScope => {
+  const destination = suggestions[0]?.destination || ''
+  return isPermissionScope(destination) ? destination : 'localSettings'
+}
+
+/**
+The parts of "Yes, allow npm init * for" of "Yes, and don't ask again" for the
+permission updates that the CLI suggests. The rule is shown in bold, and the
+scope menu follows the suffix. Without rules, the rule is empty.
+*/
+export interface AllowAlwaysText {
+  readonly prefix: string
+  readonly rule: string
+  readonly suffix: string
+}
+
+export const getAllowAlwaysText = (suggestions: readonly PermissionSuggestion[]): AllowAlwaysText => {
   if (suggestions.length === 0) {
-    return ''
+    return { prefix: '', rule: '', suffix: '' }
   }
   const rules = suggestions.flatMap((suggestion) => suggestion.rules.map((rule) => rule.ruleContent || rule.toolName))
-  const destination = destinationLabels[suggestions[0]?.destination || ''] || ''
-  const label = rules.length > 0 ? `Yes, allow ${rules.join(', ')}` : "Yes, and don't ask again"
-  return destination ? `${label} ${destination}` : label
+  if (rules.length === 0) {
+    return { prefix: "Yes, and don't ask again", rule: '', suffix: '' }
+  }
+  return { prefix: 'Yes, allow ', rule: rules.join(', '), suffix: ' for' }
+}
+
+/**
+The label of the always-allow option, such as "Yes, allow npm init * for" for
+the rule `Bash(npm init *)`. Returns an empty string without suggestions.
+*/
+export const getAllowAlwaysLabel = (suggestions: readonly PermissionSuggestion[]): string => {
+  const { prefix, rule, suffix } = getAllowAlwaysText(suggestions)
+  return prefix ? `${prefix}${rule}${suffix}` : ''
 }
 
 /**
@@ -91,6 +128,10 @@ export interface PermissionCardState {
   readonly focusIndex: number
   readonly pending: PendingPermission
   readonly runId: string
+  // The scope that "Yes, allow … for" saves its rules to.
+  readonly scope: PermissionScope
+  // Whether the scope menu is open.
+  readonly scopeMenuOpen: boolean
   // Whether the decision is being sent.
   readonly submitting: boolean
 }
@@ -114,6 +155,8 @@ export const createPermissionCard = (runId: string, pending: Readonly<PendingPer
   focusIndex: 0,
   pending,
   runId,
+  scope: getDefaultPermissionScope(pending.suggestions),
+  scopeMenuOpen: false,
   submitting: false,
 })
 
