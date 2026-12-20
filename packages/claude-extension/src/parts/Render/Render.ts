@@ -142,6 +142,8 @@ export interface ClaudeViewState {
   activeSelectionEnd: number
   activeSelectionStart: number
   addMenu: AddMenuState
+  // Whether the Archived sessions group of the session history is unfolded.
+  archivedSessionsExpanded: boolean
   // Workspace relative paths attached to the next prompt.
   attachments: readonly string[]
   // Whether the open chat is bookmarked.
@@ -370,7 +372,15 @@ export const renderHistory = (state: Readonly<ClaudeViewState>, now: number): Tr
   if (!state.historyVisible) {
     return []
   }
-  const sections = getVisibleHistorySections(state.history, getCurrentChat(state), now, state.savedSessions, state.historyFilter)
+  const sections = getVisibleHistorySections(
+    state.history,
+    getCurrentChat(state),
+    now,
+    state.savedSessions,
+    state.historyFilter,
+    state.settings.archiveInactiveSessions,
+    state.archivedSessionsExpanded,
+  )
   const itemIds = getHistoryItemIds(sections)
   const selectedId = itemIds[moveHistorySelection(state.historySelectedIndex, 0, itemIds.length)] || ''
   const emptyText = getHistoryEmptyText(state)
