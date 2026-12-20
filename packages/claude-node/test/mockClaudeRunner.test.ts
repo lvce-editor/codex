@@ -368,6 +368,43 @@ void test('reports a failed login and keeps the mock account logged out', async 
   assert.match(result.error, missingCliRegex)
 })
 
+void test('logs the mock account out after a successful logout', async () => {
+  const runner = createMemoryRunner({ account: { subscriptionType: 'max' } })
+  const before = await runner.getAccount()
+  assert.equal(before.loggedIn, true)
+
+  assert.deepEqual(await runner.logout(), { error: '' })
+
+  const account = await runner.getAccount()
+  assert.equal(account.loggedIn, false)
+  assert.equal(account.authMethod, 'none')
+})
+
+void test('reports a failed logout, keeps the mock account and logs the stderr', async () => {
+  const withStderr = createMemoryRunner({ logout: { exitCode: 1, stderr: 'Failed to remove credentials\n' } })
+  assert.deepEqual(await withStderr.logout(), { error: 'Failed to remove credentials' })
+  const kept = await withStderr.getAccount()
+  assert.equal(kept.loggedIn, true)
+  assert.equal(withStderr.getLogs(), 'Failed to remove credentials\n')
+
+  const withoutStderr = createMemoryRunner({ logout: { exitCode: 2 } })
+  assert.deepEqual(await withoutStderr.logout(), { error: '"claude auth logout" exited with code 2.' })
+
+  const missing = createMemoryRunner({ notInstalled: true })
+  const missingResult = await missing.logout()
+  assert.match(missingResult.error, missingCliRegex)
+})
+
+void test('logs the stderr and the exit code of a mock CLI process that fails', async () => {
+  const runner = createMemoryRunner({ chunks: [], exitCode: 1, stderr: 'Invalid API key' })
+  assert.equal(runner.getLogs(), '')
+
+  const snapshot = await runToEnd(runner)
+
+  assert.equal(snapshot.status, 'failed')
+  assert.equal(runner.getLogs(), 'Invalid API key\nClaude Code process exited with code 1.\n')
+})
+
 void test('reports a missing Claude CLI for runs and the account', async () => {
   const runner = createMemoryRunner({ notInstalled: true })
   const snapshot = await runToEnd(runner)

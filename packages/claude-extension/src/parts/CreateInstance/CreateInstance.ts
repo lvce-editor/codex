@@ -79,6 +79,7 @@ import { getInitialPermissionIndex } from '../GetInitialPermissionIndex/GetIniti
 import { getItemAt } from '../GetItemAt/GetItemAt.ts'
 import { getLastMessageSelector } from '../GetLastMessageSelector/GetLastMessageSelector.ts'
 import { getLineCount } from '../GetLineCount/GetLineCount.ts'
+import { getLogsText } from '../GetLogsText/GetLogsText.ts'
 import { getMarkdownCodeBlocks } from '../GetMarkdownCodeBlocks/GetMarkdownCodeBlocks.ts'
 import { getMentionMenuItems } from '../GetMentionMenuItems/GetMentionMenuItems.ts'
 import { getMentionQuery } from '../GetMentionQuery/GetMentionQuery.ts'
@@ -189,6 +190,7 @@ import { canCopyResponse } from '../RenderResponseFooter/RenderResponseFooter.ts
 import { replaceSlashQuery } from '../ReplaceSlashQuery/ReplaceSlashQuery.ts'
 import { setQuestionOtherText } from '../SetQuestionOtherText/SetQuestionOtherText.ts'
 import { showErrorLogs } from '../ShowErrorLogs/ShowErrorLogs.ts'
+import { showOutput } from '../ShowOutput/ShowOutput.ts'
 import {
   cliCommandPrefix,
   closedSlashMenu,
@@ -275,6 +277,8 @@ export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
   readonly jumpToLatest: () => void
   // Denies the plan, so Claude keeps planning.
   readonly keepPlanning: () => Promise<void>
+  // Runs `claude auth logout` and shows the sign-in state, or why it failed.
+  readonly logout: () => Promise<void>
   readonly mentionFile: () => Promise<void>
   readonly moveAddMenuSelection: (delta: number) => void
   readonly moveHistorySelection: (delta: number) => void
@@ -313,6 +317,9 @@ export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
   readonly setComponentState: (state: Readonly<ClaudeViewState>) => void
   // Opens the Hooks dialog of the /hooks command and reads the hooks again.
   readonly showHooks: () => Promise<void>
+  // Writes the stderr of the Claude CLI processes to the Claude output channel
+  // and shows it.
+  readonly showLogs: () => Promise<void>
   // Arrow Down in the composer, see the prompt history.
   readonly showNewerPrompt: () => void
   // Shows the turns of the open chat before the shown ones, see OlderMessages.
@@ -604,6 +611,8 @@ export const signInPollInterval = 3000
 export const signInTimeout = 10 * 60 * 1000
 
 export const signInTimeoutMessage = 'Signing in did not finish within 10 minutes.'
+
+export const logoutFailedMessage = 'Could not log out of Claude Code:'
 
 export const signInNotLoggedInMessage = '"claude auth status" still reports that Claude Code is not logged in.'
 
@@ -1348,6 +1357,51 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       state.signIn = { error: getErrorMessage(error), status: 'failed' }
       requestRerender()
     }
+  }
+
+  /**
+  Logs out with `claude auth logout`, like the Logout command of the Claude
+  Code VS Code extension, and reads the account again, which shows the sign-in
+  notice. A failed logout shows why and keeps the account.
+  */
+  const logout = async (): Promise<void> => {
+    // A sign-in that waits for the terminal does not log in again afterwards.
+    signInRequest++
+    state.signIn = idleSignIn
+    try {
+      const client = await getClient()
+      const result = await client.logout()
+      if (disposed) {
+        return
+      }
+      if (result.error) {
+        showError(new Error(`${logoutFailedMessage} ${result.error}`))
+        return
+      }
+    } catch (error) {
+      if (disposed) {
+        return
+      }
+      showError(new Error(`${logoutFailedMessage} ${getErrorMessage(error)}`))
+      return
+    }
+    if (state.error.startsWith(logoutFailedMessage)) {
+      state.error = ''
+    }
+    await loadAccount()
+  }
+
+  // Shows the stderr of the Claude CLI processes in the Output view, or why
+  // it cannot be read, for example when the node process cannot start.
+  const showLogs = async (): Promise<void> => {
+    let text: string
+    try {
+      const client = await getClient()
+      text = getLogsText(await client.getLogs())
+    } catch (error) {
+      text = getErrorMessage(error)
+    }
+    await showOutput(text)
   }
 
   /**
@@ -3082,6 +3136,9 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     async keepPlanning(): Promise<void> {
       await answerPlan({ kind: 'keepPlanning' })
     },
+    async logout(): Promise<void> {
+      await logout()
+    },
     async mentionFile(): Promise<void> {
       await pickFile('Mention a file', (path) => {
         state.prompt = insertMention(state.prompt, path)
@@ -3574,6 +3631,9 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       state.hooksDialog = { ...state.hooksDialog, error: '', loading: true, visible: true }
       requestRerender()
       await loadHooks()
+    },
+    async showLogs(): Promise<void> {
+      await showLogs()
     },
     showNewerPrompt(): void {
       showRecalledPrompt(recallPromptHistoryDown(promptHistory))

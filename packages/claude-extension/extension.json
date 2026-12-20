@@ -115,11 +115,13 @@
     "onCommand:claude.goToNextPrompt",
     "onCommand:claude.goToPreviousPrompt",
     "onCommand:claude.insertMention",
+    "onCommand:claude.logout",
     "onCommand:claude.newChat",
     "onCommand:claude.promptHistory.down",
     "onCommand:claude.promptHistory.up",
     "onCommand:claude.refreshAccount",
     "onCommand:claude.show",
+    "onCommand:claude.showLogs",
     "onCommand:claude.mentionMenu.accept",
     "onCommand:claude.mentionMenu.close",
     "onCommand:claude.mentionMenu.selectNext",
@@ -173,6 +175,14 @@
     {
       "id": "claude.refreshAccount",
       "label": "Claude Code: Refresh Login Status"
+    },
+    {
+      "id": "claude.logout",
+      "label": "Claude Code: Logout"
+    },
+    {
+      "id": "claude.showLogs",
+      "label": "Claude Code: Show Logs"
     },
     {
       "id": "claude.submit",

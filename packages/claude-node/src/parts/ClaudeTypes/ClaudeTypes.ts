@@ -590,6 +590,13 @@ export interface LoginResult {
   readonly finished: boolean
 }
 
+export interface LogoutResult {
+  /**
+  Why `claude auth logout` failed, or an empty string.
+  */
+  readonly error: string
+}
+
 /**
 How the mock `claude auth login` ends. Without an exitCode it succeeds and the
 mock account is logged in from then on.
@@ -691,6 +698,11 @@ export interface MockClaudeData {
   How `claude auth login` ends, see MockLogin. Defaults to a successful login.
   */
   readonly login?: MockLogin
+  /**
+  How `claude auth logout` ends, see MockLogin. Without an exitCode it succeeds
+  and the mock account is logged out from then on.
+  */
+  readonly logout?: MockLogin
   /**
   The models of the initialize control response of the mock CLI, such as
   `{ value: 'opus', displayName: 'Opus 5.5', description: '…', resolvedModel: 'claude-opus-5-5' }`.

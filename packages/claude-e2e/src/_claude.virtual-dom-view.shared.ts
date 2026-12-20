@@ -116,6 +116,8 @@ export interface MockClaudeData {
   readonly hooksError?: string
   readonly isError?: boolean
   readonly login?: MockLogin
+  // How `claude auth logout` ends, see MockLogin. Without an exitCode it succeeds.
+  readonly logout?: MockLogin
   /**
   The models of the initialize control response of the mock CLI, such as
   mockInitializeModels. Without them, the response has no models.

@@ -6,6 +6,7 @@ import type {
   HooksListing,
   HooksOptions,
   ListFilesOptions,
+  LogoutResult,
   MockClaudeData,
   PermissionDecision,
   PlanDecision,
@@ -38,12 +39,14 @@ export const commandMap = {
   'Claude.endSession': (sessionId: string): void => runner.endSession(sessionId),
   'Claude.getAccount': (): Promise<AccountStatus> => runner.getAccount(),
   'Claude.getHooks': (options: Readonly<HooksOptions>): Promise<HooksListing> => runner.getHooks(options),
+  'Claude.getLogs': (): string => runner.getLogs(),
   'Claude.getSessionTitle': (cwd: string, sessionId: string, options?: Readonly<SessionOptions>): Promise<string> =>
     readSessionTitle(cwd, sessionId, options),
   'Claude.getUsage': (options: Readonly<UsageOptions>): Promise<UsageReport> => runner.getUsage(options),
   'Claude.listCommands': (options: Readonly<CommandOptions>): Promise<CommandList> => runner.listCommands(options),
   'Claude.listFiles': (cwd: string, options?: Readonly<ListFilesOptions>): Promise<readonly string[]> => listWorkspaceFiles(cwd, options),
   'Claude.listSessions': (cwd: string, options?: Readonly<SessionOptions>): Promise<readonly SessionSummary[]> => listSessions(cwd, options),
+  'Claude.logout': (): Promise<LogoutResult> => runner.logout(),
   'Claude.readRun': (runId: string, afterVersion?: number): Promise<RunSnapshot> => runner.read(runId, afterVersion),
   'Claude.readSession': (cwd: string, sessionId: string, options?: Readonly<SessionOptions>): Promise<readonly SessionEntry[]> =>
     readSession(cwd, sessionId, options),

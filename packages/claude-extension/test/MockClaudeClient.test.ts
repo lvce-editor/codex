@@ -253,3 +253,18 @@ test('asks to approve the plan of the ExitPlanMode tool with mock data', async (
   ])
   await client.dispose()
 })
+
+test('logs the mock account out, or keeps it when the logout fails', async () => {
+  const client = createMockClaudeClient({})
+  expect(await client.logout()).toEqual({ error: '' })
+  const account = await client.getAccount()
+  expect(account.loggedIn).toBe(false)
+
+  const failing = createMockClaudeClient({ logout: { exitCode: 1, stderr: 'Failed to remove credentials' } })
+  expect(await failing.logout()).toEqual({ error: 'Failed to remove credentials' })
+  const kept = await failing.getAccount()
+  expect(kept.loggedIn).toBe(true)
+  expect(await failing.getLogs()).toBe('Failed to remove credentials')
+  await client.dispose()
+  await failing.dispose()
+})

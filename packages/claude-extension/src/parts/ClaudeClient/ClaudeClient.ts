@@ -8,6 +8,7 @@ import type {
   ListFilesOptions,
   LoginOptions,
   LoginResult,
+  LogoutResult,
   PermissionDecision,
   PlanDecision,
   QuestionAnswers,
@@ -43,6 +44,8 @@ export interface ClaudeClient {
   readonly getAccount: () => Promise<AccountStatus>
   // The hooks of the settings of the Claude CLI, grouped by event.
   readonly getHooks: (options: Readonly<HooksOptions>) => Promise<HooksListing>
+  // The stderr of the Claude CLI processes so far, for the Show Logs command.
+  readonly getLogs: () => Promise<string>
   // The title that the Claude CLI gave a session, or an empty string when it
   // has none yet.
   readonly getSessionTitle: (cwd: string, sessionId: string, options?: Readonly<SessionOptions>) => Promise<string>
@@ -55,6 +58,8 @@ export interface ClaudeClient {
   readonly listSessions: (cwd: string, options?: Readonly<SessionOptions>) => Promise<readonly SessionSummary[]>
   // Signs in with `claude auth login`, which runs in an integrated terminal.
   readonly login: (options: Readonly<LoginOptions>) => Promise<LoginResult>
+  // Logs out with `claude auth logout`.
+  readonly logout: () => Promise<LogoutResult>
   readonly readRun: (runId: string, afterVersion: number) => Promise<RunSnapshot>
   // The prompts and replies of a saved session.
   readonly readSession: (cwd: string, sessionId: string, options?: Readonly<SessionOptions>) => Promise<readonly ClaudeEntry[]>

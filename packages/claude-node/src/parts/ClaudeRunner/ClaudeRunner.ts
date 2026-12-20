@@ -17,6 +17,7 @@ import type {
   ExecutableResolution,
   HooksListing,
   HooksOptions,
+  LogoutResult,
   MockClaudeData,
   PermissionDecision,
   PlanDecision,
@@ -31,6 +32,7 @@ import type {
 } from '../ClaudeTypes/ClaudeTypes.ts'
 import type { PermissionRequest, PlanRequest, QuestionRequest } from '../HandleControlRequest/HandleControlRequest.ts'
 import type { StreamState } from '../StreamJsonParser/StreamJsonParser.ts'
+import { appendLog, appendLogLine } from '../AppendLog/AppendLog.ts'
 import { classifyRunError } from '../ClassifyRunError/ClassifyRunError.ts'
 import { getClaudeArgs, getCommandsArgs, getRewindFilesArgs, getUsageArgs } from '../ClaudeArgs/ClaudeArgs.ts'
 import { createResolveEnvironment } from '../CreateResolveEnvironment/CreateResolveEnvironment.ts'
@@ -42,6 +44,7 @@ import { getHooksListingRequest, hooksRequestId } from '../GetHooksListingReques
 import { getHooksErrorListing, getHooksResponse } from '../GetHooksResponse/GetHooksResponse.ts'
 import { commandsRequestId, getInitializeRequest } from '../GetInitializeRequest/GetInitializeRequest.ts'
 import { getInterruptRequest } from '../GetInterruptRequest/GetInterruptRequest.ts'
+import { getLogoutError } from '../GetLogoutError/GetLogoutError.ts'
 import { assertPermissionAnswer, assertPermissionDecision, getPermissionResponse } from '../GetPermissionResponse/GetPermissionResponse.ts'
 import { assertPlanDecision, getPlanResponse } from '../GetPlanResponse/GetPlanResponse.ts'
 import { getPromptCacheInfo } from '../GetPromptCacheInfo/GetPromptCacheInfo.ts'
@@ -129,6 +132,9 @@ export const endSessionTimeout = 5000
 
 export const accountTimeout = 15_000
 
+// `claude auth logout` removes the saved credentials, which takes a moment.
+export const logoutTimeout = 30_000
+
 export const maximumAccountOutput = 64_000
 
 export const rewindTimeout = 60_000
@@ -177,6 +183,8 @@ export class ClaudeRunner {
   private environment: Readonly<Record<string, string>> = {}
   private executable: string
   private readonly interruptTimeout: number
+  // The stderr of the CLI processes, for the Show Logs command.
+  private log = ''
   private nextRequestId = 1
   private nextRunId = 1
   private prefixArgs: readonly string[] = []
@@ -373,6 +381,7 @@ export class ClaudeRunner {
     })
     child.stderr.on('data', (chunk: string) => {
       session.stderr = `${session.stderr}${chunk}`.slice(-maximumErrorCharacters)
+      this.log = appendLog(this.log, chunk)
     })
     child.stdin.on('error', () => {
       // The exit or error handler reports why the process stopped reading.
@@ -385,6 +394,9 @@ export class ClaudeRunner {
     })
     child.on('close', (code, signal) => {
       this.closeSession(session)
+      if (code) {
+        this.log = appendLogLine(this.log, `Claude Code process exited with code ${code}.`)
+      }
       // The turns that did not end fail with the output they have so far. The
       // next prompt of the chat resumes the session in a new process.
       for (const turn of session.turns.splice(0)) {
@@ -695,6 +707,58 @@ export class ClaudeRunner {
   }
 
   /**
+  Logs out with `claude auth logout`, which removes the saved credentials of
+  the CLI. Its stderr is also written to the log.
+  */
+  async logout(timeout = logoutTimeout): Promise<LogoutResult> {
+    const { executable } = this
+    let child: ChildProcessWithoutNullStreams
+    try {
+      const resolution = this.resolveExecutable(executable)
+      child = this.spawnProcess(resolution.command, [...this.prefixArgs, 'auth', 'logout'], {
+        env: getExecutableEnvironment(resolution, {
+          ...process.env,
+          ...this.environment,
+        }),
+        stdio: ['pipe', 'pipe', 'pipe'],
+      })
+    } catch (error) {
+      return { error: getSpawnError(executable, error) }
+    }
+    const { promise, resolve } = Promise.withResolvers<LogoutResult>()
+    let stderr = ''
+    const timer = setTimeout(() => {
+      child.kill()
+      resolve({ error: '"claude auth logout" did not respond.' })
+    }, timeout)
+    child.stdout.resume()
+    child.stderr.setEncoding('utf8')
+    child.stderr.on('data', (chunk: string) => {
+      stderr = `${stderr}${chunk}`.slice(-maximumErrorCharacters)
+      this.log = appendLog(this.log, chunk)
+    })
+    child.stdin.on('error', () => {})
+    child.stdin.end()
+    child.on('error', (error) => {
+      resolve({ error: getSpawnError(executable, error) })
+    })
+    child.on('close', (code, signal) => {
+      resolve({ error: getLogoutError(code, signal, stderr) })
+    })
+    const result = await promise
+    clearTimeout(timer)
+    return result
+  }
+
+  /**
+  The stderr of the CLI processes so far, newest last, for the Show Logs
+  command.
+  */
+  getLogs(): string {
+    return this.log
+  }
+
+  /**
   Reads the plan usage with the /usage command of the Claude CLI, like the
   Account & Usage panel of the Claude Code VS Code extension. The CLI answers
   it without asking the model.
@@ -820,6 +884,7 @@ export class ClaudeRunner {
     })
     child.stderr.on('data', (chunk: string) => {
       stderr = `${stderr}${chunk}`.slice(-maximumErrorCharacters)
+      this.log = appendLog(this.log, chunk)
     })
     child.stdin.on('error', () => {})
     child.stdin.end(control.request)
