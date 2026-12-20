@@ -62,7 +62,7 @@ test('renders no tool card for a ToolSearch call', () => {
   const classNames = getClassNames(nodes)
 
   expect(classNames.some((className) => className.includes('ClaudeToolCall'))).toBe(false)
-  expect(classNames.filter((className) => className.startsWith('ClaudeTimelineItem'))).toEqual(['ClaudeTimelineItem ClaudeAssistantText'])
+  expect(classNames.filter((className) => className.startsWith('ClaudeAssistantText'))).toEqual(['ClaudeAssistantText'])
   expect(getTexts(nodes).join('|')).not.toContain('select:Glob,Grep')
 })
 
@@ -72,10 +72,11 @@ test('renders no timeline for a turn with only ToolSearch calls', () => {
   expect(renderTimeline(onlyToolSearch)).toEqual([])
 })
 
-test('shows the progress dot on the last visible block while a ToolSearch call runs', () => {
+test('shows the answer text without a bullet while a ToolSearch call runs', () => {
   const nodes = renderTimeline(
     entry([{ text: 'Loading tools.', type: 'text' }, tool('search-1', 'ToolSearch', { query: 'select:Glob' }, { status: 'running' })], 'running'),
   ).flatMap(flatten) as readonly RenderedNode[]
 
-  expect(getClassNames(nodes)).toContain('ClaudeTimelineItem ClaudeAssistantText ClaudeDotProgress')
+  expect(getClassNames(nodes)).toContain('ClaudeAssistantText')
+  expect(getClassNames(nodes).some((className) => className.includes('ClaudeDotProgress'))).toBe(false)
 })

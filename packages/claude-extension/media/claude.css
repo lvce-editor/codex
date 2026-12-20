@@ -903,32 +903,39 @@ turns of a long chat shows older turns. */
 
 /*
  * The row of a prompt holds its message actions button on the left of the
- * prompt box. The row is the first child of its turn (.ClaudeEntry), so sticky
- * positioning keeps it pinned to the top of the transcript only while that
- * turn is on screen. The next turn's row then replaces it. Its background
- * covers the gutter of the button while it is pinned.
+ * prompt bubble. The row is the first child of its turn (.ClaudeEntry), so
+ * sticky positioning keeps it pinned to the top of the transcript only while
+ * that turn is on screen. The next turn's row then replaces it. Its background
+ * covers the gutter of the button while it is pinned. The bubble is on the
+ * right, like in the Claude Code VS Code extension.
  */
 .ClaudeUserMessageRow {
   align-items: flex-start;
   background: var(--EditorBackground, #1e1e1e);
   display: flex;
   gap: 4px;
+  justify-content: flex-end;
   position: sticky;
   top: 0;
   z-index: 1;
 }
 
-/* The prompt box. Its menu is positioned against it. */
+/*
+ * The message is a bubble sized to its text. A long message wraps at 85% of the
+ * transcript width.
+ */
 .ClaudeUserMessage {
   background: var(--InputBackground, #313131);
   border: 1px solid var(--ContrastBorder, var(--InputBorder, #3c3c3c));
-  border-radius: 6px;
+  border-radius: 12px;
   box-sizing: border-box;
-  flex: 1;
   margin: 0;
   max-height: 40vh;
+  max-width: 85%;
   min-width: 0;
+  padding: 7px 11px;
   position: relative;
+  width: fit-content;
 }
 
 /* The claude.pinPrompt setting is off: prompts scroll with their turn. */
@@ -1006,9 +1013,10 @@ turns of a long chat shows older turns. */
 .ClaudeUserMessageText {
   box-sizing: border-box;
   margin: 0;
-  max-height: calc(40vh - 2px);
+  max-height: calc(40vh - 16px);
   overflow: auto;
-  padding: 6px 10px;
+  overflow-wrap: anywhere;
+  padding: 0;
   white-space: pre-wrap;
   word-break: break-word;
 }
@@ -1035,7 +1043,7 @@ turns of a long chat shows older turns. */
   font: inherit;
   font-size: 12px;
   margin: 0;
-  padding: 0 10px 6px;
+  padding: 4px 0 0;
   text-align: left;
 }
 
