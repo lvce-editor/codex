@@ -521,6 +521,12 @@ export const activeFilePollDelay = 500
 
 export const activeFileRetryDelay = 5000
 
+// TEMP flaky diagnostics
+const debugTrace = ((globalThis as any).__claudeTrace ||= []) as unknown[]
+const trace = (...args: readonly unknown[]): void => {
+  debugTrace.push([Math.round(performance.now()), ...args])
+}
+
 export const createInstance = async (context?: ViewContext): Promise<ActiveClaudeViewInstance> => {
   let state: ClaudeViewState = createInitialState()
   // A new Claude view starts without the attachments of a closed one, see
@@ -1228,6 +1234,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
   */
   const loadSessions = async (): Promise<void> => {
     const request = ++sessionsRequest
+    trace('loadSessionsStart', request)
     state.loadingSessions = true
     requestRerender()
     try {
@@ -1239,6 +1246,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       }
       const now = Date.now()
       state.savedSessions = sessions.map((session) => toSavedSession(session, now))
+      trace('loadSessionsEnd', request, state.savedSessions.length, getVisibleHistoryIds().join(','))
     } catch {
       // The node process cannot start, or is from a version without saved
       // sessions. The history still shows the chats of this view.
@@ -2482,6 +2490,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       return state
     },
     getContext(): Readonly<Record<string, boolean>> {
+      trace('getContext', getHistoryKeyContext(state)['claude.historyMenuFocus'], state.composerFocused)
       return {
         [addMenuContextKey]: state.addMenu.visible,
         'claude.chatFocus': true,
@@ -2505,6 +2514,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       }
     },
     async handleEvent(event: Readonly<ViewEvent>): Promise<void> {
+      trace('event', event.type, event.name || '', (event as any).handler || '')
       activeInstances.delete(instance)
       activeInstances.add(instance)
       const name = event.name || ''
@@ -2668,10 +2678,12 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       requestRerender()
     },
     moveHistorySelection(delta: number): void {
+      trace('moveHistory', delta, state.historyVisible, state.historySelectedIndex, getVisibleHistoryIds().join(','))
       if (!state.historyVisible) {
         return
       }
       state.historySelectedIndex = moveHistorySelection(state.historySelectedIndex, delta, getVisibleHistoryIds().length)
+      trace('moveHistoryDone', state.historySelectedIndex)
       requestRerender()
     },
     moveMentionSelection(delta: number): void {
@@ -2891,6 +2903,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       requestRerender()
     },
     render(): readonly VirtualDomNode[] {
+      trace('render', state.historyVisible, state.historySelectedIndex, state.composerFocused, state.loadingSessions)
       transcriptScroller.handleRender()
       return render(state, Date.now(), codeHighlighter.highlight)
     },
@@ -3275,6 +3288,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       }
     },
     toggleHistory(): void {
+      trace('toggleHistory', !state.historyVisible)
       state.historyVisible = !state.historyVisible
       if (state.historyVisible) {
         // Each opening starts with all sessions and the first one highlighted.

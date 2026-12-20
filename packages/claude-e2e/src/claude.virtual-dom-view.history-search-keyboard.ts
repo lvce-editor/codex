@@ -5,6 +5,17 @@ import { clickButton, focusHistorySearch, searchableSessions, submitPrompt, useM
 export const name = 'claude.virtual-dom-view.history-search-keyboard'
 
 export const test: Test = async ({ Command, expect, KeyBoard, Locator }) => {
+  // TEMP flaky diagnostics
+  await Command.executeExtensionCommand('claude.debugTrace')
+  try {
+    await runTest({ Command, expect, KeyBoard, Locator } as never)
+  } catch (error) {
+    const trace = await Command.executeExtensionCommand('claude.debugTrace')
+    throw new Error(`${error instanceof Error ? error.message : String(error)}\nTRACE ${JSON.stringify(trace)}`)
+  }
+}
+
+const runTest: Test = async ({ Command, expect, KeyBoard, Locator }) => {
   await useMockDataAndShowClaude(Command, { sessions: searchableSessions })
   const history = Locator('.ClaudeHistory')
   const selected = Locator('.ClaudeHistoryItemSelected .ClaudeHistoryItemTitle')

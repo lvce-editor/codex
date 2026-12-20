@@ -32,6 +32,14 @@ export const activate = async (): Promise<void> => {
     },
     id: 'claude.show',
   })
+  // TEMP flaky diagnostics
+  registerCommand({
+    execute: () => {
+      const trace = ((globalThis as any).__claudeTrace ||= []) as unknown[]
+      return trace.splice(0)
+    },
+    id: 'claude.debugTrace',
+  })
   registerCommand({
     execute: focusInput,
     id: 'claude.focusInput',
