@@ -239,6 +239,13 @@ export interface RunSnapshot {
   readonly error: string
   readonly errorDetail: string
   readonly errorKind: ErrorKind
+  /**
+  Whether the CLI answers in fast mode, as its init event reports it: "on",
+  "off", "cooldown" while it is paused after a rate limit, or an empty string
+  while it is unknown. It is "off" when fast mode was chosen for a model that
+  has none.
+  */
+  readonly fastModeState: string
   readonly id: string
   /**
   The uuid of the latest assistant message of the run, or an empty string.
@@ -390,6 +397,10 @@ export interface StartRunOptions {
   setting.
   */
   readonly environmentVariables?: Readonly<Record<string, string>>
+  /**
+  Turns on fast mode, the `fastMode` setting of the Claude CLI, for the run.
+  */
+  readonly fastMode?: boolean
   /**
   Continue in a new session instead of adding to the resumed one.
   */
@@ -599,6 +610,11 @@ export interface MockClaudeData {
   other runs succeed, so that a queued prompt can run after a failure.
   */
   readonly failingPrompt?: string
+  /**
+  Whether the model of the mock CLI has no fast mode. With fast mode chosen in
+  the settings, its init event reports fast_mode_state "off" instead of "on".
+  */
+  readonly fastModeUnsupported?: boolean
   /**
   Workspace files offered by the Attach file and Mention file pickers.
   */

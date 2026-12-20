@@ -22,6 +22,7 @@ export const efforts: readonly string[] = ['low', 'medium', 'high', 'xhigh', 'ma
 
 export interface ClaudeArgsOptions {
   readonly effort?: string
+  readonly fastMode?: boolean
   readonly forkSession?: boolean
   readonly model?: string
   readonly permissionMode?: string
@@ -61,6 +62,13 @@ const assertClaudeArgs = ({ effort, forkSession, model, permissionMode, resumeSe
   }
 }
 
+const getSettingsArgs = (ultracode: boolean | undefined, fastMode: boolean | undefined): readonly string[] => {
+  if (!ultracode && !fastMode) {
+    return []
+  }
+  return ['--settings', JSON.stringify({ ...(ultracode && { ultracode: true }), ...(fastMode && { fastMode: true }) })]
+}
+
 /**
 The prompt is written as a stream-json user message, so the extension knows
 its uuid in the session. Rewinding code to the prompt needs that uuid.
@@ -71,7 +79,7 @@ does it offer the AskUserQuestion tool, whose answers come from the user.
 */
 export const getClaudeArgs = (options: Readonly<ClaudeArgsOptions> = {}): readonly string[] => {
   assertClaudeArgs(options)
-  const { effort, forkSession, model, permissionMode, resumeSessionAt, sessionId, ultracode } = options
+  const { effort, fastMode, forkSession, model, permissionMode, resumeSessionAt, sessionId, ultracode } = options
   return [
     '-p',
     '--input-format',
@@ -85,9 +93,10 @@ export const getClaudeArgs = (options: Readonly<ClaudeArgsOptions> = {}): readon
     ...(permissionMode ? ['--permission-mode', permissionMode] : []),
     ...(model ? ['--model', model] : []),
     ...(effort ? ['--effort', effort] : []),
-    // Ultracode is a setting of the CLI. Like the Claude Code VS Code extension,
-    // it is on only when set, and the CLI reports whether it can take effect.
-    ...(ultracode ? ['--settings', JSON.stringify({ ultracode: true })] : []),
+    // Ultracode and fast mode are settings of the CLI. Like the Claude Code VS
+    // Code extension, they are on only when set, and the CLI reports whether
+    // they can take effect, such as fast mode for a model that has none.
+    ...getSettingsArgs(ultracode, fastMode),
     ...(sessionId ? ['--resume', sessionId] : []),
     ...(resumeSessionAt ? ['--resume-session-at', resumeSessionAt] : []),
     ...(forkSession ? ['--fork-session'] : []),

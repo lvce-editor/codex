@@ -14,6 +14,28 @@ const getArgument = (args: readonly string[], name: string): string => {
 }
 
 /**
+The fast_mode_state of the init event of the mock CLI, like the Claude CLI
+reports it when fast mode is chosen in its settings, or an empty string.
+*/
+const getMockFastModeState = (data: Readonly<MockClaudeData>, args: readonly string[]): string => {
+  const settings = getArgument(args, '--settings')
+  if (!settings.includes('"fastMode":true')) {
+    return ''
+  }
+  return data.fastModeUnsupported ? 'off' : 'on'
+}
+
+// The init event of the mock CLI, which reports its model and fast mode like the
+// Claude CLI.
+const getMockInitEvent = (model: string, fastModeState: string, sessionId: string): Readonly<Record<string, string>> => ({
+  ...(fastModeState && { fast_mode_state: fastModeState }),
+  ...(model && { model }),
+  session_id: sessionId,
+  subtype: 'init',
+  type: 'system',
+})
+
+/**
 The stderr that the mock CLI writes. Without stderrCharacters, it writes
 stderr as given.
 */
@@ -94,12 +116,7 @@ export const getMockRunOutput = (
   const lines: MockOutputLine[] = [
     {
       delayMs: 0,
-      line: JSON.stringify({
-        ...(model && { model }),
-        session_id: sessionId,
-        subtype: 'init',
-        type: 'system',
-      }),
+      line: JSON.stringify(getMockInitEvent(model, getMockFastModeState(mockData, cliArgs), sessionId)),
     },
     ...(events ? getScriptedLines(events, sessionId, delayMs) : getTextStreamLines(chunks, sessionId, delayMs)),
   ]

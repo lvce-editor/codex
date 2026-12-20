@@ -100,6 +100,11 @@ export interface MockClaudeData {
   */
   readonly failingPrompt?: string
   /**
+  Whether the model of the mock CLI has no fast mode, so that its init event
+  reports fast mode off when the settings choose it.
+  */
+  readonly fastModeUnsupported?: boolean
+  /**
   Workspace files offered by the Attach file and Mention file pickers.
   */
   readonly files?: readonly string[]

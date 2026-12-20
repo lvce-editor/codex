@@ -369,3 +369,17 @@ void test('remembers the model that the init event reports', () => {
   assert.equal(state.model, 'claude-haiku-5-5')
   assert.equal(apply([{ model: 42, subtype: 'init', type: 'system' }]).model, '')
 })
+
+void test('remembers whether the init event reports fast mode', () => {
+  assert.equal(apply([{ session_id: 'session-1', subtype: 'init', type: 'system' }]).fastModeState, '')
+  const on = apply([{ fast_mode_state: 'on', model: 'claude-opus-5-5', session_id: 'session-1', subtype: 'init', type: 'system' }])
+  assert.equal(on.fastModeState, 'on')
+  assert.equal(on.model, 'claude-opus-5-5')
+  // A model without fast mode reports it off; an init event without it keeps it.
+  const off = apply([
+    { fast_mode_state: 'off', model: 'claude-haiku-5-5', session_id: 'session-1', subtype: 'init', type: 'system' },
+    { session_id: 'session-1', subtype: 'init', type: 'system' },
+  ])
+  assert.equal(off.fastModeState, 'off')
+  assert.equal(off.model, 'claude-haiku-5-5')
+})

@@ -140,3 +140,9 @@ test('describes the Mode button tooltip with the mode and the switch hint', () =
     'Runs what it judges lower-risk, blocks the rest, rarely asks. Click to change, or press Shift+Tab to switch.',
   )
 })
+
+test('sends fast mode to the CLI only when it is on', () => {
+  expect(getModelRunOptions('', '', false, false)).toEqual({})
+  expect(getModelRunOptions('', '', false, true)).toEqual({ fastMode: true })
+  expect(getModelRunOptions('haiku', '', true, true)).toEqual({ fastMode: true, model: 'haiku', ultracode: true })
+})

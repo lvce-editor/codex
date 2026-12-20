@@ -12,6 +12,11 @@ export interface StreamState {
   readonly backgroundAgentIds: readonly string[]
   readonly blocks: readonly OutputBlock[]
   readonly error: string
+  /**
+  Whether the CLI answers in fast mode, as its init event reports it, such as
+  `on` or `off`, or an empty string while it is unknown.
+  */
+  readonly fastModeState: string
   readonly hasResult: boolean
   readonly isError: boolean
   /**

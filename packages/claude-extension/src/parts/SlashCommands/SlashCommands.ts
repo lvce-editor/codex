@@ -10,6 +10,7 @@ export type SlashCommandId =
   | 'clear'
   | 'effort'
   | 'exportSession'
+  | 'fastMode'
   | 'generalConfig'
   | 'help'
   | 'helpDocs'
@@ -40,6 +41,9 @@ An item of the / menu: an action of the extension, or a command of the Claude
 CLI with an id that starts with cliCommandPrefix.
 */
 export interface SlashMenuItem {
+  // Whether the switch of an action that turns a mode on or off, such as fast
+  // mode, is on. Absent for the other items, which have no switch.
+  readonly checked?: boolean
   readonly description: string
   readonly id: string
   readonly label: string
@@ -126,6 +130,13 @@ export const slashCommands: readonly SlashCommand[] = [
     description: 'Set how hard the model tries',
     id: 'effort',
     label: 'Effort',
+    section: 'Model',
+  },
+  {
+    cliName: 'fast',
+    description: 'Toggle fast mode for faster responses',
+    id: 'fastMode',
+    label: 'Toggle fast mode',
     section: 'Model',
   },
   {

@@ -23,7 +23,7 @@ export const test: Test = async ({ Command, expect, KeyBoard, Locator }) => {
   await focusPrompt(Command)
   await setPrompt(Command, 'hello /mod')
   await expect(menu).toBeVisible()
-  await expect(items).toHaveCount(3)
+  await expect(items).toHaveCount(4)
   await KeyBoard.press('ArrowUp')
   await expect(selected).toHaveText('/model')
   await KeyBoard.press('Enter')

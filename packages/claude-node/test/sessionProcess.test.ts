@@ -411,6 +411,8 @@ void test('reuses a session only for the same options', () => {
   assert.notEqual(getSessionConfig({ effort: 'high', environmentVariables: { A: '1', B: '2' }, prompt: 'Hi' }, '/repo'), config)
   // Ultracode is a CLI setting, so a changed switch starts a new CLI process.
   assert.notEqual(getSessionConfig({ environmentVariables: { A: '1', B: '2' }, prompt: 'Hi', ultracode: true }, '/repo'), config)
+  // Fast mode is a CLI setting too.
+  assert.notEqual(getSessionConfig({ environmentVariables: { A: '1', B: '2' }, fastMode: true, prompt: 'Hi' }, '/repo'), config)
 })
 
 void test('uses the mock turn whose text the prompt contains', () => {
@@ -432,4 +434,15 @@ void test('labels follow-up prompts of the mock CLI with their session', () => {
   assert.ok(second.lines.some(({ line }) => line.includes('"[session mock-session-1, prompt 2] Mock Claude received: Two"')))
   assert.equal(getMockSessionId({}, ['--resume', 'session-7', '--fork-session']), 'session-7-fork')
   assert.equal(getMockSessionId({ sessionId: 'session-9' }, [], 'session-9-2'), 'session-9-2')
+})
+
+const getMockFastModeState = (data: Readonly<MockClaudeData>, args: readonly string[]): unknown =>
+  (JSON.parse(getMockRunOutput(data, args, 'Hi').lines[0].line) as { readonly fast_mode_state?: string }).fast_mode_state
+
+void test('reports fast mode in the init event of the mock CLI when the settings choose it', () => {
+  const fastArgs = ['--settings', '{"fastMode":true}']
+  assert.equal(getMockFastModeState({}, fastArgs), 'on')
+  assert.equal(getMockFastModeState({ fastModeUnsupported: true }, fastArgs), 'off')
+  assert.equal(getMockFastModeState({}, []), undefined)
+  assert.equal(getMockFastModeState({}, ['--settings', '{"ultracode":true}']), undefined)
 })

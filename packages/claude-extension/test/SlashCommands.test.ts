@@ -67,7 +67,7 @@ test('does not read a query for a slash inside a word or path', () => {
 
 test('opens the menu for a slash typed after a space in the middle of text', () => {
   expect(isSlashMenuOpen(withPrompt('hello /'))).toBe(true)
-  expect(getSlashMenuItems(withPrompt('hello /mod', cliCommands)).map((item) => item.id)).toEqual(['switchModel', 'modes', 'cli:model', 'cli:fast'])
+  expect(getSlashMenuItems(withPrompt('hello /mod', cliCommands)).map((item) => item.id)).toEqual(['switchModel', 'fastMode', 'modes', 'cli:model'])
   expect(isSlashMenuOpen(withPrompt('src/a', cliCommands))).toBe(false)
 })
 
@@ -91,6 +91,7 @@ test('lists every command for a bare slash and filters by the query', () => {
     'clear',
     'switchModel',
     'effort',
+    'fastMode',
     'accountUsage',
     'modes',
     'instructions',
@@ -99,7 +100,7 @@ test('lists every command for a bare slash and filters by the query', () => {
     'helpDocs',
     'reportProblem',
   ])
-  expect(getSlashMenuItems(withPrompt('/mod')).map((item) => item.id)).toEqual(['switchModel', 'modes'])
+  expect(getSlashMenuItems(withPrompt('/mod')).map((item) => item.id)).toEqual(['switchModel', 'fastMode', 'modes'])
   expect(getSlashMenuItems(withPrompt('/file')).map((item) => item.id)).toEqual(['attachFile', 'mentionFile'])
   expect(getSlashMenuItems(withPrompt('/usage')).map((item) => item.id)).toEqual(['accountUsage'])
   expect(getSlashMenuItems(withPrompt('/clear')).map((item) => item.id)).toEqual(['clear'])
@@ -153,6 +154,7 @@ test('lists the commands of the Claude CLI after the actions of the extension', 
     'Clear session',
     'Switch model',
     'Effort',
+    'Toggle fast mode',
     'Account & usage',
     'Modes',
     'Instructions',
@@ -164,7 +166,6 @@ test('lists the commands of the Claude CLI after the actions of the extension', 
     '/remote-control',
     '/model',
     '/morning',
-    '/fast',
     '/review-pr',
   ])
   expect(items.at(-1)).toEqual({
@@ -181,11 +182,11 @@ test('filters the commands of the CLI by name, then by description', () => {
   // that contain it.
   expect(getSlashMenuItems(withPrompt('/mo', cliCommands)).map((item) => item.id)).toEqual([
     'switchModel',
+    'fastMode',
     'modes',
     'cli:model',
     'cli:morning',
     'cli:remote-control',
-    'cli:fast',
   ])
   expect(getSlashMenuItems(withPrompt('/COMP', cliCommands)).map((item) => item.id)).toEqual(['cli:compact'])
   expect(getSlashMenuItems(withPrompt('/zzz', cliCommands))).toEqual([])
@@ -196,6 +197,16 @@ test('shows a command once when the extension or the CLI lists it twice', () => 
   expect(items.map((item) => [item.id, item.description])).toEqual([['cli:init', 'First']])
   expect(getSlashMenuItems(withPrompt('/clear', cliCommands)).map((item) => item.id)).toEqual(['clear'])
   expect(getSlashMenuItems(withPrompt('/usage', cliCommands)).map((item) => item.id)).toEqual(['accountUsage'])
+  expect(getSlashMenuItems(withPrompt('/fast', cliCommands)).map((item) => item.id)).toEqual(['fastMode'])
+})
+
+test('shows whether fast mode is on with the switch of its action', () => {
+  const off = getSlashMenuItems(withPrompt('/fast')).find((item) => item.id === 'fastMode')
+  const on = getSlashMenuItems({ ...withPrompt('/fast'), selectedFastMode: true }).find((item) => item.id === 'fastMode')
+  expect(off).toMatchObject({ checked: false, label: 'Toggle fast mode', section: 'Model' })
+  expect(on).toMatchObject({ checked: true })
+  // The other items have no switch.
+  expect(getSlashMenuItems(withPrompt('/effort'))[0]).not.toHaveProperty('checked')
 })
 
 test('shows only the actions of the extension without commands of the CLI', () => {
@@ -208,6 +219,7 @@ test('shows only the actions of the extension without commands of the CLI', () =
     'clear',
     'switchModel',
     'effort',
+    'fastMode',
     'accountUsage',
     'modes',
     'instructions',
@@ -233,4 +245,18 @@ test('renders where a command of the CLI comes from', () => {
   expect(getText(rendered)).toBe('/review-pr|Review a pull request|(user)')
   const [builtin] = getSlashMenuItems(withPrompt('/attach'))
   expect(getText(renderSlashItem(builtin, false))).toBe('Attach file…|Attach a workspace file to the next prompt')
+})
+
+test('renders the switch of the fast mode action', () => {
+  const [off] = getSlashMenuItems(withPrompt('/fast'))
+  const renderedOff = renderSlashItem(off, true)
+  expect(renderedOff.node.ariaChecked).toBe(false)
+  expect(renderedOff.children.at(-1)?.node.className).toBe('ClaudeModelSwitch')
+  const [on] = getSlashMenuItems({ ...withPrompt('/fast'), selectedFastMode: true })
+  const renderedOn = renderSlashItem(on, false)
+  expect(renderedOn.node.ariaChecked).toBe(true)
+  expect(renderedOn.children.at(-1)?.node.className).toBe('ClaudeModelSwitch ClaudeModelSwitchOn')
+  // Items without a switch have no checked state.
+  const [attach] = getSlashMenuItems(withPrompt('/attach'))
+  expect(renderSlashItem(attach, false).node).not.toHaveProperty('ariaChecked')
 })

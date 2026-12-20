@@ -74,6 +74,13 @@ void test('turns on Ultracode with the settings of the Claude CLI only when it i
   assert.equal(getClaudeArgs({ ultracode: false }).includes('--settings'), false)
 })
 
+void test('turns on fast mode with the settings of the Claude CLI only when it is chosen', () => {
+  assert.deepEqual(getClaudeArgs({ fastMode: true }).slice(-2), ['--settings', '{"fastMode":true}'])
+  assert.equal(getClaudeArgs({ fastMode: false }).includes('--settings'), false)
+  // Both settings are passed together, since the CLI reads one --settings.
+  assert.deepEqual(getClaudeArgs({ fastMode: true, ultracode: true }).slice(-2), ['--settings', '{"ultracode":true,"fastMode":true}'])
+})
+
 void test('passes the chosen model and effort to the Claude CLI', () => {
   assert.deepEqual(getClaudeArgs({ effort: 'medium', model: 'opus' }).slice(-4), ['--model', 'opus', '--effort', 'medium'])
   assert.deepEqual(getClaudeArgs({ model: 'sonnet', permissionMode: 'plan', sessionId: 'session-1' }).slice(-6), [

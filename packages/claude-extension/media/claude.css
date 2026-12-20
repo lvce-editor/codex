@@ -2805,6 +2805,11 @@ extension. */
   flex-shrink: 0;
 }
 
+/* The switch of an action that turns a mode on or off, such as fast mode. */
+.ClaudeSlashItem .ClaudeModelSwitch {
+  align-self: center;
+}
+
 .ClaudeMentionMenu {
   background: var(--MenuBackground, #252526);
   border: 1px solid var(--InputBorder, #3c3c3c);

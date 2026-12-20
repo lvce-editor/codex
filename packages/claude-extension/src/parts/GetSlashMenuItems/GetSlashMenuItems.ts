@@ -22,6 +22,7 @@ export const getSlashMenuItems = (state: Readonly<ClaudeViewState>): readonly Sl
     .filter((command) => (query ? matchesQuery(command, query) : !command.filterOnly))
     .map(
       (command): SlashMenuItem => ({
+        ...(command.id === 'fastMode' && { checked: state.selectedFastMode }),
         description: command.description,
         id: command.id,
         label: command.label,
