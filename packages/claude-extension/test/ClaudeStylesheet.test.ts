@@ -186,3 +186,15 @@ test('takes a hierarchy of text colors from the theme instead of one grey', asyn
   // The secondary text color no longer falls back to a fixed grey.
   expect(css).not.toContain('var(--DescriptionForeground, #9d9d9d)')
 })
+
+test('fades the top and bottom edges of the transcript only while more content is beyond them', async () => {
+  const stylesheetUrl = new URL('../media/claude.css', import.meta.url)
+  const css = await readFile(stylesheetUrl, 'utf8')
+
+  // The transcript itself has no mask, so a short chat is not faded.
+  expect(getRuleBody(css, '.ClaudeTranscript')).not.toContain('mask-image')
+  expect(getRuleBody(css, '.ClaudeTranscriptMoreAbove')).toContain('linear-gradient(to bottom, transparent, #000 24px);')
+  expect(getRuleBody(css, '.ClaudeTranscriptMoreBelow')).toContain('linear-gradient(to bottom, #000 calc(100% - 24px), transparent);')
+  // With content on both edges, both fades apply.
+  expect(getRuleBody(css, '.ClaudeTranscriptMoreAbove.ClaudeTranscriptMoreBelow')).toContain('#000 24px, #000 calc(100% - 24px), transparent);')
+})
