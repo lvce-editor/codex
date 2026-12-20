@@ -1786,11 +1786,17 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
   const setComposerFocused = async (focused: boolean): Promise<void> => {
     const historyKeysBefore = JSON.stringify(getPromptHistoryKeyContext(state, promptHistory))
     state.composerFocused = focused
+    // Typing goes to the prompt once it has the focus, so a session history
+    // that covers the prompt closes.
+    const closesHistory = focused && state.historyVisible
+    if (closesHistory) {
+      state.historyVisible = false
+    }
     if (focused) {
       // For example whether Enter sends the prompt.
       await loadSettings()
     }
-    if (historyKeysBefore !== JSON.stringify(getPromptHistoryKeyContext(state, promptHistory))) {
+    if (closesHistory || historyKeysBefore !== JSON.stringify(getPromptHistoryKeyContext(state, promptHistory))) {
       requestRerender()
     }
   }
@@ -2460,25 +2466,29 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         await choosePlan(option)
       }
     },
+    // Like Escape in the Claude Code VS Code extension, closing a popup returns
+    // the focus to the prompt instead of leaving it on the button that opened it.
     closeAddMenu(): void {
       state.addMenu = closedAddMenu
-      requestRerender()
+      instance.focusInput()
     },
     // The first Escape clears the search, the next one closes the session
-    // history.
+    // history and focuses the prompt. The search keeps the focus while it has a
+    // filter.
     closeHistory(): void {
       if (state.historyFilter) {
         state.historyFilter = ''
         state.historySelectedIndex = 0
+        requestRerender()
       } else {
         state.historyVisible = false
+        instance.focusInput()
       }
-      requestRerender()
     },
     // Keeps the typed text, but hides the picker until the prompt changes.
     closeMentionMenu(): void {
       state.mentionMenu = { ...state.mentionMenu, dismissedPrompt: state.prompt }
-      requestRerender()
+      instance.focusInput()
     },
     // A click outside of an open menu closes it, and the prompt keeps its text.
     closeMenus(): void {
@@ -2501,17 +2511,17 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     },
     closeModelMenu(): void {
       state.modelMenu = closedModelMenu
-      requestRerender()
+      instance.focusInput()
     },
     closePermissionMenu(): void {
       state.permissionMenu = closedPermissionMenu
       state.modelMenu = closedModelMenu
-      requestRerender()
+      instance.focusInput()
     },
     // Keeps the prompt, but hides its menu until the prompt changes.
     closeSlashMenu(): void {
       state.slashMenu = { ...state.slashMenu, dismissedPrompt: state.prompt }
-      requestRerender()
+      instance.focusInput()
     },
     // The report stays for the next time the panel opens, while it reads the
     // usage again.
