@@ -106,6 +106,11 @@ export interface MockClaudeData {
   readonly hang?: boolean
   readonly isError?: boolean
   readonly login?: MockLogin
+  /**
+  The models of the initialize control response of the mock CLI, such as
+  mockInitializeModels. Without them, the response has no models.
+  */
+  readonly models?: readonly unknown[]
   readonly notInstalled?: boolean
   /**
   Stream-json events of the nth prompt of a CLI process, instead of events. The
@@ -778,6 +783,23 @@ export const answerAfterRender: Readonly<MockClaudeData> = {
   chunks: [answerAfterRenderText],
   delayMs: 100,
 }
+
+/**
+The models that the initialize response of Claude CLI 2.1.353 lists before the
+first prompt, with the models that the CLI resolves them to.
+*/
+export const mockInitializeModels: readonly unknown[] = [
+  {
+    description: 'Opus 5.5 · For complex work and everyday tasks',
+    displayName: 'Default (recommended)',
+    resolvedModel: 'claude-opus-5-5',
+    value: 'default',
+  },
+  { description: 'For complex work and everyday tasks', displayName: 'Opus 5.5', resolvedModel: 'claude-opus-5-5', value: 'opus' },
+  { description: 'For your toughest challenges', displayName: 'Fable 5.2', resolvedModel: 'claude-fable-5-2', value: 'fable' },
+  { description: 'Most efficient for simpler tasks', displayName: 'Sonnet 5.5', resolvedModel: 'claude-sonnet-5-5', value: 'sonnet' },
+  { description: 'Fastest for quick answers', displayName: 'Haiku 5.5', resolvedModel: 'claude-haiku-5-5', value: 'haiku' },
+]
 
 export const useMockDataAndShowClaude = async (Command: Command, data: Readonly<MockClaudeData> = {}): Promise<void> => {
   await Command.executeExtensionCommand('claude.show', data)

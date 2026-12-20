@@ -2,6 +2,7 @@
 
 import { expect, test } from '@jest/globals'
 import { claudeEfforts, claudeModels, closedModelMenu, findClaudeEffort, findClaudeModel } from '../src/parts/ClaudeModels/ClaudeModels.ts'
+import { getCliResolvedModels } from '../src/parts/GetCliResolvedModels/GetCliResolvedModels.ts'
 import { getModelButtonLabel } from '../src/parts/GetModelButtonLabel/GetModelButtonLabel.ts'
 import { getModelChoice } from '../src/parts/GetModelChoice/GetModelChoice.ts'
 import { getModelDisplayName } from '../src/parts/GetModelDisplayName/GetModelDisplayName.ts'
@@ -139,4 +140,48 @@ test('describes the Mode button tooltip with the mode and the switch hint', () =
   expect(getPermissionButtonTitle('')).toBe(
     'Runs what it judges lower-risk, blocks the rest, rarely asks. Click to change, or press Shift+Tab to switch.',
   )
+})
+
+const initializeModels = [
+  {
+    description: 'Opus 5.5 · For complex work and everyday tasks',
+    displayName: 'Default (recommended)',
+    resolvedModel: 'claude-opus-5-5',
+    value: 'default',
+  },
+  { description: 'For complex work and everyday tasks', displayName: 'Opus 5.5', resolvedModel: 'claude-opus-5-5', value: 'opus' },
+  { description: 'For your toughest challenges', displayName: 'Fable 5.2', resolvedModel: 'claude-fable-5-2', value: 'fable' },
+  { description: 'Some other model', displayName: 'Mystery', resolvedModel: 'claude-mystery-1', value: 'mystery' },
+  { description: '', displayName: 'Sonnet', resolvedModel: '', value: 'sonnet' },
+]
+
+test('maps the models of the initialize response to the model choices', () => {
+  expect(getCliResolvedModels(initializeModels)).toEqual({ '': 'claude-opus-5-5', fable: 'claude-fable-5-2', opus: 'claude-opus-5-5' })
+  expect(getCliResolvedModels([])).toEqual({})
+})
+
+test('names the Model menu rows with the versions before the first prompt', () => {
+  const items = getModelMenuItems('', '', getCliResolvedModels(initializeModels))
+  const models = items.filter((item) => item.group === 'model')
+  expect(models.map((item) => [item.label, item.description])).toEqual([
+    ['Default (recommended)', 'Opus 5.5'],
+    ['Opus 5.5', 'For complex work and everyday tasks'],
+    ['Fable 5.2', 'For your toughest challenges'],
+    ['Sonnet', 'Most efficient for simpler tasks'],
+    ['Haiku', 'Fastest for quick answers'],
+  ])
+})
+
+test('labels the Model button with the version before the first prompt and the effort', () => {
+  const resolved = getCliResolvedModels(initializeModels)
+  expect(getModelButtonLabel('', '', resolved)).toBe('Opus 5.5')
+  expect(getModelButtonLabel('', 'high', resolved)).toBe('Opus 5.5 High')
+  expect(getModelButtonLabel('opus', 'high', resolved)).toBe('Opus 5.5 High')
+})
+
+test('keeps the built-in names when the initialize response lists no models', () => {
+  const items = getModelMenuItems('', '', getCliResolvedModels([]))
+  expect(items[0]).toMatchObject({ description: 'The default model of the Claude CLI', label: 'Default (recommended)' })
+  expect(items[1]).toMatchObject({ description: 'For complex work and everyday tasks', label: 'Opus' })
+  expect(getModelButtonLabel('', '', {})).toBe('Default')
 })
