@@ -15,6 +15,7 @@ export const test: Test = async ({ Command, expect, Locator }) => {
 
   const status = Locator('.ClaudeRunStatus')
   const error = Locator('.ClaudeEntry .ClaudeErrorMessage')
-  await expect(status).toHaveText('Failed')
+  // The error row says that the turn failed, without a separate Failed label.
+  await expect(status).toHaveCount(0)
   await expect(error).toHaveText('Not logged in. Run claude login.')
 }

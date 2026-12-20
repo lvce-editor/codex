@@ -160,7 +160,14 @@ test('renders run errors', () => {
     ],
   }
 
-  expect(getTexts(state)).toEqual(expect.arrayContaining(['Failed', 'Claude Code is not logged in.', 'Not logged in · Please run /login']))
+  // One error row: the message of the CLI first, the friendly text as a hint,
+  // and no separate Failed label.
+  const texts = getTexts(state)
+  expect(texts).toEqual(expect.arrayContaining(['Not logged in · Please run /login', 'Claude Code is not logged in.', 'Copy error', 'Try again']))
+  expect(texts.indexOf('Not logged in · Please run /login')).toBeLessThan(texts.indexOf('Claude Code is not logged in.'))
+  expect(texts).not.toContain('Failed')
+  expect(findByClass(state, 'ClaudeRunStatus')).toHaveLength(0)
+  expect(findByClass(state, 'ClaudeErrorRow')).toHaveLength(1)
   expect(findByClass(state, 'ClaudeEntryError-notLoggedIn')).toHaveLength(1)
 })
 
