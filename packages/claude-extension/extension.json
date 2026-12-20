@@ -66,6 +66,11 @@
       },
       "description": "Environment variables for the Claude Code CLI, as a list of { \"name\", \"value\" } objects."
     },
+    "claude.archiveInactiveSessions": {
+      "type": "boolean",
+      "default": true,
+      "description": "Move chats that were not used for 14 days into a collapsed Archived sessions group in the session history. Bookmarked chats are never archived."
+    },
     "claude.attachOpenFile": {
       "type": "boolean",
       "default": true,
