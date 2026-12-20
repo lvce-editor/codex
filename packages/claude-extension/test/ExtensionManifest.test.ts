@@ -93,6 +93,14 @@ test('gives the arrow keys of open menus, cards and the session history priority
   expect(commands.slice(firstPromptHistoryIndex)).toEqual(['claude.promptHistory.down', 'claude.promptHistory.up'])
 })
 
+test('declares the Logout and Show Logs commands with their activation events', async () => {
+  const manifest = JSON.parse(await readFile(new URL('../extension.json', import.meta.url), 'utf8'))
+  const labels = new Map(manifest.commands.map((command: { readonly id: string; readonly label: string }) => [command.id, command.label]))
+  expect(labels.get('claude.logout')).toBe('Claude Code: Logout')
+  expect(labels.get('claude.showLogs')).toBe('Claude Code: Show Logs')
+  expect(manifest.activation).toEqual(expect.arrayContaining(['onCommand:claude.logout', 'onCommand:claude.showLogs']))
+})
+
 test('declares the settings of the Claude view with their defaults', async () => {
   const manifestUrl = new URL('../extension.json', import.meta.url)
   const manifest = JSON.parse(await readFile(manifestUrl, 'utf8'))

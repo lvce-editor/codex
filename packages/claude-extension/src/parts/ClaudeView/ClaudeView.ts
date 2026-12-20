@@ -64,6 +64,10 @@ export const view: InstanceView<ActiveClaudeViewInstance, Readonly<ClaudeViewSta
       instance.closeHooksDialog()
       return instance
     },
+    'claude.logout': async (instance) => {
+      await instance.logout()
+      return instance
+    },
     'claude.mentionMenu.accept': (instance) => {
       instance.acceptMentionMenu()
       return instance
@@ -210,6 +214,10 @@ export const view: InstanceView<ActiveClaudeViewInstance, Readonly<ClaudeViewSta
     },
     'claude.refreshAccount': async (instance) => {
       await instance.refreshAccount()
+      return instance
+    },
+    'claude.showLogs': async (instance) => {
+      await instance.showLogs()
       return instance
     },
     'claude.showUsage': (instance) => {

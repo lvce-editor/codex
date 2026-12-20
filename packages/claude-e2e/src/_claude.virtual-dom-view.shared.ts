@@ -116,6 +116,8 @@ export interface MockClaudeData {
   readonly hooksError?: string
   readonly isError?: boolean
   readonly login?: MockLogin
+  // How `claude auth logout` ends, see MockLogin. Without an exitCode it succeeds.
+  readonly logout?: MockLogin
   /**
   The models of the initialize control response of the mock CLI, such as
   mockInitializeModels. Without them, the response has no models.
@@ -860,6 +862,14 @@ export const submitPrompt = async (Command: Command, value: string): Promise<voi
 
 export const focusPrompt = async (Command: Command): Promise<void> => {
   await Command.execute('Viewlet.executeViewletCommand', await getViewUid(Command), 'handleFocus', 'prompt')
+}
+
+/**
+Reports a blur of the prompt to the view, as when a click on a button of the
+composer takes the focus from the prompt.
+*/
+export const blurPrompt = async (Command: Command): Promise<void> => {
+  await Command.execute('Viewlet.executeViewletCommand', await getViewUid(Command), 'handleBlur', 'prompt')
 }
 
 /**

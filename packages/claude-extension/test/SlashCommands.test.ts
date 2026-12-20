@@ -112,7 +112,7 @@ test('lists every command for a bare slash and filters by the query', () => {
 test('stays closed for a dismissed prompt until the prompt changes', () => {
   const state = {
     ...withPrompt('/mo'),
-    slashMenu: { dismissedPrompt: '/mo', selectedIndex: 0 },
+    slashMenu: { dismissedPrompt: '/mo', openedByButton: false, selectedIndex: 0 },
   }
   expect(getSlashMenuItems(state)).toEqual([])
   expect(isSlashMenuOpen(state)).toBe(false)

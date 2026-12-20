@@ -89,6 +89,7 @@ import { getInitialPermissionIndex } from '../GetInitialPermissionIndex/GetIniti
 import { getItemAt } from '../GetItemAt/GetItemAt.ts'
 import { getLastMessageSelector } from '../GetLastMessageSelector/GetLastMessageSelector.ts'
 import { getLineCount } from '../GetLineCount/GetLineCount.ts'
+import { getLogsText } from '../GetLogsText/GetLogsText.ts'
 import { getMarkdownCodeBlocks } from '../GetMarkdownCodeBlocks/GetMarkdownCodeBlocks.ts'
 import { getMentionMenuItems } from '../GetMentionMenuItems/GetMentionMenuItems.ts'
 import { getMentionQuery } from '../GetMentionQuery/GetMentionQuery.ts'
@@ -130,6 +131,7 @@ import { hasEntryErrorRow } from '../HasEntryErrorRow/HasEntryErrorRow.ts'
 import { closedHooksDialog, hooksDialogContextKey, hooksDialogFocusSelector, hooksDocsUrl } from '../HooksDialog/HooksDialog.ts'
 import { createInitialState } from '../InitialState/InitialState.ts'
 import { insertMention } from '../InsertMention/InsertMention.ts'
+import { insertSlashCommand } from '../InsertSlashCommand/InsertSlashCommand.ts'
 import { isAddMenuItemId } from '../IsAddMenuItemId/IsAddMenuItemId.ts'
 import { isMentionMenuOpen } from '../IsMentionMenuOpen/IsMentionMenuOpen.ts'
 import { isMessageActionEnabled } from '../IsMessageActionEnabled/IsMessageActionEnabled.ts'
@@ -199,6 +201,7 @@ import { canCopyResponse } from '../RenderResponseFooter/RenderResponseFooter.ts
 import { replaceSlashQuery } from '../ReplaceSlashQuery/ReplaceSlashQuery.ts'
 import { setQuestionOtherText } from '../SetQuestionOtherText/SetQuestionOtherText.ts'
 import { showErrorLogs } from '../ShowErrorLogs/ShowErrorLogs.ts'
+import { showOutput } from '../ShowOutput/ShowOutput.ts'
 import {
   cliCommandPrefix,
   closedSlashMenu,
@@ -287,6 +290,8 @@ export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
   readonly jumpToLatest: () => void
   // Denies the plan, so Claude keeps planning.
   readonly keepPlanning: () => Promise<void>
+  // Runs `claude auth logout` and shows the sign-in state, or why it failed.
+  readonly logout: () => Promise<void>
   readonly mentionFile: () => Promise<void>
   readonly moveAddMenuSelection: (delta: number) => void
   readonly moveHistorySelection: (delta: number) => void
@@ -325,6 +330,9 @@ export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
   readonly setComponentState: (state: Readonly<ClaudeViewState>) => void
   // Opens the Hooks dialog of the /hooks command and reads the hooks again.
   readonly showHooks: () => Promise<void>
+  // Writes the stderr of the Claude CLI processes to the Claude output channel
+  // and shows it.
+  readonly showLogs: () => Promise<void>
   // Arrow Down in the composer, see the prompt history.
   readonly showNewerPrompt: () => void
   // Shows the turns of the open chat before the shown ones, see OlderMessages.
@@ -361,6 +369,8 @@ export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
   readonly toggleResponseBookmark: (entryId: string) => void
   // Opens or closes the Bookmarks list of the bookmarked answers.
   readonly toggleResponseBookmarks: () => void
+  // Opens or closes the / menu, see the / button of the composer.
+  readonly toggleSlashMenu: () => void
   // Shows or hides the subagent activity of an Agent tool call.
   readonly toggleTool: (toolId: string) => void
   // Clamps or expands a long prompt, see isLongPrompt.
@@ -622,6 +632,8 @@ export const signInPollInterval = 3000
 export const signInTimeout = 10 * 60 * 1000
 
 export const signInTimeoutMessage = 'Signing in did not finish within 10 minutes.'
+
+export const logoutFailedMessage = 'Could not log out of Claude Code:'
 
 export const signInNotLoggedInMessage = '"claude auth status" still reports that Claude Code is not logged in.'
 
@@ -1369,6 +1381,51 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
   }
 
   /**
+  Logs out with `claude auth logout`, like the Logout command of the Claude
+  Code VS Code extension, and reads the account again, which shows the sign-in
+  notice. A failed logout shows why and keeps the account.
+  */
+  const logout = async (): Promise<void> => {
+    // A sign-in that waits for the terminal does not log in again afterwards.
+    signInRequest++
+    state.signIn = idleSignIn
+    try {
+      const client = await getClient()
+      const result = await client.logout()
+      if (disposed) {
+        return
+      }
+      if (result.error) {
+        showError(new Error(`${logoutFailedMessage} ${result.error}`))
+        return
+      }
+    } catch (error) {
+      if (disposed) {
+        return
+      }
+      showError(new Error(`${logoutFailedMessage} ${getErrorMessage(error)}`))
+      return
+    }
+    if (state.error.startsWith(logoutFailedMessage)) {
+      state.error = ''
+    }
+    await loadAccount()
+  }
+
+  // Shows the stderr of the Claude CLI processes in the Output view, or why
+  // it cannot be read, for example when the node process cannot start.
+  const showLogs = async (): Promise<void> => {
+    let text: string
+    try {
+      const client = await getClient()
+      text = getLogsText(await client.getLogs())
+    } catch (error) {
+      text = getErrorMessage(error)
+    }
+    await showOutput(text)
+  }
+
+  /**
   Reads the plan usage for the Account & Usage panel with the /usage command
   of the Claude CLI. The previous report stays visible meanwhile.
   */
@@ -2009,7 +2066,8 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     // keeps showing it.
     const followLines = getLineCount(state.prompt) !== getLineCount(value) && !state.transcriptScrolledUp
     state.prompt = value
-    state.slashMenu = { ...state.slashMenu, selectedIndex: 0 }
+    // Typing ends a menu that the / button opened, see openedByButton.
+    state.slashMenu = { ...state.slashMenu, openedByButton: false, selectedIndex: 0 }
     state.mentionMenu = { ...state.mentionMenu, selectedIndex: 0 }
     if (getSlashQuery(value) !== undefined) {
       void loadCommands()
@@ -2043,7 +2101,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     }
     setPromptHistory(recalled.history)
     state.prompt = recalled.value
-    state.slashMenu = { ...state.slashMenu, selectedIndex: 0 }
+    state.slashMenu = { ...state.slashMenu, openedByButton: false, selectedIndex: 0 }
     if (getSlashQuery(recalled.value) !== undefined) {
       void loadCommands()
     }
@@ -2322,7 +2380,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     state.slashMenu = closedSlashMenu
     const textBefore = replaceSlashQuery(state.prompt, '')
     if (needsCommandArgument(command.argumentHint) || textBefore.trim()) {
-      state.prompt = replaceSlashQuery(state.prompt, `/${command.name} `)
+      state.prompt = insertSlashCommand(state.prompt, `/${command.name} `)
       // The context change requests focus for the prompt, also after a click
       // on the menu.
       newChatFocusToggle = !newChatFocusToggle
@@ -2585,13 +2643,15 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     [historyFilterName, handleHistoryFilterEvent],
   ])
 
-  // The buttons of the dialogs over the chat, by name.
-  const dialogButtonHandlers = new Map<string, () => Promise<void> | void>([
+  // The buttons of the dialogs over the chat and the / button of the
+  // composer, by name.
+  const buttonClickHandlers = new Map<string, () => Promise<void> | void>([
     ['closeExportDialog', (): void => instance.closeExportDialog()],
     ['copyExport', copyExport],
     ['saveExport', saveExport],
     ['closeFeedbackDialog', (): void => instance.closeFeedbackDialog()],
     ['sendFeedback', sendFeedback],
+    ['toggleSlashMenu', (): void => instance.toggleSlashMenu()],
   ])
 
   const instance: ActiveClaudeViewInstance = {
@@ -2761,7 +2821,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       state.modelMenu = closedModelMenu
       state.permissionMenu = closedPermissionMenu
       if (slashMenuOpen) {
-        state.slashMenu = { ...state.slashMenu, dismissedPrompt: state.prompt }
+        state.slashMenu = { ...state.slashMenu, dismissedPrompt: state.prompt, openedByButton: false }
       }
       requestRerender()
     },
@@ -2780,7 +2840,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     },
     // Keeps the prompt, but hides its menu until the prompt changes.
     closeSlashMenu(): void {
-      state.slashMenu = { ...state.slashMenu, dismissedPrompt: state.prompt }
+      state.slashMenu = { ...state.slashMenu, dismissedPrompt: state.prompt, openedByButton: false }
       instance.focusInput()
     },
     closeUsagePanel(): void {
@@ -2983,10 +3043,11 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       if (event.type !== 'click' || handleResponseBookmarkClick(name)) {
         return
       }
-      // The buttons of the Export session and Feedback dialogs.
-      const dialogButtonHandler = dialogButtonHandlers.get(name)
-      if (dialogButtonHandler) {
-        await dialogButtonHandler()
+      // The buttons of the Export session and Feedback dialogs, and the /
+      // button of the composer.
+      const buttonClickHandler = buttonClickHandlers.get(name)
+      if (buttonClickHandler) {
+        await buttonClickHandler()
         return
       }
       switch (name) {
@@ -3139,6 +3200,9 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     },
     async keepPlanning(): Promise<void> {
       await answerPlan({ kind: 'keepPlanning' })
+    },
+    async logout(): Promise<void> {
+      await logout()
     },
     async mentionFile(): Promise<void> {
       await pickFile('Mention a file', (path) => {
@@ -3635,6 +3699,9 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       requestRerender()
       await loadHooks()
     },
+    async showLogs(): Promise<void> {
+      await showLogs()
+    },
     showNewerPrompt(): void {
       showRecalledPrompt(recallPromptHistoryDown(promptHistory))
     },
@@ -3866,6 +3933,34 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         state.historyVisible = false
       }
       requestRerender()
+    },
+    // The / button opens the / menu as if a slash was typed: an empty prompt
+    // becomes "/", so that typing filters the commands. A prompt with text
+    // keeps it, and the menu lists the commands of a bare slash. The prompt
+    // gets the focus, so that the arrow keys, Enter and Escape work in the menu.
+    toggleSlashMenu(): void {
+      if (isSlashMenuOpen(state)) {
+        instance.closeSlashMenu()
+        return
+      }
+      state.addMenu = closedAddMenu
+      state.historyVisible = false
+      state.messageMenu = closedMessageMenu
+      state.modelMenu = closedModelMenu
+      state.permissionMenu = closedPermissionMenu
+      if (isMentionMenuOpen(state)) {
+        state.mentionMenu = { ...state.mentionMenu, dismissedPrompt: state.prompt }
+      }
+      if (state.prompt) {
+        state.slashMenu = { dismissedPrompt: '', openedByButton: true, selectedIndex: 0 }
+      } else {
+        state.prompt = '/'
+        state.slashMenu = closedSlashMenu
+        // The prompt field may have the focus, see promptRevision.
+        state.promptRevision++
+      }
+      void loadCommands()
+      instance.focusInput()
     },
     toggleTool(toolId: string): void {
       if (!toolId) {
