@@ -21,9 +21,10 @@ export const test: Test = async ({ Command, expect, Locator }) => {
 
   const entry = Locator('.ClaudeEntryError-notLoggedIn')
   const error = entry.locator('.ClaudeErrorMessage')
-  const detail = entry.locator('.ClaudeErrorDetail')
+  const hint = entry.locator('.ClaudeErrorHint')
   const output = entry.locator('.ClaudeAssistantText')
-  await expect(error).toContainText('Claude Code is not logged in')
-  await expect(detail).toHaveText('Not logged in · Please run /login')
+  // The message of the CLI is the headline; the friendly text says how to log in.
+  await expect(error).toHaveText('Not logged in · Please run /login')
+  await expect(hint).toContainText('Claude Code is not logged in')
   await expect(output).toHaveCount(0)
 }
