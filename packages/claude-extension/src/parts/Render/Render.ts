@@ -75,6 +75,7 @@ import { getToolBadge, type ToolBadgeKind } from '../GetToolBadge/GetToolBadge.t
 import { getToolDetail } from '../GetToolDetail/GetToolDetail.ts'
 import { getToolFileTarget } from '../GetToolFileTarget/GetToolFileTarget.ts'
 import { getToolPathSummary } from '../GetToolPathSummary/GetToolPathSummary.ts'
+import { getToolResultTable } from '../GetToolResultTable/GetToolResultTable.ts'
 import { getToolSummary } from '../GetToolSummary/GetToolSummary.ts'
 import { getUnavailableNotice } from '../GetUnavailableNotice/GetUnavailableNotice.ts'
 import { getUsageBanner } from '../GetUsageBanner/GetUsageBanner.ts'
@@ -123,7 +124,7 @@ import { renderResponseFooter } from '../RenderResponseFooter/RenderResponseFoot
 import { renderSlashMenu } from '../RenderSlashMenu/RenderSlashMenu.ts'
 import { renderThinkingBlock } from '../RenderThinkingBlock/RenderThinkingBlock.ts'
 import { renderTodoCard } from '../RenderTodoCard/RenderTodoCard.ts'
-import { renderToolResult, getToggleToolResultName, getToolResultKey } from '../RenderToolResult/RenderToolResult.ts'
+import { renderToolResult, renderToolResultTable, getToggleToolResultName, getToolResultKey } from '../RenderToolResult/RenderToolResult.ts'
 import { renderUltracodeItem } from '../RenderUltracodeItem/RenderUltracodeItem.ts'
 import { renderUnavailable } from '../RenderUnavailable/RenderUnavailable.ts'
 import { renderUsageBanner } from '../RenderUsageBanner/RenderUsageBanner.ts'
@@ -573,8 +574,21 @@ const renderEditCard = (block: Readonly<ToolBlock>, status: ToolBlock['status'],
 
 export const getToggleToolName = (id: string): string => `toggleTool:${id}`
 
-const renderToolResultOf = (block: Readonly<ToolBlock>, expandedTools: readonly string[]): TreeNode[] =>
-  block.result ? renderToolResult(block.result, getToggleToolResultName(block.id), expandedTools.includes(getToolResultKey(block.id))) : []
+// The tool names of MCP servers start with this prefix, such as mcp__github__create_issue.
+const mcpToolNamePrefix = 'mcp__'
+
+const renderToolResultOf = (block: Readonly<ToolBlock>, expandedTools: readonly string[]): TreeNode[] => {
+  if (!block.result) {
+    return []
+  }
+  // A successful MCP tool that returns a flat JSON object shows its properties
+  // as a table. Other results, and failed ones, keep their text.
+  const rows = block.name.startsWith(mcpToolNamePrefix) && block.status !== 'error' ? getToolResultTable(block.result) : undefined
+  if (rows) {
+    return [renderToolResultTable(rows)]
+  }
+  return renderToolResult(block.result, getToggleToolResultName(block.id), expandedTools.includes(getToolResultKey(block.id)))
+}
 
 export const renderToolCall = (block: Readonly<ToolBlock>, entryStatus: RunStatus, expandedTools: readonly string[] = [], cwd = ''): TreeNode => {
   const status = getToolStatus(block, entryStatus)
