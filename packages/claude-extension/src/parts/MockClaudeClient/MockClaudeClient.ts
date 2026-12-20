@@ -24,7 +24,7 @@ export const createMockClaudeClient = (data: Readonly<MockClaudeData>): ClaudeCl
     return runner.start(options)
   }
   return {
-    answerPermission: async (runId, requestId, decision, feedback) => runner.answerPermission(runId, requestId, decision, feedback),
+    answerPermission: async (runId, requestId, decision, feedback, scope) => runner.answerPermission(runId, requestId, decision, feedback, scope),
     answerPlan: async (runId, requestId, decision) => runner.answerPlan(runId, requestId, decision),
     answerQuestion: async (runId, requestId, answers) => runner.answerQuestion(runId, requestId, answers),
     dispose: async (): Promise<void> => {

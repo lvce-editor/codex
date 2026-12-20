@@ -2,7 +2,7 @@ import { expect, test } from '@jest/globals'
 import { VirtualDomElements } from '@lvce-editor/virtual-dom-worker'
 import type { TreeNode } from '../src/parts/VirtualDom/VirtualDom.ts'
 import { flatten } from '../src/parts/Flatten/Flatten.ts'
-import { getTableAlignments, splitTableRow } from '../src/parts/Markdown/Markdown.ts'
+import { getHeadingClassName, getTableAlignments, splitTableRow } from '../src/parts/Markdown/Markdown.ts'
 import { renderMarkdown } from '../src/parts/RenderMarkdown/RenderMarkdown.ts'
 
 const nodes = (markdown: string): readonly Readonly<Record<string, unknown>>[] =>
@@ -372,6 +372,30 @@ test('renders inline code inside bold text without backticks', () => {
 test('renders inline code inside a heading', () => {
   expect(types('## Using `add`')).toEqual([VirtualDomElements.H3, VirtualDomElements.Code])
   expect(texts('## Using `add`')).toEqual(['Using ', 'add'])
+})
+
+test('gives each heading level its own size class', () => {
+  expect(getHeadingClassName(1)).toBe('ClaudeMarkdownHeading ClaudeMarkdownHeading1')
+  expect(getHeadingClassName(2)).toBe('ClaudeMarkdownHeading ClaudeMarkdownHeading2')
+  expect(getHeadingClassName(3)).toBe('ClaudeMarkdownHeading ClaudeMarkdownHeading3')
+  expect(getHeadingClassName(4)).toBe('ClaudeMarkdownHeading ClaudeMarkdownHeading4')
+})
+
+test('renders levels 5 and 6 with the smallest heading size', () => {
+  expect(getHeadingClassName(5)).toBe('ClaudeMarkdownHeading ClaudeMarkdownHeading4')
+  expect(getHeadingClassName(6)).toBe('ClaudeMarkdownHeading ClaudeMarkdownHeading4')
+})
+
+test('renders the heading level class on the heading element', () => {
+  const markdown = ['# One', '## Two', '### Three', '#### Four', '###### Six'].join('\n')
+  const headings = nodes(markdown).filter((node: Readonly<Record<string, unknown>>) => String(node.className).startsWith('ClaudeMarkdownHeading'))
+  expect(headings.map((node: Readonly<Record<string, unknown>>) => node.className)).toEqual([
+    'ClaudeMarkdownHeading ClaudeMarkdownHeading1',
+    'ClaudeMarkdownHeading ClaudeMarkdownHeading2',
+    'ClaudeMarkdownHeading ClaudeMarkdownHeading3',
+    'ClaudeMarkdownHeading ClaudeMarkdownHeading4',
+    'ClaudeMarkdownHeading ClaudeMarkdownHeading4',
+  ])
 })
 
 test('keeps an unclosed backtick as text and still renders bold after it', () => {
