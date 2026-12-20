@@ -105,6 +105,11 @@ export interface MockClaudeData {
   readonly isError?: boolean
   readonly login?: MockLogin
   readonly notInstalled?: boolean
+  /**
+  Stream-json events of the nth prompt of a CLI process, instead of events. The
+  prompts after the list use events, so a retry of a failed prompt can succeed.
+  */
+  readonly promptEvents?: readonly (readonly unknown[])[]
   readonly resultText?: string
   /**
   Why the mock `claude --rewind-files` fails.
