@@ -4192,7 +4192,8 @@ wraps below them. */
   background: var(--ListInactiveSelectionBackground, #37373d);
 }
 
-.ClaudeFeedbackOverlay {
+.ClaudeFeedbackOverlay,
+.ClaudeExportOverlay {
   align-items: flex-start;
   background: rgb(0 0 0 / 0.4);
   box-sizing: border-box;
@@ -4204,11 +4205,13 @@ wraps below them. */
   z-index: 30;
 }
 
-.ClaudeFeedbackOverlayHidden {
+.ClaudeFeedbackOverlayHidden,
+.ClaudeExportOverlayHidden {
   display: none;
 }
 
-.ClaudeFeedbackDialog {
+.ClaudeFeedbackDialog,
+.ClaudeExportDialog {
   background: var(--MenuBackground, #252526);
   border: 1px solid var(--MenuBorder, #454545);
   border-radius: 6px;
@@ -4223,19 +4226,22 @@ wraps below them. */
   width: 420px;
 }
 
-.ClaudeFeedbackHeader {
+.ClaudeFeedbackHeader,
+.ClaudeExportHeader {
   align-items: center;
   display: flex;
   justify-content: space-between;
 }
 
-.ClaudeFeedbackTitle {
+.ClaudeFeedbackTitle,
+.ClaudeExportTitle {
   font-size: 15px;
   font-weight: 600;
   margin: 0;
 }
 
-.ClaudeFeedbackClose {
+.ClaudeFeedbackClose,
+.ClaudeExportClose {
   align-items: center;
   background: transparent;
   border: none;
@@ -4250,12 +4256,14 @@ wraps below them. */
   width: 22px;
 }
 
-.ClaudeFeedbackClose::before {
+.ClaudeFeedbackClose::before,
+.ClaudeExportClose::before {
   content: '×';
   line-height: 1;
 }
 
-.ClaudeFeedbackClose:hover {
+.ClaudeFeedbackClose:hover,
+.ClaudeExportClose:hover {
   background: var(--ToolbarHoverBackground, rgb(90 93 94 / 0.31));
   color: inherit;
 }
@@ -4314,6 +4322,44 @@ wraps below them. */
 }
 
 .ClaudeFeedbackSend[disabled] {
+  cursor: default;
+  opacity: 0.5;
+}
+
+.ClaudeExportMessage {
+  color: var(--ClaudeSecondaryForeground);
+  font-size: 12px;
+}
+
+.ClaudeExportError {
+  color: var(--ErrorForeground, #f48771);
+}
+
+/* Like the Claude Code VS Code extension, the actions are stacked full-width
+   buttons, with Close as the primary one. */
+.ClaudeExportActions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ClaudeExportButton {
+  background: var(--ButtonSecondaryBackground, #3a3d41);
+  border: 1px solid var(--ButtonBorder, transparent);
+  border-radius: 3px;
+  color: var(--ButtonSecondaryForeground, #ffffff);
+  cursor: pointer;
+  font: inherit;
+  padding: 4px 12px;
+  width: 100%;
+}
+
+.ClaudeExportDone {
+  background: var(--ButtonBackground, #0e639c);
+  color: var(--ButtonForeground, #ffffff);
+}
+
+.ClaudeExportButton[disabled] {
   cursor: default;
   opacity: 0.5;
 }
