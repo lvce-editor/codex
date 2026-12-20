@@ -1213,7 +1213,7 @@ test('renders the / menu only for a prompt that matches a command', () => {
       {
         ...createInitialState(),
         prompt: '/',
-        slashMenu: { dismissedPrompt: '/', selectedIndex: 0 },
+        slashMenu: { dismissedPrompt: '/', openedByButton: false, selectedIndex: 0 },
       },
       'ClaudeSlashMenu',
     ),
