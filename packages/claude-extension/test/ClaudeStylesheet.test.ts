@@ -93,20 +93,35 @@ test('draws the wavy date separator lines in the theme color without images', as
   expect(line).not.toContain('url(')
 })
 
-test('floats the Mode menu over the prompt so that opening it does not grow the composer', async () => {
+test('opens the menus in one layer above the composer so that opening them does not move the layout', async () => {
   const stylesheetUrl = new URL('../media/claude.css', import.meta.url)
   const css = await readFile(stylesheetUrl, 'utf8')
   const composer = getRuleBody(css, '.ClaudeComposer')
-  const menu = getRuleBody(css, '.ClaudePermissionMenu')
+  const popup = getRuleBody(css, '.ClaudeComposerPopup')
 
   expect(composer).toContain('position: relative;')
-  // The composer must not clip the menu, which reaches above it.
+  // The composer must not clip the layer, which reaches above it.
   expect(composer).not.toContain('overflow')
-  expect(menu).toContain('position: absolute;')
-  expect(menu).toContain('right: 6px;')
-  expect(menu).toContain('bottom: 38px;')
-  expect(menu).toContain('max-width: calc(100% - 12px);')
-  expect(menu).not.toContain('margin')
+  // The layer ends above the top border of the composer, with its width, and
+  // is capped so that it stays below the header of a short view.
+  expect(popup).toContain('position: absolute;')
+  expect(popup).toContain('bottom: calc(100% + 5px);')
+  expect(popup).toContain('left: -1px;')
+  expect(popup).toContain('right: -1px;')
+  expect(popup).toContain('max-height: min(420px, calc(100cqh - 100% - 57px));')
+  // A long menu scrolls inside the layer.
+  const menus = getRuleBody(css, '.ClaudeComposerPopup > *')
+  expect(menus).toContain('min-height: 0;')
+  expect(menus).toContain('overflow-y: auto;')
+  // The menus themselves are in the flow of the layer, without margins that
+  // would make them narrower than the composer.
+  for (const selector of ['.ClaudeSlashMenu', '.ClaudeMentionMenu', '.ClaudeAddMenu', '.ClaudePermissionMenu', '.ClaudeModelMenu']) {
+    const menu = getRuleBody(css, selector)
+    expect(menu).not.toContain('position:')
+    expect(menu).not.toContain('margin')
+    expect(menu).not.toContain('width')
+    expect(menu).not.toContain('max-height')
+  }
 })
 
 test('colors the outline of the focused prompt by mode, like the Claude Code VS Code extension', async () => {

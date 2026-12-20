@@ -947,8 +947,8 @@ export const renderPromptCache = (state: Readonly<ClaudeViewState>, now: number)
 
 /**
 The Mode menu of the Claude Code VS Code extension. Arrow keys move the
-highlight and Enter chooses it. The stylesheet places it above the Mode
-button, over the prompt, so that opening it does not grow the composer.
+highlight and Enter chooses it. It opens above the composer, see
+renderComposerPopup.
 */
 export const renderPermissionMenu = (state: Readonly<ClaudeViewState>): TreeNode[] => {
   if (!state.permissionMenu.visible) {
@@ -1016,8 +1016,7 @@ export const renderModelButton = (state: Readonly<ClaudeViewState>): TreeNode =>
 /**
 The Model menu: the models with their descriptions, then the effort levels as
 one compact row. Arrow keys move the highlight through both and Enter chooses
-it. The stylesheet places it above the Model button, over the prompt, so that
-opening it does not grow the composer.
+it. It opens above the composer, see renderComposerPopup.
 */
 export const renderModelMenu = (state: Readonly<ClaudeViewState>): TreeNode[] => {
   if (!state.modelMenu.visible) {
@@ -1080,6 +1079,28 @@ export const renderAddButton = (state: Readonly<ClaudeViewState>): TreeNode =>
     },
   )
 
+/**
+The menus of the composer: the / menu, the @ picker, the + menu and the Mode
+and Model menus. Like the popups of the Claude Code VS Code extension, they
+float in one layer above the composer, with its width, so that opening or
+closing a menu moves neither the composer nor the transcript. The layer exists
+only while a menu is open. The stylesheet caps its height, and a longer menu
+scrolls inside it.
+*/
+export const renderComposerPopup = (state: Readonly<ClaudeViewState>): TreeNode[] => {
+  const menus = [
+    ...renderSlashMenu(state),
+    ...renderMentionMenu(state),
+    ...renderAddMenu(state),
+    ...renderPermissionMenu(state),
+    ...renderModelMenu(state),
+  ]
+  if (menus.length === 0) {
+    return []
+  }
+  return [div('ClaudeComposerPopup', menus)]
+}
+
 export const renderComposer = (state: Readonly<ClaudeViewState>, now: number): TreeNode => {
   const busy = isBusy(state)
   const stopLabel = state.stopping ? 'Stopping…' : 'Stop'
@@ -1106,11 +1127,6 @@ export const renderComposer = (state: Readonly<ClaudeViewState>, now: number): T
     }),
     ...(state.error ? [paragraph('ClaudeErrorMessage', state.error)] : []),
     ...(state.info ? [paragraph('ClaudeInfoMessage', state.info)] : []),
-    ...renderSlashMenu(state),
-    ...renderMentionMenu(state),
-    ...renderAddMenu(state),
-    ...renderPermissionMenu(state),
-    ...renderModelMenu(state),
     div('ClaudeComposerFooter', [
       renderAddButton(state),
       ...(folder ? [renderContextPill(folder, state.cwd)] : []),
@@ -1129,6 +1145,8 @@ export const renderComposer = (state: Readonly<ClaudeViewState>, now: number): T
           ]
         : [iconButton('submit', 'Send', 'ClaudeIconButton ClaudeSendButton ClaudeSubmitButton', sendDisabled)]),
     ]),
+    // Last, so that opening a menu does not shift the prompt or the footer.
+    ...renderComposerPopup(state),
   ])
 }
 
