@@ -476,6 +476,71 @@ void test('reports a Claude CLI that does not list its commands', async () => {
   assert.match(result.error, missingCliRegex)
 })
 
+void test('lists the hooks of the Claude CLI with a get_hooks_listing control request', async () => {
+  const calls: { args: readonly string[]; env: NodeJS.ProcessEnv | undefined }[] = []
+  // Answers the get_hooks_listing request like Claude CLI 2.1.353.
+  const answer = `
+let input = ''
+process.stdin.on('data', (chunk) => { input += chunk })
+process.stdin.on('end', () => {
+  const request = JSON.parse(input)
+  if (request.type !== 'control_request' || request.request.subtype !== 'get_hooks_listing') process.exit(2)
+  process.stdout.write(JSON.stringify({ type: 'control_response', response: { subtype: 'success', request_id: request.request_id, response: {
+    events: [{ name: 'PreToolUse', summary: 'Before tool execution', supportsMatcher: true, hookCount: 1 }],
+    hooks: [{ event: 'PreToolUse', matcher: 'Bash', source: 'projectSettings', sourceLabel: 'Project settings (.claude/settings.json)', type: 'command', displayText: 'npm run lint' }],
+  } } }) + '\\n')
+})
+`
+  const runner = new ClaudeRunner({
+    resolveExecutable: (executable): ExecutableResolution => ({
+      command: executable,
+      directory: undefined,
+    }),
+    spawn: (_command, arguments_, options): ChildProcessWithoutNullStreams => {
+      calls.push({ args: arguments_, env: options.env })
+      return spawnNode(answer)
+    },
+  })
+  runners.add(runner)
+
+  const listing = await runner.getHooks({ cwd: '', environmentVariables: { CLAUDE_CONFIG_DIR: '/tmp/claude-config' } })
+
+  assert.deepEqual(listing, {
+    error: '',
+    events: [{ name: 'PreToolUse', summary: 'Before tool execution' }],
+    hooks: [{ event: 'PreToolUse', matcher: 'Bash', source: 'Project settings (.claude/settings.json)', text: 'npm run lint', type: 'command' }],
+  })
+  assert.deepEqual(calls[0]?.args, ['-p', '--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose', '--no-session-persistence'])
+  assert.equal(calls[0]?.env?.CLAUDE_CONFIG_DIR, '/tmp/claude-config')
+})
+
+void test('reports a Claude CLI that does not list its hooks', async () => {
+  let code = 'process.stdin.resume(); process.stdin.on("end", () => { process.stderr.write("unknown request\\n"); process.exit(1) })'
+  const runner = new ClaudeRunner({
+    resolveExecutable: (executable): ExecutableResolution => ({
+      command: executable,
+      directory: undefined,
+    }),
+    spawn: (): ChildProcessWithoutNullStreams => spawnNode(code),
+  })
+  runners.add(runner)
+
+  assert.deepEqual(await runner.getHooks({ cwd: '' }), { error: 'unknown request', events: [], hooks: [] })
+
+  // A CLI that never answers is stopped.
+  code = 'setInterval(() => {}, 1000)'
+  assert.deepEqual(await runner.getHooks({ cwd: '' }, 100), {
+    error: 'The Claude CLI did not list its hooks.',
+    events: [],
+    hooks: [],
+  })
+
+  const missing = createRunner({ notInstalled: true })
+  const result = await missing.getHooks({ cwd: '' })
+  assert.deepEqual(result.hooks, [])
+  assert.match(result.error, missingCliRegex)
+})
+
 const askQuestionEvents: readonly unknown[] = [
   {
     message: {

@@ -219,6 +219,10 @@
       "label": "Claude Code: Close Feedback"
     },
     {
+      "id": "claude.hooksDialog.close",
+      "label": "Claude Code: Close Hooks"
+    },
+    {
       "id": "claude.permission.selectNext",
       "label": "Claude Code: Highlight Next Permission Choice"
     },
@@ -591,6 +595,11 @@
       "key": "Escape",
       "command": "claude.feedbackDialog.close",
       "when": "claude.feedbackDialogFocus"
+    },
+    {
+      "key": "Escape",
+      "command": "claude.hooksDialog.close",
+      "when": "claude.hooksDialogFocus"
     },
     {
       "key": "DownArrow",

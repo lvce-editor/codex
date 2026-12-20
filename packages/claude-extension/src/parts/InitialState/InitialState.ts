@@ -6,6 +6,7 @@ import { closedModelMenu } from '../ClaudeModels/ClaudeModels.ts'
 import { defaultSettings } from '../ClaudeSettings/ClaudeSettings.ts'
 import { closedFeedbackDialog } from '../FeedbackDialog/FeedbackDialog.ts'
 import { noTranscriptEdgeFade } from '../GetTranscriptEdgeFade/GetTranscriptEdgeFade.ts'
+import { closedHooksDialog } from '../HooksDialog/HooksDialog.ts'
 import { closedMentionMenu } from '../MentionMenu/MentionMenu.ts'
 import { closedMessageMenu } from '../MessageActions/MessageActions.ts'
 import { idleSignIn } from '../Notices/Notices.ts'
@@ -42,6 +43,7 @@ export const createInitialState = (): ClaudeViewState => ({
   historyFilter: '',
   historySelectedIndex: 0,
   historyVisible: false,
+  hooksDialog: closedHooksDialog,
   info: '',
   loadingSessions: false,
   mentionFiles: undefined,

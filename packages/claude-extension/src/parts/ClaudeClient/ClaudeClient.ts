@@ -3,6 +3,8 @@ import type {
   ClaudeEntry,
   CommandList,
   CommandOptions,
+  HooksListing,
+  HooksOptions,
   ListFilesOptions,
   LoginOptions,
   LoginResult,
@@ -39,6 +41,8 @@ export interface ClaudeClient {
   // starts. A later prompt of the session resumes it in a new process.
   readonly endSession: (sessionId: string) => Promise<void>
   readonly getAccount: () => Promise<AccountStatus>
+  // The hooks of the settings of the Claude CLI, grouped by event.
+  readonly getHooks: (options: Readonly<HooksOptions>) => Promise<HooksListing>
   // The title that the Claude CLI gave a session, or an empty string when it
   // has none yet.
   readonly getSessionTitle: (cwd: string, sessionId: string, options?: Readonly<SessionOptions>) => Promise<string>
