@@ -125,6 +125,7 @@ import { renderPlan } from '../RenderPlan/RenderPlan.ts'
 import { renderQuestion } from '../RenderQuestion/RenderQuestion.ts'
 import { renderResponseBookmarks } from '../RenderResponseBookmarks/RenderResponseBookmarks.ts'
 import { renderResponseFooter } from '../RenderResponseFooter/RenderResponseFooter.ts'
+import { renderSlashButton } from '../RenderSlashButton/RenderSlashButton.ts'
 import { renderSlashMenu } from '../RenderSlashMenu/RenderSlashMenu.ts'
 import { renderThinkingBlock } from '../RenderThinkingBlock/RenderThinkingBlock.ts'
 import { renderTodoCard } from '../RenderTodoCard/RenderTodoCard.ts'
@@ -1176,6 +1177,7 @@ export const renderComposer = (state: Readonly<ClaudeViewState>, now: number): T
     ...(state.info ? [paragraph('ClaudeInfoMessage', state.info)] : []),
     div('ClaudeComposerFooter', [
       renderAddButton(state),
+      renderSlashButton(state),
       ...(folder ? [renderContextPill(folder, state.cwd)] : []),
       ...renderActiveFileChip(activeFile, state.activeSelectionStart, state.activeSelectionEnd),
       ...renderPromptCache(state, now),

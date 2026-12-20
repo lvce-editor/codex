@@ -131,6 +131,7 @@ import { hasEntryErrorRow } from '../HasEntryErrorRow/HasEntryErrorRow.ts'
 import { closedHooksDialog, hooksDialogContextKey, hooksDialogFocusSelector, hooksDocsUrl } from '../HooksDialog/HooksDialog.ts'
 import { createInitialState } from '../InitialState/InitialState.ts'
 import { insertMention } from '../InsertMention/InsertMention.ts'
+import { insertSlashCommand } from '../InsertSlashCommand/InsertSlashCommand.ts'
 import { isAddMenuItemId } from '../IsAddMenuItemId/IsAddMenuItemId.ts'
 import { isMentionMenuOpen } from '../IsMentionMenuOpen/IsMentionMenuOpen.ts'
 import { isMessageActionEnabled } from '../IsMessageActionEnabled/IsMessageActionEnabled.ts'
@@ -368,6 +369,8 @@ export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
   readonly toggleResponseBookmark: (entryId: string) => void
   // Opens or closes the Bookmarks list of the bookmarked answers.
   readonly toggleResponseBookmarks: () => void
+  // Opens or closes the / menu, see the / button of the composer.
+  readonly toggleSlashMenu: () => void
   // Shows or hides the subagent activity of an Agent tool call.
   readonly toggleTool: (toolId: string) => void
   // Clamps or expands a long prompt, see isLongPrompt.
@@ -2063,7 +2066,8 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     // keeps showing it.
     const followLines = getLineCount(state.prompt) !== getLineCount(value) && !state.transcriptScrolledUp
     state.prompt = value
-    state.slashMenu = { ...state.slashMenu, selectedIndex: 0 }
+    // Typing ends a menu that the / button opened, see openedByButton.
+    state.slashMenu = { ...state.slashMenu, openedByButton: false, selectedIndex: 0 }
     state.mentionMenu = { ...state.mentionMenu, selectedIndex: 0 }
     if (getSlashQuery(value) !== undefined) {
       void loadCommands()
@@ -2097,7 +2101,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     }
     setPromptHistory(recalled.history)
     state.prompt = recalled.value
-    state.slashMenu = { ...state.slashMenu, selectedIndex: 0 }
+    state.slashMenu = { ...state.slashMenu, openedByButton: false, selectedIndex: 0 }
     if (getSlashQuery(recalled.value) !== undefined) {
       void loadCommands()
     }
@@ -2376,7 +2380,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     state.slashMenu = closedSlashMenu
     const textBefore = replaceSlashQuery(state.prompt, '')
     if (needsCommandArgument(command.argumentHint) || textBefore.trim()) {
-      state.prompt = replaceSlashQuery(state.prompt, `/${command.name} `)
+      state.prompt = insertSlashCommand(state.prompt, `/${command.name} `)
       // The context change requests focus for the prompt, also after a click
       // on the menu.
       newChatFocusToggle = !newChatFocusToggle
@@ -2639,13 +2643,15 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     [historyFilterName, handleHistoryFilterEvent],
   ])
 
-  // The buttons of the dialogs over the chat, by name.
-  const dialogButtonHandlers = new Map<string, () => Promise<void> | void>([
+  // The buttons of the dialogs over the chat and the / button of the
+  // composer, by name.
+  const buttonClickHandlers = new Map<string, () => Promise<void> | void>([
     ['closeExportDialog', (): void => instance.closeExportDialog()],
     ['copyExport', copyExport],
     ['saveExport', saveExport],
     ['closeFeedbackDialog', (): void => instance.closeFeedbackDialog()],
     ['sendFeedback', sendFeedback],
+    ['toggleSlashMenu', (): void => instance.toggleSlashMenu()],
   ])
 
   const instance: ActiveClaudeViewInstance = {
@@ -2815,7 +2821,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       state.modelMenu = closedModelMenu
       state.permissionMenu = closedPermissionMenu
       if (slashMenuOpen) {
-        state.slashMenu = { ...state.slashMenu, dismissedPrompt: state.prompt }
+        state.slashMenu = { ...state.slashMenu, dismissedPrompt: state.prompt, openedByButton: false }
       }
       requestRerender()
     },
@@ -2834,7 +2840,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     },
     // Keeps the prompt, but hides its menu until the prompt changes.
     closeSlashMenu(): void {
-      state.slashMenu = { ...state.slashMenu, dismissedPrompt: state.prompt }
+      state.slashMenu = { ...state.slashMenu, dismissedPrompt: state.prompt, openedByButton: false }
       instance.focusInput()
     },
     closeUsagePanel(): void {
@@ -3037,10 +3043,11 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       if (event.type !== 'click' || handleResponseBookmarkClick(name)) {
         return
       }
-      // The buttons of the Export session and Feedback dialogs.
-      const dialogButtonHandler = dialogButtonHandlers.get(name)
-      if (dialogButtonHandler) {
-        await dialogButtonHandler()
+      // The buttons of the Export session and Feedback dialogs, and the /
+      // button of the composer.
+      const buttonClickHandler = buttonClickHandlers.get(name)
+      if (buttonClickHandler) {
+        await buttonClickHandler()
         return
       }
       switch (name) {
@@ -3926,6 +3933,34 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         state.historyVisible = false
       }
       requestRerender()
+    },
+    // The / button opens the / menu as if a slash was typed: an empty prompt
+    // becomes "/", so that typing filters the commands. A prompt with text
+    // keeps it, and the menu lists the commands of a bare slash. The prompt
+    // gets the focus, so that the arrow keys, Enter and Escape work in the menu.
+    toggleSlashMenu(): void {
+      if (isSlashMenuOpen(state)) {
+        instance.closeSlashMenu()
+        return
+      }
+      state.addMenu = closedAddMenu
+      state.historyVisible = false
+      state.messageMenu = closedMessageMenu
+      state.modelMenu = closedModelMenu
+      state.permissionMenu = closedPermissionMenu
+      if (isMentionMenuOpen(state)) {
+        state.mentionMenu = { ...state.mentionMenu, dismissedPrompt: state.prompt }
+      }
+      if (state.prompt) {
+        state.slashMenu = { dismissedPrompt: '', openedByButton: true, selectedIndex: 0 }
+      } else {
+        state.prompt = '/'
+        state.slashMenu = closedSlashMenu
+        // The prompt field may have the focus, see promptRevision.
+        state.promptRevision++
+      }
+      void loadCommands()
+      instance.focusInput()
     },
     toggleTool(toolId: string): void {
       if (!toolId) {

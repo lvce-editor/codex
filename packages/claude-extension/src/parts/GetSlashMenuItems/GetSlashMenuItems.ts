@@ -15,12 +15,14 @@ const isExactMatch = (command: Readonly<SlashCommand>, query: string): boolean =
 The commands that match the query of the prompt, or none when the prompt is not
 a slash command or the menu was dismissed for it. The actions of the extension
 come first, followed by the commands of the Claude CLI. Like in the Claude
-Code VS Code extension, some actions are only listed for a typed query. The
+Code VS Code extension, some actions are only listed for a typed query. When
+the / button opened the menu for a prompt without a slash command, the menu
+lists the commands of a bare slash. The
 section of an exact match comes first as a whole, so that each section is shown
 once.
 */
 export const getSlashMenuItems = (state: Readonly<ClaudeViewState>): readonly SlashMenuItem[] => {
-  const query = getSlashQuery(state.prompt)
+  const query = getSlashQuery(state.prompt) ?? (state.slashMenu.openedByButton ? '' : undefined)
   if (query === undefined || state.prompt === state.slashMenu.dismissedPrompt) {
     return []
   }

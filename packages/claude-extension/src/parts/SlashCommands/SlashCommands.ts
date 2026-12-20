@@ -55,6 +55,10 @@ export interface SlashMenuState {
   // The prompt the menu was closed with. The menu stays closed until the
   // prompt changes.
   readonly dismissedPrompt: string
+  // Whether the / button of the composer opened the menu for a prompt without
+  // a slash command, such as "hello". The menu then lists the commands of a
+  // bare slash, and the prompt keeps its text.
+  readonly openedByButton: boolean
   readonly selectedIndex: number
 }
 
@@ -228,8 +232,13 @@ export const slashMenuContextKey = 'claude.slashMenuFocus'
 
 export const closedSlashMenu: SlashMenuState = {
   dismissedPrompt: '',
+  openedByButton: false,
   selectedIndex: 0,
 }
+
+// The title of the / button of the composer, like in the Claude Code VS Code
+// extension.
+export const slashButtonTitle = 'Show command menu (/)'
 
 // The menu opens for a slash followed by a query without whitespace at the end
 // of the prompt, such as "/", "/mod" or "hello /mod", like in the Claude Code
