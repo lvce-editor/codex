@@ -159,6 +159,7 @@ import {
   getPermissionOptions,
   isPermissionScope,
   permissionCardSelector,
+  permissionDiffToggleName,
   permissionFeedbackName,
   type PermissionOption,
 } from '../PermissionCard/PermissionCard.ts'
@@ -330,6 +331,7 @@ export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
   readonly toggleHistory: () => void
   readonly toggleMessageMenu: (entryId: string) => void
   readonly toggleModelMenu: () => void
+  readonly togglePermissionDiff: () => void
   readonly togglePermissionMenu: () => void
   // Opens or closes the scope menu of the always-allow option of the permission card.
   readonly togglePermissionScope: () => void
@@ -406,7 +408,7 @@ export interface FocusTarget {
 }
 
 // The names of the options of the plan and permission cards, see handleEvent.
-const cardOptionPrefixes: readonly string[] = ['planOption:', 'permissionOption:', 'permissionScope:']
+const cardOptionPrefixes: readonly string[] = ['planOption:', 'permissionDiff:', 'permissionOption:', 'permissionScope:']
 
 export const focusTargets: readonly FocusTarget[] = [
   {
@@ -971,6 +973,15 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     await answerPermission(option.decision, option.id === 'allowAll' ? 'acceptEdits' : '', '', scope)
   }
 
+  // Collapses or expands the diff of the edit. The choices of the card stay.
+  const toggleDiffCollapsed = (): void => {
+    if (!state.permission) {
+      return
+    }
+    state.permission = { ...state.permission, collapsed: !state.permission.collapsed }
+    requestRerender()
+  }
+
   // Opens or closes the scope menu, and chooses a scope of it.
   const toggleScopeMenu = (): void => {
     if (!state.permission) {
@@ -1133,12 +1144,14 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     }
   }
 
-  // Clicks on the options of the plan and permission cards, by name.
+  // Clicks on the options and the diff toggle of the plan and permission cards, by name.
   const chooseCardOption = async (name: string): Promise<void> => {
     if (name.startsWith('planOption:')) {
       await instance.choosePlanOption(name.slice('planOption:'.length))
     } else if (name.startsWith('permissionScope:')) {
       instance.choosePermissionScope(name.slice('permissionScope:'.length))
+    } else if (name === permissionDiffToggleName) {
+      instance.togglePermissionDiff()
     } else {
       await instance.choosePermissionOption(name.slice('permissionOption:'.length))
     }
@@ -3605,6 +3618,9 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       } else {
         instance.openModelMenu()
       }
+    },
+    togglePermissionDiff(): void {
+      toggleDiffCollapsed()
     },
     togglePermissionMenu(): void {
       if (state.permissionMenu.visible) {
