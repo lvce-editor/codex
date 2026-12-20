@@ -6,6 +6,7 @@ import { div } from '../Div/Div.ts'
 import { element } from '../Element/Element.ts'
 import { getItemAt } from '../GetItemAt/GetItemAt.ts'
 import { getMessageActionItemId } from '../GetMessageActionItemId/GetMessageActionItemId.ts'
+import { getPromptElementId } from '../GetPromptElementId/GetPromptElementId.ts'
 import { isLongPrompt } from '../IsLongPrompt/IsLongPrompt.ts'
 import { isMessageActionEnabled } from '../IsMessageActionEnabled/IsMessageActionEnabled.ts'
 import { messageActions, messageActionsTitle } from '../MessageActions/MessageActions.ts'
@@ -63,7 +64,9 @@ export const renderMessageActionsMenu = (entries: readonly ClaudeEntry[], index:
 The prompt of a turn with its message actions button. The menu of the button
 opens below it. A long prompt is clamped to its first lines until the user
 expands it with its toggle; expandedUserMessages holds the ids of the expanded
-prompts.
+prompts. Go to Previous Prompt and Go to Next Prompt focus the prompt, and its
+focus event tells the view where its turn is, see handlePromptFocus. The
+prompt that they scrolled to the top is the current one.
 */
 export const renderUserMessage = (
   entries: readonly ClaudeEntry[],
@@ -71,6 +74,7 @@ export const renderUserMessage = (
   messageMenu: Readonly<MessageMenuState>,
   busy: boolean,
   expandedUserMessages: readonly string[] = [],
+  current = false,
 ): TreeNode => {
   const entry = getItemAt(entries, index)
   const prompt = entry?.prompt || ''
@@ -79,17 +83,26 @@ export const renderUserMessage = (
   const long = Boolean(entryId) && isLongPrompt(prompt)
   const expanded = long && expandedUserMessages.includes(entryId)
   const textClassName = long && !expanded ? 'ClaudeUserMessageText ClaudeUserMessageClamped' : 'ClaudeUserMessageText'
-  return div(open ? 'ClaudeUserMessage ClaudeUserMessageMenuOpen' : 'ClaudeUserMessage', [
-    paragraph(textClassName, prompt),
-    ...(long ? [renderUserMessageToggle(entryId, expanded)] : []),
-    element(VirtualDomElements.Button, open ? 'ClaudeMessageActionsButton ClaudeMessageActionsButtonActive' : 'ClaudeMessageActionsButton', [], {
-      ariaExpanded: open,
-      ariaHasPopup: 'menu',
-      ariaLabel: messageActionsTitle,
-      name: `messageActions:${entryId}`,
-      onClick: 'handleClick',
-      title: messageActionsTitle,
-    }),
-    ...(open ? [renderMessageActionsMenu(entries, index, messageMenu.selectedIndex, busy)] : []),
-  ])
+  return div(
+    open ? 'ClaudeUserMessage ClaudeUserMessageMenuOpen' : 'ClaudeUserMessage',
+    [
+      paragraph(textClassName, prompt),
+      ...(long ? [renderUserMessageToggle(entryId, expanded)] : []),
+      element(VirtualDomElements.Button, open ? 'ClaudeMessageActionsButton ClaudeMessageActionsButtonActive' : 'ClaudeMessageActionsButton', [], {
+        ariaExpanded: open,
+        ariaHasPopup: 'menu',
+        ariaLabel: messageActionsTitle,
+        name: `messageActions:${entryId}`,
+        onClick: 'handleClick',
+        title: messageActionsTitle,
+      }),
+      ...(open ? [renderMessageActionsMenu(entries, index, messageMenu.selectedIndex, busy)] : []),
+    ],
+    {
+      ...(current && { ariaCurrent: 'true' }),
+      id: getPromptElementId(index),
+      onFocus: 'handlePromptFocus',
+      tabIndex: -1,
+    },
+  )
 }
