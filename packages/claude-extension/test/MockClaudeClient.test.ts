@@ -163,11 +163,13 @@ test('lists the commands of the mock CLI', async () => {
   expect(await client.listCommands({ cwd: '' })).toEqual({
     commands: [{ argumentHint: '', description: 'Review a pull request', name: 'review-pr', source: 'user' }],
     error: '',
+    models: [],
   })
-  expect(await createMockClaudeClient({}).listCommands({ cwd: '' })).toEqual({ commands: [], error: '' })
+  expect(await createMockClaudeClient({}).listCommands({ cwd: '' })).toEqual({ commands: [], error: '', models: [] })
   expect(await createMockClaudeClient({ commandsError: 'Not logged in' }).listCommands({ cwd: '' })).toEqual({
     commands: [],
     error: 'Not logged in',
+    models: [],
   })
   await client.dispose()
 })

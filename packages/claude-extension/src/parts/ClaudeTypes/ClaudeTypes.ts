@@ -330,9 +330,24 @@ export interface CliCommand {
   readonly source: string
 }
 
+/**
+A model of the initialize control response of the Claude CLI, such as the
+Opus model with its display name "Opus 5.5".
+*/
+export interface CliModel {
+  readonly description: string
+  readonly displayName: string
+  // The model id that the CLI resolves the choice to, such as "claude-opus-5-5".
+  readonly resolvedModel: string
+  // The model choice, such as "opus", or "default" for the CLI default model.
+  readonly value: string
+}
+
 export interface CommandList {
   readonly commands: readonly CliCommand[]
   readonly error: string
+  // The models that the CLI reported, or an empty list when it reported none.
+  readonly models: readonly CliModel[]
 }
 
 export interface CommandOptions {
@@ -492,6 +507,8 @@ export interface MockClaudeData {
   readonly isError?: boolean
   // How `claude auth login` ends, see MockLogin.
   readonly login?: MockLogin
+  // The models of the initialize control response of the CLI.
+  readonly models?: readonly unknown[]
   readonly notInstalled?: boolean
   readonly resultText?: string
   readonly rewindError?: string
