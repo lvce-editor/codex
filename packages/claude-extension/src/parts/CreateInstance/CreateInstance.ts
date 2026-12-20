@@ -1987,8 +1987,8 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     const sendStateChanged = isPromptBlank(state.prompt) !== isPromptBlank(value)
     const historyKeysBefore = JSON.stringify(getPromptHistoryKeyContext(state, promptHistory))
     // Typing ends browsing the prompt history: the text is no longer a recalled
-    // prompt, so Arrow Down has no draft to bring back.
-    setPromptHistory({ ...promptHistory, draft: '', index: -1 })
+    // prompt, so Arrow Down shows nothing.
+    setPromptHistory({ ...promptHistory, index: -1 })
     // The prompt grows and shrinks with its lines, which changes the height of
     // the transcript above it. While the transcript shows its last line, it
     // keeps showing it.
@@ -2021,7 +2021,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     }
   }
 
-  // Shows a prompt of the history, or the draft, in the composer. The view is
+  // Shows a prompt of the history in the composer. The view is
   // rendered again so that the text field shows it.
   const showRecalledPrompt = (recalled: RecalledPrompt | undefined): void => {
     if (!recalled) {
