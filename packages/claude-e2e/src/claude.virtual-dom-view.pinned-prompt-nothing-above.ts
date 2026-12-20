@@ -12,7 +12,8 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   await submitPrompt(Command, 'Write a long answer')
 
   const transcript = Locator('.ClaudeTranscript')
-  const userMessage = Locator('.ClaudeUserMessage')
+  // The row of the prompt is the sticky element; its box is inside it.
+  const userMessageRow = Locator('.ClaudeUserMessageRow')
   const outputs = Locator('.ClaudeAssistantText')
   await expect(outputs).toContainText('Paragraph 60 of the long answer.')
 
@@ -20,8 +21,8 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   // pinned to the top of the transcript.
   await scrollTranscript(Command, 400)
   await expect(transcript).toHaveJSProperty('scrollTop', 400)
-  await expect(userMessage).toHaveCSS('position', 'sticky')
-  await expect(userMessage).toHaveCSS('top', '0px')
+  await expect(userMessageRow).toHaveCSS('position', 'sticky')
+  await expect(userMessageRow).toHaveCSS('top', '0px')
 
   // The prompt sticks to the top edge of the scroll area: no space is left
   // above it where the output that scrolled past it would show.

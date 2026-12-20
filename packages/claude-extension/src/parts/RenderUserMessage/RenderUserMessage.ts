@@ -8,7 +8,7 @@ import { getItemAt } from '../GetItemAt/GetItemAt.ts'
 import { getMessageActionItemId } from '../GetMessageActionItemId/GetMessageActionItemId.ts'
 import { isLongPrompt } from '../IsLongPrompt/IsLongPrompt.ts'
 import { isMessageActionEnabled } from '../IsMessageActionEnabled/IsMessageActionEnabled.ts'
-import { messageActions, messageActionsTitle } from '../MessageActions/MessageActions.ts'
+import { messageActions, messageActionsTitle, noMessageActionSelected } from '../MessageActions/MessageActions.ts'
 import { getMessageMenuSelectedIndex } from '../MoveMessageMenuSelection/MoveMessageMenuSelection.ts'
 import { paragraph } from '../Paragraph/Paragraph.ts'
 import { span } from '../Span/Span.ts'
@@ -28,19 +28,21 @@ const renderUserMessageToggle = (entryId: string, expanded: boolean): TreeNode =
     title: expanded ? 'Collapse message' : 'Expand message',
   })
 
+const renderMessageActionsSeparator = (): TreeNode => div('ClaudeMessageActionsSeparator', [], { role: 'separator' })
+
 export const renderMessageActionsMenu = (entries: readonly ClaudeEntry[], index: number, selectedIndex: number, busy: boolean): TreeNode => {
   const selected = getMessageMenuSelectedIndex(selectedIndex)
   const entryId = entries[index]?.id || ''
   return div(
     'ClaudeMessageActionsMenu',
-    messageActions.map((action, actionIndex) => {
+    messageActions.flatMap((action, actionIndex) => {
       const enabled = isMessageActionEnabled(action.id, entries, index, busy)
       const className = [
         'ClaudeMessageActionsItem',
         ...(actionIndex === selected ? ['ClaudeMessageActionsItemSelected'] : []),
         ...(enabled ? [] : ['ClaudeMessageActionsItemDisabled']),
       ].join(' ')
-      return element(VirtualDomElements.Button, className, [span('ClaudeMessageActionsItemLabel', action.label)], {
+      const item = element(VirtualDomElements.Button, className, [span('ClaudeMessageActionsItemLabel', action.label)], {
         ariaDisabled: !enabled,
         id: getMessageActionItemId(action.id),
         name: `messageAction:${action.id}:${entryId}`,
@@ -49,9 +51,10 @@ export const renderMessageActionsMenu = (entries: readonly ClaudeEntry[], index:
         tabIndex: -1,
         title: action.label,
       })
+      return action.separatorBefore ? [renderMessageActionsSeparator(), item] : [item]
     }),
     {
-      ariaActivedescendant: getMessageActionItemId(messageActions[selected].id),
+      ariaActivedescendant: selected === noMessageActionSelected ? '' : getMessageActionItemId(messageActions[selected].id),
       ariaLabel: messageActionsTitle,
       role: 'menu',
       tabIndex: 0,
@@ -60,10 +63,11 @@ export const renderMessageActionsMenu = (entries: readonly ClaudeEntry[], index:
 }
 
 /**
-The prompt of a turn with its message actions button. The menu of the button
-opens below it. A long prompt is clamped to its first lines until the user
-expands it with its toggle; expandedUserMessages holds the ids of the expanded
-prompts.
+The prompt of a turn with its message actions button. The button sits left
+of the prompt, like in the Claude Code VS Code extension, and the menu of the
+button opens below the prompt's top edge. A long prompt is clamped to its
+first lines until the user expands it with its toggle; expandedUserMessages
+holds the ids of the expanded prompts.
 */
 export const renderUserMessage = (
   entries: readonly ClaudeEntry[],
@@ -79,9 +83,7 @@ export const renderUserMessage = (
   const long = Boolean(entryId) && isLongPrompt(prompt)
   const expanded = long && expandedUserMessages.includes(entryId)
   const textClassName = long && !expanded ? 'ClaudeUserMessageText ClaudeUserMessageClamped' : 'ClaudeUserMessageText'
-  return div(open ? 'ClaudeUserMessage ClaudeUserMessageMenuOpen' : 'ClaudeUserMessage', [
-    paragraph(textClassName, prompt),
-    ...(long ? [renderUserMessageToggle(entryId, expanded)] : []),
+  return div(open ? 'ClaudeUserMessageRow ClaudeUserMessageMenuOpen' : 'ClaudeUserMessageRow', [
     element(VirtualDomElements.Button, open ? 'ClaudeMessageActionsButton ClaudeMessageActionsButtonActive' : 'ClaudeMessageActionsButton', [], {
       ariaExpanded: open,
       ariaHasPopup: 'menu',
@@ -90,6 +92,10 @@ export const renderUserMessage = (
       onClick: 'handleClick',
       title: messageActionsTitle,
     }),
-    ...(open ? [renderMessageActionsMenu(entries, index, messageMenu.selectedIndex, busy)] : []),
+    div('ClaudeUserMessage', [
+      paragraph(textClassName, prompt),
+      ...(long ? [renderUserMessageToggle(entryId, expanded)] : []),
+      ...(open ? [renderMessageActionsMenu(entries, index, messageMenu.selectedIndex, busy)] : []),
+    ]),
   ])
 }
