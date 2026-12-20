@@ -1373,25 +1373,27 @@ prompt or an answer. */
   list-style: none;
 }
 
+/* Like the Claude Code VS Code extension, a task item has an outlined box with
+   a check mark when it is done, not a filled native checkbox. */
 .ClaudeMarkdownTaskCheckbox {
-  border: 1px solid var(--BorderColor, rgba(255, 255, 255, 0.4));
-  border-radius: 2px;
+  border: 1px solid var(--ClaudeSecondaryForeground, rgba(255, 255, 255, 0.4));
+  border-radius: 3px;
+  box-sizing: border-box;
+  color: var(--ClaudeStrongForeground, #ffffff);
   display: inline-block;
   font-size: 10px;
-  height: 11px;
+  height: 13px;
   line-height: 11px;
   margin-right: 6px;
   text-align: center;
-  vertical-align: -1px;
-  width: 11px;
+  vertical-align: -2px;
+  width: 13px;
 }
 
-.ClaudeMarkdownTaskCheckboxChecked {
-  background: var(--ButtonBackground, #0e639c);
-  border-color: var(--ButtonBackground, #0e639c);
-  color: var(--ButtonForeground, #ffffff);
-}
-
+/* Like the Claude Code VS Code extension, a table sits on a rounded background
+   and only has lines between its rows, no column lines and no outer grid.
+   Rounded corners need separate borders: they do not apply to collapsed
+   borders. High contrast themes get the contrast border around the table. */
 .ClaudeMarkdownTableWrapper {
   margin: 0 0 6px;
   max-width: 100%;
@@ -1399,20 +1401,30 @@ prompt or an answer. */
 }
 
 .ClaudeMarkdownTable {
-  border-collapse: collapse;
+  background: var(--TextCodeBlockBackground, rgba(255, 255, 255, 0.05));
+  border: 1px solid var(--ContrastBorder, transparent);
+  border-collapse: separate;
+  border-radius: 8px;
+  border-spacing: 0;
   font-size: inherit;
 }
 
 .ClaudeMarkdownTableHeaderCell,
 .ClaudeMarkdownTableCell {
-  border: 1px solid var(--BorderColor, rgba(255, 255, 255, 0.2));
-  padding: 4px 8px;
+  padding: 4px 5px 4px 10px;
   text-align: left;
   vertical-align: top;
 }
 
+.ClaudeMarkdownTableCell {
+  border-top: 1px solid var(--ContrastBorder, rgba(191, 191, 191, 0.19));
+}
+
 .ClaudeMarkdownTableHeaderCell {
+  color: var(--ClaudeStrongForeground);
+  font-size: 12px;
   font-weight: 600;
+  line-height: 18px;
 }
 
 .ClaudeMarkdownTableAlignLeft {
@@ -1556,7 +1568,30 @@ H4 (H4 to H6 are the size of body text) and are brighter than body text. */
   display: block;
   min-height: 1lh;
   padding-left: 2ch;
+  position: relative;
   text-indent: -2ch;
+}
+
+/* Like the Claude Code VS Code extension, every wrapped row of a code line
+   starts with a ↪ marker in the indent. The markers are one per row below the
+   first row and are cut off at the end of the line, so a line that fits on one
+   row has none. They are generated content, so they are not part of the
+   selected or copied text, and they have empty alternative text for screen
+   readers. */
+.ClaudeCodeLine::before {
+  bottom: 0;
+  color: var(--ClaudeSecondaryForeground, rgba(255, 255, 255, 0.5));
+  content: '↪\A↪\A↪\A↪\A↪\A↪\A↪\A↪\A↪\A↪\A↪\A↪\A↪\A↪\A↪\A↪\A↪\A↪\A↪\A↪\A↪\A↪\A↪\A↪\A↪\A↪\A↪\A↪\A↪\A↪\A↪\A↪\A↪\A↪\A↪\A↪\A↪\A↪\A↪\A↪\A↪\A↪\A↪\A↪\A↪\A↪\A↪\A↪\A↪\A↪\A' /
+    '';
+  left: 0;
+  overflow: hidden;
+  pointer-events: none;
+  position: absolute;
+  text-indent: 0;
+  top: 1lh;
+  user-select: none;
+  white-space: pre;
+  width: 2ch;
 }
 
 /* A code block in a response has a header row with its language and a copy
