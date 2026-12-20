@@ -207,6 +207,10 @@
       "label": "Claude Code: Close Account & Usage"
     },
     {
+      "id": "claude.feedbackDialog.close",
+      "label": "Claude Code: Close Feedback"
+    },
+    {
       "id": "claude.permission.selectNext",
       "label": "Claude Code: Highlight Next Permission Choice"
     },
@@ -574,6 +578,11 @@
       "key": "Escape",
       "command": "claude.usagePanel.close",
       "when": "claude.usagePanelFocus"
+    },
+    {
+      "key": "Escape",
+      "command": "claude.feedbackDialog.close",
+      "when": "claude.feedbackDialogFocus"
     },
     {
       "key": "DownArrow",
