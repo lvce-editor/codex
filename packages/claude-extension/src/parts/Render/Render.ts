@@ -13,6 +13,7 @@ import type {
   SignInState,
   ToolBlock,
 } from '../ClaudeTypes/ClaudeTypes.ts'
+import type { ExportDialogState } from '../ExportDialog/ExportDialog.ts'
 import type { FeedbackDialogState } from '../FeedbackDialog/FeedbackDialog.ts'
 import type { TranscriptEdgeFade } from '../GetTranscriptEdgeFade/GetTranscriptEdgeFade.ts'
 import type { TimelineNode } from '../GroupBlocks/GroupBlocks.ts'
@@ -104,6 +105,7 @@ import { renderEffortControl } from '../RenderEffortControl/RenderEffortControl.
 import { renderEmpty } from '../RenderEmpty/RenderEmpty.ts'
 import { renderEntryAttachments } from '../RenderEntryAttachments/RenderEntryAttachments.ts'
 import { renderEntryError } from '../RenderEntryError/RenderEntryError.ts'
+import { renderExportDialog } from '../RenderExportDialog/RenderExportDialog.ts'
 import { renderFeedbackDialog } from '../RenderFeedbackDialog/RenderFeedbackDialog.ts'
 import { renderHistorySection } from '../RenderHistorySection/RenderHistorySection.ts'
 import { renderMarkdown } from '../RenderMarkdown/RenderMarkdown.ts'
@@ -184,6 +186,7 @@ export interface ClaudeViewState {
   // are clamped; see isLongPrompt.
   expandedUserMessages: readonly string[]
   // The Feedback dialog of the /feedback and /bug commands.
+  exportDialog: ExportDialogState
   feedbackDialog: FeedbackDialogState
   // The index of the first entry that the transcript shows; older entries are
   // behind the Show older messages button, see OlderMessages.
@@ -1208,6 +1211,7 @@ export const render = (
       renderComposer(state, now),
       renderUsagePanel(state.usagePanel, state.account),
       renderFeedbackDialog(state.feedbackDialog),
+      renderExportDialog(state.exportDialog),
       // Last, so that opening a menu does not shift the nodes before it. The
       // view is diffed by position, and a shifted prompt would be replaced,
       // losing its focus.

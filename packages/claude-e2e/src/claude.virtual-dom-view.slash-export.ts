@@ -8,50 +8,46 @@ export const test: Test = async ({ Command, expect, FileSystem, KeyBoard, Locato
   // A folder on disk, which the extension and the editor both read.
   const tmpDir = await FileSystem.getTmpDir({ scheme: 'file' })
   await Workspace.setUri(tmpDir)
+  await Main.closeAllEditors()
   await useMockDataAndShowClaude(Command)
 
   const input = Locator('.ClaudeInput')
   const menu = Locator('.ClaudeSlashMenu')
-  const selected = Locator('.ClaudeSlashItemSelected .ClaudeSlashItemLabel')
+  const dialog = Locator('.ClaudeExportDialog')
   const info = Locator('.ClaudeInfoMessage')
   const outputs = Locator('.ClaudeAssistantText')
   const userMessages = Locator('.ClaudeUserMessage')
   const tabs = Locator('.MainTabs')
   const status = Locator('.ClaudeRunStatus')
-  const editorRows = Locator('.EditorRow')
-  const firstEditorRow = editorRows.nth(0)
-  const thirdEditorRow = editorRows.nth(2)
-
-  // An empty chat has nothing to export.
-  await focusPrompt(Command)
-  await setPrompt(Command, '/export')
-  await expect(selected).toHaveText('Export session')
-  await KeyBoard.press('Enter')
-  await expect(info).toHaveText('There is no conversation to export yet.')
 
   await submitPrompt(Command, 'First chat')
   await expect(outputs).toHaveText('Mock Claude received: First chat')
   await expect(status).toHaveText('')
 
-  // Export session saves the chat as plain text in the workspace and opens it.
+  // Export session opens the export dialog without writing anything.
   await focusPrompt(Command)
   await setPrompt(Command, '/export')
   await clickButton(Command, 'slash:exportSession')
   await expect(menu).toHaveCount(0)
   await expect(input).toHaveValue('')
-  await expect(info).toContainText('Exported the session to claude-session-')
-  await expect(tabs).toContainText('claude-session-')
-  await expect(firstEditorRow).toHaveText('> First chat')
-  await expect(thirdEditorRow).toHaveText('Mock Claude received: First chat')
-  await Main.closeAllEditors()
+  await expect(dialog).toBeVisible()
   await expect(tabs).toHaveCount(0)
+  await clickButton(Command, 'closeExportDialog')
+  await expect(dialog).toHaveCount(0)
 
-  // Sending /export with the menu closed exports too, without asking Claude.
+  // Sending /export with the menu closed opens it too, without asking Claude.
   await focusPrompt(Command)
   await setPrompt(Command, '/export')
   await KeyBoard.press('Escape')
   await expect(menu).toHaveCount(0)
   await Command.executeExtensionCommand('claude.submit')
-  await expect(tabs).toContainText('claude-session-')
+  await expect(dialog).toBeVisible()
   await expect(userMessages).toHaveCount(1)
+
+  // Save to file saves the chat as plain text in the workspace and keeps the
+  // editor as it was.
+  await clickButton(Command, 'saveExport')
+  await expect(dialog).toHaveCount(0)
+  await expect(info).toContainText('Saved the session to claude-session-')
+  await expect(tabs).toHaveCount(0)
 }
