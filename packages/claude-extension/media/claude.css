@@ -1019,6 +1019,39 @@ turns of a long chat shows older turns. */
 }
 
 /*
+ * Whether a prompt gets a toggle is decided from its length, without knowing
+ * the width of the view, so a prompt that fits in its three lines in a wide
+ * view can still have one. Show more would do nothing there, so the toggle is
+ * hidden until the clamped prompt actually overflows: the scroll timeline of
+ * the clamped text is only active while it has hidden content. Browsers
+ * without scroll timelines keep showing the toggle.
+ */
+@supports (animation-timeline: scroll()) and (timeline-scope: --claude-prompt) {
+  .ClaudeUserMessage {
+    timeline-scope: --claude-prompt;
+  }
+
+  .ClaudeUserMessageClamped {
+    scroll-timeline: --claude-prompt block;
+  }
+
+  .ClaudeUserMessageClamped + .ClaudeUserMessageToggle {
+    animation: ClaudeUserMessageToggleOverflow linear both;
+    animation-timeline: --claude-prompt;
+    position: absolute;
+    visibility: hidden;
+  }
+}
+
+@keyframes ClaudeUserMessageToggleOverflow {
+  from,
+  to {
+    position: static;
+    visibility: visible;
+  }
+}
+
+/*
  * The rewind button of a prompt, like in the Claude Code VS Code extension.
  * It appears when the prompt is hovered or focused.
  */

@@ -749,6 +749,19 @@ between them: "Line 1", "Line 2" and so on.
 export const promptLines = (count: number, prefix = 'Line'): string =>
   Array.from({ length: count }, (_, index) => `${prefix} ${index + 1}`).join('\n')
 
+export const answerAfterRenderText = 'Done'
+
+/**
+Mock data whose answer arrives a few frames after the prompt. Whether the toggle
+of a clamped prompt is shown depends on the scroll timeline of the prompt,
+which the browser only updates when it renders a frame, without a DOM mutation
+that would check an expectation again. The answer is such a mutation.
+*/
+export const answerAfterRender: Readonly<MockClaudeData> = {
+  chunks: [answerAfterRenderText],
+  delayMs: 100,
+}
+
 export const useMockDataAndShowClaude = async (Command: Command, data: Readonly<MockClaudeData> = {}): Promise<void> => {
   await Command.executeExtensionCommand('claude.show', data)
 }
