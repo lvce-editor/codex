@@ -31,8 +31,9 @@ export interface ModelMenuItem {
 }
 
 /**
-The models that the init events of the Claude CLI reported, such as
-`claude-opus-5-5`, by the model choice that the prompt was sent with. The
+The models that the Claude CLI resolved the model choices to, such as
+`claude-opus-5-5`. A prompt reports the model of its choice in its init event,
+and the initialize response names the models before the first prompt. The
 empty key is the default model of the CLI.
 */
 export type ResolvedModels = Readonly<Partial<Record<string, string>>>

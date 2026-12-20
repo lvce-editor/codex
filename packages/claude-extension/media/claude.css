@@ -2688,11 +2688,11 @@ extension. */
   flex-direction: column;
   gap: 2px;
   left: 6px;
+  right: 6px;
   max-width: calc(100% - 12px);
   outline: none;
   padding: 4px;
   position: absolute;
-  width: 240px;
   z-index: 20;
 }
 

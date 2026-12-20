@@ -17,6 +17,7 @@ import {
 } from '@lvce-editor/api'
 import type { ClaudeClient } from '../ClaudeClient/ClaudeClient.ts'
 import type {
+  CliModel,
   ClaudeEntry,
   ErrorKind,
   LoginMethod,
@@ -51,6 +52,7 @@ import { getActiveContextFile } from '../GetActiveContextFile/GetActiveContextFi
 import { getActiveEditorSelections } from '../GetActiveEditorSelections/GetActiveEditorSelections.ts'
 import { getActiveEditorUri } from '../GetActiveEditorUri/GetActiveEditorUri.ts'
 import { getClaudeSettings } from '../GetClaudeSettings/GetClaudeSettings.ts'
+import { getCliResolvedModels } from '../GetCliResolvedModels/GetCliResolvedModels.ts'
 import { codeBlockCopyPrefix } from '../GetCodeBlockCopyName/GetCodeBlockCopyName.ts'
 import { getCodeBlockCopyText } from '../GetCodeBlockCopyText/GetCodeBlockCopyText.ts'
 import { getErrorMessage } from '../GetErrorMessage/GetErrorMessage.ts'
@@ -1317,12 +1319,14 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     commandsLoad = 'loading'
     const request = ++commandsRequest
     let commands: ClaudeViewState['cliCommands'] | undefined
+    let models: readonly CliModel[] = []
     try {
       const client = await getClient()
       await loadSettings()
-      const { commands: listed, error } = await client.listCommands({ cwd: state.cwd, ...getEnvironmentOption(state) })
+      const { commands: listed, error, models: listedModels } = await client.listCommands({ cwd: state.cwd, ...getEnvironmentOption(state) })
       if (!error) {
         commands = listed
+        models = listedModels
       }
     } catch {
       // The node process cannot start, or is from a version without the
@@ -1332,11 +1336,21 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       return
     }
     commandsLoad = 'loaded'
-    if (!commands || JSON.stringify(commands) === JSON.stringify(state.cliCommands)) {
-      return
+    // The models that a prompt resolved come first: they are the ones the CLI
+    // used. The models of the initialize response name the rest before a prompt.
+    const resolvedModels = { ...getCliResolvedModels(models), ...state.resolvedModels }
+    let changed = false
+    if (commands && JSON.stringify(commands) !== JSON.stringify(state.cliCommands)) {
+      state.cliCommands = commands
+      changed = true
     }
-    state.cliCommands = commands
-    requestRerender()
+    if (JSON.stringify(resolvedModels) !== JSON.stringify(state.resolvedModels)) {
+      state.resolvedModels = resolvedModels
+      changed = true
+    }
+    if (changed) {
+      requestRerender()
+    }
   }
 
   /**
@@ -3562,8 +3576,12 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
   // Include the login state and settings in the first render when they are
   // quick to read. A rerender requested before the view is registered would be
   // lost.
-  // The saved sessions are listed on the empty state.
-  await Promise.race([Promise.all([loadAccount(), loadInitialSettings(), refreshActiveFile(), loadSessions()]), delay(initialAccountTimeout)])
+  // The saved sessions are listed on the empty state. The models of the CLI
+  // name the Model button and menu before the first prompt.
+  await Promise.race([
+    Promise.all([loadAccount(), loadInitialSettings(), refreshActiveFile(), loadSessions(), loadCommands()]),
+    delay(initialAccountTimeout),
+  ])
   scheduleActiveFileRefresh(activeFilePollDelay)
   return instance
 }

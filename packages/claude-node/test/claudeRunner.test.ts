@@ -450,6 +450,7 @@ process.stdin.on('end', () => {
   assert.deepEqual(list, {
     commands: [{ argumentHint: '', description: 'Initialize a new CLAUDE.md file', name: 'init', source: '' }],
     error: '',
+    models: [],
   })
   assert.deepEqual(calls[0]?.args, ['-p', '--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose', '--no-session-persistence'])
   assert.equal(calls[0]?.env?.CLAUDE_CONFIG_DIR, '/tmp/claude-config')
@@ -466,11 +467,15 @@ void test('reports a Claude CLI that does not list its commands', async () => {
   })
   runners.add(runner)
 
-  assert.deepEqual(await runner.listCommands({ cwd: '' }), { commands: [], error: 'unknown request' })
+  assert.deepEqual(await runner.listCommands({ cwd: '' }), { commands: [], error: 'unknown request', models: [] })
 
   // A CLI that never answers is stopped.
   code = 'setInterval(() => {}, 1000)'
-  assert.deepEqual(await runner.listCommands({ cwd: '' }, 100), { commands: [], error: 'The Claude CLI did not list its commands.' })
+  assert.deepEqual(await runner.listCommands({ cwd: '' }, 100), {
+    commands: [],
+    error: 'The Claude CLI did not list its commands.',
+    models: [],
+  })
 
   const missing = createRunner({ notInstalled: true })
   const result = await missing.listCommands({ cwd: '' })
