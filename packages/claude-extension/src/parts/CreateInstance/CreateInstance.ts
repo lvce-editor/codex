@@ -21,12 +21,14 @@ import { addAttachment } from '../AddAttachment/AddAttachment.ts'
 import { addAttachments } from '../AddAttachments/AddAttachments.ts'
 import { addChat } from '../AddChat/AddChat.ts'
 import { addPromptHistoryEntry } from '../AddPromptHistoryEntry/AddPromptHistoryEntry.ts'
+import { applyChatSnapshot } from '../ApplyChatSnapshot/ApplyChatSnapshot.ts'
 import { applyMentionCompletion } from '../ApplyMentionCompletion/ApplyMentionCompletion.ts'
+import { applyRunSnapshot } from '../ApplyRunSnapshot/ApplyRunSnapshot.ts'
 import { closedAddMenu, openedAddMenu, type AddMenuItemId } from '../Attachments/Attachments.ts'
 import { canRetryEntry } from '../CanRetryEntry/CanRetryEntry.ts'
 import { canSubmitQuestion } from '../CanSubmitQuestion/CanSubmitQuestion.ts'
 import { carryAttachments, takeCarriedAttachments } from '../CarriedAttachments/CarriedAttachments.ts'
-import { currentChatId, savedSessionIdPrefix } from '../ChatHistory/ChatHistory.ts'
+import { type ClaudeChat, currentChatId, savedSessionIdPrefix } from '../ChatHistory/ChatHistory.ts'
 import { closedModelMenu, findClaudeEffort, findClaudeModel, type ModelMenuGroup } from '../ClaudeModels/ClaudeModels.ts'
 import { createChatId } from '../CreateChatId/CreateChatId.ts'
 import { createClaudeClient } from '../CreateClaudeClient/CreateClaudeClient.ts'
@@ -75,6 +77,7 @@ import { getQuestionFocusItems } from '../GetQuestionFocusItems/GetQuestionFocus
 import { getQuestionKeyContext, questionOpenContextKey } from '../GetQuestionKeyContext/GetQuestionKeyContext.ts'
 import { getResponseText } from '../GetResponseText/GetResponseText.ts'
 import { getRewindItems } from '../GetRewindItems/GetRewindItems.ts'
+import { getRunningEntryId } from '../GetRunningEntryId/GetRunningEntryId.ts'
 import { getSelectedAddMenuItemId } from '../GetSelectedAddMenuItemId/GetSelectedAddMenuItemId.ts'
 import { getSelectedPermissionModeId } from '../GetSelectedPermissionModeId/GetSelectedPermissionModeId.ts'
 import { getSelectionLines } from '../GetSelectionLines/GetSelectionLines.ts'
@@ -529,6 +532,9 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
   let activeFileRequest = 0
   // Whether saved state was restored, so that the view shows an earlier chat.
   let restored = false
+  // The runs that continue while another chat is shown, with the chat in the
+  // session history that gets their output, see followBackgroundRun.
+  const backgroundRuns = new Map<string, { readonly chatId: string }>()
   // Scrolls the transcript to its last line when the chat changed, while it
   // follows new output, see transcriptScrolledUp.
   const transcriptScroller = createTranscriptScroller()
@@ -695,18 +701,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
 
   const applySnapshot = (snapshot: Readonly<RunSnapshot>): void => {
     syncResolvedModel(snapshot)
-    updateEntry(snapshot.id, (entry) => ({
-      ...entry,
-      blocks: snapshot.blocks,
-      error: snapshot.error,
-      errorDetail: snapshot.errorDetail,
-      errorKind: snapshot.errorKind,
-      ...(snapshot.messageId && { messageId: snapshot.messageId }),
-      output: snapshot.output,
-      rateLimit: snapshot.rateLimit,
-      ...(snapshot.sessionId && { sessionId: snapshot.sessionId }),
-      status: snapshot.status,
-    }))
+    updateEntry(snapshot.id, (entry) => applyRunSnapshot(entry, snapshot))
     if (snapshot.sessionId) {
       state.sessionId = snapshot.sessionId
       // A forked chat continues in its own session from now on.
@@ -1311,6 +1306,75 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     }
   }
 
+  // Stops a run and ends the Claude CLI process of its chat.
+  const endChatRun = async (runId: string, sessionId: string): Promise<void> => {
+    if (runId) {
+      try {
+        const client = await getClient()
+        await client.stopRun(runId)
+      } catch {
+        // The run may already have finished.
+      }
+    }
+    await endChatSession(sessionId)
+  }
+
+  const updateHistoryChat = (chatId: string, update: (chat: Readonly<ClaudeChat>) => ClaudeChat): void => {
+    state.history = state.history.map((chat) => (chat.id === chatId ? update(chat) : chat))
+  }
+
+  /**
+  Follows a run of a chat in the session history while another chat is shown,
+  like the Claude Code VS Code extension, where a task keeps running when
+  another one is opened. Its output goes to the chat in the history. When the
+  run ends, the Claude CLI process of the chat ends, like at the end of a
+  chat. Opening the chat follows the run in the view again, see showChat.
+  */
+  const followBackgroundRun = async (chatId: string, runId: string): Promise<void> => {
+    if (backgroundRuns.has(runId)) {
+      return
+    }
+    const follower = { chatId }
+    backgroundRuns.set(runId, follower)
+    const isFollowed = (): boolean => !disposed && backgroundRuns.get(runId) === follower
+    let version = -1
+    let sessionId = state.history.find((chat) => chat.id === chatId)?.sessionId || ''
+    try {
+      while (isFollowed()) {
+        const client = await getClient()
+        const snapshot = await client.readRun(runId, version)
+        if (!isFollowed()) {
+          return
+        }
+        ;({ version } = snapshot)
+        sessionId = snapshot.sessionId || sessionId
+        updateHistoryChat(chatId, (chat) => applyChatSnapshot(chat, snapshot))
+        requestRerender()
+        if (snapshot.status !== 'running') {
+          return
+        }
+      }
+    } catch (error) {
+      if (!isFollowed()) {
+        return
+      }
+      updateHistoryChat(chatId, (chat) => ({
+        ...chat,
+        entries: chat.entries.map((entry) =>
+          entry.id === runId ? { ...entry, error: getErrorMessage(error), errorKind: 'unknown', status: 'failed' } : entry,
+        ),
+      }))
+      requestRerender()
+    } finally {
+      if (isFollowed()) {
+        backgroundRuns.delete(runId)
+        if (sessionId !== state.sessionId) {
+          void endChatSession(sessionId)
+        }
+      }
+    }
+  }
+
   // Shows a chat, keeping the history, workspace, login, usage limit and
   // chosen mode. Those belong to the account rather than to a chat.
   const showChat = (
@@ -1318,7 +1382,13 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     history: ClaudeViewState['history'],
   ): void => {
     followedRunId = ''
-    if (state.sessionId !== chat.sessionId) {
+    // A running turn keeps running when another chat is shown. Its chat in the
+    // history is the one with the entries of the open chat.
+    const backgroundRunId = state.activeRunId
+    const backgroundChat = backgroundRunId ? history.find((item) => item.entries === state.entries) : undefined
+    if (backgroundChat) {
+      void followBackgroundRun(backgroundChat.id, backgroundRunId)
+    } else if (state.sessionId !== chat.sessionId) {
       void endChatSession(state.sessionId)
     }
     // Prompts still queued belong to the chat they were typed in, so they go
@@ -1348,6 +1418,14 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       selectedPermissionMode: state.selectedPermissionMode,
       settings: state.settings,
       unavailable: state.unavailable,
+    }
+    // The view follows the running turn of the opened chat again.
+    const runningId = getRunningEntryId(chat.entries)
+    if (runningId) {
+      backgroundRuns.delete(runningId)
+      state.activeRunId = runningId
+      scheduleRunElapsedRerender()
+      void followRun(runningId)
     }
     transcriptScroller.scrollToBottom()
     schedulePromptCacheRerender()
@@ -1438,7 +1516,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     if (disposed || state.starting) {
       return
     }
-    await instance.stop()
+    // A running turn of the open chat keeps running, see showChat.
     showChat(
       {
         bookmarked: false,
@@ -2243,15 +2321,13 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       if (activeInstances.size === 0) {
         carryAttachments(state.attachments)
       }
-      if (state.activeRunId) {
-        try {
-          const client = await getClient()
-          await client.stopRun(state.activeRunId)
-        } catch {
-          // The run may already have finished.
-        }
+      // The runs of other chats end with the view as well.
+      const runs = [{ runId: state.activeRunId, sessionId: state.sessionId }]
+      for (const [runId, { chatId }] of backgroundRuns) {
+        runs.push({ runId, sessionId: state.history.find((chat) => chat.id === chatId)?.sessionId || '' })
       }
-      await endChatSession(state.sessionId)
+      backgroundRuns.clear()
+      await Promise.all(runs.map(async (run: Readonly<{ runId: string; sessionId: string }>) => endChatRun(run.runId, run.sessionId)))
     },
     focusInput(): void {
       // The context change requests focus for the prompt, see getFocusSelector.
@@ -2532,7 +2608,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       requestRerender()
     },
     async newChat(): Promise<void> {
-      await instance.stop()
+      // A running turn of the open chat keeps running, see showChat.
       await loadSettings()
       // Every new chat flips the toggle, so the context change requests focus
       // for the prompt on each click, even when nothing else changed.
@@ -2575,8 +2651,8 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       if (!chat || state.starting) {
         return
       }
-      await instance.stop()
-      // A follow-up prompt resumes the Claude session of the chat.
+      // A running turn of the open chat keeps running, see showChat. A
+      // follow-up prompt resumes the Claude session of the chat.
       showChat(
         {
           bookmarked: chat.bookmarked,
@@ -2876,6 +2952,14 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       restored = true
       if (state.activeRunId && state.activeRunId !== followedRunId) {
         void followRun(state.activeRunId)
+      }
+      // Turns of other chats that were running are followed again, or marked
+      // as failed when their run no longer exists.
+      for (const chat of state.history) {
+        const runningId = getRunningEntryId(chat.entries)
+        if (runningId) {
+          void followBackgroundRun(chat.id, runningId)
+        }
       }
       schedulePromptCacheRerender()
       void loadAccount()
