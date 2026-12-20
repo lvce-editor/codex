@@ -110,6 +110,9 @@
     "onCommand:claude.addToChat",
     "onCommand:claude.attachFile",
     "onCommand:claude.focusInput",
+    "onCommand:claude.focusLastMessage",
+    "onCommand:claude.goToNextPrompt",
+    "onCommand:claude.goToPreviousPrompt",
     "onCommand:claude.insertMention",
     "onCommand:claude.newChat",
     "onCommand:claude.promptHistory.down",
@@ -149,6 +152,18 @@
     {
       "id": "claude.focusInput",
       "label": "Claude Code: Focus Input"
+    },
+    {
+      "id": "claude.focusLastMessage",
+      "label": "Claude Code: Focus Last Message"
+    },
+    {
+      "id": "claude.goToPreviousPrompt",
+      "label": "Claude Code: Go to Previous Prompt"
+    },
+    {
+      "id": "claude.goToNextPrompt",
+      "label": "Claude Code: Go to Next Prompt"
     },
     {
       "id": "claude.insertMention",
@@ -390,6 +405,16 @@
     {
       "key": "Alt+K",
       "command": "claude.insertMention"
+    },
+    {
+      "key": "Ctrl+Alt+UpArrow",
+      "command": "claude.goToPreviousPrompt",
+      "when": "claude.chatFocus"
+    },
+    {
+      "key": "Ctrl+Alt+DownArrow",
+      "command": "claude.goToNextPrompt",
+      "when": "claude.chatFocus"
     },
     {
       "key": "DownArrow",

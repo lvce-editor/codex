@@ -902,7 +902,7 @@ The lines of a saved session of the Claude CLI with this many turns, each
 with a prompt and a reply of several paragraphs, in the transcript format of
 claude 2.1.
 */
-export const longSessionLines = (turns: number): readonly unknown[] =>
+export const longSessionLines = (turns: number, paragraphs = 4): readonly unknown[] =>
   Array.from({ length: turns }, (_, index) => {
     const turn = index + 1
     const parentUuid = index === 0 ? null : `reply-${index}`
@@ -918,7 +918,7 @@ export const longSessionLines = (turns: number): readonly unknown[] =>
       {
         isSidechain: false,
         message: {
-          content: [{ text: longAnswerChunks(4).join('') + `Answer ${turn}.`, type: 'text' }],
+          content: [{ text: longAnswerChunks(paragraphs).join('') + `Answer ${turn}.`, type: 'text' }],
           id: `message-${turn}`,
           role: 'assistant',
         },
@@ -992,3 +992,37 @@ export const savedSession = (sessionId: string, title: string, ageMs: number, pr
   ],
   sessionId,
 })
+
+/**
+The scroll position that Go to Previous Prompt or Go to Next Prompt scrolled
+the transcript to: the position of the turn of the focused prompt, which the
+view read from the turn. -1 while it is not read yet.
+*/
+export const getPromptNavigationScrollTop = async (Command: Command): Promise<number> => {
+  // eslint-disable-next-line e2e/prefer-typed-api -- pinned @lvce-editor/test-with-playwright does not type this fixture call
+  const state = (await Command.execute('ComponentState.getState', await getViewUid(Command))) as {
+    readonly promptNavigation: { readonly scrollTop: number } | null
+  }
+  return state.promptNavigation?.scrollTop ?? -1
+}
+
+/**
+Checks that Go to Previous Prompt or Go to Next Prompt focused the prompt of
+the turn at this index and scrolled the transcript so that the turn starts at
+its top: the scroll position of the transcript is the position of the turn in
+the transcript. The view reads that position when the prompt gets the focus,
+and then marks the prompt as the current one.
+*/
+export const expectTurnAtTop = async (Command: Command, expect: Expect, Locator: Locator, turnIndex: number): Promise<void> => {
+  const prompt = Locator(`#ClaudePrompt-${turnIndex}`)
+  const turn = Locator('.ClaudeEntry').nth(turnIndex)
+  const transcript = Locator('.ClaudeTranscript')
+  await expect(prompt).toBeFocused()
+  await expect(prompt).toHaveAttribute('aria-current', 'true')
+  const scrollTop = await getPromptNavigationScrollTop(Command)
+  if (scrollTop < 0) {
+    throw new Error(`Expected the view to read the position of turn ${turnIndex}`)
+  }
+  await expect(turn).toHaveJSProperty('offsetTop', scrollTop)
+  await expect(transcript).toHaveJSProperty('scrollTop', scrollTop)
+}
