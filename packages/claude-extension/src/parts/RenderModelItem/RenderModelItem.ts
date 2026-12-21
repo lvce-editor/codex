@@ -14,7 +14,12 @@ below. The chosen model has the check mark.
 */
 export const renderModelItem = (item: Readonly<ModelMenuItem>, selected: boolean): TreeNode => {
   const key = getModelItemKey(item)
-  const className = ['ClaudeModelItem', ...(selected ? ['ClaudeModelItemSelected'] : []), ...(item.checked ? ['ClaudeModelItemChecked'] : [])]
+  const className = [
+    'ClaudeMenuItem',
+    'ClaudeModelItem',
+    ...(selected ? ['ClaudeMenuItemSelected', 'ClaudeModelItemSelected'] : []),
+    ...(item.checked ? ['ClaudeModelItemChecked'] : []),
+  ]
   const text = [span('ClaudeModelItemLabel', item.label), ...(item.description ? [span('ClaudeModelItemDescription', item.description)] : [])]
   return element(
     VirtualDomElements.Button,
