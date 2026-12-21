@@ -95,7 +95,22 @@ export interface ThinkingBlock {
   readonly type: 'thinking'
 }
 
-export type OutputBlock = TextBlock | ToolBlock | ThinkingBlock
+/**
+Where the CLI compacted the conversation, shown as a "Compacted" separator;
+see the node package.
+*/
+export interface CompactBlock {
+  readonly parentToolUseId?: undefined
+  // Tokens before the compaction, or 0 when unknown.
+  readonly preTokens: number
+  // The summary of the earlier conversation, or an empty string.
+  readonly summary: string
+  // `manual`, `auto` or an empty string.
+  readonly trigger: string
+  readonly type: 'compact'
+}
+
+export type OutputBlock = TextBlock | ToolBlock | ThinkingBlock | CompactBlock
 
 /**
 How long the prompt cache of the conversation stays warm, see the node

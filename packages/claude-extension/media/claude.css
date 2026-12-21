@@ -918,6 +918,53 @@ Jump to latest button floats over the bottom of the transcript. */
   white-space: nowrap;
 }
 
+/*
+ * Where the conversation was compacted, such as "Compacted · manual · from 36k
+ * tokens", between the wavy lines of the date separator, like in the Claude
+ * Code VS Code extension. With a summary, the label is a button whose arrow
+ * shows the summary below it.
+ */
+.ClaudeCompactBoundary {
+  display: flex;
+  flex-direction: column;
+}
+
+.ClaudeCompactLabel {
+  flex: 0 0 auto;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.ClaudeCompactToggle {
+  align-items: center;
+  background: none;
+  border: 0;
+  color: inherit;
+  cursor: pointer;
+  display: flex;
+  flex: 0 0 auto;
+  font: inherit;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+}
+
+.ClaudeCompactToggle:hover {
+  color: var(--ClaudeForeground);
+}
+
+.ClaudeCompactToggle:focus-visible {
+  outline: 1px solid var(--FocusBorder, #007fd4);
+  outline-offset: 2px;
+}
+
+.ClaudeCompactSummary {
+  color: var(--ClaudeSecondaryForeground);
+  font-size: 12px;
+  margin: 4px 0 0;
+  white-space: pre-wrap;
+}
+
 /* Like the Claude Code VS Code extension, a centered button above the latest
 turns of a long chat shows older turns. */
 .ClaudeShowOlderMessagesRow {
@@ -4387,6 +4434,7 @@ wraps below them. */
 /* Expanded thinking text and tool details fade and slide in. Collapsing
    removes them from the DOM, so only the expand direction can animate. */
 .ClaudeThinkingText,
+.ClaudeCompactSummary,
 .ClaudeAgentChildren,
 .ClaudeToolResult {
   animation: ClaudeExpandIn 0.2s ease-out;
@@ -4417,6 +4465,7 @@ wraps below them. */
   }
 
   .ClaudeThinkingText,
+  .ClaudeCompactSummary,
   .ClaudeAgentChildren,
   .ClaudeToolResult {
     animation: none;
