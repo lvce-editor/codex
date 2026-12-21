@@ -160,6 +160,29 @@ export interface PromptCacheInfo {
 }
 
 /**
+How much of the context window the conversation uses, like the context usage
+indicator of the Claude Code VS Code extension.
+*/
+export interface ContextUsageInfo {
+  /**
+  The context window of the model in tokens, as the result of a turn reports
+  it, or 0 while it is unknown.
+  */
+  readonly contextWindow: number
+  /**
+  The maximum output tokens of the model, as the result of a turn reports it,
+  or 0 while it is unknown.
+  */
+  readonly maxOutputTokens: number
+  /**
+  The tokens of the latest request of the main agent: its input, cache and
+  output tokens. 0 after the conversation was compacted, or -1 while no
+  request of the run reported them.
+  */
+  readonly usedTokens: number
+}
+
+/**
 An option of a question of the AskUserQuestion tool.
 */
 export interface QuestionOption {
@@ -274,6 +297,10 @@ export type PermissionDecision = 'allow' | 'allowAll' | 'allowAlways' | 'deny'
 
 export interface RunSnapshot {
   readonly blocks: readonly OutputBlock[]
+  /**
+  The context usage of the conversation, or null while the run reported none.
+  */
+  readonly contextUsage: ContextUsageInfo | null
   readonly error: string
   readonly errorDetail: string
   readonly errorKind: ErrorKind

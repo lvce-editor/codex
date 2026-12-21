@@ -34,6 +34,7 @@ import { getClaudeArgs, getRewindFilesArgs } from '../ClaudeArgs/ClaudeArgs.ts'
 import { createStreamState } from '../CreateStreamState/CreateStreamState.ts'
 import { getAllowedRules, isAllowResponse } from '../GetAllowedRules/GetAllowedRules.ts'
 import { getCommandsErrorList, getCommandsResponse } from '../GetCommandsResponse/GetCommandsResponse.ts'
+import { getContextUsageInfo } from '../GetContextUsageInfo/GetContextUsageInfo.ts'
 import { contextUsageRequestId, getContextUsageRequest } from '../GetContextUsageRequest/GetContextUsageRequest.ts'
 import { getContextUsageError, getContextUsageResponse } from '../GetContextUsageResponse/GetContextUsageResponse.ts'
 import { getControlResponse } from '../GetControlResponse/GetControlResponse.ts'
@@ -191,6 +192,7 @@ export class MockClaudeRunner {
   private snapshot(run: Readonly<MockRun>): RunSnapshot {
     return {
       blocks: run.stream.blocks,
+      contextUsage: getContextUsageInfo(run.stream),
       error: run.error,
       errorDetail: run.errorDetail,
       errorKind: run.errorKind,

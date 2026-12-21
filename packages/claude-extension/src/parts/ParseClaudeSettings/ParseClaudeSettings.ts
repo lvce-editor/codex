@@ -5,6 +5,9 @@ import { parseTranscriptWidth } from '../ParseTranscriptWidth/ParseTranscriptWid
 
 const toBoolean = (value: unknown, fallback: boolean): boolean => (typeof value === 'boolean' ? value : fallback)
 
+const toPercentage = (value: unknown, fallback: number): number =>
+  typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 100 ? value : fallback
+
 // Keeps the non-empty strings of a list. Anything else is left out, so that a
 // list without valid verbs is empty and the default verbs are used.
 const toStringList = (value: unknown): readonly string[] => {
@@ -21,6 +24,7 @@ settings. Missing or invalid values use the defaults.
 export const parseClaudeSettings = (values: Readonly<Partial<Record<keyof ClaudeSettings, unknown>>>): ClaudeSettings => ({
   archiveInactiveSessions: toBoolean(values.archiveInactiveSessions, defaultSettings.archiveInactiveSessions),
   attachOpenFile: toBoolean(values.attachOpenFile, defaultSettings.attachOpenFile),
+  contextUsageThreshold: toPercentage(values.contextUsageThreshold, defaultSettings.contextUsageThreshold),
   disableLoginPrompt: toBoolean(values.disableLoginPrompt, defaultSettings.disableLoginPrompt),
   enableReopenClosedSessionShortcut: toBoolean(values.enableReopenClosedSessionShortcut, defaultSettings.enableReopenClosedSessionShortcut),
   environmentVariables: parseEnvironmentVariables(values.environmentVariables),
