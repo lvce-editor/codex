@@ -140,6 +140,12 @@ export interface MockClaudeData {
   readonly models?: readonly unknown[]
   readonly notInstalled?: boolean
   /**
+  Why opening a web page fails, such as the help documentation. With mock data,
+  the view records the pages that it opens instead of opening the browser, see
+  expectOpenedWebPages.
+  */
+  readonly openWebPageError?: string
+  /**
   Stream-json events of the nth prompt of a CLI process, instead of events. The
   prompts after the list use events, so a retry of a failed prompt can succeed.
   */
@@ -898,6 +904,20 @@ export const useMockDataAndShowClaude = async (Command: Command, data: Readonly<
 export const submitPrompt = async (Command: Command, value: string): Promise<void> => {
   await setPrompt(Command, value)
   await Command.executeExtensionCommand('claude.submit')
+}
+
+/**
+Checks that the view opened exactly these web pages in the browser since its
+mock data was set. The view records a page before it renders the change that
+opening it makes, so check an expectation for that change first, such as the
+closed / menu or the error message.
+*/
+export const expectOpenedWebPages = async (Command: Command, expected: readonly string[]): Promise<void> => {
+  const expectedText = JSON.stringify(expected)
+  const actualText = JSON.stringify(await Command.executeExtensionCommand('claude.getOpenedWebPages'))
+  if (actualText !== expectedText) {
+    throw new Error(`Expected the opened web pages ${expectedText}, got ${actualText}`)
+  }
 }
 
 export const focusPrompt = async (Command: Command): Promise<void> => {
