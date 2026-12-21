@@ -236,6 +236,14 @@ export const view: InstanceView<ActiveClaudeViewInstance, Readonly<ClaudeViewSta
       instance.closeSlashMenu()
       return instance
     },
+    'claude.slashMenu.decreaseEffort': (instance) => {
+      instance.moveSlashEffort(-1)
+      return instance
+    },
+    'claude.slashMenu.increaseEffort': (instance) => {
+      instance.moveSlashEffort(1)
+      return instance
+    },
     'claude.slashMenu.selectNext': (instance) => {
       instance.moveSlashSelection(1)
       return instance
