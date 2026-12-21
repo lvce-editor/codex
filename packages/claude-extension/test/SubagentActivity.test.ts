@@ -164,7 +164,7 @@ test('renders the activity of an expanded Agent tool call inside it', () => {
   const children = getDescendants(nodes, 'ClaudeAgentChildren')
   const items = children.filter((node) => hasClass(node, 'ClaudeTimelineItem') || hasClass(node, 'ClaudeAssistantText'))
   expect(items).toHaveLength(3)
-  expect(getText(children)).toBe('Bash|Failed|wc -l math.js|Copy command|Permission denied|Bash is denied.|Read|math.js|1 line')
+  expect(getText(children)).toBe('Bash|Failed|wc -l math.js|Copy command|IN|wc -l math.js|OUT|Permission denied|Bash is denied.|Read|math.js|1 line')
   // The failed tool call of the subagent shows as failed with a badge, the Agent
   // tool call with its own status.
   expect(hasClass(items[0], 'ClaudeDotFailure')).toBe(true)

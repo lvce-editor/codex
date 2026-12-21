@@ -1,6 +1,5 @@
 import type { Test } from '@lvce-editor/test-with-playwright'
 import {
-  clickButton,
   submitPrompt,
   successResult,
   textEvents,
@@ -24,13 +23,15 @@ export const test: Test = async ({ Command, expect, FileSystem, Locator, Workspa
 
   await submitPrompt(Command, 'Count the commits')
 
-  // The description is the header; the command is shown below it.
+  // The description is the header; the command is in the IN row below it.
   const tool = Locator('.ClaudeToolCall')
   const toolName = tool.locator('.ClaudeToolName')
   await expect(toolName).toHaveText('Bash')
   const toolSummary = tool.locator('.ClaudeToolSummary')
   await expect(toolSummary).toHaveText('Count commits')
-  const toolDetail = tool.locator('.ClaudeToolDetail')
-  await clickButton(Command, 'toggleTool:tool-1')
-  await expect(toolDetail).toHaveText('git log -5')
+  // The IN row shows the command while the row is collapsed.
+  const row = tool.locator('.ClaudeToolRow')
+  await expect(row).toHaveAttribute('aria-expanded', 'false')
+  const toolCommand = tool.locator('.ClaudeBashCommand')
+  await expect(toolCommand).toHaveText('git log -5')
 }

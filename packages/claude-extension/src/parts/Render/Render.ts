@@ -53,6 +53,7 @@ import { getAddMenuItemId } from '../GetAddMenuItemId/GetAddMenuItemId.ts'
 import { getAddMenuSelectedIndex } from '../GetAddMenuSelectedIndex/GetAddMenuSelectedIndex.ts'
 import { getAnswerElementId } from '../GetAnswerElementId/GetAnswerElementId.ts'
 import { getBackgroundAgentCount } from '../GetBackgroundAgentCount/GetBackgroundAgentCount.ts'
+import { getBashCommand } from '../GetBashCommand/GetBashCommand.ts'
 import { getBashCopyText } from '../GetBashCopyText/GetBashCopyText.ts'
 import { getChangedLines, getChangedLinesTitle, type ChangedLines } from '../GetChangedLines/GetChangedLines.ts'
 import { getFullChatTitle } from '../GetChatTitle/GetChatTitle.ts'
@@ -92,7 +93,6 @@ import { getSpinnerVerb } from '../GetSpinnerVerb/GetSpinnerVerb.ts'
 import { getThinkingKey } from '../GetThinkingKey/GetThinkingKey.ts'
 import { getTodoList, todoWriteToolName } from '../GetTodoList/GetTodoList.ts'
 import { getToolBadge, type ToolBadgeKind } from '../GetToolBadge/GetToolBadge.ts'
-import { getToolDetail } from '../GetToolDetail/GetToolDetail.ts'
 import { getToolDisplayName } from '../GetToolDisplayName/GetToolDisplayName.ts'
 import { getToolFileTarget } from '../GetToolFileTarget/GetToolFileTarget.ts'
 import { getToolPathSummary } from '../GetToolPathSummary/GetToolPathSummary.ts'
@@ -129,6 +129,7 @@ import { renderAccount } from '../RenderAccount/RenderAccount.ts'
 import { renderActiveFileChip } from '../RenderActiveFileChip/RenderActiveFileChip.ts'
 import { renderAddMenuItem } from '../RenderAddMenuItem/RenderAddMenuItem.ts'
 import { renderAgentsPill } from '../RenderAgentsPill/RenderAgentsPill.ts'
+import { renderBashBlock } from '../RenderBashBlock/RenderBashBlock.ts'
 import { renderBashCopyButton } from '../RenderBashCopyButton/RenderBashCopyButton.ts'
 import { renderCompactBoundary } from '../RenderCompactBoundary/RenderCompactBoundary.ts'
 import { renderComposerAttachments } from '../RenderComposerAttachments/RenderComposerAttachments.ts'
@@ -947,8 +948,18 @@ const renderPlanRow = (
   ])
 }
 
-// The command of a Bash call with a description, below its header.
-const renderToolDetail = (detail: string): TreeNode[] => (detail ? [div('ClaudeToolDetail', [textNode(detail)])] : [])
+/**
+The body of a tool call below its header. A Bash call shows its command in the
+IN row of a box and the given output in its OUT row; other tools show the
+output alone.
+*/
+const renderToolBody = (block: Readonly<ToolBlock>, className: string, header: TreeNode, output: readonly TreeNode[]): TreeNode => {
+  const command = getBashCommand(block.name, block.input)
+  if (command) {
+    return div(`${className} ClaudeBashCall`, [header, renderBashBlock(command, output)])
+  }
+  return div(className, [header, ...output])
+}
 
 // A Bash call has a button that copies its whole command.
 const renderCopyButtonOf = (block: Readonly<ToolBlock>): TreeNode[] =>
@@ -957,8 +968,10 @@ const renderCopyButtonOf = (block: Readonly<ToolBlock>): TreeNode[] =>
 /**
 A successful tool call with output as one row, like the Claude Code VS Code
 extension: its name, description and the number of output lines. Clicking the
-row, or pressing Enter on it, shows the command and the output. The Copy
-command button of a Bash call is next to the row, not inside it.
+row, or pressing Enter on it, shows the output. The command of a Bash call is
+the input of the call, not its output, so the IN row of its box stays visible
+and only the OUT row follows the row. The Copy command button of a Bash call is
+next to the row, not inside it.
 */
 const renderToolRow = (
   block: Readonly<ToolBlock>,
@@ -991,8 +1004,8 @@ const renderToolRow = (
       title: toggleLabel,
     },
   )
-  const details = expanded ? [...renderToolDetail(getToolDetail(block.name, block.input)), ...renderToolResultOf(block, expandedTools)] : []
-  return div(className, [div('ClaudeToolHeader', [row, ...renderCopyButtonOf(block)]), ...details])
+  const output = expanded ? renderToolResultOf(block, expandedTools) : []
+  return renderToolBody(block, className, div('ClaudeToolHeader', [row, ...renderCopyButtonOf(block)]), output)
 }
 
 // A tool call without its own card. A successful call with output is a
@@ -1010,11 +1023,13 @@ const renderGenericToolCard = (
   if (status !== 'error' && resultSummary && !getToolFileTarget(block.name, block.input)) {
     return renderToolRow(block, className, status, summary, resultSummary, expandedTools)
   }
-  return div(className, [
-    div('ClaudeToolHeader', [toolName, ...renderToolBadge(block, status), ...renderToolSummary(block, summary), ...renderCopyButtonOf(block)]),
-    ...renderToolDetail(getToolDetail(block.name, block.input)),
-    ...renderToolResultOf(block, expandedTools),
+  const header = div('ClaudeToolHeader', [
+    toolName,
+    ...renderToolBadge(block, status),
+    ...renderToolSummary(block, summary),
+    ...renderCopyButtonOf(block),
   ])
+  return renderToolBody(block, className, header, renderToolResultOf(block, expandedTools))
 }
 
 export const renderToolCall = (
