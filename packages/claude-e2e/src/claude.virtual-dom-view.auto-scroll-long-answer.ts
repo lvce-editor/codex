@@ -6,7 +6,7 @@ export const name = 'claude.virtual-dom-view.auto-scroll-long-answer'
 
 export const test: Test = async ({ Command, expect, Locator }) => {
   const output = Locator('.ClaudeAssistantText')
-  const jump = Locator('.ClaudeJumpToLatest')
+  const jump = Locator('.ClaudeJumpToLatestVisible')
   const status = Locator('.ClaudeRunStatus')
 
   // Claude streams a 300 line answer, ten lines at a time, and is still

@@ -595,25 +595,52 @@ Jump to latest button floats over the bottom of the transcript. */
 
 .ClaudeJumpToLatest {
   align-items: center;
-  background: var(--ButtonSecondaryBackground, #313131);
-  border: 1px solid var(--InputBorder, #3c3c3c);
-  border-radius: 12px;
+  background: var(--ButtonSecondaryBackground, #252627);
+  border: 1px solid var(--InputBorder, rgb(154 154 155 / 75%));
+  border-radius: 50%;
   bottom: 8px;
-  box-shadow: 0 4px 12px rgb(0 0 0 / 0.4);
-  color: var(--ButtonSecondaryForeground, #cccccc);
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 16%),
+    0 6px 20px rgb(0 0 0 / 20%);
+  color: var(--ButtonSecondaryForeground, #d6d6d6);
   cursor: pointer;
   display: flex;
-  font-size: 12px;
-  gap: 4px;
-  height: 24px;
+  height: 28px;
+  justify-content: center;
   left: 50%;
-  line-height: 1;
-  padding: 0 10px 0 8px;
+  padding: 0;
   position: absolute;
   transform: translateX(-50%);
-  white-space: nowrap;
+  width: 28px;
   /* Above the pinned prompts of the transcript. */
   z-index: 3;
+}
+
+/* Like the Claude Code VS Code extension, the button fades in and out. It
+stays in the dom while hidden; visibility hides it from the keyboard and from
+screen readers once it faded out. */
+.ClaudeJumpToLatestHidden {
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity 150ms ease,
+    visibility 0s linear 150ms;
+  visibility: hidden;
+}
+
+.ClaudeJumpToLatestVisible {
+  opacity: 1;
+  transition:
+    opacity 150ms ease,
+    visibility 0s;
+  visibility: visible;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ClaudeJumpToLatestHidden,
+  .ClaudeJumpToLatestVisible {
+    transition: none;
+  }
 }
 
 .ClaudeJumpToLatest:hover {
@@ -622,8 +649,21 @@ Jump to latest button floats over the bottom of the transcript. */
 
 .ClaudeJumpToLatestIcon::before {
   content: '↓';
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
+  line-height: 1;
+}
+
+/* New output arrived below while the transcript is scrolled up. */
+.ClaudeJumpToLatestDot {
+  background: var(--ClaudeAccent, #c6613f);
+  border: 1px solid var(--SideBarBackground, #181818);
+  border-radius: 50%;
+  height: 8px;
+  position: absolute;
+  right: -1px;
+  top: -1px;
+  width: 8px;
 }
 
 .ClaudeEmpty {

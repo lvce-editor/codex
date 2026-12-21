@@ -21,7 +21,7 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   await submitPrompt(Command, 'Write a long answer')
 
   const output = Locator('.ClaudeAssistantText')
-  const jump = Locator('.ClaudeJumpToLatest')
+  const jump = Locator('.ClaudeJumpToLatestVisible')
   const status = Locator('.ClaudeRunStatus')
   await expect(output).toContainText('Paragraph 3 of the long answer.')
   await reportTranscriptScroll(Command, 0, 5000, 300)

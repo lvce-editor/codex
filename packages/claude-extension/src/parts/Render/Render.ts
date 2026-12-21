@@ -144,7 +144,7 @@ import { renderUsageBanner } from '../RenderUsageBanner/RenderUsageBanner.ts'
 import { renderUsagePanel } from '../RenderUsagePanel/RenderUsagePanel.ts'
 import { renderUserMessage } from '../RenderUserMessage/RenderUserMessage.ts'
 import { renderWritePreview } from '../RenderWritePreview/RenderWritePreview.ts'
-import { shouldShowJumpToLatest } from '../ShouldShowJumpToLatest/ShouldShowJumpToLatest.ts'
+import { shouldShowJumpToLatest, shouldShowJumpToLatestDot } from '../ShouldShowJumpToLatest/ShouldShowJumpToLatest.ts'
 import { span } from '../Span/Span.ts'
 import { textNode } from '../TextNode/TextNode.ts'
 import { truncate } from '../Truncate/Truncate.ts'
@@ -296,6 +296,9 @@ export interface ClaudeViewState {
   // Which edges of the transcript have more content beyond them. The edges
   // fade out then, like in the Claude Code VS Code extension.
   transcriptEdgeFade: TranscriptEdgeFade
+  // Whether output of the running turn arrived while the transcript was
+  // scrolled up. The jump button shows a dot then, see getTranscriptNewOutput.
+  transcriptNewOutput: boolean
   // Whether the transcript is scrolled up from its last line. The transcript
   // follows new output only while this is false.
   transcriptScrolledUp: boolean
@@ -1117,29 +1120,32 @@ export const getTranscriptClassName = (state: Readonly<ClaudeViewState>): string
   return classNames.join(' ')
 }
 
-export const jumpToLatestLabel = 'Jump to latest'
+export const jumpToLatestLabel = 'Jump to bottom'
+
+export const getJumpToLatestClassName = (visible: boolean): string =>
+  visible ? 'ClaudeJumpToLatest ClaudeJumpToLatestVisible' : 'ClaudeJumpToLatest ClaudeJumpToLatestHidden'
 
 /**
-A floating button above the composer while the transcript is scrolled up. It
-scrolls to the latest output and follows new output again.
+Like the Claude Code VS Code extension: a round button above the composer
+while the transcript is scrolled up. It scrolls to the latest output and
+follows new output again. A dot shows that new output arrived below. The
+button stays in the dom while hidden, so that it fades in and out.
 */
 export const renderJumpToLatest = (state: Readonly<ClaudeViewState>): TreeNode[] => {
-  if (!shouldShowJumpToLatest(state)) {
+  if (state.entries.length === 0) {
     return []
   }
-  return [
-    div('ClaudeJumpToLatestContainer', [
-      element(
-        VirtualDomElements.Button,
-        'ClaudeJumpToLatest',
-        [element(VirtualDomElements.Span, 'ClaudeJumpToLatestIcon', []), textNode(jumpToLatestLabel)],
-        {
-          name: 'jumpToLatest',
-          onClick: 'handleClick',
-        },
-      ),
-    ]),
-  ]
+  const children = [element(VirtualDomElements.Span, 'ClaudeJumpToLatestIcon', [])]
+  if (shouldShowJumpToLatestDot(state)) {
+    children.push(element(VirtualDomElements.Span, 'ClaudeJumpToLatestDot', []))
+  }
+  const button = element(VirtualDomElements.Button, getJumpToLatestClassName(shouldShowJumpToLatest(state)), children, {
+    ariaLabel: jumpToLatestLabel,
+    name: 'jumpToLatest',
+    onClick: 'handleClick',
+    title: jumpToLatestLabel,
+  })
+  return [div('ClaudeJumpToLatestContainer', [button])]
 }
 
 /**

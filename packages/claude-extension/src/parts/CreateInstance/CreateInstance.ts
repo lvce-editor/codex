@@ -208,6 +208,7 @@ import { toggleResponseBookmarksName } from '../RenderResponseBookmarks/RenderRe
 import { canCopyResponse } from '../RenderResponseFooter/RenderResponseFooter.ts'
 import { replaceSlashQuery } from '../ReplaceSlashQuery/ReplaceSlashQuery.ts'
 import { setQuestionOtherText } from '../SetQuestionOtherText/SetQuestionOtherText.ts'
+import { getTranscriptNewOutput } from '../ShouldShowJumpToLatest/ShouldShowJumpToLatest.ts'
 import { showErrorLogs } from '../ShowErrorLogs/ShowErrorLogs.ts'
 import { showOutput } from '../ShowOutput/ShowOutput.ts'
 import {
@@ -1289,6 +1290,9 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         }
         ;({ version } = snapshot)
         applySnapshot(snapshot)
+        // The jump button shows a dot for output that arrives while the
+        // transcript is scrolled up.
+        state.transcriptNewOutput = getTranscriptNewOutput(state.transcriptNewOutput, state.transcriptScrolledUp, snapshot.status === 'running', true)
         transcriptScroller.scrollToBottom()
         requestRerender()
         if (snapshot.status !== 'running') {
@@ -2552,6 +2556,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     // Like the Claude Code VS Code extension, a new prompt shows its turn
     // and follows its output, also when the transcript was scrolled up.
     state.transcriptScrolledUp = false
+    state.transcriptNewOutput = false
     state.promptNavigation = null
     transcriptScroller.scrollToBottom()
     if (snapshot.status !== 'running') {
@@ -3264,6 +3269,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       }
       state.transcriptEdgeFade = getTranscriptEdgeFade(scrollTop, scrollHeight, clientHeight)
       state.transcriptScrolledUp = !isScrolledToBottom(scrollTop, scrollHeight, clientHeight)
+      state.transcriptNewOutput = getTranscriptNewOutput(state.transcriptNewOutput, state.transcriptScrolledUp, Boolean(state.activeRunId), false)
     },
     insertFileMention(path: string): void {
       if (!path) {
@@ -3293,6 +3299,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     },
     jumpToLatest(): void {
       state.transcriptScrolledUp = false
+      state.transcriptNewOutput = false
       state.promptNavigation = null
       transcriptScroller.scrollToBottom()
     },
@@ -3764,6 +3771,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         stopping: false,
         // A restored chat opens at its latest output.
         transcriptEdgeFade: noTranscriptEdgeFade,
+        transcriptNewOutput: false,
         transcriptScrolledUp: false,
         unavailable: state.unavailable,
         // The usage can be outdated, so the panel reads it again when it opens.
