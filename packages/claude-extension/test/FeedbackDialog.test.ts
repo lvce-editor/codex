@@ -38,7 +38,7 @@ test('builds the address of a new issue with the trimmed text as its body', () =
 test('the closed dialog renders a hidden overlay without its fields', () => {
   const nodes = flatten(renderFeedbackDialog(closedFeedbackDialog))
   expect(nodes).toHaveLength(1)
-  expect(nodes[0]).toMatchObject({ className: 'ClaudeFeedbackOverlay ClaudeFeedbackOverlayHidden' })
+  expect(nodes[0]).toMatchObject({ className: 'ClaudeDialogOverlayHidden' })
 })
 
 test('the open dialog disables Send until text is entered', () => {
@@ -51,7 +51,8 @@ test('the open dialog disables Send until text is entered', () => {
 test('the open dialog has Cancel and close buttons that close it', () => {
   expect(findNode(openDialog(''), 'closeFeedbackDialog')).toBeDefined()
   const nodes = flatten(renderFeedbackDialog(openDialog('')))
-  expect(nodes.filter((node) => node.name === 'closeFeedbackDialog')).toHaveLength(2)
+  expect(nodes.filter((node) => node.name === 'closeFeedbackDialog')).toHaveLength(1)
+  expect(nodes.filter((node) => node.name === 'cancelFeedbackDialog')).toHaveLength(1)
 })
 
 test('/feedback and /bug open the feedback action', () => {

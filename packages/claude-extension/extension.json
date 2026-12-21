@@ -254,6 +254,14 @@
       "label": "Claude Code: Close Hooks"
     },
     {
+      "id": "claude.dialog.focusNext",
+      "label": "Claude Code: Focus Next Control in Dialog"
+    },
+    {
+      "id": "claude.dialog.focusPrevious",
+      "label": "Claude Code: Focus Previous Control in Dialog"
+    },
+    {
       "id": "claude.permission.selectNext",
       "label": "Claude Code: Highlight Next Permission Choice"
     },
@@ -523,6 +531,16 @@
       "key": "Enter",
       "command": "claude.mentionMenu.accept",
       "when": "claude.mentionMenuFocus"
+    },
+    {
+      "key": "Tab",
+      "command": "claude.dialog.focusNext",
+      "when": "claude.dialogFocus"
+    },
+    {
+      "key": "Shift+Tab",
+      "command": "claude.dialog.focusPrevious",
+      "when": "claude.dialogFocus"
     },
     {
       "key": "Tab",
