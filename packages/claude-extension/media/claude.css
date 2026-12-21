@@ -2929,21 +2929,61 @@ height, minus the composer (100% of its padding box, its 2px border and its
 }
 
 /* Like the Claude Code VS Code extension, the prompt grows with its lines,
-up to almost half of the view height, and then scrolls. */
+up to almost half of the view height, and then scrolls. The box scrolls, so
+that the layer of the mention tokens behind the prompt scrolls with it. */
+.ClaudeInputBox {
+  max-height: 45cqh;
+  overflow-x: hidden;
+  overflow-y: auto;
+  position: relative;
+}
+
 .ClaudeInput {
   background: transparent;
   border: none;
   box-sizing: border-box;
   color: var(--InputForeground, var(--ClaudeForeground));
+  display: block;
   field-sizing: content;
   font-size: 13px;
   line-height: 1.5;
-  max-height: 45cqh;
   min-height: 44px;
   outline: none;
+  overflow: hidden;
   padding: 10px 12px 4px;
+  /* Above the layer of the mention tokens. */
+  position: relative;
   resize: none;
   width: 100%;
+  z-index: 1;
+}
+
+/* The layer behind the prompt that draws its accepted @ mentions as tokens.
+It has the text of the prompt in the same font and wrapping, without color, so
+that each token lies under its mention. */
+.ClaudeInputMentions {
+  box-sizing: border-box;
+  color: transparent;
+  font-size: 13px;
+  left: 0;
+  line-height: 1.5;
+  overflow-wrap: break-word;
+  padding: 10px 12px 4px;
+  pointer-events: none;
+  position: absolute;
+  right: 0;
+  top: 0;
+  user-select: none;
+  white-space: pre-wrap;
+}
+
+/* Like the Claude Code VS Code extension, an accepted @ mention is a token on
+a blue background, which Backspace deletes as one unit. */
+.ClaudeMentionToken {
+  background: var(--ChatSlashCommandBackground, rgb(from var(--TextLinkForeground, #3794ff) r g b / 30%));
+  border-radius: 3px;
+  box-shadow: 0 0 0 1px var(--ChatSlashCommandBackground, rgb(from var(--TextLinkForeground, #3794ff) r g b / 30%));
+  outline: 1px solid var(--ContrastActiveBorder, transparent);
 }
 
 /* The placeholder stays on one line, so that the empty prompt keeps its height

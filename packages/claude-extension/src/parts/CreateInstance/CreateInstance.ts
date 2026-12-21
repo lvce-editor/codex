@@ -68,6 +68,7 @@ import { findPermissionMode } from '../FindPermissionMode/FindPermissionMode.ts'
 import { findPromptCommand } from '../FindPromptCommand/FindPromptCommand.ts'
 import { initialFocusRequest, markFocusRequestReported, requestFocusFor } from '../FocusRequest/FocusRequest.ts'
 import { footnoteClickPrefix, isFootnoteElementId } from '../FootnoteIds/FootnoteIds.ts'
+import { formatFileReference } from '../FormatFileReference/FormatFileReference.ts'
 import { getActiveContextFile } from '../GetActiveContextFile/GetActiveContextFile.ts'
 import { getActiveEditorSelections } from '../GetActiveEditorSelections/GetActiveEditorSelections.ts'
 import { getActiveEditorUri } from '../GetActiveEditorUri/GetActiveEditorUri.ts'
@@ -190,6 +191,7 @@ import {
   type PlanOption,
 } from '../PlanCard/PlanCard.ts'
 import { emptyPromptHistory, type PromptHistory } from '../PromptHistory/PromptHistory.ts'
+import { addTrailingMention, applyMentionInput, updateMentionRanges } from '../PromptMentions/PromptMentions.ts'
 import {
   createQuestionForm,
   getOtherInputSelector,
@@ -1922,6 +1924,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       archiveCurrentChat(),
     )
     state.prompt = entry.prompt
+    state.promptMentions = []
     state.attachments = entry.attachments || []
     messageMenuReturnFocus = inputSelector
   }
@@ -2170,9 +2173,21 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     requestRerender()
   }
 
+  // Sets a prompt that ends with an @ mention of the file and its trailing
+  // space, which is drawn as a token, see PromptMentions.
+  const setPromptWithMention = (prompt: string, path: string): void => {
+    state.promptMentions = addTrailingMention(state.prompt, prompt, state.promptMentions, formatFileReference(path))
+    state.prompt = prompt
+  }
+
   // Typing changes the prompt in place. The menu is rendered from the prompt,
   // so the view is rerendered only when the menu opens, closes or changes.
-  const updatePrompt = (value: string): void => {
+  const updatePrompt = (typed: string): void => {
+    // Backspace at the end of an @ mention token removes the whole mention, and
+    // other edits of a mention turn it into plain text, see PromptMentions.
+    const hadMentions = state.promptMentions.length > 0
+    const mentionInput = applyMentionInput(state.prompt, typed, state.promptMentions)
+    const value = mentionInput.prompt
     const wasOpen = isSlashMenuOpen(state)
     const wasMentionOpen = isMentionMenuOpen(state)
     // The Send button is enabled only while the prompt has text, so it is
@@ -2187,6 +2202,11 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     // keeps showing it.
     const followLines = getLineCount(state.prompt) !== getLineCount(value) && !state.transcriptScrolledUp
     state.prompt = value
+    state.promptMentions = mentionInput.mentions
+    if (mentionInput.replaced) {
+      // The prompt field has the text that was typed, see promptRevision.
+      state.promptRevision++
+    }
     // Typing ends a menu that the / button opened, see openedByButton.
     state.slashMenu = { ...state.slashMenu, openedByButton: false, selectedIndex: 0 }
     state.mentionMenu = { ...state.mentionMenu, selectedIndex: 0 }
@@ -2202,6 +2222,8 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       transcriptScroller.scrollToBottom()
     }
     if (
+      // The tokens of the mentions follow the text of the prompt.
+      hadMentions ||
       sendStateChanged ||
       followLines ||
       wasOpen ||
@@ -2222,6 +2244,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     }
     setPromptHistory(recalled.history)
     state.prompt = recalled.value
+    state.promptMentions = []
     state.slashMenu = { ...state.slashMenu, openedByButton: false, selectedIndex: 0 }
     if (getSlashQuery(recalled.value) !== undefined) {
       void loadCommands()
@@ -2508,7 +2531,9 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     state.slashMenu = closedSlashMenu
     const textBefore = replaceSlashQuery(state.prompt, '')
     if (needsCommandArgument(command.argumentHint) || textBefore.trim()) {
+      const promptBefore = state.prompt
       state.prompt = insertSlashCommand(state.prompt, `/${command.name} `)
+      state.promptMentions = updateMentionRanges(promptBefore, state.prompt, state.promptMentions)
       // The context change requests focus for the prompt, also after a click
       // on the menu.
       newChatFocusToggle = !newChatFocusToggle
@@ -2516,6 +2541,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       return
     }
     state.prompt = `/${command.name}`
+    state.promptMentions = []
     await instance.submit()
   }
 
@@ -2596,6 +2622,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       // Text typed while the prompt was starting stays.
       if (state.prompt.trim() === prompt) {
         state.prompt = ''
+        state.promptMentions = []
       }
       // Keep files attached while the run was starting.
       state.attachments = state.attachments.filter((path) => !attachments.includes(path))
@@ -2727,6 +2754,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     setPromptHistory(addPromptHistoryEntry(promptHistory, prompt))
     state.queuedPrompts = enqueuePrompt(state.queuedPrompts, prompt, addAttachment(state.attachments, getActiveContextFile(state)))
     state.prompt = ''
+    state.promptMentions = []
     state.attachments = []
     state.error = ''
     requestRerender()
@@ -3323,7 +3351,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       if (!path) {
         return
       }
-      state.prompt = insertMention(state.prompt, path)
+      setPromptWithMention(insertMention(state.prompt, path), path)
       // The prompt field may have the focus, see promptRevision.
       state.promptRevision++
       instance.focusInput()
@@ -3359,7 +3387,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     },
     async mentionFile(): Promise<void> {
       await pickFile('Mention a file', (path) => {
-        state.prompt = insertMention(state.prompt, path)
+        setPromptWithMention(insertMention(state.prompt, path), path)
       })
     },
     moveAddMenuSelection(delta: number): void {
@@ -3712,7 +3740,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       if (!getMentionMenuItems(state).includes(path)) {
         return
       }
-      state.prompt = applyMentionCompletion(state.prompt, path)
+      setPromptWithMention(applyMentionCompletion(state.prompt, path), path)
       state.mentionMenu = closedMentionMenu
       // The file list is read again for the next @.
       state.mentionFiles = undefined
@@ -3774,7 +3802,9 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       if (!command) {
         return
       }
+      const promptBefore = state.prompt
       state.prompt = replaceSlashQuery(state.prompt, '')
+      state.promptMentions = updateMentionRanges(promptBefore, state.prompt, state.promptMentions)
       state.slashMenu = closedSlashMenu
       requestRerender()
       await runSlashAction(command.id)
@@ -3954,6 +3984,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       const promptCommand = findPromptCommand(prompt, state.cliCommands)
       if (promptCommand) {
         state.prompt = ''
+        state.promptMentions = []
         state.slashMenu = closedSlashMenu
         requestRerender()
         await runSlashAction(promptCommand.id)
@@ -4155,6 +4186,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         state.slashMenu = { dismissedPrompt: '', openedByButton: true, selectedIndex: 0 }
       } else {
         state.prompt = '/'
+        state.promptMentions = []
         state.slashMenu = closedSlashMenu
         // The prompt field may have the focus, see promptRevision.
         state.promptRevision++

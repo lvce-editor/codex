@@ -159,7 +159,9 @@ test('grows the prompt with its lines up to 45% of the view height', async () =>
   // The container query units of the prompt refer to the view.
   expect(root).toContain('container-type: size;')
   expect(input).toContain('field-sizing: content;')
-  expect(input).toContain('max-height: 45cqh;')
+  // The box of the prompt scrolls it with the layer of its mention tokens.
+  expect(getRuleBody(css, '.ClaudeInputBox')).toContain('max-height: 45cqh;')
+  expect(getRuleBody(css, '.ClaudeInputBox')).toContain('overflow-y: auto;')
   expect(input).toContain('min-height: 44px;')
   expect(input).toContain('resize: none;')
   // A long placeholder does not make the empty prompt higher.
@@ -205,4 +207,24 @@ test('draws a focus ring on the selected mention row, but not on hover', async (
   expect(getRuleBody(css, '.ClaudeMentionItemSelected')).toContain('outline: 1px solid var(--FocusBorder')
   expect(getRuleBody(css, '.ClaudeMentionItemSelected')).toContain('outline-offset: -1px;')
   expect(getRuleBody(css, '.ClaudeMentionItem:hover')).not.toContain('outline')
+})
+
+test('draws a mention token under its text with the font and wrapping of the prompt', async () => {
+  const stylesheetUrl = new URL('../media/claude.css', import.meta.url)
+  const css = await readFile(stylesheetUrl, 'utf8')
+  const input = getRuleBody(css, '.ClaudeInput')
+  const layer = getRuleBody(css, '.ClaudeInputMentions')
+
+  for (const declaration of ['box-sizing: border-box;', 'font-size: 13px;', 'line-height: 1.5;', 'padding: 10px 12px 4px;']) {
+    expect(input).toContain(declaration)
+    expect(layer).toContain(declaration)
+  }
+  expect(layer).toContain('color: transparent;')
+  expect(layer).toContain('white-space: pre-wrap;')
+  expect(layer).toContain('pointer-events: none;')
+  expect(layer).toContain('position: absolute;')
+  expect(input).toContain('z-index: 1;')
+  expect(getRuleBody(css, '.ClaudeMentionToken')).toContain(
+    'background: var(--ChatSlashCommandBackground, rgb(from var(--TextLinkForeground, #3794ff) r g b / 30%));',
+  )
 })

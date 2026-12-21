@@ -90,3 +90,9 @@ test('the prompt keeps its position when sending removes its attachments', () =>
   expect(render(withAttachment).some((node) => typeof node.className === 'string' && node.className.includes('ClaudeComposerAttachments'))).toBe(true)
   expect(getPromptPath(withAttachment)).toEqual(getPromptPath(idle))
 })
+
+test('keeps the position of the prompt when its mention tokens come and go', () => {
+  const plain = getPromptPath({ ...createInitialState(), prompt: 'Explain @math.js ' })
+  const withToken = getPromptPath({ ...createInitialState(), prompt: 'Explain @math.js ', promptMentions: [{ end: 16, start: 8 }] })
+  expect(withToken).toEqual(plain)
+})
