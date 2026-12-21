@@ -30,7 +30,7 @@ export const test: Test = async ({ Command, expect, KeyBoard, Locator }) => {
   await clickButton(Command, 'submit')
   await expect(dialog).toBeVisible()
   await expect(field).toHaveValue('')
-  await clickButton(Command, 'closeFeedbackDialog')
+  await clickButton(Command, 'cancelFeedbackDialog')
   await expect(dialog).toHaveCount(0)
 
   // The close button closes it as well. Opening it from the prompt clears the prompt.

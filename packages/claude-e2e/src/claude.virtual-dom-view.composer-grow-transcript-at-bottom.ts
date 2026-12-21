@@ -19,7 +19,7 @@ export const test: Test = async ({ Command, expect, Locator }) => {
 
   const input = Locator('.ClaudeInput')
   const output = Locator('.ClaudeAssistantText')
-  const jump = Locator('.ClaudeJumpToLatest')
+  const jump = Locator('.ClaudeJumpToLatestVisible')
   const status = Locator('.ClaudeRunStatus')
   await expect(output).toContainText('Paragraph 40 of the long answer.')
   await expect(status).toHaveText('')

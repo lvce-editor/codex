@@ -6,6 +6,10 @@ The answers the user is choosing for questions of the AskUserQuestion tool,
 like the question card of the Claude Code VS Code extension.
 */
 export interface QuestionFormState {
+  // Whether the card is collapsed to its questions, without the options and
+  // Submit answer, like the collapse button of the Claude Code VS Code
+  // extension.
+  readonly collapsed: boolean
   // The highlighted option for the arrow keys, counted over the options of
   // all questions, each followed by Other.
   readonly focusIndex: number
@@ -24,9 +28,14 @@ export interface QuestionFormState {
 
 export const otherOptionLabel = 'Other'
 
+export const toggleQuestionCollapsedName = 'toggleQuestionCollapsed'
+
+export const getQuestionCollapseLabel = (collapsed: boolean): string => (collapsed ? 'Expand the question' : 'Collapse the question')
+
 export const questionCardSelector = '.ClaudeQuestion'
 
 export const createQuestionForm = (runId: string, pending: Readonly<PendingQuestion>): QuestionFormState => ({
+  collapsed: false,
   focusIndex: 0,
   otherFocused: false,
   otherTexts: pending.questions.map(() => ''),

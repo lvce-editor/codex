@@ -5,11 +5,13 @@
 export type AddMenuItemId = 'attachFile' | 'mentionFile'
 
 export interface AddMenuItem {
+  readonly description: string
   readonly id: AddMenuItemId
   readonly label: string
 }
 
 export interface AddMenuState {
+  // -1 while no item is highlighted.
   readonly selectedIndex: number
   readonly visible: boolean
 }
@@ -17,13 +19,15 @@ export interface AddMenuState {
 export const addMenuTitle = 'Add context'
 
 export const addMenuItems: readonly AddMenuItem[] = [
-  { id: 'attachFile', label: 'Attach file' },
-  { id: 'mentionFile', label: 'Mention file' },
+  { description: 'From your computer', id: 'attachFile', label: 'Attach file' },
+  { description: 'From this project', id: 'mentionFile', label: 'Mention file' },
 ]
 
-export const closedAddMenu: AddMenuState = { selectedIndex: 0, visible: false }
+export const closedAddMenu: AddMenuState = { selectedIndex: -1, visible: false }
 
-export const openedAddMenu: AddMenuState = { selectedIndex: 0, visible: true }
+// Like the Claude Code VS Code extension, no item is highlighted until an
+// arrow key is pressed.
+export const openedAddMenu: AddMenuState = { selectedIndex: -1, visible: true }
 
 export const whitespaceRegex = /\s/
 

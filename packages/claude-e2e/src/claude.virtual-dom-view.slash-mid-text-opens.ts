@@ -17,7 +17,7 @@ export const test: Test = async ({ Command, expect, KeyBoard, Locator }) => {
   await focusPrompt(Command)
   await setPrompt(Command, 'hello /')
   await expect(menu).toBeVisible()
-  await expect(items).toHaveCount(16)
+  await expect(items).toHaveCount(24)
   await expect(selected).toHaveText('Attach file')
   await expect(input).toHaveValue('hello /')
 

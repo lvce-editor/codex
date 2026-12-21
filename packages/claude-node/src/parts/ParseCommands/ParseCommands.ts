@@ -5,6 +5,8 @@ import { isRecord } from '../StreamJsonParser/StreamJsonParser.ts'
 
 export const maximumCommands = 1000
 
+export const maximumAliases = 20
+
 // A name that the / menu can show and the prompt can send, such as "compact"
 // or "plugin:command".
 const commandNameRegex = /^[^\s/]+$/
@@ -33,16 +35,38 @@ const getDescription = (command: JsonRecord): string => {
   return toSingleLine(ending && description.endsWith(ending) ? description.slice(0, -ending.length) : description)
 }
 
+const isCommandName = (name: string): boolean => commandNameRegex.test(name) && !name.startsWith('_')
+
+// Other names of the command, such as "cost" and "stats" for /usage, without
+// invalid names and duplicates.
+const getAliases = (command: JsonRecord, name: string): readonly string[] => {
+  const { aliases } = command
+  if (!Array.isArray(aliases)) {
+    return []
+  }
+  const result = new Set<string>()
+  for (const alias of aliases) {
+    if (typeof alias === 'string' && alias !== name && isCommandName(alias)) {
+      result.add(alias)
+    }
+    if (result.size === maximumAliases) {
+      break
+    }
+  }
+  return [...result]
+}
+
 const toCliCommand = (command: unknown): CliCommand | undefined => {
   if (!isRecord(command)) {
     return undefined
   }
   const name = getString(command, 'name')
   // Names that start with an underscore are internal commands of the CLI.
-  if (!commandNameRegex.test(name) || name.startsWith('_')) {
+  if (!isCommandName(name)) {
     return undefined
   }
   return {
+    aliases: getAliases(command, name),
     argumentHint: toSingleLine(getString(command, 'argumentHint')),
     description: getDescription(command),
     name,
