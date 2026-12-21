@@ -55,7 +55,7 @@ test('a menu opened by the / button lists the commands of a bare slash and keeps
 
 test('a menu opened by the / button filters by a slash command typed in the prompt', () => {
   const state = createState({ prompt: 'hello /mod', slashMenu: openedByButton })
-  expect(getSlashMenuItems(state).map((item) => item.id)).toEqual(['switchModel', 'modes'])
+  expect(getSlashMenuItems(state).map((item) => item.id)).toEqual(['switchModel', 'fastMode', 'modes'])
 })
 
 test('a menu opened by the / button yields to the other menus', () => {

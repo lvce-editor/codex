@@ -38,8 +38,8 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   // Only Yes, No and "Tell Claude what to do instead" are offered.
   await expect(card).toBeVisible()
   await expect(options).toHaveCount(2)
-  await expect(yes).toHaveText('1Yes')
-  await expect(no).toHaveText('2No')
+  await expect(yes).toHaveText('Yes')
+  await expect(no).toHaveText('NoEsc')
   await expect(feedback).toHaveAttribute('placeholder', 'Tell Claude what to do instead')
   await expect(send).toHaveCount(0)
 

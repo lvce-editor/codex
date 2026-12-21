@@ -22,17 +22,20 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   const third = labels.nth(2)
   const fourth = labels.nth(3)
   const fifth = labels.nth(4)
+  const sixth = labels.nth(5)
 
   // /mo matches every command whose name has an m followed by an o, and the
-  // actions whose label has them. The commands come first, best matches first.
+  // actions whose label has them, such as Toggle fast mode. The commands come
+  // first, best matches first.
   await focusPrompt(Command)
   await setPrompt(Command, '/mo')
-  await expect(items).toHaveCount(6)
+  await expect(items).toHaveCount(7)
   await expect(first).toHaveText('/model')
   await expect(second).toHaveText('/morning')
   await expect(third).toHaveText('/remote-control')
   await expect(fourth).toHaveText('Switch model')
-  await expect(fifth).toHaveText('Modes')
+  await expect(fifth).toHaveText('Toggle fast mode')
+  await expect(sixth).toHaveText('Modes')
   await expect(selected).toHaveText('/model')
 
   // The query matches in the middle of a name, ignoring case.

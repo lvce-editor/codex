@@ -15,7 +15,7 @@ const createMcpBlock = (overrides: Partial<ToolBlock> = {}): ToolBlock => ({
   ...overrides,
 })
 
-const createState = (block: ToolBlock): ClaudeViewState => {
+const createState = (block: ToolBlock, expandedTools: readonly string[] = []): ClaudeViewState => {
   const entry: ClaudeEntry = {
     blocks: [block],
     error: '',
@@ -27,7 +27,7 @@ const createState = (block: ToolBlock): ClaudeViewState => {
     rateLimit: null,
     status: 'completed',
   }
-  return { ...createInitialState(), entries: [entry] }
+  return { ...createInitialState(), entries: [entry], expandedTools }
 }
 
 const hasClass = (node: Readonly<Record<string, unknown>>, className: string): boolean =>
@@ -74,14 +74,21 @@ test('returns undefined for arrays, primitives, null and empty objects', () => {
 })
 
 test('renders a successful MCP result as a key/value table', () => {
-  const state = createState(createMcpBlock())
+  // A successful call is a collapsed row; the table is shown when it is expanded.
+  const state = createState(createMcpBlock(), ['tool-1'])
   expect(getTextsOf(state, 'ClaudeToolResultKey')).toEqual(['number', 'url'])
   expect(getTextsOf(state, 'ClaudeToolResultValue')).toEqual(['42', 'https://github.com/example/repo/issues/42'])
   expect(render(state).filter((node) => hasClass(node, 'ClaudeToolResult'))).toHaveLength(0)
 })
 
+test('hides the table of a successful MCP result until its row is expanded', () => {
+  const state = createState(createMcpBlock())
+  expect(render(state).filter((node) => hasClass(node, 'ClaudeToolResultTable'))).toHaveLength(0)
+  expect(getTextsOf(state, 'ClaudeToolLineCount')).toEqual(['1 line'])
+})
+
 test('keeps the text rendering of an MCP result that is not a JSON object', () => {
-  const state = createState(createMcpBlock({ result: 'Created issue 42' }))
+  const state = createState(createMcpBlock({ result: 'Created issue 42' }), ['tool-1'])
   expect(render(state).filter((node) => hasClass(node, 'ClaudeToolResultTable'))).toHaveLength(0)
   expect(getTextsOf(state, 'ClaudeToolResult')).toEqual(['Created issue 42'])
 })
@@ -93,7 +100,7 @@ test('keeps the text rendering of a failed MCP result', () => {
 })
 
 test('keeps the text rendering of a result from a tool that is not an MCP tool', () => {
-  const state = createState(createMcpBlock({ name: 'Bash', result: '{"number":42}' }))
+  const state = createState(createMcpBlock({ name: 'Bash', result: '{"number":42}' }), ['tool-1'])
   expect(render(state).filter((node) => hasClass(node, 'ClaudeToolResultTable'))).toHaveLength(0)
   expect(getTextsOf(state, 'ClaudeToolResult')).toEqual(['{"number":42}'])
 })

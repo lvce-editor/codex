@@ -6,6 +6,7 @@ export const applyRunSnapshot = (entry: Readonly<ClaudeEntry>, snapshot: Readonl
   // A node process older than the agents pill reports no background agents.
   backgroundAgentIds: snapshot.backgroundAgentIds || [],
   blocks: snapshot.blocks,
+  ...(snapshot.contextUsage && { contextUsage: snapshot.contextUsage }),
   error: snapshot.error,
   errorDetail: snapshot.errorDetail,
   errorKind: snapshot.errorKind,

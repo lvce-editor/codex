@@ -37,11 +37,12 @@ const cliCommands: readonly CliCommand[] = [
   command('remote-control', 'View and control this session from claude.ai/code'),
   command('model', 'Set the AI model for Claude Code', '', '<model>'),
   command('morning', 'Render the morning brief', 'claude.ai sync'),
-  command('fast', 'Toggle fast mode'),
   command('review-pr', 'Review a pull request', 'user'),
   // The actions of the extension replace these commands of the CLI.
+  command('fast', 'Toggle fast mode'),
   command('clear', 'Start a new session with empty context'),
   command('usage', 'Show session cost and plan usage'),
+  command('effort', 'Set effort level for model usage', '', '[low|medium|high|max|auto]'),
 ]
 
 // The text of a node and of its children, such as the highlighted parts of a label.
@@ -81,7 +82,7 @@ test('does not read a query for a slash inside a word or path', () => {
 
 test('opens the menu for a slash typed after a space in the middle of text', () => {
   expect(isSlashMenuOpen(withPrompt('hello /'))).toBe(true)
-  expect(getSlashMenuItems(withPrompt('hello /mod', cliCommands)).map((item) => item.id)).toEqual(['cli:model', 'switchModel', 'modes', 'cli:fast'])
+  expect(getSlashMenuItems(withPrompt('hello /mod', cliCommands)).map((item) => item.id)).toEqual(['cli:model', 'switchModel', 'fastMode', 'modes'])
   expect(isSlashMenuOpen(withPrompt('src/a', cliCommands))).toBe(false)
 })
 
@@ -108,6 +109,7 @@ test('lists every command for a bare slash and filters by the query', () => {
     'effort',
     'thinking',
     'ultracode',
+    'fastMode',
     'modes',
     'mcpServers',
     'hooks',
@@ -122,7 +124,7 @@ test('lists every command for a bare slash and filters by the query', () => {
     'reportProblem',
     'feedback',
   ])
-  expect(getSlashMenuItems(withPrompt('/mod')).map((item) => item.id)).toEqual(['switchModel', 'modes'])
+  expect(getSlashMenuItems(withPrompt('/mod')).map((item) => item.id)).toEqual(['switchModel', 'fastMode', 'modes'])
   expect(getSlashMenuItems(withPrompt('/file')).map((item) => item.id)).toEqual(['attachFile', 'mentionFile'])
   // The Context window action matches /usage by its id, after Account and
   // usage, and /usa still selects Account and usage.
@@ -224,6 +226,7 @@ test('lists the commands of the Claude CLI after the actions of the extension', 
     'Effort',
     'Thinking',
     'Ultracode',
+    'Toggle fast mode',
     'Modes',
     'MCP servers',
     'Hooks',
@@ -241,7 +244,6 @@ test('lists the commands of the Claude CLI after the actions of the extension', 
     '/remote-control',
     '/model',
     '/morning',
-    '/fast',
     '/review-pr',
   ])
   expect(items.at(-1)).toEqual({
@@ -261,10 +263,13 @@ test('filters the commands of the CLI by name, then by description', () => {
     'cli:morning',
     'cli:remote-control',
     'switchModel',
+    'fastMode',
     'modes',
     'mentionFile',
-    'cli:fast',
   ])
+  // The Toggle fast mode action replaces /fast, so the description of /morning
+  // is the match of a description.
+  expect(getSlashMenuItems(withPrompt('/brief', cliCommands)).map((item) => item.id)).toEqual(['cli:morning'])
   expect(getSlashMenuItems(withPrompt('/COMP', cliCommands)).map((item) => item.id)).toEqual(['cli:compact'])
   expect(getSlashMenuItems(withPrompt('/zzz', cliCommands))).toEqual([])
 })
@@ -285,15 +290,16 @@ test('sorts the actions and the commands of the CLI together by how well they ma
     '/morning',
     '/remote-control',
     'Switch model',
+    'Toggle fast mode',
     'Modes',
     'Mention file from this project',
-    '/fast',
   ])
 })
 
 test('highlights the characters of the label that match the query', () => {
-  const [switchModel, modes] = getSlashMenuItems(withPrompt('/mo'))
+  const [switchModel, fastMode, modes] = getSlashMenuItems(withPrompt('/mo'))
   expect(getHighlights(renderSlashItem(switchModel, false))).toEqual(['mo'])
+  expect(getHighlights(renderSlashItem(fastMode, false))).toEqual(['mo'])
   expect(getHighlights(renderSlashItem(modes, false))).toEqual(['Mo'])
   expect(getText(renderSlashItem(switchModel, false))).toBe('Switch model|Change the model')
   // Without a query no characters are highlighted.
@@ -327,6 +333,9 @@ test('shows a command once when the extension or the CLI lists it twice', () => 
   expect(items.map((item) => [item.id, item.description])).toEqual([['cli:init', 'First']])
   expect(getSlashMenuItems(withPrompt('/clear', cliCommands)).map((item) => item.id)).toEqual(['clear'])
   expect(getSlashMenuItems(withPrompt('/usage', cliCommands)).map((item) => item.id)).toEqual(['accountUsage', 'contextUsage'])
+  expect(getSlashMenuItems(withPrompt('/fast', cliCommands)).map((item) => item.id)).toEqual(['fastMode'])
+  // Selecting /effort opens the effort picker, not the /effort command of the CLI.
+  expect(getSlashMenuItems(withPrompt('/effort', cliCommands)).map((item) => item.id)).toEqual(['effort'])
 })
 
 test('shows only the actions of the extension without commands of the CLI', () => {
@@ -342,6 +351,7 @@ test('shows only the actions of the extension without commands of the CLI', () =
     'effort',
     'thinking',
     'ultracode',
+    'fastMode',
     'modes',
     'mcpServers',
     'hooks',

@@ -49,6 +49,8 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   // back.
   await expect(card).toHaveCount(0)
   await expect(questionTool).toHaveClass('ClaudeDotSuccess')
+  // The answered question is a collapsed row until it is expanded.
+  await clickButton(Command, 'toggleTool:tool-1')
   await expect(questionResult).toHaveText(answeredQuestionsText({ 'Where should the multiply function live?': 'New file' }))
   await expect(readTool).toHaveClass('ClaudeDotProgress')
   await expect(statusRow).toHaveCount(1)
