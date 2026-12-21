@@ -15,11 +15,13 @@ test('Enter and Ctrl+Enter send while the prompt has the focus', () => {
     'claude.composerFocus': true,
     'claude.enterSends': true,
     'claude.escapeStops': false,
+    'claude.reopenClosedSessionShortcut': false,
   })
   expect(getSettingsKeyContext(createState({ composerFocused: false }))).toEqual({
     'claude.composerFocus': false,
     'claude.enterSends': false,
     'claude.escapeStops': false,
+    'claude.reopenClosedSessionShortcut': false,
   })
 })
 
@@ -31,6 +33,24 @@ test('only Ctrl+Enter sends when claude.useCtrlEnterToSend is on', () => {
   })
   expect(context['claude.composerFocus']).toBe(true)
   expect(context['claude.enterSends']).toBe(false)
+})
+
+test('Ctrl+Shift+T reopens a closed session only when claude.enableReopenClosedSessionShortcut is on', () => {
+  const state = createState({ composerFocused: false })
+  expect(getSettingsKeyContext(state)['claude.reopenClosedSessionShortcut']).toBe(false)
+  expect(
+    getSettingsKeyContext({
+      ...state,
+      settings: { ...state.settings, enableReopenClosedSessionShortcut: true },
+    })['claude.reopenClosedSessionShortcut'],
+  ).toBe(true)
+  expect(
+    getSettingsKeyContext({
+      ...state,
+      feedbackDialog: { ...state.feedbackDialog, visible: true },
+      settings: { ...state.settings, enableReopenClosedSessionShortcut: true },
+    })['claude.reopenClosedSessionShortcut'],
+  ).toBe(false)
 })
 
 test('menus keep Enter and Escape', () => {
@@ -46,6 +66,7 @@ test('menus keep Enter and Escape', () => {
       'claude.composerFocus': false,
       'claude.enterSends': false,
       'claude.escapeStops': false,
+      'claude.reopenClosedSessionShortcut': false,
     })
   }
 })
