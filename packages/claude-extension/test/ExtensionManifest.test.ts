@@ -12,7 +12,7 @@ test('declares an isolated Claude view and node cli rpc', async () => {
     url: 'node/dist/claudeProcess.js',
   }
 
-  expect(manifest).toEqual(
+  expect(manifest).toStrictEqual(
     expect.objectContaining({
       browser: 'dist/claudeMain.js',
       contentSecurityPolicy: ["default-src 'none'", "script-src 'self'"],
@@ -79,7 +79,7 @@ test('declares the command of every keybinding', async () => {
   const undeclared = manifest.keybindings
     .map((keybinding: { readonly command: string }) => keybinding.command)
     .filter((command: string) => !declared.has(command))
-  expect(undeclared).toEqual([])
+  expect(undeclared).toStrictEqual([])
   expect(declared.has('claude.permissionMode.cycle')).toBe(true)
 })
 
@@ -94,7 +94,7 @@ test('gives the arrow keys of open menus, cards and the session history priority
   const firstPromptHistoryIndex = commands.findIndex((command) => command.startsWith('claude.promptHistory.'))
   const otherCommands = commands.filter((command) => !command.startsWith('claude.promptHistory.'))
   expect(otherCommands).toContain('claude.historyMenu.selectPrevious')
-  expect(commands.slice(firstPromptHistoryIndex)).toEqual(['claude.promptHistory.down', 'claude.promptHistory.up'])
+  expect(commands.slice(firstPromptHistoryIndex)).toStrictEqual(['claude.promptHistory.down', 'claude.promptHistory.up'])
 })
 
 test('declares the Logout and Show Logs commands with their activation events', async () => {
@@ -102,7 +102,7 @@ test('declares the Logout and Show Logs commands with their activation events', 
   const labels = new Map(manifest.commands.map((command: { readonly id: string; readonly label: string }) => [command.id, command.label]))
   expect(labels.get('claude.logout')).toBe('Claude Code: Logout')
   expect(labels.get('claude.showLogs')).toBe('Claude Code: Show Logs')
-  expect(manifest.activation).toEqual(expect.arrayContaining(['onCommand:claude.logout', 'onCommand:claude.showLogs']))
+  expect(manifest.activation).toStrictEqual(expect.arrayContaining(['onCommand:claude.logout', 'onCommand:claude.showLogs']))
 })
 
 test('declares the settings of the Claude view with their defaults', async () => {
@@ -111,8 +111,8 @@ test('declares the settings of the Claude view with their defaults', async () =>
   const { defaultSettings, settingsPrefix } = await import('../src/parts/ClaudeSettings/ClaudeSettings.ts')
   for (const [name, value] of Object.entries(defaultSettings)) {
     const definition = manifest.configuration[`${settingsPrefix}${name}`]
-    expect(definition).toEqual(expect.objectContaining({ description: expect.any(String) }))
-    expect(definition.default).toEqual(name === 'environmentVariables' ? [] : value)
+    expect(definition).toStrictEqual(expect.objectContaining({ description: expect.any(String) }))
+    expect(definition.default).toStrictEqual(name === 'environmentVariables' ? [] : value)
   }
-  expect(manifest.configuration['claude.initialPermissionMode'].enum).toEqual(['', 'manual', 'acceptEdits', 'plan', 'auto'])
+  expect(manifest.configuration['claude.initialPermissionMode'].enum).toStrictEqual(['', 'manual', 'acceptEdits', 'plan', 'auto'])
 })

@@ -40,14 +40,14 @@ const getTextsOf = (state: Readonly<ClaudeViewState>, className: string): unknow
 }
 
 test('parses a flat JSON object into key/value rows', () => {
-  expect(getToolResultTable('{"number":42,"url":"https://example.com/42"}')).toEqual([
+  expect(getToolResultTable('{"number":42,"url":"https://example.com/42"}')).toStrictEqual([
     { key: 'number', value: '42' },
     { key: 'url', value: 'https://example.com/42' },
   ])
 })
 
 test('shows nested values, booleans, null and arrays as JSON text', () => {
-  expect(getToolResultTable('{"labels":["bug","ui"],"meta":{"a":1},"draft":false,"body":null}')).toEqual([
+  expect(getToolResultTable('{"labels":["bug","ui"],"meta":{"a":1},"draft":false,"body":null}')).toStrictEqual([
     { key: 'labels', value: '["bug","ui"]' },
     { key: 'meta', value: '{"a":1}' },
     { key: 'draft', value: 'false' },
@@ -56,7 +56,7 @@ test('shows nested values, booleans, null and arrays as JSON text', () => {
 })
 
 test('trims whitespace around the JSON', () => {
-  expect(getToolResultTable('\n  {"ok":true}\n')).toEqual([{ key: 'ok', value: 'true' }])
+  expect(getToolResultTable('\n  {"ok":true}\n')).toStrictEqual([{ key: 'ok', value: 'true' }])
 })
 
 test('returns undefined for text that is not JSON', () => {
@@ -76,31 +76,31 @@ test('returns undefined for arrays, primitives, null and empty objects', () => {
 test('renders a successful MCP result as a key/value table', () => {
   // A successful call is a collapsed row; the table is shown when it is expanded.
   const state = createState(createMcpBlock(), ['tool-1'])
-  expect(getTextsOf(state, 'ClaudeToolResultKey')).toEqual(['number', 'url'])
-  expect(getTextsOf(state, 'ClaudeToolResultValue')).toEqual(['42', 'https://github.com/example/repo/issues/42'])
+  expect(getTextsOf(state, 'ClaudeToolResultKey')).toStrictEqual(['number', 'url'])
+  expect(getTextsOf(state, 'ClaudeToolResultValue')).toStrictEqual(['42', 'https://github.com/example/repo/issues/42'])
   expect(render(state).filter((node) => hasClass(node, 'ClaudeToolResult'))).toHaveLength(0)
 })
 
 test('hides the table of a successful MCP result until its row is expanded', () => {
   const state = createState(createMcpBlock())
   expect(render(state).filter((node) => hasClass(node, 'ClaudeToolResultTable'))).toHaveLength(0)
-  expect(getTextsOf(state, 'ClaudeToolLineCount')).toEqual(['1 line'])
+  expect(getTextsOf(state, 'ClaudeToolLineCount')).toStrictEqual(['1 line'])
 })
 
 test('keeps the text rendering of an MCP result that is not a JSON object', () => {
   const state = createState(createMcpBlock({ result: 'Created issue 42' }), ['tool-1'])
   expect(render(state).filter((node) => hasClass(node, 'ClaudeToolResultTable'))).toHaveLength(0)
-  expect(getTextsOf(state, 'ClaudeToolResult')).toEqual(['Created issue 42'])
+  expect(getTextsOf(state, 'ClaudeToolResult')).toStrictEqual(['Created issue 42'])
 })
 
 test('keeps the text rendering of a failed MCP result', () => {
   const state = createState(createMcpBlock({ result: '{"error":"Not found"}', status: 'error' }))
   expect(render(state).filter((node) => hasClass(node, 'ClaudeToolResultTable'))).toHaveLength(0)
-  expect(getTextsOf(state, 'ClaudeToolResult')).toEqual(['{"error":"Not found"}'])
+  expect(getTextsOf(state, 'ClaudeToolResult')).toStrictEqual(['{"error":"Not found"}'])
 })
 
 test('keeps the text rendering of a result from a tool that is not an MCP tool', () => {
   const state = createState(createMcpBlock({ name: 'Bash', result: '{"number":42}' }), ['tool-1'])
   expect(render(state).filter((node) => hasClass(node, 'ClaudeToolResultTable'))).toHaveLength(0)
-  expect(getTextsOf(state, 'ClaudeToolResult')).toEqual(['{"number":42}'])
+  expect(getTextsOf(state, 'ClaudeToolResult')).toStrictEqual(['{"number":42}'])
 })

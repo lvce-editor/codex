@@ -42,9 +42,9 @@ test('pins the todos of a running turn above the composer with their count', () 
   const state = createRunningState()
 
   expect(findByClass(state, 'ClaudePinnedTodos')).toHaveLength(1)
-  expect(findByClass(state, 'ClaudePinnedTodosHeader')[0]).toEqual(expect.objectContaining({ ariaExpanded: true, name: 'togglePinnedTodos' }))
+  expect(findByClass(state, 'ClaudePinnedTodosHeader')[0]).toStrictEqual(expect.objectContaining({ ariaExpanded: true, name: 'togglePinnedTodos' }))
   expect(findByClass(state, 'ClaudePinnedTodosCount')).toHaveLength(1)
-  expect(getTexts(state)).toEqual(expect.arrayContaining(['1 of 3 done', 'Read math.js', 'Add multiply', 'Add a test']))
+  expect(getTexts(state)).toStrictEqual(expect.arrayContaining(['1 of 3 done', 'Read math.js', 'Add multiply', 'Add a test']))
 })
 
 test('places the pinned todos directly before the composer', () => {
@@ -67,8 +67,10 @@ test('hides the items of collapsed pinned todos but keeps the header', () => {
   const state = createRunningState(true)
 
   expect(findByClass(state, 'ClaudePinnedTodosCollapsed')).toHaveLength(1)
-  expect(findByClass(state, 'ClaudePinnedTodosHeader')[0]).toEqual(expect.objectContaining({ ariaExpanded: false }))
-  expect(findByClass(state, 'ClaudePinnedTodos')[0]).toEqual(expect.objectContaining({ className: 'ClaudePinnedTodos ClaudePinnedTodosCollapsed' }))
+  expect(findByClass(state, 'ClaudePinnedTodosHeader')[0]).toStrictEqual(expect.objectContaining({ ariaExpanded: false }))
+  expect(findByClass(state, 'ClaudePinnedTodos')[0]).toStrictEqual(
+    expect.objectContaining({ className: 'ClaudePinnedTodos ClaudePinnedTodosCollapsed' }),
+  )
   // Only the transcript card keeps its three items.
   expect(findByClass(state, 'ClaudeTodoItem')).toHaveLength(3)
 })

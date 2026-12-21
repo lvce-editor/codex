@@ -8,21 +8,21 @@ const card = (runId: string, toolUseId: string, submitting = false): { pending: 
 })
 
 test('returns the tool calls of the turn that wait for the user', () => {
-  expect(getPendingToolIds('run-1', [card('run-1', 'tool-1'), null, card('run-1', 'tool-2')])).toEqual(['tool-1', 'tool-2'])
+  expect(getPendingToolIds('run-1', [card('run-1', 'tool-1'), null, card('run-1', 'tool-2')])).toStrictEqual(['tool-1', 'tool-2'])
 })
 
 test('returns nothing when no card waits', () => {
-  expect(getPendingToolIds('run-1', [null, null, null])).toEqual([])
+  expect(getPendingToolIds('run-1', [null, null, null])).toStrictEqual([])
 })
 
 test('ignores the cards of other turns', () => {
-  expect(getPendingToolIds('run-1', [card('run-2', 'tool-1')])).toEqual([])
+  expect(getPendingToolIds('run-1', [card('run-2', 'tool-1')])).toStrictEqual([])
 })
 
 test('ignores a card whose answer is being sent', () => {
-  expect(getPendingToolIds('run-1', [card('run-1', 'tool-1', true)])).toEqual([])
+  expect(getPendingToolIds('run-1', [card('run-1', 'tool-1', true)])).toStrictEqual([])
 })
 
 test('ignores a card without a tool call', () => {
-  expect(getPendingToolIds('run-1', [card('run-1', '')])).toEqual([])
+  expect(getPendingToolIds('run-1', [card('run-1', '')])).toStrictEqual([])
 })

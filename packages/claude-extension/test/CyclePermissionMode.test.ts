@@ -4,7 +4,7 @@ import { cyclePermissionMode } from '../src/parts/CyclePermissionMode/CyclePermi
 const closedMenu = { selectedIndex: 0, visible: false }
 
 test('switches to the next mode and leaves a closed menu closed', () => {
-  expect(cyclePermissionMode({ permissionMenu: closedMenu, selectedPermissionMode: '' })).toEqual({
+  expect(cyclePermissionMode({ permissionMenu: closedMenu, selectedPermissionMode: '' })).toStrictEqual({
     permissionMenu: closedMenu,
     selectedPermissionMode: 'manual',
   })
@@ -14,7 +14,7 @@ test('switches to the next mode and leaves a closed menu closed', () => {
 })
 
 test('moves the highlight of an open menu to the new mode', () => {
-  expect(cyclePermissionMode({ permissionMenu: { selectedIndex: 0, visible: true }, selectedPermissionMode: 'manual' })).toEqual({
+  expect(cyclePermissionMode({ permissionMenu: { selectedIndex: 0, visible: true }, selectedPermissionMode: 'manual' })).toStrictEqual({
     permissionMenu: { selectedIndex: 1, visible: true },
     selectedPermissionMode: 'acceptEdits',
   })
@@ -23,7 +23,7 @@ test('moves the highlight of an open menu to the new mode', () => {
 test('changes the mode once when the highlight of an open menu is elsewhere', () => {
   // The highlight was moved to Auto with the arrow keys, but Shift+Tab
   // switches from the current mode.
-  expect(cyclePermissionMode({ permissionMenu: { selectedIndex: 3, visible: true }, selectedPermissionMode: 'acceptEdits' })).toEqual({
+  expect(cyclePermissionMode({ permissionMenu: { selectedIndex: 3, visible: true }, selectedPermissionMode: 'acceptEdits' })).toStrictEqual({
     permissionMenu: { selectedIndex: 2, visible: true },
     selectedPermissionMode: 'plan',
   })

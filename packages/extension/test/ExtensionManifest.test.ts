@@ -12,7 +12,7 @@ test('declares an isolated Codex view and node app-server rpc', async () => {
     url: 'node/dist/codexProcess.js',
   }
 
-  expect(manifest).toEqual(
+  expect(manifest).toStrictEqual(
     expect.objectContaining({
       browser: 'dist/codexMain.js',
       contentSecurityPolicy: ["default-src 'none'", "script-src 'self'"],

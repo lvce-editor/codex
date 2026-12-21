@@ -71,7 +71,7 @@ test('describes how Claude Code is signed in', () => {
   expect(getSignInLabel(account)).toBe('Claude AI')
   expect(getSignInLabel({ ...account, authMethod: 'api_key' })).toBe('API key')
   expect(getSignInLabel({ ...account, authMethod: 'none', loggedIn: false })).toBe('Not signed in')
-  expect(getAccountRows(account)).toEqual([
+  expect(getAccountRows(account)).toStrictEqual([
     ['Sign-in', 'Claude AI'],
     ['Email', 'someone@example.com'],
     ['Organization', "someone@example.com's Organization"],
@@ -79,11 +79,11 @@ test('describes how Claude Code is signed in', () => {
   ])
   // A node process older than the panel reports no email or organization.
   const { email: _email, organization: _organization, ...olderAccount } = account
-  expect(getAccountRows(olderAccount)).toEqual([
+  expect(getAccountRows(olderAccount)).toStrictEqual([
     ['Sign-in', 'Claude AI'],
     ['Plan', 'Claude Max'],
   ])
-  expect(getAccountRows(null)).toEqual([['Sign-in', 'Loading…']])
+  expect(getAccountRows(null)).toStrictEqual([['Sign-in', 'Loading…']])
 })
 
 test('picks the period of the Day and Week toggle', () => {
@@ -100,7 +100,7 @@ test('renders the account, the usage limits and what contributes to the usage', 
   const state = withPanel({ report })
   const panel = findByClass(state, 'ClaudeUsagePanel')
   expect(panel).toHaveLength(1)
-  expect(panel[0]).toEqual(expect.objectContaining({ ariaLabel: 'Account & Usage', ariaModal: true, role: 'dialog', tabIndex: 0 }))
+  expect(panel[0]).toStrictEqual(expect.objectContaining({ ariaLabel: 'Account & Usage', ariaModal: true, role: 'dialog', tabIndex: 0 }))
   const texts = getTexts(state)
   for (const text of [
     'Account & Usage',
@@ -124,12 +124,14 @@ test('renders the account, the usage limits and what contributes to the usage', 
     expect(texts).toContain(text)
   }
   expect(texts).not.toContain('Run fewer sessions at once')
-  expect(findByClass(state, 'ClaudeUsageBar')[0]).toEqual(expect.objectContaining({ ariaValueNow: 31, role: 'progressbar' }))
+  expect(findByClass(state, 'ClaudeUsageBar')[0]).toStrictEqual(expect.objectContaining({ ariaValueNow: 31, role: 'progressbar' }))
   const fills = findByClass(state, 'ClaudeUsageBarFill')
-  expect(fills.map((node: Readonly<Record<string, unknown>>) => node.width)).toEqual(['31%', '15%', '0%'])
-  expect(findByClass(state, 'ClaudeUsageLink')[0]).toEqual(expect.objectContaining({ name: 'openUsagePage', type: VirtualDomElements.Button }))
-  expect(findByClass(state, 'ClaudeUsagePanelClose')[0]).toEqual(expect.objectContaining({ name: 'closeUsagePanel' }))
-  expect(findByClass(state, 'ClaudeUsagePeriodButtonSelected')[0]).toEqual(expect.objectContaining({ ariaPressed: true, name: 'usagePeriod:day' }))
+  expect(fills.map((node: Readonly<Record<string, unknown>>) => node.width)).toStrictEqual(['31%', '15%', '0%'])
+  expect(findByClass(state, 'ClaudeUsageLink')[0]).toStrictEqual(expect.objectContaining({ name: 'openUsagePage', type: VirtualDomElements.Button }))
+  expect(findByClass(state, 'ClaudeUsagePanelClose')[0]).toStrictEqual(expect.objectContaining({ name: 'closeUsagePanel' }))
+  expect(findByClass(state, 'ClaudeUsagePeriodButtonSelected')[0]).toStrictEqual(
+    expect.objectContaining({ ariaPressed: true, name: 'usagePeriod:day' }),
+  )
 })
 
 test('renders the tips of the chosen period', () => {

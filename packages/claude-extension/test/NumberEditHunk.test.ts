@@ -9,7 +9,7 @@ test('numbers a removed and an added line from the same first line', () => {
     ],
   }
 
-  expect(numberEditHunk(hunk, { contextText: 'x', lineNumber: 2 })).toEqual({
+  expect(numberEditHunk(hunk, { contextText: 'x', lineNumber: 2 })).toStrictEqual({
     lines: [
       { lineNumber: 1, text: 'x', type: 'context' },
       { lineNumber: 2, text: 'const a = 1', type: 'removed' },
@@ -26,7 +26,7 @@ test('numbers each added line after the first one', () => {
     ],
   }
 
-  expect(numberEditHunk(hunk, { lineNumber: 5 }).lines).toEqual([
+  expect(numberEditHunk(hunk, { lineNumber: 5 }).lines).toStrictEqual([
     { lineNumber: 5, text: 'a', type: 'added' },
     { lineNumber: 6, text: 'b', type: 'added' },
   ])
@@ -35,5 +35,5 @@ test('numbers each added line after the first one', () => {
 test('a position without the text of the line above has no context line', () => {
   const hunk = { lines: [{ text: 'a', type: 'added' as const }] }
 
-  expect(numberEditHunk(hunk, { lineNumber: 1 })).toEqual({ lines: [{ lineNumber: 1, text: 'a', type: 'added' }] })
+  expect(numberEditHunk(hunk, { lineNumber: 1 })).toStrictEqual({ lines: [{ lineNumber: 1, text: 'a', type: 'added' }] })
 })

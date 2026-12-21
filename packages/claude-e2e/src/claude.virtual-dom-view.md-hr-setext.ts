@@ -1,6 +1,5 @@
 // cspell:ignore setext
 import type { Test } from '@lvce-editor/test-with-playwright'
-// eslint-disable-next-line e2e/no-imports
 import { submitPrompt, successResult, textEvents, useMockDataAndShowClaude } from './_claude.virtual-dom-view.shared.ts'
 
 export const name = 'claude.virtual-dom-view.md-hr-setext'

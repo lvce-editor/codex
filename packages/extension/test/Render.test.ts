@@ -128,7 +128,7 @@ test('renders the slash command popup with the selected row', () => {
   )
   const items = nodes.filter((node) => typeof node.className === 'string' && node.className.startsWith('CodexSlashItem'))
   expect(items).toHaveLength(11)
-  expect(items[1]).toEqual(
+  expect(items[1]).toStrictEqual(
     expect.objectContaining({
       className: 'CodexSlashItem CodexSlashItemSelected',
       name: 'slash:feedback',
@@ -319,8 +319,8 @@ test('renders the access picker menu with the current mode checked', () => {
     }),
   )
   const items = nodes.filter((node) => String(node.name).startsWith('access:'))
-  expect(items.map((node) => node.name)).toEqual(['access:ask', 'access:auto', 'access:full'])
-  expect(items.map((node) => node.ariaChecked)).toEqual([false, false, true])
+  expect(items.map((node) => node.name)).toStrictEqual(['access:ask', 'access:auto', 'access:full'])
+  expect(items.map((node) => node.ariaChecked)).toStrictEqual([false, false, true])
   expect(items[1]?.className).toBe('CodexAccessItem CodexAccessItemSelected')
   expect(getText(nodes)).toContain('Ask for approval')
   expect(getText(nodes)).toContain('Only ask for actions detected as potentially unsafe')

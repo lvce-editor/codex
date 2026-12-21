@@ -41,7 +41,7 @@ test('creates rows for available windows only', () => {
     primary: { resetsAt: null, usedPercent: 16, windowDurationMins: 300 },
     secondary: { resetsAt: null, usedPercent: 60, windowDurationMins: 10_080 },
   })
-  expect(rows).toEqual([
+  expect(rows).toStrictEqual([
     {
       bar: `${'█'.repeat(17)}${'░'.repeat(3)}`,
       label: '5h limit:',

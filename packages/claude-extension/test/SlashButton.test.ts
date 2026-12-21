@@ -24,14 +24,14 @@ const getFooterButtonNames = (state: Readonly<ClaudeViewState>): readonly string
     .filter((name) => ['submit', 'toggleAddMenu', 'toggleModelMenu', 'togglePermissionMenu', 'toggleSlashMenu'].includes(name))
 
 test('the / button follows the + button and comes before the Model and Mode buttons', () => {
-  expect(getFooterButtonNames(createState())).toEqual(['toggleAddMenu', 'toggleSlashMenu', 'toggleModelMenu', 'togglePermissionMenu', 'submit'])
+  expect(getFooterButtonNames(createState())).toStrictEqual(['toggleAddMenu', 'toggleSlashMenu', 'toggleModelMenu', 'togglePermissionMenu', 'submit'])
 })
 
 const findSlashButton = (state: Readonly<ClaudeViewState>): unknown => render(state).find((node) => node.name === 'toggleSlashMenu')
 
 test('the / button reports whether the / menu is open', () => {
   const button = findSlashButton
-  expect(button(createState())).toEqual(
+  expect(button(createState())).toStrictEqual(
     expect.objectContaining({
       ariaExpanded: false,
       ariaLabel: 'Show command menu (/)',
@@ -39,23 +39,23 @@ test('the / button reports whether the / menu is open', () => {
       title: 'Show command menu (/)',
     }),
   )
-  expect(button(createState({ prompt: '/' }))).toEqual(
+  expect(button(createState({ prompt: '/' }))).toStrictEqual(
     expect.objectContaining({ ariaExpanded: true, className: 'ClaudeSlashButton ClaudeSlashButtonActive' }),
   )
-  expect(button(createState({ prompt: 'hello', slashMenu: openedByButton }))).toEqual(expect.objectContaining({ ariaExpanded: true }))
+  expect(button(createState({ prompt: 'hello', slashMenu: openedByButton }))).toStrictEqual(expect.objectContaining({ ariaExpanded: true }))
 })
 
 test('a menu opened by the / button lists the commands of a bare slash and keeps the prompt', () => {
   const bareSlash = getSlashMenuItems(createState({ prompt: '/' })).map((item) => item.id)
   const state = createState({ prompt: 'hello', slashMenu: openedByButton })
-  expect(getSlashMenuItems(state).map((item) => item.id)).toEqual(bareSlash)
+  expect(getSlashMenuItems(state).map((item) => item.id)).toStrictEqual(bareSlash)
   expect(isSlashMenuOpen(state)).toBe(true)
   expect(isSlashMenuOpen(createState({ prompt: 'hello' }))).toBe(false)
 })
 
 test('a menu opened by the / button filters by a slash command typed in the prompt', () => {
   const state = createState({ prompt: 'hello /mod', slashMenu: openedByButton })
-  expect(getSlashMenuItems(state).map((item) => item.id)).toEqual(['switchModel', 'fastMode', 'modes'])
+  expect(getSlashMenuItems(state).map((item) => item.id)).toStrictEqual(['switchModel', 'fastMode', 'modes'])
 })
 
 test('a menu opened by the / button yields to the other menus', () => {

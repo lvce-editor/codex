@@ -61,7 +61,7 @@ test('formats token counts like the Claude Code VS Code extension', () => {
 })
 
 test('orders the categories like the bar and leaves out deferred and empty ones', () => {
-  expect(getContextUsageRows(usage)).toEqual([
+  expect(getContextUsageRows(usage)).toStrictEqual([
     { colorClassName: 'ClaudeContextColorSystemPrompt', name: 'System prompt', percent: '0.8%', share: 0.85, tokens: '3.4k' },
     { colorClassName: 'ClaudeContextColorSystemTools', name: 'System tools', percent: '3.2%', share: 3.175, tokens: '12.7k' },
     { colorClassName: 'ClaudeContextColorMcpTools', name: 'MCP tools', percent: '1.6%', share: 1.65, tokens: '6.6k' },
@@ -72,7 +72,7 @@ test('orders the categories like the bar and leaves out deferred and empty ones'
   ])
   // Unknown categories have a neutral color, and without the size of the
   // context window there are no percentages.
-  expect(getContextUsageRows({ ...usage, categories: [{ id: 'other', kind: 'used', name: 'Other', tokens: 10 }], maxTokens: 0 })).toEqual([
+  expect(getContextUsageRows({ ...usage, categories: [{ id: 'other', kind: 'used', name: 'Other', tokens: 10 }], maxTokens: 0 })).toStrictEqual([
     { colorClassName: 'ClaudeContextColorOther', name: 'Other', percent: '', share: 0, tokens: '10' },
   ])
 })
@@ -112,16 +112,16 @@ test('renders the model, the used tokens, the bar and the categories', () => {
   expect(findByClass(state, 'ClaudeContextSwatch')).toHaveLength(7)
   expect(findByClass(state, 'ClaudeContextEmpty')).toHaveLength(0)
   // Tab moves between the close button and the Compact button.
-  expect(getDialogFocusableNames(state)).toEqual(['closeContextDialog', 'compactContext'])
+  expect(getDialogFocusableNames(state)).toStrictEqual(['closeContextDialog', 'compactContext'])
 })
 
 test('renders an empty state before the first prompt', () => {
   const state = withDialog({ noSession: true })
   expect(findByClass(state, 'ClaudeContextEmpty')).toHaveLength(1)
-  expect(getTexts(state)).toEqual(expect.arrayContaining([contextEmptyTitle, contextEmptyText]))
+  expect(getTexts(state)).toStrictEqual(expect.arrayContaining([contextEmptyTitle, contextEmptyText]))
   expect(findByClass(state, 'ClaudeContextError')).toHaveLength(0)
   expect(findByClass(state, 'ClaudeContextCompact')).toHaveLength(0)
-  expect(getDialogFocusableNames(state)).toEqual(['closeContextDialog'])
+  expect(getDialogFocusableNames(state)).toStrictEqual(['closeContextDialog'])
 })
 
 test('renders loading and error states', () => {
@@ -129,7 +129,7 @@ test('renders loading and error states', () => {
   const failed = withDialog({ error: 'The node process could not start.' })
   expect(findByClass(failed, 'ClaudeContextError')).toHaveLength(1)
   expect(getTexts(failed)).toContain('Couldn’t load context usage: The node process could not start.')
-  expect(getDialogFocusableNames(failed)).toEqual(['closeContextDialog', 'retryContextUsage'])
+  expect(getDialogFocusableNames(failed)).toStrictEqual(['closeContextDialog', 'retryContextUsage'])
   const cliError = withDialog({ usage: { ...usage, categories: [], error: 'Unknown request' } })
   expect(getTexts(cliError)).toContain('Couldn’t load context usage: Unknown request')
   expect(findByClass(cliError, 'ClaudeContextCompact')).toHaveLength(0)

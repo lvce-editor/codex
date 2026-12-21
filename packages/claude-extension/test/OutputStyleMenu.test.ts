@@ -14,7 +14,7 @@ test('the current output style is the chosen one, then the CLI one, then the def
 
 test('the menu lists the output styles of the CLI with the current one checked', () => {
   const styles = ['default', 'Proactive', 'Explanatory', 'Learning']
-  expect(getOutputStyleMenuItems(styles, 'Explanatory', 'default')).toEqual([
+  expect(getOutputStyleMenuItems(styles, 'Explanatory', 'default')).toStrictEqual([
     { checked: false, label: 'Default', name: 'default' },
     { checked: false, label: 'Proactive', name: 'Proactive' },
     { checked: true, label: 'Explanatory', name: 'Explanatory' },
@@ -23,11 +23,11 @@ test('the menu lists the output styles of the CLI with the current one checked',
 })
 
 test('the menu falls back to the default style when the CLI reports none', () => {
-  expect(getOutputStyleMenuItems([], '', '')).toEqual([{ checked: true, label: 'Default', name: 'default' }])
+  expect(getOutputStyleMenuItems([], '', '')).toStrictEqual([{ checked: true, label: 'Default', name: 'default' }])
 })
 
 test('the menu checks the style the CLI uses when no style was chosen', () => {
-  expect(getOutputStyleMenuItems(['default', 'Concise'], '', 'Concise')).toEqual([
+  expect(getOutputStyleMenuItems(['default', 'Concise'], '', 'Concise')).toStrictEqual([
     { checked: false, label: 'Default', name: 'default' },
     { checked: true, label: 'Concise', name: 'Concise' },
   ])
@@ -38,6 +38,6 @@ test('item ids are numbered by their position in the menu', () => {
 })
 
 test('only a chosen output style is sent with a prompt', () => {
-  expect(getModelRunOptions('', '', false, '')).toEqual({})
-  expect(getModelRunOptions('', '', false, 'Explanatory')).toEqual({ outputStyle: 'Explanatory' })
+  expect(getModelRunOptions('', '', false, '')).toStrictEqual({})
+  expect(getModelRunOptions('', '', false, 'Explanatory')).toStrictEqual({ outputStyle: 'Explanatory' })
 })

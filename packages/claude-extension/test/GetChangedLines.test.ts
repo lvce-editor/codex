@@ -19,7 +19,7 @@ const createTool = (name: string, input: Readonly<Record<string, unknown>>, stat
   ({ id: `${name}-${Math.random()}`, input: JSON.stringify(input), name, result: '', status, type: 'tool' }) as unknown as ToolBlock
 
 test('counts no changes for an empty chat', () => {
-  expect(getChangedLines([])).toEqual({ added: 0, files: 0, removed: 0 })
+  expect(getChangedLines([])).toStrictEqual({ added: 0, files: 0, removed: 0 })
 })
 
 test('sums added and removed lines of successful edits across files', () => {
@@ -39,7 +39,7 @@ test('sums added and removed lines of successful edits across files', () => {
     ]),
   ]
   // Edit: 1 added, 1 removed. Write: 3 added. MultiEdit: 1 + 1 added, 1 removed (the shared line x is skipped).
-  expect(getChangedLines(entries)).toEqual({ added: 1 + 3 + 2, files: 2, removed: 1 + 0 + 1 })
+  expect(getChangedLines(entries)).toStrictEqual({ added: 1 + 3 + 2, files: 2, removed: 1 + 0 + 1 })
 })
 
 test('ignores failed, denied, running and non-file tool calls', () => {
@@ -52,12 +52,12 @@ test('ignores failed, denied, running and non-file tool calls', () => {
       createTool('Edit', { new_string: 'b', old_string: 'a' }),
     ]),
   ]
-  expect(getChangedLines(entries)).toEqual({ added: 0, files: 0, removed: 0 })
+  expect(getChangedLines(entries)).toStrictEqual({ added: 0, files: 0, removed: 0 })
 })
 
 test('does not count a file for an edit that changed no lines', () => {
   const entries = [createEntry([createTool('Edit', { file_path: '/src/a.ts', new_string: 'same', old_string: 'same' })])]
-  expect(getChangedLines(entries)).toEqual({ added: 0, files: 0, removed: 0 })
+  expect(getChangedLines(entries)).toStrictEqual({ added: 0, files: 0, removed: 0 })
 })
 
 test('describes the changes in the tooltip', () => {

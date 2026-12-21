@@ -69,7 +69,7 @@ const webFetchPermission: PendingPermission = {
 }
 
 test('offers yes, yes for all edits of the session, and no', () => {
-  expect(permissionOptions.map((option) => [option.id, option.decision, option.hint, option.label])).toEqual([
+  expect(permissionOptions.map((option) => [option.id, option.decision, option.hint, option.label])).toStrictEqual([
     ['allow', 'allow', '', 'Yes'],
     ['allowAll', 'allowAll', '', 'Yes, allow all edits and deletes this session'],
     ['deny', 'deny', 'Esc', 'No'],
@@ -81,7 +81,7 @@ test('offers yes, yes for all edits of the session, and no', () => {
 })
 
 test('offers to save the suggested rule of a Bash command', () => {
-  expect(getPermissionOptions(bashPermission()).map((option) => [option.id, option.decision, option.hint, option.label])).toEqual([
+  expect(getPermissionOptions(bashPermission()).map((option) => [option.id, option.decision, option.hint, option.label])).toStrictEqual([
     ['allow', 'allow', '', 'Yes'],
     ['allowAlways', 'allowAlways', '', 'Yes, allow npm init * for'],
     ['deny', 'deny', 'Esc', 'No'],
@@ -90,7 +90,7 @@ test('offers to save the suggested rule of a Bash command', () => {
 })
 
 test('offers only yes and no without suggestions', () => {
-  expect(getPermissionOptions(bashPermission([])).map((option) => [option.id, option.hint, option.label])).toEqual([
+  expect(getPermissionOptions(bashPermission([])).map((option) => [option.id, option.hint, option.label])).toStrictEqual([
     ['allow', '', 'Yes'],
     ['deny', 'Esc', 'No'],
   ])
@@ -110,13 +110,13 @@ test('labels "don\'t ask again" with the rules, before the scope menu', () => {
 })
 
 test('splits the always-allow label so that the rule can be shown in bold', () => {
-  expect(getAllowAlwaysText([])).toEqual({ prefix: '', rule: '', suffix: '' })
-  expect(getAllowAlwaysText([{ destination: 'localSettings', rules: [rule('npm init *')], type: 'addRules' }])).toEqual({
+  expect(getAllowAlwaysText([])).toStrictEqual({ prefix: '', rule: '', suffix: '' })
+  expect(getAllowAlwaysText([{ destination: 'localSettings', rules: [rule('npm init *')], type: 'addRules' }])).toStrictEqual({
     prefix: 'Yes, allow ',
     rule: 'npm init *',
     suffix: ' for',
   })
-  expect(getAllowAlwaysText([{ destination: 'localSettings', rules: [], type: 'addDirectories' }])).toEqual({
+  expect(getAllowAlwaysText([{ destination: 'localSettings', rules: [], type: 'addDirectories' }])).toStrictEqual({
     prefix: "Yes, and don't ask again",
     rule: '',
     suffix: '',
@@ -124,7 +124,7 @@ test('splits the always-allow label so that the rule can be shown in bold', () =
 })
 
 test('offers the three scopes, and starts with the scope that the CLI suggests', () => {
-  expect(permissionScopes.map((scope) => [scope.id, scope.label])).toEqual([
+  expect(permissionScopes.map((scope) => [scope.id, scope.label])).toStrictEqual([
     ['localSettings', 'this project (just you)'],
     ['projectSettings', 'this project (shared)'],
     ['userSettings', 'all projects'],
@@ -162,7 +162,7 @@ test('titles the card with the file name', () => {
 })
 
 test('creates a card with the first option highlighted', () => {
-  expect(createPermissionCard('run-1', editPermission({ file_path: '/a.js' }))).toEqual({
+  expect(createPermissionCard('run-1', editPermission({ file_path: '/a.js' }))).toStrictEqual({
     collapsed: false,
     feedback: '',
     feedbackFocused: false,
@@ -181,7 +181,7 @@ test('shows the replaced lines of an Edit', () => {
   )
   expect(diff.added).toBe(1)
   expect(diff.removed).toBe(1)
-  expect(diff.hunks[0].lines).toEqual([
+  expect(diff.hunks[0].lines).toStrictEqual([
     { text: 'const a = 1', type: 'removed' },
     { text: 'const a = 2', type: 'added' },
   ])

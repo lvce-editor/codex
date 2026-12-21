@@ -39,7 +39,7 @@ test('shows the Agents pill in the composer footer while a background subagent r
   const pills = findByClass(state, 'ClaudeAgentsPill')
 
   expect(pills).toHaveLength(1)
-  expect(pills[0]).toEqual(expect.objectContaining({ title: '1 background agent is running' }))
+  expect(pills[0]).toStrictEqual(expect.objectContaining({ title: '1 background agent is running' }))
   // The label is the text of the pill; its dot comes from the stylesheet.
   expect(render(state).some((node) => node.text === 'Agents')).toBe(true)
 })
@@ -47,7 +47,7 @@ test('shows the Agents pill in the composer footer while a background subagent r
 test('titles the pill with the number of running background agents', () => {
   const pills = findByClass(stateWith([entry('running', ['agent-1', 'agent-2'])]), 'ClaudeAgentsPill')
 
-  expect(pills[0]).toEqual(expect.objectContaining({ title: '2 background agents are running' }))
+  expect(pills[0]).toStrictEqual(expect.objectContaining({ title: '2 background agents are running' }))
 })
 
 const countPills = (entries: readonly ClaudeEntry[]): number => findByClass(stateWith(entries), 'ClaudeAgentsPill').length
@@ -63,7 +63,7 @@ test('gives each Agent row an Open transcript button beside its header', () => {
 
   const buttons = findByClass(state, 'ClaudeAgentTranscriptButton')
   expect(buttons).toHaveLength(1)
-  expect(buttons[0]).toEqual(
+  expect(buttons[0]).toStrictEqual(
     expect.objectContaining({
       name: 'openAgentTranscript:agent-1',
       onClick: 'handleClick',

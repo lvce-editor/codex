@@ -1,5 +1,4 @@
 import type { Test } from '@lvce-editor/test-with-playwright'
-// eslint-disable-next-line e2e/no-imports
 import { compactBoundaryEvent, submitPrompt, successResult, useMockDataAndShowClaude } from './_claude.virtual-dom-view.shared.ts'
 
 export const name = 'claude.virtual-dom-view.compact-boundary-no-summary'

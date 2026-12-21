@@ -37,7 +37,7 @@ test('parses slash queries', () => {
 
 test('lists all commands for a bare slash', () => {
   const items = getSlashMenuItems(createState({ prompt: '/' }))
-  expect(items.map((item) => item.id)).toEqual([
+  expect(items.map((item) => item.id)).toStrictEqual([
     'review',
     'feedback',
     'goal',
@@ -53,9 +53,9 @@ test('lists all commands for a bare slash', () => {
 })
 
 test('filters commands by prefix of a word', () => {
-  expect(getSlashMenuItems(createState({ prompt: '/st' })).map((item) => item.id)).toEqual(['status'])
-  expect(getSlashMenuItems(createState({ prompt: '/re' })).map((item) => item.id)).toEqual(['review', 'reasoning'])
-  expect(getSlashMenuItems(createState({ prompt: '/zzz' }))).toEqual([])
+  expect(getSlashMenuItems(createState({ prompt: '/st' })).map((item) => item.id)).toStrictEqual(['status'])
+  expect(getSlashMenuItems(createState({ prompt: '/re' })).map((item) => item.id)).toStrictEqual(['review', 'reasoning'])
+  expect(getSlashMenuItems(createState({ prompt: '/zzz' }))).toStrictEqual([])
 })
 
 test('shows the current model and effort as descriptions', () => {
@@ -78,7 +78,7 @@ test('lists models and reasoning efforts in submenus', () => {
       slashMenu: { dismissedPrompt: '', selectedIndex: 0, submenu: 'model' },
     }),
   )
-  expect(models).toEqual([expect.objectContaining({ checked: true, id: 'model:test-model' })])
+  expect(models).toStrictEqual([expect.objectContaining({ checked: true, id: 'model:test-model' })])
   const efforts = getSlashMenuItems(
     createState({
       selectedEffort: 'low',
@@ -89,7 +89,7 @@ test('lists models and reasoning efforts in submenus', () => {
       },
     }),
   )
-  expect(efforts.map((item) => [item.id, item.checked])).toEqual([
+  expect(efforts.map((item) => [item.id, item.checked])).toStrictEqual([
     ['reasoning:low', true],
     ['reasoning:medium', false],
   ])

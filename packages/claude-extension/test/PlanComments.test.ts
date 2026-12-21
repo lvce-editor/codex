@@ -49,8 +49,8 @@ const flatten = (nodes: readonly TreeNode[]): readonly Record<string, unknown>[]
 
 test('a click name holds the lines of a block of the plan', () => {
   expect(getPlanLineName({ firstLine: 6, lastLine: 8 })).toBe('planLine:6:8')
-  expect(parsePlanLineName('planLine:6:8')).toEqual({ firstLine: 6, lastLine: 8 })
-  expect(parsePlanLineName('planLine:2:2')).toEqual({ firstLine: 2, lastLine: 2 })
+  expect(parsePlanLineName('planLine:6:8')).toStrictEqual({ firstLine: 6, lastLine: 8 })
+  expect(parsePlanLineName('planLine:2:2')).toStrictEqual({ firstLine: 2, lastLine: 2 })
   expect(parsePlanLineName('planLine:8:6')).toBeUndefined()
   expect(parsePlanLineName('planLine:-1:2')).toBeUndefined()
   expect(parsePlanLineName('planLine:a:b')).toBeUndefined()
@@ -66,13 +66,13 @@ test('the Markdown marker gets every block of the plan with its source lines', (
     return node
   })
   // Nested list items are marked before the item that holds them.
-  expect(ranges).toEqual(['0-0', '3-3', '2-2', '4-4', '6-8', '10-11', '13-13', '15-17'])
+  expect(ranges).toStrictEqual(['0-0', '3-3', '2-2', '4-4', '6-8', '10-11', '13-13', '15-17'])
 })
 
 test('marks the blocks of the plan without changing the Markdown', () => {
   const marked = flatten(renderMarkdown(plan, undefined, undefined, '', (node) => node))
   const unmarked = flatten(renderMarkdown(plan))
-  expect(marked).toEqual(unmarked)
+  expect(marked).toStrictEqual(unmarked)
 })
 
 test('quotes the source text of plan lines', () => {
@@ -83,8 +83,8 @@ test('quotes the source text of plan lines', () => {
 
 test('clicking a block selects it, and clicking it again deselects it', () => {
   const selected = selectPlanLines(card, { firstLine: 2, lastLine: 2 })
-  expect(selected.selection).toEqual({ firstLine: 2, lastLine: 2 })
-  expect(selectPlanLines(selected, { firstLine: 4, lastLine: 4 }).selection).toEqual({ firstLine: 4, lastLine: 4 })
+  expect(selected.selection).toStrictEqual({ firstLine: 2, lastLine: 2 })
+  expect(selectPlanLines(selected, { firstLine: 4, lastLine: 4 }).selection).toStrictEqual({ firstLine: 4, lastLine: 4 })
   expect(selectPlanLines(selected, { firstLine: 2, lastLine: 2 }).selection).toBeNull()
   // Lines without text cannot be selected.
   expect(selectPlanLines(card, { firstLine: 1, lastLine: 1 })).toBe(card)
@@ -94,7 +94,7 @@ test('clicking a block selects it, and clicking it again deselects it', () => {
 test('adds a comment to the selected lines and clears the field and the selection', () => {
   const selected = { ...selectPlanLines(card, { firstLine: 2, lastLine: 2 }), commentDraft: '  use BigInt ' }
   const added = addPlanComment(selected)
-  expect(added.comments).toEqual([{ comment: 'use BigInt', firstLine: 2, lastLine: 2, quote: '1. Add `multiply` to math.js' }])
+  expect(added.comments).toStrictEqual([{ comment: 'use BigInt', firstLine: 2, lastLine: 2, quote: '1. Add `multiply` to math.js' }])
   expect(added.commentDraft).toBe('')
   expect(added.selection).toBeNull()
 })
@@ -111,8 +111,8 @@ test('an empty comment or a comment without selected lines is not added', () => 
 test('removes a comment', () => {
   const first = addPlanComment({ ...selectPlanLines(card, { firstLine: 2, lastLine: 2 }), commentDraft: 'first' })
   const both = addPlanComment({ ...selectPlanLines(first, { firstLine: 4, lastLine: 4 }), commentDraft: 'second' })
-  expect(removePlanComment(both, 0).comments.map((comment) => comment.comment)).toEqual(['second'])
-  expect(removePlanComment(both, 1).comments.map((comment) => comment.comment)).toEqual(['first'])
+  expect(removePlanComment(both, 0).comments.map((comment) => comment.comment)).toStrictEqual(['second'])
+  expect(removePlanComment(both, 1).comments.map((comment) => comment.comment)).toStrictEqual(['first'])
   expect(removePlanComment(both, 2)).toBe(both)
   expect(removePlanComment(both, NaN)).toBe(both)
 })
@@ -144,8 +144,8 @@ test('shows the hint and makes the blocks of the plan selectable', () => {
   const state = getState(card)
   expect(findByClass(state, 'ClaudePlanHint')).toHaveLength(1)
   expect(render(state)).toContainEqual(expect.objectContaining({ text: planCommentHint }))
-  expect(findByClass(state, 'ClaudePlanBody')).toEqual([expect.objectContaining({ onClick: 'handlePlanLineClick' })])
-  expect(findByClass(state, 'ClaudePlanLine').map((node: Readonly<Record<string, unknown>>) => node.name)).toEqual([
+  expect(findByClass(state, 'ClaudePlanBody')).toStrictEqual([expect.objectContaining({ onClick: 'handlePlanLineClick' })])
+  expect(findByClass(state, 'ClaudePlanLine').map((node: Readonly<Record<string, unknown>>) => node.name)).toStrictEqual([
     'planLine:0:0',
     'planLine:2:2',
     'planLine:3:3',
@@ -164,10 +164,12 @@ test('shows the hint and makes the blocks of the plan selectable', () => {
 test('shows the comment field for the selected lines', () => {
   const selected = selectPlanLines(card, { firstLine: 2, lastLine: 2 })
   const state = getState(selected)
-  expect(findByClass(state, 'ClaudePlanLineSelected')).toEqual([expect.objectContaining({ name: 'planLine:2:2' })])
-  expect(findByClass(state, 'ClaudePlanComment')).toEqual([expect.objectContaining({ name: 'planComment', placeholder: 'Add a comment', value: '' })])
+  expect(findByClass(state, 'ClaudePlanLineSelected')).toStrictEqual([expect.objectContaining({ name: 'planLine:2:2' })])
+  expect(findByClass(state, 'ClaudePlanComment')).toStrictEqual([
+    expect.objectContaining({ name: 'planComment', placeholder: 'Add a comment', value: '' }),
+  ])
   // An empty comment cannot be added.
-  expect(findByClass(state, 'ClaudePlanCommentAdd')).toEqual([expect.objectContaining({ disabled: true, name: 'addPlanComment' })])
+  expect(findByClass(state, 'ClaudePlanCommentAdd')).toStrictEqual([expect.objectContaining({ disabled: true, name: 'addPlanComment' })])
   const typed = getState({ ...selected, commentDraft: 'use BigInt' })
   expect(findByClass(typed, 'ClaudePlanCommentAdd')[0]).not.toHaveProperty('disabled')
   // Comments alone do not show the send button.
@@ -180,14 +182,14 @@ test('lists the comments, which can be sent without feedback', () => {
   expect(findByClass(state, 'ClaudePlanCommentItem')).toHaveLength(1)
   expect(findByClass(state, 'ClaudePlanCommentText')).toHaveLength(1)
   expect(render(state)).toContainEqual(expect.objectContaining({ text: 'use BigInt' }))
-  expect(findByClass(state, 'ClaudePlanCommentRemove')).toEqual([expect.objectContaining({ name: 'removePlanComment:0' })])
-  expect(findByClass(state, 'ClaudePlanLineCommented')).toEqual([expect.objectContaining({ name: 'planLine:2:2' })])
-  expect(findByClass(state, 'ClaudePlanFeedbackSend')).toEqual([expect.objectContaining({ name: 'sendPlanFeedback' })])
+  expect(findByClass(state, 'ClaudePlanCommentRemove')).toStrictEqual([expect.objectContaining({ name: 'removePlanComment:0' })])
+  expect(findByClass(state, 'ClaudePlanLineCommented')).toStrictEqual([expect.objectContaining({ name: 'planLine:2:2' })])
+  expect(findByClass(state, 'ClaudePlanFeedbackSend')).toStrictEqual([expect.objectContaining({ name: 'sendPlanFeedback' })])
 })
 
 test('the arrow keys do not move the highlight while typing a comment', () => {
   const state = getState({ ...selectPlanLines(card, { firstLine: 2, lastLine: 2 }), commentFocused: true })
-  expect(getPlanKeyContext(state)).toEqual({
+  expect(getPlanKeyContext(state)).toStrictEqual({
     'claude.planCancel': true,
     'claude.planFocus': false,
     'claude.planOpen': true,

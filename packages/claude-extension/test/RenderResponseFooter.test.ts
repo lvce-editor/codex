@@ -29,7 +29,7 @@ test('renders a bookmark button next to the copy button of a finished answer', (
   }
   const buttons = findByClass(state, 'ClaudeBookmarkResponseButton')
   expect(buttons).toHaveLength(1)
-  expect(buttons[0]).toEqual(
+  expect(buttons[0]).toStrictEqual(
     expect.objectContaining({
       ariaLabel: 'Bookmark response',
       ariaPressed: false,
@@ -39,7 +39,7 @@ test('renders a bookmark button next to the copy button of a finished answer', (
       type: VirtualDomElements.Button,
     }),
   )
-  expect(findByClass(state, 'ClaudeResponseActions')[0]).toEqual(expect.objectContaining({ role: 'toolbar' }))
+  expect(findByClass(state, 'ClaudeResponseActions')[0]).toStrictEqual(expect.objectContaining({ role: 'toolbar' }))
   expect(findByClass(state, 'ClaudeCopyResponseButton')).toHaveLength(1)
 })
 
@@ -50,7 +50,7 @@ test('shows a bookmarked answer as pressed with a removal label', () => {
     entries: [createTurn('run-1', 'First'), createTurn('run-2', 'Second')],
   }
   const [pressed, notPressed] = findByClass(state, 'ClaudeBookmarkResponseButton')
-  expect(pressed).toEqual(
+  expect(pressed).toStrictEqual(
     expect.objectContaining({
       ariaLabel: 'Remove response bookmark',
       ariaPressed: true,
@@ -58,7 +58,7 @@ test('shows a bookmarked answer as pressed with a removal label', () => {
       name: 'bookmarkResponse:run-1',
     }),
   )
-  expect(notPressed).toEqual(expect.objectContaining({ ariaPressed: false, name: 'bookmarkResponse:run-2' }))
+  expect(notPressed).toStrictEqual(expect.objectContaining({ ariaPressed: false, name: 'bookmarkResponse:run-2' }))
 })
 
 test('renders no bookmark button while the answer is running', () => {
@@ -71,7 +71,7 @@ test('renders no bookmark button while the answer is running', () => {
 })
 
 test('renders no bookmark button for an answer without text', () => {
-  expect(renderResponseFooter({ ...createTurn('run-1', 'First'), blocks: [] }, '', false)).toEqual([])
+  expect(renderResponseFooter({ ...createTurn('run-1', 'First'), blocks: [] }, '', false)).toStrictEqual([])
 })
 
 test('keeps the time under an answer without text, but without buttons', () => {
@@ -88,7 +88,7 @@ test('renders the empty state of the Bookmarks list', () => {
 })
 
 test('renders no Bookmarks list while it is closed', () => {
-  expect(renderResponseBookmarks(false, [createTurn('run-1', 'First')], ['run-1'])).toEqual([])
+  expect(renderResponseBookmarks(false, [createTurn('run-1', 'First')], ['run-1'])).toStrictEqual([])
 })
 
 test('renders one item per bookmarked answer that jumps to its turn', () => {
@@ -100,7 +100,7 @@ test('renders one item per bookmarked answer that jumps to its turn', () => {
   }
   const items = findByClass(state, 'ClaudeResponseBookmarkItem')
   expect(items).toHaveLength(1)
-  expect(items[0]).toEqual(expect.objectContaining({ name: 'jumpToBookmark:run-2', onClick: 'handleClick' }))
+  expect(items[0]).toStrictEqual(expect.objectContaining({ name: 'jumpToBookmark:run-2', onClick: 'handleClick' }))
   expect(findByClass(state, 'ClaudeResponseBookmarks')).toHaveLength(1)
-  expect(findByClass(state, 'ClaudeResponseBookmarksClose')[0]).toEqual(expect.objectContaining({ name: 'toggleResponseBookmarks' }))
+  expect(findByClass(state, 'ClaudeResponseBookmarksClose')[0]).toStrictEqual(expect.objectContaining({ name: 'toggleResponseBookmarks' }))
 })

@@ -19,19 +19,19 @@ test('lists, starts and stops sessions with mock data', async () => {
   })
 
   const sessions = await client.listSessions()
-  expect(sessions.map((session) => session.id)).toEqual(['thread-2', 'thread-1'])
+  expect(sessions.map((session) => session.id)).toStrictEqual(['thread-2', 'thread-1'])
 
   const started = await client.startSession({ cwd: '', prompt: 'Fix it' })
-  expect(started.status).toEqual({ activeFlags: [], type: 'active' })
+  expect(started.status).toStrictEqual({ activeFlags: [], type: 'active' })
   expect(started.cwd).toBe('/workspace')
   const running = await client.readSession(started.id)
   expect(running.preview).toBe('Fix it')
-  expect(running.turns.map((turn) => turn.status)).toEqual(['inProgress'])
+  expect(running.turns.map((turn) => turn.status)).toStrictEqual(['inProgress'])
 
   await client.stopSession(started.id)
   const stopped = await client.readSession(started.id)
-  expect(stopped.status).toEqual({ type: 'idle' })
-  expect(stopped.turns.map((turn) => turn.status)).toEqual(['interrupted'])
+  expect(stopped.status).toStrictEqual({ type: 'idle' })
+  expect(stopped.turns.map((turn) => turn.status)).toStrictEqual(['interrupted'])
 
   await expect(client.readSession('missing-thread')).rejects.toThrow('Unknown thread: missing-thread')
 })
@@ -42,14 +42,14 @@ test('limits sessions to the mock page size', async () => {
     threads: [thread, { ...thread, id: 'thread-2', updatedAt: 20 }],
   })
   const sessions = await client.listSessions()
-  expect(sessions.map((session) => session.id)).toEqual(['thread-2'])
+  expect(sessions.map((session) => session.id)).toStrictEqual(['thread-2'])
 })
 
 test('reads mock models, settings and rate limits', async () => {
   const client = createMockCodexClient({})
   const models = await client.listModels()
-  expect(models.map((model) => model.id)).toEqual(['mock-codex'])
-  expect(await client.readSettings('')).toEqual({
+  expect(models.map((model) => model.id)).toStrictEqual(['mock-codex'])
+  expect(await client.readSettings('')).toStrictEqual({
     approvalPolicy: 'never',
     approvalsReviewer: null,
     model: 'mock-codex',

@@ -40,8 +40,8 @@ const upgrade = { label: 'Upgrade to Max', name: 'openUpgradePage' }
 const viewUsage = { label: 'View usage', name: 'showUsage' }
 
 test('offers an upgrade only to plans that a higher plan can raise', () => {
-  expect(getUpgradeAction(account())).toEqual(upgrade)
-  expect(getUpgradeAction(account({ subscriptionType: 'free' }))).toEqual({ label: 'Upgrade', name: 'openUpgradePage' })
+  expect(getUpgradeAction(account())).toStrictEqual(upgrade)
+  expect(getUpgradeAction(account({ subscriptionType: 'free' }))).toStrictEqual({ label: 'Upgrade', name: 'openUpgradePage' })
   expect(getUpgradeAction(account({ subscriptionType: 'max' }))).toBeUndefined()
   expect(getUpgradeAction(account({ subscriptionType: 'team' }))).toBeUndefined()
   expect(getUpgradeAction(account({ authMethod: 'api_key' }))).toBeUndefined()
@@ -49,7 +49,7 @@ test('offers an upgrade only to plans that a higher plan can raise', () => {
 })
 
 test('shows the usage limit of a failed prompt with View usage and an upgrade on the Pro plan', () => {
-  expect(getUsageBanner([entry()], limit(), account())).toEqual({
+  expect(getUsageBanner([entry()], limit(), account())).toStrictEqual({
     actions: [upgrade, viewUsage],
     key: 'limit:run-1',
     kind: 'limit',
@@ -61,13 +61,13 @@ test('shows the usage limit of a failed prompt with View usage and an upgrade on
 
 test('shows only View usage for the usage limit of the Max plan and unknown logins', () => {
   const weekly = entry({ rateLimit: limit({ rateLimitType: 'seven_day' }) })
-  expect(getUsageBanner([weekly], null, account({ subscriptionType: 'max' }))).toEqual({
+  expect(getUsageBanner([weekly], null, account({ subscriptionType: 'max' }))).toStrictEqual({
     actions: [viewUsage],
     key: 'limit:run-1',
     kind: 'limit',
     message: "You've hit your weekly limit",
   })
-  expect(getUsageBanner([weekly], null, null)?.actions).toEqual([viewUsage])
+  expect(getUsageBanner([weekly], null, null)?.actions).toStrictEqual([viewUsage])
 })
 
 test('names a usage limit without a rate limit event and never shows an invalid reset time', () => {
@@ -85,7 +85,7 @@ test('shows the usage limit only while it is the last prompt', () => {
 })
 
 test('shows the usage warning when no prompt hit the limit', () => {
-  expect(getUsageBanner([], limit({ status: 'allowed_warning', utilization: 85 }), account())).toEqual({
+  expect(getUsageBanner([], limit({ status: 'allowed_warning', utilization: 85 }), account())).toStrictEqual({
     actions: [
       { label: 'Get more usage', name: 'openUpgradePage' },
       { label: 'View usage', name: 'openUsagePage' },

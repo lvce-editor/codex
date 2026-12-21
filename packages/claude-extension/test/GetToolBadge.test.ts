@@ -30,11 +30,11 @@ test('a denied tool shows Denied, even though its status is error', () => {
 
 test('a Bash exit code shows its code instead of Failed', () => {
   const block = createTool({ failure: { exitCode: 2, kind: 'exitCode' }, status: 'error' })
-  expect(getToolBadge(block, 'error')).toEqual({ kind: 'exitCode', label: 'Exit code 2' })
+  expect(getToolBadge(block, 'error')).toStrictEqual({ kind: 'exitCode', label: 'Exit code 2' })
 })
 
 test('a cancelled tool shows Cancelled', () => {
-  expect(getToolBadge(createTool({ status: 'running' }), 'cancelled')).toEqual({ kind: 'cancelled', label: 'Cancelled' })
+  expect(getToolBadge(createTool({ status: 'running' }), 'cancelled')).toStrictEqual({ kind: 'cancelled', label: 'Cancelled' })
 })
 
 test('a tool still running in a running turn is running, and one without result in a stopped turn is cancelled', () => {

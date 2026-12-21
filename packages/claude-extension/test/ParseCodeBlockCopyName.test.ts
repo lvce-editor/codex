@@ -5,11 +5,11 @@ import { parseCodeBlockCopyName } from '../src/parts/ParseCodeBlockCopyName/Pars
 test('a copy name is read back to its entry, block and code block', () => {
   const name = getCodeBlockCopyName('entry-1', 3, 2)
   expect(name).toBe('copyCodeBlock:entry-1:3:2')
-  expect(parseCodeBlockCopyName(name)).toEqual({ blockIndex: 3, codeIndex: 2, entryId: 'entry-1' })
+  expect(parseCodeBlockCopyName(name)).toStrictEqual({ blockIndex: 3, codeIndex: 2, entryId: 'entry-1' })
 })
 
 test('an entry id that contains colons is read correctly', () => {
-  expect(parseCodeBlockCopyName(getCodeBlockCopyName('a:b:c', 0, 10))).toEqual({ blockIndex: 0, codeIndex: 10, entryId: 'a:b:c' })
+  expect(parseCodeBlockCopyName(getCodeBlockCopyName('a:b:c', 0, 10))).toStrictEqual({ blockIndex: 0, codeIndex: 10, entryId: 'a:b:c' })
 })
 
 test('other names and malformed names are not read', () => {

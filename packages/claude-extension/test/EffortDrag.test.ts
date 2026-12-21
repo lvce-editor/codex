@@ -24,14 +24,14 @@ test('the distance between steps comes from the next step, or from the previous 
 })
 
 test('a drag starts only on a step of an effort slider', () => {
-  expect(startEffortDrag('slashChoice:effort:medium', 100, stepLeft(2), stepLeft(1), stepLeft(3))).toEqual({
+  expect(startEffortDrag('slashChoice:effort:medium', 100, stepLeft(2), stepLeft(1), stepLeft(3))).toStrictEqual({
     menu: 'slash',
     moved: false,
     pitch: 16,
     startIndex: 2,
     startX: 100,
   })
-  expect(startEffortDrag('modelChoice:effort:default', 50, stepLeft(0), undefined, stepLeft(1))).toEqual({
+  expect(startEffortDrag('modelChoice:effort:default', 50, stepLeft(0), undefined, stepLeft(1))).toStrictEqual({
     menu: 'model',
     moved: false,
     pitch: 16,
@@ -48,9 +48,9 @@ test('a drag starts only on a step of an effort slider', () => {
 
 test('the level follows the pointer one step for each step width and stops at both ends', () => {
   const drag = startEffortDrag('slashChoice:effort:low', 100, stepLeft(1), stepLeft(0), stepLeft(2))!
-  expect(moveEffortDrag(drag, 100)).toEqual({ drag, value: 'low' })
+  expect(moveEffortDrag(drag, 100)).toStrictEqual({ drag, value: 'low' })
   // Less than half a step stays on the pressed step.
-  expect(moveEffortDrag(drag, 107)).toEqual({ drag, value: 'low' })
+  expect(moveEffortDrag(drag, 107)).toStrictEqual({ drag, value: 'low' })
   expect(moveEffortDrag(drag, 109)?.value).toBe('medium')
   expect(moveEffortDrag(drag, 132)?.value).toBe('high')
   expect(moveEffortDrag(drag, 148)?.value).toBe('xhigh')
@@ -66,7 +66,7 @@ test('a drag that left the pressed step stays moved when it comes back', () => {
   const away = moveEffortDrag(drag, 132)!
   expect(away.drag.moved).toBe(true)
   const back = moveEffortDrag(away.drag, 100)!
-  expect(back).toEqual({ drag: away.drag, value: 'low' })
+  expect(back).toStrictEqual({ drag: away.drag, value: 'low' })
   expect(back.drag.moved).toBe(true)
 })
 
@@ -86,13 +86,13 @@ test('every step of the Model menu effort slider starts a drag on pointer down',
     { checked: false, description: '', group: 'effort' as const, label: 'Low', value: 'low' },
   ]
   const steps = flatten(renderEffortControl(items, -1)).filter(isEffortStep)
-  expect(steps.map((step) => step.node.onPointerDown)).toEqual(['handleEffortPointerDown', 'handleEffortPointerDown'])
+  expect(steps.map((step) => step.node.onPointerDown)).toStrictEqual(['handleEffortPointerDown', 'handleEffortPointerDown'])
 })
 
 test('the view tracks the pointer after a press on an effort step until it is released', () => {
   const listeners = view.eventListeners ?? []
   const down = listeners.find((listener) => listener.name === 'handleEffortPointerDown')
-  expect(down).toEqual(
+  expect(down).toStrictEqual(
     expect.objectContaining({
       params: [
         'handleEffortPointerDown',
@@ -105,6 +105,9 @@ test('the view tracks the pointer after a press on an effort step until it is re
       trackPointerEvents: ['handleEffortPointerMove', 'handleEffortPointerUp'],
     }),
   )
-  expect(listeners.find((listener) => listener.name === 'handleEffortPointerMove')?.params).toEqual(['handleEffortPointerMove', 'event.clientX'])
-  expect(listeners.find((listener) => listener.name === 'handleEffortPointerUp')?.params).toEqual(['handleEffortPointerUp', 'event.clientX'])
+  expect(listeners.find((listener) => listener.name === 'handleEffortPointerMove')?.params).toStrictEqual([
+    'handleEffortPointerMove',
+    'event.clientX',
+  ])
+  expect(listeners.find((listener) => listener.name === 'handleEffortPointerUp')?.params).toStrictEqual(['handleEffortPointerUp', 'event.clientX'])
 })

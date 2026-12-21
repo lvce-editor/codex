@@ -50,12 +50,12 @@ test('tells folder attachments from file attachments', () => {
 
 test('attaches the same file or folder once', () => {
   const attachments = addAttachments([], ['math.js', 'src/', 'math.js'])
-  expect(attachments).toEqual(['math.js', 'src/'])
+  expect(attachments).toStrictEqual(['math.js', 'src/'])
   expect(addAttachments(attachments, ['src/', 'math.js'])).toBe(attachments)
   expect(addAttachment(attachments, 'math.js')).toBe(attachments)
   expect(addAttachment(attachments, 'src/')).toBe(attachments)
   // A file and the folder of the same name are different attachments.
-  expect(addAttachment(attachments, 'src')).toEqual(['math.js', 'src/', 'src'])
+  expect(addAttachment(attachments, 'src')).toStrictEqual(['math.js', 'src/', 'src'])
 })
 
 test('sends folders as @ mentions with a trailing slash', () => {
@@ -64,10 +64,10 @@ test('sends folders as @ mentions with a trailing slash', () => {
 
 test('offers Add to Claude in the Explorer for files and folders in the workspace', () => {
   const entry = { command: addToClaudeCommandId, id: 'addToClaude', label: 'Add to Claude' }
-  expect(getExplorerMenuEntries({ isDirectory: false, uri: 'file:///home/user/project/math.js' }, root)).toEqual([entry])
-  expect(getExplorerMenuEntries({ isDirectory: true, uri: 'file:///home/user/project/src' }, root)).toEqual([entry])
-  expect(getExplorerMenuEntries({ isDirectory: true, uri: 'file:///home/user/project' }, root)).toEqual([])
-  expect(getExplorerMenuEntries({ isDirectory: false, uri: 'file:///tmp/a.js' }, root)).toEqual([])
+  expect(getExplorerMenuEntries({ isDirectory: false, uri: 'file:///home/user/project/math.js' }, root)).toStrictEqual([entry])
+  expect(getExplorerMenuEntries({ isDirectory: true, uri: 'file:///home/user/project/src' }, root)).toStrictEqual([entry])
+  expect(getExplorerMenuEntries({ isDirectory: true, uri: 'file:///home/user/project' }, root)).toStrictEqual([])
+  expect(getExplorerMenuEntries({ isDirectory: false, uri: 'file:///tmp/a.js' }, root)).toStrictEqual([])
 })
 
 test('remembers which Explorer uris are folders', () => {
@@ -96,8 +96,11 @@ const getChipClassNames = (nodes: readonly TreeNode[]): readonly string[] =>
   nodes.flatMap((node) => [...(isChipClassName(node.node.className) ? [node.node.className] : []), ...getChipClassNames(node.children)])
 
 test('renders folder chips with their own class', () => {
-  expect(getChipClassNames(renderComposerAttachments(['math.js', 'src/']))).toEqual(['ClaudeAttachment', 'ClaudeAttachment ClaudeAttachmentFolder'])
-  expect(getChipClassNames(renderEntryAttachments(['src/']))).toEqual(['ClaudeAttachment ClaudeAttachmentFolder'])
+  expect(getChipClassNames(renderComposerAttachments(['math.js', 'src/']))).toStrictEqual([
+    'ClaudeAttachment',
+    'ClaudeAttachment ClaudeAttachmentFolder',
+  ])
+  expect(getChipClassNames(renderEntryAttachments(['src/']))).toStrictEqual(['ClaudeAttachment ClaudeAttachmentFolder'])
 })
 
 test('declares Add to Claude with its activation events', async () => {
@@ -110,8 +113,8 @@ test('declares Add to Claude with its activation events', async () => {
 })
 
 test('carries the attachments of a closed Claude view to the next one once', () => {
-  expect(takeCarriedAttachments()).toEqual([])
+  expect(takeCarriedAttachments()).toStrictEqual([])
   carryAttachments(['math.js', 'src/'])
-  expect(takeCarriedAttachments()).toEqual(['math.js', 'src/'])
-  expect(takeCarriedAttachments()).toEqual([])
+  expect(takeCarriedAttachments()).toStrictEqual(['math.js', 'src/'])
+  expect(takeCarriedAttachments()).toStrictEqual([])
 })

@@ -60,7 +60,7 @@ test('the controls of a dialog report their focus', () => {
 })
 
 test('a closed dialog keeps an empty hidden overlay', () => {
-  expect(flatten(renderClosedDialog())).toEqual([expect.objectContaining({ childCount: 0, className: 'ClaudeDialogOverlayHidden' })])
+  expect(flatten(renderClosedDialog())).toStrictEqual([expect.objectContaining({ childCount: 0, className: 'ClaudeDialogOverlayHidden' })])
 })
 
 test('the view keeps one overlay per dialog, so that opening one does not shift the nodes', () => {
@@ -83,8 +83,8 @@ test('only enabled buttons and text fields with a name are focusable', () => {
 test('lists the focusable controls in document order', () => {
   const controls = [button('first', 'First', 'A'), button('second', 'Second', 'B')]
   const dialog = renderDialog(options, controls)
-  expect(getFocusableNames(dialog)).toEqual(['closeTest', 'first', 'second'])
-  expect(getFocusableNames(renderClosedDialog())).toEqual([])
+  expect(getFocusableNames(dialog)).toStrictEqual(['closeTest', 'first', 'second'])
+  expect(getFocusableNames(renderClosedDialog())).toStrictEqual([])
 })
 
 test('Tab and Shift+Tab cycle through the controls and wrap around', () => {
@@ -104,18 +104,21 @@ test('Tab focuses the first control and Shift+Tab the last one when the focus is
 })
 
 test('the focusable controls of the open dialog skip disabled buttons', () => {
-  expect(getDialogFocusableNames(createInitialState())).toEqual([])
-  expect(getDialogFocusableNames(withUsagePanel())).toEqual(['closeUsagePanel', 'openUsagePage'])
+  expect(getDialogFocusableNames(createInitialState())).toStrictEqual([])
+  expect(getDialogFocusableNames(withUsagePanel())).toStrictEqual(['closeUsagePanel', 'openUsagePage'])
   // The empty chat can be neither copied nor saved.
-  expect(getDialogFocusableNames({ ...createInitialState(), exportDialog: openExportDialog('') })).toEqual(['closeExportDialog', 'doneExportDialog'])
-  expect(getDialogFocusableNames({ ...createInitialState(), exportDialog: openExportDialog('chat') })).toEqual([
+  expect(getDialogFocusableNames({ ...createInitialState(), exportDialog: openExportDialog('') })).toStrictEqual([
+    'closeExportDialog',
+    'doneExportDialog',
+  ])
+  expect(getDialogFocusableNames({ ...createInitialState(), exportDialog: openExportDialog('chat') })).toStrictEqual([
     'closeExportDialog',
     'copyExport',
     'saveExport',
     'doneExportDialog',
   ])
   // Send is disabled while the feedback is empty.
-  expect(getDialogFocusableNames({ ...createInitialState(), feedbackDialog: { ...closedFeedbackDialog, visible: true } })).toEqual([
+  expect(getDialogFocusableNames({ ...createInitialState(), feedbackDialog: { ...closedFeedbackDialog, visible: true } })).toStrictEqual([
     'closeFeedbackDialog',
     'feedbackDialogText',
     'cancelFeedbackDialog',
@@ -129,7 +132,7 @@ test('selects a control of the open dialog', () => {
 test('a dialog is open while any of the dialogs over the chat is visible', () => {
   const state = createInitialState()
   expect(isDialogOpen(state)).toBe(false)
-  expect(getDialogKeyContext(state)).toEqual({ 'claude.dialogFocus': false })
+  expect(getDialogKeyContext(state)).toStrictEqual({ 'claude.dialogFocus': false })
   for (const open of [
     { usagePanel: { ...closedUsagePanel, visible: true } },
     { feedbackDialog: { ...closedFeedbackDialog, visible: true } },
@@ -137,13 +140,13 @@ test('a dialog is open while any of the dialogs over the chat is visible', () =>
     { hooksDialog: { ...closedHooksDialog, visible: true } },
   ]) {
     expect(isDialogOpen({ ...state, ...open })).toBe(true)
-    expect(getDialogKeyContext({ ...state, ...open })).toEqual({ 'claude.dialogFocus': true })
+    expect(getDialogKeyContext({ ...state, ...open })).toStrictEqual({ 'claude.dialogFocus': true })
   }
 })
 
 test('Escape closes an open dialog instead of stopping Claude, and the prompt keys do not apply', () => {
   const running = withUsagePanel({ activeRunId: 'run-1', composerFocused: true })
-  expect(getSettingsKeyContext(running)).toEqual({
+  expect(getSettingsKeyContext(running)).toStrictEqual({
     'claude.composerFocus': false,
     'claude.enterSends': false,
     'claude.escapeStops': false,
@@ -154,6 +157,6 @@ test('Escape closes an open dialog instead of stopping Claude, and the prompt ke
 
 test('Shift+Tab moves the focus in an open dialog instead of cycling the mode', () => {
   const state = withUsagePanel({ composerFocused: true })
-  expect(getPermissionModeCycleKeyContext(state)).toEqual({ 'claude.permissionModeCycle': false })
-  expect(getPermissionModeCycleKeyContext({ ...state, usagePanel: closedUsagePanel })).toEqual({ 'claude.permissionModeCycle': true })
+  expect(getPermissionModeCycleKeyContext(state)).toStrictEqual({ 'claude.permissionModeCycle': false })
+  expect(getPermissionModeCycleKeyContext({ ...state, usagePanel: closedUsagePanel })).toStrictEqual({ 'claude.permissionModeCycle': true })
 })

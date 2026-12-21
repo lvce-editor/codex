@@ -10,11 +10,11 @@ const createOpenState = (prompt: string, mentionFiles: readonly string[] | undef
 })
 
 test('renders nothing while no @ is typed', () => {
-  expect(renderMentionMenu(createOpenState('Explain', ['math.js']))).toEqual([])
+  expect(renderMentionMenu(createOpenState('Explain', ['math.js']))).toStrictEqual([])
 })
 
 test('renders nothing until the files were read', () => {
-  expect(renderMentionMenu(createOpenState('@', undefined))).toEqual([])
+  expect(renderMentionMenu(createOpenState('@', undefined))).toStrictEqual([])
 })
 
 test('says that no file was found', () => {
@@ -31,5 +31,5 @@ test('lists the matching files and highlights the matched part', () => {
   const item = menu.children[0]
   expect(item.node).toMatchObject({ ariaSelected: true, name: 'mention:math.js', role: 'option' })
   const [, name] = item.children
-  expect(name.children.map((child) => child.node.className)).toEqual([undefined, 'ClaudeMentionItemMatch', undefined])
+  expect(name.children.map((child) => child.node.className)).toStrictEqual([undefined, 'ClaudeMentionItemMatch', undefined])
 })

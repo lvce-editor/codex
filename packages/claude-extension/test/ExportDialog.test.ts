@@ -17,7 +17,7 @@ const findNodes = (dialog: Readonly<ExportDialogState>, name: string): readonly 
 const hasText = (dialog: Readonly<ExportDialogState>, text: string): boolean => flatten(renderExportDialog(dialog)).some((node) => node.text === text)
 
 test('opening the dialog keeps the chat text and has no message', () => {
-  expect(openExportDialog('> Hi\n')).toEqual({ message: '', messageIsError: false, text: '> Hi\n', visible: true })
+  expect(openExportDialog('> Hi\n')).toStrictEqual({ message: '', messageIsError: false, text: '> Hi\n', visible: true })
 })
 
 test('an empty chat says that there is nothing to export', () => {
@@ -33,7 +33,7 @@ test('copy and save need an open dialog with text', () => {
 })
 
 test('an error keeps the text, so that the user can try again', () => {
-  expect(setExportDialogError(openExportDialog('> Hi\n'), 'Disk full')).toEqual({
+  expect(setExportDialogError(openExportDialog('> Hi\n'), 'Disk full')).toStrictEqual({
     message: 'Disk full',
     messageIsError: true,
     text: '> Hi\n',

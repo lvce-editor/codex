@@ -2,13 +2,13 @@ import { expect, test } from '@jest/globals'
 import { getTaskMarker } from '../src/parts/GetTaskMarker/GetTaskMarker.ts'
 
 test('reads checked and unchecked markers', () => {
-  expect(getTaskMarker('[ ] open')).toEqual({ checked: false, text: 'open' })
-  expect(getTaskMarker('[x] done')).toEqual({ checked: true, text: 'done' })
-  expect(getTaskMarker('[X] done')).toEqual({ checked: true, text: 'done' })
+  expect(getTaskMarker('[ ] open')).toStrictEqual({ checked: false, text: 'open' })
+  expect(getTaskMarker('[x] done')).toStrictEqual({ checked: true, text: 'done' })
+  expect(getTaskMarker('[X] done')).toStrictEqual({ checked: true, text: 'done' })
 })
 
 test('accepts an empty task', () => {
-  expect(getTaskMarker('[ ]')).toEqual({ checked: false, text: '' })
+  expect(getTaskMarker('[ ]')).toStrictEqual({ checked: false, text: '' })
 })
 
 test('rejects text that is not a task marker', () => {

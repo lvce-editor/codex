@@ -85,21 +85,21 @@ test('renderEntry makes the prompt and the answer of a turn focusable by id', ()
   const turn = renderEntry(state, 1)
   const prompt = findNode(turn, 'ClaudeUserMessage')
   const answer = findNode(turn, 'ClaudeTimeline')
-  expect(prompt?.node).toEqual(
+  expect(prompt?.node).toStrictEqual(
     expect.objectContaining({
       id: getPromptElementId(1),
       onFocus: 'handlePromptFocus',
       tabIndex: -1,
     }),
   )
-  expect(answer?.node).toEqual(expect.objectContaining({ id: getAnswerElementId(1), tabIndex: -1 }))
+  expect(answer?.node).toStrictEqual(expect.objectContaining({ id: getAnswerElementId(1), tabIndex: -1 }))
 })
 
 test('the transcript scroller scrolls to a position with the next render only', () => {
   const scroller = createTranscriptScroller()
   scroller.scrollTo(420)
-  expect(scroller.renderScrollPosition(true)).toEqual(['.ClaudeTranscript', 420])
-  expect(scroller.renderScrollPosition(true)).toEqual([])
+  expect(scroller.renderScrollPosition(true)).toStrictEqual(['.ClaudeTranscript', 420])
+  expect(scroller.renderScrollPosition(true)).toStrictEqual([])
 })
 
 test('the transcript scroller lets a later scroll to the bottom replace a scroll to a position', () => {
@@ -107,7 +107,7 @@ test('the transcript scroller lets a later scroll to the bottom replace a scroll
   scroller.scrollTo(420)
   scroller.scrollToBottom()
   scroller.handleRender()
-  expect(scroller.renderScrollPosition(false)).toEqual(['.ClaudeTranscript', Number.MAX_SAFE_INTEGER])
+  expect(scroller.renderScrollPosition(false)).toStrictEqual(['.ClaudeTranscript', Number.MAX_SAFE_INTEGER])
 })
 
 test('the transcript scroller lets a scroll to a position replace a pending scroll to the bottom', () => {
@@ -115,9 +115,9 @@ test('the transcript scroller lets a scroll to a position replace a pending scro
   scroller.scrollToBottom()
   scroller.handleRender()
   scroller.scrollTo(80)
-  expect(scroller.renderScrollPosition(false)).toEqual(['.ClaudeTranscript', 80])
+  expect(scroller.renderScrollPosition(false)).toStrictEqual(['.ClaudeTranscript', 80])
   scroller.handleRender()
-  expect(scroller.renderScrollPosition(false)).toEqual([])
+  expect(scroller.renderScrollPosition(false)).toStrictEqual([])
 })
 
 test('getFocusSelector focuses the requested element when its toggle flips', () => {
@@ -152,6 +152,6 @@ test('isCurrentPrompt is false before the position of the turn is read', () => {
 
 test('renderEntry marks only the current prompt', () => {
   const state = { ...createInitialState(), entries, promptNavigation: { entryId: 'run-2', scrollTop: 300 } }
-  expect(findNode(renderEntry(state, 1), 'ClaudeUserMessage')?.node).toEqual(expect.objectContaining({ ariaCurrent: 'true' }))
+  expect(findNode(renderEntry(state, 1), 'ClaudeUserMessage')?.node).toStrictEqual(expect.objectContaining({ ariaCurrent: 'true' }))
   expect(findNode(renderEntry(state, 0), 'ClaudeUserMessage')?.node).not.toHaveProperty('ariaCurrent')
 })

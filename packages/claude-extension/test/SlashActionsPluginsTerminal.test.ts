@@ -11,12 +11,12 @@ test('a typed /plugin runs the Manage plugins action instead of sending it to th
 })
 
 test('the Manage plugins action replaces the plugin command of the CLI in the menu', () => {
-  expect(getMenuIds('/plugin')).toEqual(['managePlugins'])
+  expect(getMenuIds('/plugin')).toStrictEqual(['managePlugins'])
 })
 
 test('the Open Claude in Terminal action is listed in the Session section', () => {
   const command = slashCommands.find((item) => item.id === 'openInTerminal')
   expect(command?.label).toBe('Open Claude in Terminal')
   expect(command?.section).toBe('Session')
-  expect(getMenuIds('/terminal')).toEqual(['openInTerminal'])
+  expect(getMenuIds('/terminal')).toStrictEqual(['openInTerminal'])
 })

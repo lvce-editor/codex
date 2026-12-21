@@ -58,6 +58,6 @@ test('the open dialog has Cancel and close buttons that close it', () => {
 test('/feedback and /bug open the feedback action', () => {
   expect(findPromptCommand('/feedback')?.id).toBe('feedback')
   expect(findPromptCommand('/bug')?.id).toBe('bugReport')
-  expect(getSlashMenuItems({ ...createInitialState(), prompt: '/bug' }).map((item) => item.id)).toEqual(['bugReport'])
+  expect(getSlashMenuItems({ ...createInitialState(), prompt: '/bug' }).map((item) => item.id)).toStrictEqual(['bugReport'])
   expect(getSlashMenuItems({ ...createInitialState(), prompt: '/' }).map((item) => item.id)).not.toContain('bugReport')
 })

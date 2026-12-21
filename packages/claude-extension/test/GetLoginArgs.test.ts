@@ -5,8 +5,8 @@ import type { LoginMethod } from '../src/parts/ClaudeTypes/ClaudeTypes.ts'
 import { getLoginArgs } from '../src/parts/GetLoginArgs/GetLoginArgs.ts'
 
 test('signs in with a Claude subscription or an Anthropic Console account', () => {
-  expect(getLoginArgs('subscription')).toEqual(['auth', 'login', '--claudeai'])
-  expect(getLoginArgs('console')).toEqual(['auth', 'login', '--console'])
+  expect(getLoginArgs('subscription')).toStrictEqual(['auth', 'login', '--claudeai'])
+  expect(getLoginArgs('console')).toStrictEqual(['auth', 'login', '--console'])
 })
 
 test('rejects an unknown login method', () => {

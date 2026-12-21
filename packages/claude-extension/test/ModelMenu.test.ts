@@ -15,9 +15,9 @@ import { moveModelMenuSelection } from '../src/parts/MoveModelMenuSelection/Move
 import { stepModelMenuEffort } from '../src/parts/StepModelMenuEffort/StepModelMenuEffort.ts'
 
 test('lists the default, Opus, Fable, Sonnet and Haiku models with descriptions', () => {
-  expect(claudeModels.map((model) => model.value)).toEqual(['', 'opus', 'fable', 'sonnet', 'haiku'])
-  expect(findClaudeModel('opus')).toEqual({ description: 'For complex work and everyday tasks', label: 'Opus', value: 'opus' })
-  expect(findClaudeModel('haiku')).toEqual({ description: 'Fastest for quick answers', label: 'Haiku', value: 'haiku' })
+  expect(claudeModels.map((model) => model.value)).toStrictEqual(['', 'opus', 'fable', 'sonnet', 'haiku'])
+  expect(findClaudeModel('opus')).toStrictEqual({ description: 'For complex work and everyday tasks', label: 'Opus', value: 'opus' })
+  expect(findClaudeModel('haiku')).toStrictEqual({ description: 'Fastest for quick answers', label: 'Haiku', value: 'haiku' })
   expect(findClaudeModel('claude-opus-5-5')).toBeUndefined()
   expect(claudeModels.every((model) => model.description.length > 0)).toBe(true)
 })
@@ -43,8 +43,8 @@ test('shows model ids that it does not know as they are', () => {
 })
 
 test('lists the effort levels of the Claude CLI', () => {
-  expect(claudeEfforts.map((effort) => effort.value)).toEqual(['', 'low', 'medium', 'high', 'xhigh', 'max'])
-  expect(findClaudeEffort('xhigh')).toEqual({ label: 'Extra high', value: 'xhigh' })
+  expect(claudeEfforts.map((effort) => effort.value)).toStrictEqual(['', 'low', 'medium', 'high', 'xhigh', 'max'])
+  expect(findClaudeEffort('xhigh')).toStrictEqual({ label: 'Extra high', value: 'xhigh' })
 })
 
 test('labels the Model button with the model and a non-default effort', () => {
@@ -69,7 +69,7 @@ test('labels the Model button with the model that the CLI resolved the choice to
 
 test('checks the chosen model and effort in the menu rows', () => {
   const items = getModelMenuItems('fable', 'max')
-  expect(items.filter((item) => item.checked).map((item) => getModelItemKey(item))).toEqual(['model:fable', 'effort:max'])
+  expect(items.filter((item) => item.checked).map((item) => getModelItemKey(item))).toStrictEqual(['model:fable', 'effort:max'])
   // The models, the effort levels and the Ultracode switch.
   expect(items.map((item) => getModelItemKey(item))).toHaveLength(claudeModels.length + claudeEfforts.length + 1)
   expect(getModelItemKey({ group: 'effort', value: '' })).toBe('effort:default')
@@ -77,7 +77,7 @@ test('checks the chosen model and effort in the menu rows', () => {
 
 test('describes each model row and the default model with its resolved model', () => {
   const models = getModelMenuItems('', '').filter((item) => item.group === 'model')
-  expect(models.map((item) => [item.label, item.description])).toEqual([
+  expect(models.map((item) => [item.label, item.description])).toStrictEqual([
     ['Default (recommended)', 'The default model of the Claude CLI'],
     ['Opus', 'For complex work and everyday tasks'],
     ['Fable', 'For your toughest challenges'],
@@ -85,7 +85,7 @@ test('describes each model row and the default model with its resolved model', (
     ['Haiku', 'Fastest for quick answers'],
   ])
   const resolved = getModelMenuItems('', '', { '': 'claude-opus-5-5', fable: 'claude-fable-5-2' }).filter((item) => item.group === 'model')
-  expect(resolved.map((item) => [item.label, item.description]).slice(0, 3)).toEqual([
+  expect(resolved.map((item) => [item.label, item.description]).slice(0, 3)).toStrictEqual([
     ['Default (recommended)', 'Opus 5.5'],
     ['Opus', 'For complex work and everyday tasks'],
     ['Fable 5.2', 'For your toughest challenges'],
@@ -151,41 +151,41 @@ test('does not step the effort level while a model or Ultracode is highlighted',
 })
 
 test('sends only the chosen model and effort to the CLI', () => {
-  expect(getModelRunOptions('', '')).toEqual({})
-  expect(getModelRunOptions('opus', '')).toEqual({ model: 'opus' })
-  expect(getModelRunOptions('', 'low')).toEqual({ effort: 'low' })
-  expect(getModelRunOptions('sonnet', 'max')).toEqual({ effort: 'max', model: 'sonnet' })
-  expect(getModelRunOptions('haiku', '')).toEqual({ model: 'haiku' })
+  expect(getModelRunOptions('', '')).toStrictEqual({})
+  expect(getModelRunOptions('opus', '')).toStrictEqual({ model: 'opus' })
+  expect(getModelRunOptions('', 'low')).toStrictEqual({ effort: 'low' })
+  expect(getModelRunOptions('sonnet', 'max')).toStrictEqual({ effort: 'max', model: 'sonnet' })
+  expect(getModelRunOptions('haiku', '')).toStrictEqual({ model: 'haiku' })
 })
 
 test('sends Ultracode to the CLI only when it is on', () => {
-  expect(getModelRunOptions('', '', false)).toEqual({})
-  expect(getModelRunOptions('', '', true)).toEqual({ ultracode: true })
-  expect(getModelRunOptions('opus', 'high', true)).toEqual({ effort: 'high', model: 'opus', ultracode: true })
+  expect(getModelRunOptions('', '', false)).toStrictEqual({})
+  expect(getModelRunOptions('', '', true)).toStrictEqual({ ultracode: true })
+  expect(getModelRunOptions('opus', 'high', true)).toStrictEqual({ effort: 'high', model: 'opus', ultracode: true })
 })
 
 test('sends thinking to the CLI only when it is turned off', () => {
-  expect(getModelRunOptions('', '', false, '', true)).toEqual({})
-  expect(getModelRunOptions('', '', false, '', false)).toEqual({ thinking: false })
-  expect(getModelRunOptions('opus', 'high', true, '', false)).toEqual({ effort: 'high', model: 'opus', thinking: false, ultracode: true })
+  expect(getModelRunOptions('', '', false, '', true)).toStrictEqual({})
+  expect(getModelRunOptions('', '', false, '', false)).toStrictEqual({ thinking: false })
+  expect(getModelRunOptions('opus', 'high', true, '', false)).toStrictEqual({ effort: 'high', model: 'opus', thinking: false, ultracode: true })
 })
 
 test('lists Ultracode after the effort levels, checked when it is on', () => {
   const off = getModelMenuItems('', '').at(-1)
-  expect(off).toEqual({ checked: false, description: '', group: 'ultracode', label: 'Ultracode', value: 'on' })
+  expect(off).toStrictEqual({ checked: false, description: '', group: 'ultracode', label: 'Ultracode', value: 'on' })
   const on = getModelMenuItems('', '', {}, true).at(-1)
-  expect(on).toEqual(expect.objectContaining({ checked: true, group: 'ultracode', label: 'Ultracode' }))
+  expect(on).toStrictEqual(expect.objectContaining({ checked: true, group: 'ultracode', label: 'Ultracode' }))
   expect(getModelItemKey(on as NonNullable<typeof on>)).toBe('ultracode:on')
 })
 
 test('reads the Ultracode row and the effort rows of a click', () => {
-  expect(getModelChoice('ultracode:on')).toEqual({ group: 'ultracode', value: 'on' })
-  expect(getModelChoice('effort:default')).toEqual({ group: 'effort', value: '' })
+  expect(getModelChoice('ultracode:on')).toStrictEqual({ group: 'ultracode', value: 'on' })
+  expect(getModelChoice('effort:default')).toStrictEqual({ group: 'effort', value: '' })
   expect(getModelChoice('mystery:on')).toBeUndefined()
 })
 
 test('starts with the Model menu closed', () => {
-  expect(closedModelMenu).toEqual({ selectedIndex: 0, visible: false })
+  expect(closedModelMenu).toStrictEqual({ selectedIndex: 0, visible: false })
 })
 
 test('describes the Mode button tooltip with the mode and the switch hint', () => {
@@ -196,11 +196,11 @@ test('describes the Mode button tooltip with the mode and the switch hint', () =
 })
 
 test('sends fast mode to the CLI only when it is on', () => {
-  expect(getModelRunOptions('', '', false, '', true, false)).toEqual({})
-  expect(getModelRunOptions('', '', false, '', true, true)).toEqual({ fastMode: true })
-  expect(getModelRunOptions('haiku', '', true, '', true, true)).toEqual({ fastMode: true, model: 'haiku', ultracode: true })
+  expect(getModelRunOptions('', '', false, '', true, false)).toStrictEqual({})
+  expect(getModelRunOptions('', '', false, '', true, true)).toStrictEqual({ fastMode: true })
+  expect(getModelRunOptions('haiku', '', true, '', true, true)).toStrictEqual({ fastMode: true, model: 'haiku', ultracode: true })
   // Fast mode is sent with the other model options.
-  expect(getModelRunOptions('haiku', 'low', false, 'Explanatory', false, true)).toEqual({
+  expect(getModelRunOptions('haiku', 'low', false, 'Explanatory', false, true)).toStrictEqual({
     effort: 'low',
     fastMode: true,
     model: 'haiku',
@@ -223,14 +223,14 @@ const initializeModels = [
 ]
 
 test('maps the models of the initialize response to the model choices', () => {
-  expect(getCliResolvedModels(initializeModels)).toEqual({ '': 'claude-opus-5-5', fable: 'claude-fable-5-2', opus: 'claude-opus-5-5' })
-  expect(getCliResolvedModels([])).toEqual({})
+  expect(getCliResolvedModels(initializeModels)).toStrictEqual({ '': 'claude-opus-5-5', fable: 'claude-fable-5-2', opus: 'claude-opus-5-5' })
+  expect(getCliResolvedModels([])).toStrictEqual({})
 })
 
 test('names the Model menu rows with the versions before the first prompt', () => {
   const items = getModelMenuItems('', '', getCliResolvedModels(initializeModels))
   const models = items.filter((item) => item.group === 'model')
-  expect(models.map((item) => [item.label, item.description])).toEqual([
+  expect(models.map((item) => [item.label, item.description])).toStrictEqual([
     ['Default (recommended)', 'Opus 5.5'],
     ['Opus 5.5', 'For complex work and everyday tasks'],
     ['Fable 5.2', 'For your toughest challenges'],

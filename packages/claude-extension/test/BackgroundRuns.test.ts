@@ -54,7 +54,7 @@ test('finds the running turn of a chat', () => {
 
 test('updates the turn of a chat in the history with the output of its run', () => {
   const updated = applyChatSnapshot(chat([entry('run-1', 'completed'), entry('run-2', 'running')]), snapshot('run-2', 'completed'))
-  expect(updated.entries.map(({ output, status }) => ({ output, status }))).toEqual([
+  expect(updated.entries.map(({ output, status }) => ({ output, status }))).toStrictEqual([
     { output: '', status: 'completed' },
     { output: 'Done', status: 'completed' },
   ])

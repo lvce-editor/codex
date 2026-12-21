@@ -71,7 +71,7 @@ test('runs claude auth login in an integrated terminal', async () => {
     runInTerminal,
   })
 
-  expect(await client.login({ cwd: '/workspace', method: 'console' })).toEqual({ error: '', finished: false })
+  expect(await client.login({ cwd: '/workspace', method: 'console' })).toStrictEqual({ error: '', finished: false })
   expect(runInTerminal).toHaveBeenCalledWith({ args: ['auth', 'login', '--console'], command: '/usr/local/bin/claude', cwd: '/workspace' })
 
   // The terminal needs a folder to start in.

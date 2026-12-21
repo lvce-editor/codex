@@ -3,7 +3,7 @@ import { getDisplayStatus } from '../src/parts/GetDisplayStatus/GetDisplayStatus
 
 describe('Codex session status', () => {
   test('shows active sessions as in progress', () => {
-    expect(getDisplayStatus({ activeFlags: [], type: 'active' })).toEqual({
+    expect(getDisplayStatus({ activeFlags: [], type: 'active' })).toStrictEqual({
       className: 'Running',
       label: 'In progress',
     })
@@ -30,7 +30,7 @@ describe('Codex session status', () => {
   })
 
   test('shows system errors', () => {
-    expect(getDisplayStatus({ type: 'systemError' })).toEqual({
+    expect(getDisplayStatus({ type: 'systemError' })).toStrictEqual({
       className: 'Error',
       label: 'Error',
     })

@@ -11,7 +11,7 @@ test('reads the todos with their status and counts the completed ones', () => {
     ],
   })
 
-  expect(getTodoList(input)).toEqual({
+  expect(getTodoList(input)).toStrictEqual({
     completed: 1,
     items: [
       { content: 'Read math.js', status: 'completed' },
@@ -22,11 +22,11 @@ test('reads the todos with their status and counts the completed ones', () => {
 })
 
 test('reads an empty todos list as an empty list', () => {
-  expect(getTodoList(JSON.stringify({ todos: [] }))).toEqual({ completed: 0, items: [] })
+  expect(getTodoList(JSON.stringify({ todos: [] }))).toStrictEqual({ completed: 0, items: [] })
 })
 
 test('treats an unknown status as pending', () => {
-  expect(getTodoList(JSON.stringify({ todos: [{ content: 'a', status: 'blocked' }, { content: 'b' }] }))).toEqual({
+  expect(getTodoList(JSON.stringify({ todos: [{ content: 'a', status: 'blocked' }, { content: 'b' }] }))).toStrictEqual({
     completed: 0,
     items: [
       { content: 'a', status: 'pending' },
@@ -40,7 +40,7 @@ test('skips malformed todos', () => {
     todos: [null, 'a', { status: 'completed' }, { content: '', status: 'pending' }, { content: 'b', status: 'completed' }],
   })
 
-  expect(getTodoList(input)).toEqual({ completed: 1, items: [{ content: 'b', status: 'completed' }] })
+  expect(getTodoList(input)).toStrictEqual({ completed: 1, items: [{ content: 'b', status: 'completed' }] })
 })
 
 test('returns undefined without a todos list', () => {

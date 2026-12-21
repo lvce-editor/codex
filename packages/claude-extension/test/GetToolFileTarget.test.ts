@@ -2,7 +2,7 @@ import { expect, test } from '@jest/globals'
 import { getToolFileTarget } from '../src/parts/GetToolFileTarget/GetToolFileTarget.ts'
 
 test('returns the file of a Read card at the top of the file', () => {
-  expect(getToolFileTarget('Read', '{"file_path":"/home/a/math.js"}')).toEqual({
+  expect(getToolFileTarget('Read', '{"file_path":"/home/a/math.js"}')).toStrictEqual({
     line: 0,
     path: '/home/a/math.js',
     searchText: '',
@@ -10,7 +10,7 @@ test('returns the file of a Read card at the top of the file', () => {
 })
 
 test('a Read card starts at its offset', () => {
-  expect(getToolFileTarget('Read', '{"file_path":"src/a.js","offset":12,"limit":5}')).toEqual({
+  expect(getToolFileTarget('Read', '{"file_path":"src/a.js","offset":12,"limit":5}')).toStrictEqual({
     line: 12,
     path: 'src/a.js',
     searchText: '',
@@ -25,7 +25,7 @@ test('ignores an offset that is not a positive whole number', () => {
 })
 
 test('an Edit card points at its new text', () => {
-  expect(getToolFileTarget('Edit', '{"file_path":"/a.js","old_string":"a - b","new_string":"a + b"}')).toEqual({
+  expect(getToolFileTarget('Edit', '{"file_path":"/a.js","old_string":"a - b","new_string":"a + b"}')).toStrictEqual({
     line: 0,
     path: '/a.js',
     searchText: 'a + b',
@@ -34,13 +34,13 @@ test('an Edit card points at its new text', () => {
 
 test('a MultiEdit card points at the new text of its first edit', () => {
   const input = '{"file_path":"/a.js","edits":[{"old_string":"x","new_string":"y"},{"old_string":"p","new_string":"q"}]}'
-  expect(getToolFileTarget('MultiEdit', input)).toEqual({ line: 0, path: '/a.js', searchText: 'y' })
+  expect(getToolFileTarget('MultiEdit', input)).toStrictEqual({ line: 0, path: '/a.js', searchText: 'y' })
   expect(getToolFileTarget('MultiEdit', '{"file_path":"/a.js","edits":[]}')?.searchText).toBe('')
   expect(getToolFileTarget('MultiEdit', '{"file_path":"/a.js","edits":"oops"}')?.searchText).toBe('')
 })
 
 test('a Write card opens the file at the top', () => {
-  expect(getToolFileTarget('Write', '{"file_path":"/a.js","content":"x"}')).toEqual({ line: 0, path: '/a.js', searchText: '' })
+  expect(getToolFileTarget('Write', '{"file_path":"/a.js","content":"x"}')).toStrictEqual({ line: 0, path: '/a.js', searchText: '' })
 })
 
 test('returns undefined for other tools', () => {

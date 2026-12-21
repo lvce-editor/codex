@@ -84,13 +84,13 @@ test('a plan without a heading uses the file name', () => {
 
 test('the plan row uses the plan and the file of the tool input', () => {
   const rows = getPlanRows([entry([tool('plan-1', 'ExitPlanMode', { plan, planFilePath: planPath })])], undefined)
-  expect(rows['plan-1']).toEqual({ path: planPath, title: 'Add multiply' })
+  expect(rows['plan-1']).toStrictEqual({ path: planPath, title: 'Add multiply' })
 })
 
 test('the plan row of an empty tool input uses the plan that waits for the approval', () => {
   const pending = pendingPlan('plan-1', '# Pending plan', planPath)
   const rows = getPlanRows([entry([tool('plan-1', 'ExitPlanMode', {})])], pending)
-  expect(rows['plan-1']).toEqual({ path: planPath, title: 'Pending plan' })
+  expect(rows['plan-1']).toStrictEqual({ path: planPath, title: 'Pending plan' })
 })
 
 test('the plan row of an empty tool input uses the plan file that Claude wrote and edited before', () => {
@@ -104,7 +104,7 @@ test('the plan row of an empty tool input uses the plan file that Claude wrote a
       'run-2',
     ),
   ]
-  expect(getPlanRows(entries, undefined)['plan-1']).toEqual({ path: planPath, title: 'Add multiply and divide' })
+  expect(getPlanRows(entries, undefined)['plan-1']).toStrictEqual({ path: planPath, title: 'Add multiply and divide' })
 })
 
 test('a failed write of the plan file and writes of other files are ignored', () => {
@@ -116,12 +116,12 @@ test('a failed write of the plan file and writes of other files are ignored', ()
       tool('plan-1', 'ExitPlanMode', {}),
     ]),
   ]
-  expect(getPlanRows(entries, undefined)['plan-1']).toEqual({ path: planPath, title: 'Add multiply' })
+  expect(getPlanRows(entries, undefined)['plan-1']).toStrictEqual({ path: planPath, title: 'Add multiply' })
 })
 
 test('a plan row without any plan has no title', () => {
   const entries = [entry([tool('plan-1', 'ExitPlanMode', {})])]
-  expect(getPlanRows(entries, undefined)['plan-1']).toEqual({ path: '', title: '' })
+  expect(getPlanRows(entries, undefined)['plan-1']).toStrictEqual({ path: '', title: '' })
 })
 
 test('the uri of a plan file is a file uri, also outside of the workspace', () => {

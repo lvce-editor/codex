@@ -15,7 +15,7 @@ test('answers prompts with mock data in the extension worker', async () => {
 
   expect(snapshot.status).toBe('completed')
   expect(snapshot.output).toBe('Hi there')
-  expect(await client.getAccount()).toEqual({
+  expect(await client.getAccount()).toStrictEqual({
     authMethod: 'claude.ai',
     email: 'user@example.com',
     error: '',
@@ -31,7 +31,7 @@ test('reads the plan usage of the /usage command with mock data', async () => {
   const client = createMockClaudeClient({ usageText: 'Current session: 5% used · resets 1:50pm (UTC)' })
   const report = await client.getUsage({ cwd: '' })
   expect(report.error).toBe('')
-  expect(report.limits).toEqual([{ detail: '', name: 'Current session', percent: 5, resetsAt: '1:50pm (UTC)' }])
+  expect(report.limits).toStrictEqual([{ detail: '', name: 'Current session', percent: 5, resetsAt: '1:50pm (UTC)' }])
 
   const failed = await createMockClaudeClient({ usageError: 'Not logged in' }).getUsage({ cwd: '' })
   expect(failed.error).toBe('Not logged in')
@@ -139,11 +139,11 @@ test('lists and reads saved mock sessions', async () => {
     ],
   })
 
-  expect(await client.listSessions('')).toEqual([{ ageMs: 60_000, sessionId: 'saved-session', title: 'Saved prompt' }])
+  expect(await client.listSessions('')).toStrictEqual([{ ageMs: 60_000, sessionId: 'saved-session', title: 'Saved prompt' }])
   // The saved session has no generated title, so the view shows its first prompt.
   expect(await client.getSessionTitle('', 'saved-session')).toBe('')
   const [entry] = await client.readSession('', 'saved-session')
-  expect(entry).toEqual(
+  expect(entry).toStrictEqual(
     expect.objectContaining({
       messageId: 'reply-1',
       output: 'Saved reply',
@@ -160,21 +160,21 @@ test('lists the commands of the mock CLI', async () => {
   const client = createMockClaudeClient({
     commands: [{ argumentHint: '', description: 'Review a pull request (user)', descriptionEnding: ' (user)', name: 'review-pr', source: 'user' }],
   })
-  expect(await client.listCommands({ cwd: '' })).toEqual({
+  expect(await client.listCommands({ cwd: '' })).toStrictEqual({
     commands: [{ aliases: [], argumentHint: '', description: 'Review a pull request', name: 'review-pr', source: 'user' }],
     error: '',
     models: [],
     outputStyle: '',
     outputStyles: [],
   })
-  expect(await createMockClaudeClient({}).listCommands({ cwd: '' })).toEqual({
+  expect(await createMockClaudeClient({}).listCommands({ cwd: '' })).toStrictEqual({
     commands: [],
     error: '',
     models: [],
     outputStyle: '',
     outputStyles: [],
   })
-  expect(await createMockClaudeClient({ commandsError: 'Not logged in' }).listCommands({ cwd: '' })).toEqual({
+  expect(await createMockClaudeClient({ commandsError: 'Not logged in' }).listCommands({ cwd: '' })).toStrictEqual({
     commands: [],
     error: 'Not logged in',
     models: [],
@@ -214,7 +214,7 @@ test('asks the questions of the AskUserQuestion tool with mock data', async () =
 
   expect(snapshot.status).toBe('completed')
   expect(snapshot.question).toBeNull()
-  expect(snapshot.blocks).toEqual([
+  expect(snapshot.blocks).toStrictEqual([
     expect.objectContaining({
       name: 'AskUserQuestion',
       result: 'Your questions have been answered: "Which color?"="Green". You can now continue with these answers in mind.',
@@ -245,7 +245,7 @@ test('asks to approve the plan of the ExitPlanMode tool with mock data', async (
   while (!snapshot.plan) {
     snapshot = await client.readRun(started.id, snapshot.version)
   }
-  expect(snapshot.plan).toEqual({ plan: input.plan, planFilePath: '', requestId: 'request-1', toolUseId: 'tool-1' })
+  expect(snapshot.plan).toStrictEqual({ plan: input.plan, planFilePath: '', requestId: 'request-1', toolUseId: 'tool-1' })
 
   await client.answerPlan(started.id, 'request-1', { kind: 'accept', permissionMode: 'auto' })
   while (snapshot.status === 'running') {
@@ -254,7 +254,7 @@ test('asks to approve the plan of the ExitPlanMode tool with mock data', async (
 
   expect(snapshot.status).toBe('completed')
   expect(snapshot.plan).toBeNull()
-  expect(snapshot.blocks).toEqual([
+  expect(snapshot.blocks).toStrictEqual([
     expect.objectContaining({
       name: 'ExitPlanMode',
       result: 'User has approved your plan. You can now start coding. Start with updating your todo list if applicable',
@@ -266,12 +266,12 @@ test('asks to approve the plan of the ExitPlanMode tool with mock data', async (
 
 test('logs the mock account out, or keeps it when the logout fails', async () => {
   const client = createMockClaudeClient({})
-  expect(await client.logout()).toEqual({ error: '' })
+  expect(await client.logout()).toStrictEqual({ error: '' })
   const account = await client.getAccount()
   expect(account.loggedIn).toBe(false)
 
   const failing = createMockClaudeClient({ logout: { exitCode: 1, stderr: 'Failed to remove credentials' } })
-  expect(await failing.logout()).toEqual({ error: 'Failed to remove credentials' })
+  expect(await failing.logout()).toStrictEqual({ error: 'Failed to remove credentials' })
   const kept = await failing.getAccount()
   expect(kept.loggedIn).toBe(true)
   expect(await failing.getLogs()).toBe('Failed to remove credentials')

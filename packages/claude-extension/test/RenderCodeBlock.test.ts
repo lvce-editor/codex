@@ -18,7 +18,7 @@ const text = (lines: readonly string[]): string =>
     .join('')
 
 test('renders each line as a code line inside the code block', () => {
-  expect(types(['const a = 1', 'const b = 2'])).toEqual([
+  expect(types(['const a = 1', 'const b = 2'])).toStrictEqual([
     VirtualDomElements.Pre,
     VirtualDomElements.Code,
     VirtualDomElements.Span,
@@ -35,7 +35,7 @@ test('the text of a block is exactly the source lines, without inserted newlines
 })
 
 test('an empty block renders no lines', () => {
-  expect(types([])).toEqual([VirtualDomElements.Pre, VirtualDomElements.Code])
+  expect(types([])).toStrictEqual([VirtualDomElements.Pre, VirtualDomElements.Code])
 })
 
 const classNames = (lines: readonly string[], language: string): readonly unknown[] =>
@@ -45,7 +45,7 @@ const classNames = (lines: readonly string[], language: string): readonly unknow
 
 test('diff blocks mark added and removed lines and keep the text of each line', () => {
   const lines = ['+added', '-removed', '+++ b/file.ts', '--- a/file.ts', '@@ -1 +1 @@', ' context', '']
-  expect(classNames(lines, 'diff')).toEqual([
+  expect(classNames(lines, 'diff')).toStrictEqual([
     'ClaudeCodeLine ClaudeCodeLineAdded',
     'ClaudeCodeLine ClaudeCodeLineRemoved',
     'ClaudeCodeLine',
@@ -59,8 +59,8 @@ test('diff blocks mark added and removed lines and keep the text of each line', 
 
 test('other languages and blocks without a language do not mark lines', () => {
   const lines = ['-const a = 1', '+const a = 2']
-  expect(classNames(lines, 'js')).toEqual(['ClaudeCodeLine', 'ClaudeCodeLine'])
-  expect(classNames(lines, '')).toEqual(['ClaudeCodeLine', 'ClaudeCodeLine'])
+  expect(classNames(lines, 'js')).toStrictEqual(['ClaudeCodeLine', 'ClaudeCodeLine'])
+  expect(classNames(lines, '')).toStrictEqual(['ClaudeCodeLine', 'ClaudeCodeLine'])
 })
 
 interface RecordingHighlighter {
@@ -95,8 +95,8 @@ test('highlighted lines get one span per token with the classes of the syntax hi
     ],
     [],
   ])
-  expect(tokenSpans(lines, 'js', codeHighlighter.highlight)).toEqual(['Token Keyword', 'Token Whitespace', 'Token VariableName', 'Token Text'])
-  expect(codeHighlighter.requests).toEqual([['js', lines]])
+  expect(tokenSpans(lines, 'js', codeHighlighter.highlight)).toStrictEqual(['Token Keyword', 'Token Whitespace', 'Token VariableName', 'Token Text'])
+  expect(codeHighlighter.requests).toStrictEqual([['js', lines]])
   const rendered = flatten(renderCodeBlock(lines, 'js', codeHighlighter.highlight))
   const lineNodes = rendered.filter((node: Readonly<Record<string, unknown>>) => node.className === 'ClaudeCodeLine')
   expect(lineNodes).toHaveLength(2)
@@ -108,12 +108,12 @@ test('highlighted lines get one span per token with the classes of the syntax hi
 
 test('blocks stay plain while the tokens are not known', () => {
   const codeHighlighter = highlighter(undefined)
-  expect(tokenSpans(['const a = 1'], 'js', codeHighlighter.highlight)).toEqual([])
-  expect(classNames(['const a = 1'], 'js')).toEqual(['ClaudeCodeLine'])
+  expect(tokenSpans(['const a = 1'], 'js', codeHighlighter.highlight)).toStrictEqual([])
+  expect(classNames(['const a = 1'], 'js')).toStrictEqual(['ClaudeCodeLine'])
 })
 
 test('diff blocks keep their added and removed lines instead of being highlighted', () => {
   const codeHighlighter = highlighter([[{ className: 'Token Keyword', text: '+a' }]])
-  expect(tokenSpans(['+a'], 'diff', codeHighlighter.highlight)).toEqual(['ClaudeCodeLine ClaudeCodeLineAdded'])
-  expect(codeHighlighter.requests).toEqual([])
+  expect(tokenSpans(['+a'], 'diff', codeHighlighter.highlight)).toStrictEqual(['ClaudeCodeLine ClaudeCodeLineAdded'])
+  expect(codeHighlighter.requests).toStrictEqual([])
 })

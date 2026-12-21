@@ -11,13 +11,13 @@ const createState = (overrides: Readonly<Partial<ClaudeViewState>> = {}): Claude
 })
 
 test('Enter and Ctrl+Enter send while the prompt has the focus', () => {
-  expect(getSettingsKeyContext(createState())).toEqual({
+  expect(getSettingsKeyContext(createState())).toStrictEqual({
     'claude.composerFocus': true,
     'claude.enterSends': true,
     'claude.escapeStops': false,
     'claude.reopenClosedSessionShortcut': false,
   })
-  expect(getSettingsKeyContext(createState({ composerFocused: false }))).toEqual({
+  expect(getSettingsKeyContext(createState({ composerFocused: false }))).toStrictEqual({
     'claude.composerFocus': false,
     'claude.enterSends': false,
     'claude.escapeStops': false,
@@ -62,7 +62,7 @@ test('menus keep Enter and Escape', () => {
     { prompt: '/' },
   ]
   for (const menu of menus) {
-    expect(getSettingsKeyContext(createState({ activeRunId: 'run-1', ...menu }))).toEqual({
+    expect(getSettingsKeyContext(createState({ activeRunId: 'run-1', ...menu }))).toStrictEqual({
       'claude.composerFocus': false,
       'claude.enterSends': false,
       'claude.escapeStops': false,

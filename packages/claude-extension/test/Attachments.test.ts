@@ -22,11 +22,11 @@ test('appends attachments to the prompt sent to the CLI', () => {
 
 test('adds each file once and removes by index', () => {
   const attachments = addAttachment(addAttachment([], 'a.ts'), 'b.ts')
-  expect(attachments).toEqual(['a.ts', 'b.ts'])
+  expect(attachments).toStrictEqual(['a.ts', 'b.ts'])
   expect(addAttachment(attachments, 'a.ts')).toBe(attachments)
   expect(addAttachment(attachments, '')).toBe(attachments)
-  expect(removeAttachment(attachments, 0)).toEqual(['b.ts'])
-  expect(removeAttachment(attachments, 5)).toEqual(['a.ts', 'b.ts'])
+  expect(removeAttachment(attachments, 0)).toStrictEqual(['b.ts'])
+  expect(removeAttachment(attachments, 5)).toStrictEqual(['a.ts', 'b.ts'])
 })
 
 test('inserts a mention at the end of the prompt', () => {
@@ -56,7 +56,7 @@ test('opens the add menu without a highlighted item until an arrow key is presse
 })
 
 test('describes where the files of the add menu come from', () => {
-  expect(addMenuItems.map((item) => [item.label, item.description])).toEqual([
+  expect(addMenuItems.map((item) => [item.label, item.description])).toStrictEqual([
     ['Attach file', 'From your computer'],
     ['Mention file', 'From this project'],
   ])

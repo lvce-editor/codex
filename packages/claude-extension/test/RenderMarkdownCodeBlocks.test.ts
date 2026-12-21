@@ -17,7 +17,7 @@ test('a code block in a response has a header with its label and a copy button n
   const markdown = ['```ts', 'const a = 1', '```', '', '```', 'plain', '```'].join('\n')
   const nodes = nodesOf(markdown, copyNameOf)
   const buttons = nodes.filter((node) => node.type === VirtualDomElements.Button)
-  expect(buttons.map((node) => node.name)).toEqual(['copyCodeBlock:e1:0:0', 'copyCodeBlock:e1:0:1'])
+  expect(buttons.map((node) => node.name)).toStrictEqual(['copyCodeBlock:e1:0:0', 'copyCodeBlock:e1:0:1'])
   expect(buttons[0]).toMatchObject({ ariaLabel: 'Copy code', onClick: 'handleClick' })
   expect(withClass(nodes, 'ClaudeCodeBlockHeader')).toHaveLength(2)
   // The text of a span is the node after it in the flattened tree.

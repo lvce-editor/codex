@@ -39,7 +39,7 @@ test('pins the latest TodoWrite list of the running turn', () => {
     ]),
   ]
 
-  expect(getPinnedTodoList(entries)).toEqual({
+  expect(getPinnedTodoList(entries)).toStrictEqual({
     completed: 1,
     items: [
       { content: 'Step 1', status: 'completed' },
@@ -80,13 +80,13 @@ test('falls back to the previous list when the latest TodoWrite failed or is sti
     ]),
   ]
 
-  expect(getPinnedTodoList(entries)).toEqual({ completed: 0, items: [{ content: 'Step 1', status: 'in_progress' }] })
+  expect(getPinnedTodoList(entries)).toStrictEqual({ completed: 0, items: [{ content: 'Step 1', status: 'in_progress' }] })
 })
 
 test('pins an empty todos list of the running turn', () => {
   const entries = [createEntry('run-1', 'running', [toolBlock('tool-1', 'TodoWrite', JSON.stringify({ todos: [] }))])]
 
-  expect(getPinnedTodoList(entries)).toEqual({ completed: 0, items: [] })
+  expect(getPinnedTodoList(entries)).toStrictEqual({ completed: 0, items: [] })
 })
 
 test('pins nothing when the latest TodoWrite input has no todos list', () => {

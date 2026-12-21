@@ -106,7 +106,7 @@ test('continues the conversation after the latest answer with ids', () => {
     entry('run-2', { messageId: 'message-2', sessionId: 'session-1' }),
     entry('run-3', { status: 'running' }),
   ]
-  expect(getSideQuestionSource(entries)).toEqual({ messageId: 'message-2', sessionId: 'session-1' })
+  expect(getSideQuestionSource(entries)).toStrictEqual({ messageId: 'message-2', sessionId: 'session-1' })
 })
 
 const getMenuIds = (prompt: string): readonly string[] => getSlashMenuItems({ ...createInitialState(), prompt }).map((item) => item.id)
@@ -114,16 +114,16 @@ const getMenuIds = (prompt: string): readonly string[] => getSlashMenuItems({ ..
 test('lists /fork and /btw in the menu only for a typed query', () => {
   expect(getMenuIds('/')).not.toContain('forkSession')
   expect(getMenuIds('/')).not.toContain('sideQuestion')
-  expect(getMenuIds('/fork')).toEqual(['forkSession'])
-  expect(getMenuIds('/bt')).toEqual(['sideQuestion'])
-  expect(getMenuIds('/btw')).toEqual(['sideQuestion'])
+  expect(getMenuIds('/fork')).toStrictEqual(['forkSession'])
+  expect(getMenuIds('/bt')).toStrictEqual(['sideQuestion'])
+  expect(getMenuIds('/btw')).toStrictEqual(['sideQuestion'])
 })
 
 test('runs /fork and /btw as actions instead of sending them to the CLI', () => {
   expect(findPromptCommand('/fork')?.id).toBe('forkSession')
   expect(findPromptCommand('/btw')?.id).toBe('sideQuestion')
   const commands = ['fork', 'btw', 'compact'].map((name) => ({ aliases: [], argumentHint: '', description: '', name, source: '' }))
-  expect(getCliMenuItems(commands, '').map((item) => item.id)).toEqual(['cli:compact'])
+  expect(getCliMenuItems(commands, '').map((item) => item.id)).toStrictEqual(['cli:compact'])
 })
 
 test('follows a side question until it ends and ends its session', async () => {
@@ -141,9 +141,9 @@ test('follows a side question until it ends and ends its session', async () => {
     options: { cwd: '/repo', noSessionPersistence: true, prompt: 'what is 2+2', sessionId: '' },
     startTimeout: 1000,
   })
-  expect(started).toEqual([{ cwd: '/repo', noSessionPersistence: true, prompt: 'what is 2+2', sessionId: '' }])
-  expect(statuses).toEqual(['running', 'running', 'completed'])
-  expect(calls).toEqual(['readRun run-9 0', 'readRun run-9 1', 'endSession side-session'])
+  expect(started).toStrictEqual([{ cwd: '/repo', noSessionPersistence: true, prompt: 'what is 2+2', sessionId: '' }])
+  expect(statuses).toStrictEqual(['running', 'running', 'completed'])
+  expect(calls).toStrictEqual(['readRun run-9 0', 'readRun run-9 1', 'endSession side-session'])
 })
 
 test('declines a permission, a plan and a question of a side question once', async () => {
@@ -159,7 +159,7 @@ test('declines a permission, a plan and a question of a side question once', asy
     options: { cwd: '/repo', prompt: 'Run ls', sessionId: '' },
     startTimeout: 1000,
   })
-  expect(calls).toEqual([
+  expect(calls).toStrictEqual([
     `answerPermission run-9 permission-1 deny ${sideQuestionToolDeniedMessage}`,
     'answerPlan run-9 plan-1',
     'answerQuestion run-9 question-1 null',
@@ -184,7 +184,7 @@ test('stops a side question that was dismissed', async () => {
     startTimeout: 1000,
   })
   expect(snapshots).toHaveLength(1)
-  expect(calls).toEqual(['readRun run-9 0', 'stopRun run-9', 'endSession side-session'])
+  expect(calls).toStrictEqual(['readRun run-9 0', 'stopRun run-9', 'endSession side-session'])
 })
 
 test('ends the session when a side question cannot be read', async () => {
@@ -198,7 +198,7 @@ test('ends the session when a side question cannot be read', async () => {
       startTimeout: 1000,
     }),
   ).rejects.toThrow('No more snapshots')
-  expect(calls).toEqual(['readRun run-9 0', 'endSession side-session'])
+  expect(calls).toStrictEqual(['readRun run-9 0', 'endSession side-session'])
 })
 
 test('gives up on a side question whose start does not answer', async () => {
@@ -215,7 +215,7 @@ test('gives up on a side question whose start does not answer', async () => {
 })
 
 test('renders the side question card with its answer and a dismiss button', () => {
-  expect(renderSideQuestion(null)).toEqual([])
+  expect(renderSideQuestion(null)).toStrictEqual([])
   const running = renderSideQuestion(startSideQuestion('what is 2+2'))
   expect(JSON.stringify(running)).toContain('Thinking…')
   expect(JSON.stringify(running)).toContain('ClaudeSideQuestionRunning')

@@ -55,21 +55,21 @@ const getActions = (nodes: readonly TreeNode[]): readonly TreeNode[] => {
 test('renders an API error as one row with the message of the CLI, Copy and Try again', () => {
   const nodes = renderEntryError(createEntry('failed'), null, false)
 
-  expect(getClassNames(nodes)).toEqual(['ClaudeErrorRow'])
-  expect(getClassNames(nodes[0].children)).toEqual(['ClaudeErrorMessage', 'ClaudeErrorActions'])
+  expect(getClassNames(nodes)).toStrictEqual(['ClaudeErrorRow'])
+  expect(getClassNames(nodes[0].children)).toStrictEqual(['ClaudeErrorMessage', 'ClaudeErrorActions'])
   expect(getText(nodes[0].children[0])).toBe('API Error: 529 Overloaded')
   expect(classNames(nodes)).not.toContain('ClaudeErrorDetail')
   const actions = getProps(getActions(nodes))
-  expect(actions.map((node) => node.className)).toEqual(['ClaudeResponseAction ClaudeErrorCopyButton', 'ClaudeRetryButton'])
-  expect(actions[0]).toEqual(expect.objectContaining({ name: 'copyError:run-1', onClick: 'handleClick', title: 'Copy error' }))
-  expect(actions[1]).toEqual(expect.objectContaining({ name: 'retryEntry:run-1', onClick: 'handleClick', title: 'Try again' }))
+  expect(actions.map((node) => node.className)).toStrictEqual(['ClaudeResponseAction ClaudeErrorCopyButton', 'ClaudeRetryButton'])
+  expect(actions[0]).toStrictEqual(expect.objectContaining({ name: 'copyError:run-1', onClick: 'handleClick', title: 'Copy error' }))
+  expect(actions[1]).toStrictEqual(expect.objectContaining({ name: 'retryEntry:run-1', onClick: 'handleClick', title: 'Try again' }))
   expect(actions[1]).not.toHaveProperty('disabled')
 })
 
 test('disables Try again while another turn runs', () => {
   const nodes = renderEntryError(createEntry('failed'), null, true)
 
-  expect(getProps(getActions(nodes))[1]).toEqual(expect.objectContaining({ disabled: true, name: 'retryEntry:run-1' }))
+  expect(getProps(getActions(nodes))[1]).toStrictEqual(expect.objectContaining({ disabled: true, name: 'retryEntry:run-1' }))
 })
 
 test('keeps the friendly text of a login error as a hint under the message of the CLI', () => {
@@ -81,7 +81,7 @@ test('keeps the friendly text of a login error as a hint under the message of th
   }
   const nodes = renderEntryError(entry, null, false)
 
-  expect(getClassNames(nodes[0].children)).toEqual(['ClaudeErrorMessage', 'ClaudeErrorHint', 'ClaudeErrorActions'])
+  expect(getClassNames(nodes[0].children)).toStrictEqual(['ClaudeErrorMessage', 'ClaudeErrorHint', 'ClaudeErrorActions'])
   expect(getText(nodes[0].children[0])).toBe('Not logged in · Please run /login')
   expect(getText(nodes[0].children[1])).toBe(entry.error)
 })
@@ -95,7 +95,7 @@ test('keeps the technical detail of errors that are not from the CLI', () => {
   }
   const nodes = renderEntryError(entry, null, false)
 
-  expect(getClassNames(nodes[0].children)).toEqual(['ClaudeErrorMessage', 'ClaudeErrorDetail', 'ClaudeErrorActions'])
+  expect(getClassNames(nodes[0].children)).toStrictEqual(['ClaudeErrorMessage', 'ClaudeErrorDetail', 'ClaudeErrorActions'])
   expect(getText(nodes[0].children[0])).toBe(entry.error)
 })
 
@@ -104,14 +104,14 @@ test('does not render Try again for stopped or successful turns', () => {
   expect(classNames(stopped)).not.toContain('ClaudeRetryButton')
   expect(classNames(stopped)).toContain('ClaudeResponseAction ClaudeErrorCopyButton')
   const successful = { ...createEntry('completed'), error: '', errorDetail: '', errorKind: '' as const }
-  expect(renderEntryError(successful, null, false)).toEqual([])
+  expect(renderEntryError(successful, null, false)).toStrictEqual([])
 })
 
 test('renders a crash as a banner with the exit code and the stderr, then Try again', () => {
   const nodes = renderEntryError(crashed(), null, false)
 
-  expect(getClassNames(nodes)).toEqual(['ClaudeErrorBanner', 'ClaudeRetryButton'])
-  expect(classNames(nodes)).toEqual(
+  expect(getClassNames(nodes)).toStrictEqual(['ClaudeErrorBanner', 'ClaudeRetryButton'])
+  expect(classNames(nodes)).toStrictEqual(
     expect.arrayContaining(['ClaudeErrorBanner', 'ClaudeErrorMessage', 'ClaudeErrorStderr', 'ClaudeErrorBannerAction', 'ClaudeErrorBannerDismiss']),
   )
 })
@@ -126,16 +126,16 @@ test('renders a crash without stderr without an empty stderr box', () => {
 test('hides the banner of a dismissed crash but keeps Try again', () => {
   const dismissed = renderEntryError(crashed(), null, false, ['run-1'])
   const otherDismissed = renderEntryError(crashed(), null, false, ['other-run'])
-  expect(getClassNames(dismissed)).toEqual(['ClaudeRetryButton'])
-  expect(getClassNames(otherDismissed)).toEqual(['ClaudeErrorBanner', 'ClaudeRetryButton'])
+  expect(getClassNames(dismissed)).toStrictEqual(['ClaudeRetryButton'])
+  expect(getClassNames(otherDismissed)).toStrictEqual(['ClaudeErrorBanner', 'ClaudeRetryButton'])
 })
 
 test('keeps the plain error message of other errors', () => {
   const classes = getClassNames(renderEntryError(crashed({ error: 'Overloaded', errorDetail: '', errorKind: 'overloaded' }), null, false))
 
-  expect(classes).toEqual(['ClaudeErrorRow'])
+  expect(classes).toStrictEqual(['ClaudeErrorRow'])
 })
 
 test('renders nothing without an error on a successful turn', () => {
-  expect(renderEntryError(crashed({ error: '', errorKind: '', status: 'completed' }), null, false)).toEqual([])
+  expect(renderEntryError(crashed({ error: '', errorKind: '', status: 'completed' }), null, false)).toStrictEqual([])
 })

@@ -12,11 +12,11 @@ test('formats the date like the Claude Code VS Code extension', () => {
 })
 
 test('shows the date above the first entry only', () => {
-  expect(getDateSeparatorLabels([{ createdAt: dec10Afternoon }, { createdAt: dec10Evening }], 'en-US')).toEqual(['Thu, Dec 10', ''])
+  expect(getDateSeparatorLabels([{ createdAt: dec10Afternoon }, { createdAt: dec10Evening }], 'en-US')).toStrictEqual(['Thu, Dec 10', ''])
 })
 
 test('shows the date again when a new local day starts', () => {
-  expect(getDateSeparatorLabels([{ createdAt: dec10Afternoon }, { createdAt: dec10Evening }, { createdAt: dec11Morning }], 'en-US')).toEqual([
+  expect(getDateSeparatorLabels([{ createdAt: dec10Afternoon }, { createdAt: dec10Evening }, { createdAt: dec11Morning }], 'en-US')).toStrictEqual([
     'Thu, Dec 10',
     '',
     'Fri, Dec 11',
@@ -24,9 +24,9 @@ test('shows the date again when a new local day starts', () => {
 })
 
 test('shows no dates without entries', () => {
-  expect(getDateSeparatorLabels([], 'en-US')).toEqual([])
+  expect(getDateSeparatorLabels([], 'en-US')).toStrictEqual([])
 })
 
 test('skips entries saved without a time', () => {
-  expect(getDateSeparatorLabels([{}, { createdAt: 0 }, { createdAt: dec10Afternoon }, {}], 'en-US')).toEqual(['', '', 'Thu, Dec 10', ''])
+  expect(getDateSeparatorLabels([{}, { createdAt: 0 }, { createdAt: dec10Afternoon }, {}], 'en-US')).toStrictEqual(['', '', 'Thu, Dec 10', ''])
 })

@@ -57,7 +57,7 @@ const findPrompt = (state: Readonly<ClaudeViewState>): Record<string, unknown> |
 test('gives the prompt field a new revision when the view replaces its text', () => {
   const state = { ...createInitialState(), prompt: 'Explain' }
   expect(findPrompt(state)).not.toHaveProperty('data-prompt-revision')
-  expect(findPrompt({ ...state, prompt: 'Explain @math.js ', promptRevision: 1 })).toEqual(
+  expect(findPrompt({ ...state, prompt: 'Explain @math.js ', promptRevision: 1 })).toStrictEqual(
     expect.objectContaining({ 'data-prompt-revision': '1', value: 'Explain @math.js ' }),
   )
 })
