@@ -37,6 +37,8 @@ const renderEffortStep = (item: Readonly<ModelMenuItem>, selected: boolean, fill
     id: names.getId(key),
     name: names.getName(key),
     onClick: 'handleClick',
+    // A press on a step starts a drag along the slider, see EffortDrag.
+    onPointerDown: 'handleEffortPointerDown',
     role: 'menuitemradio',
     tabIndex: -1,
     title: item.label,
@@ -46,7 +48,8 @@ const renderEffortStep = (item: Readonly<ModelMenuItem>, selected: boolean, fill
 /**
 The effort levels of the Model menu as one compact row, "Effort (Medium)"
 with a step for each level, like the effort slider of the Claude Code VS Code
-extension. The steps up to the chosen level are filled.
+extension. The steps up to the chosen level are filled. A click on a step
+chooses its level, and a drag along the steps moves the level with the pointer.
 
 `selectedIndex` is the highlighted step, or -1 when a model row is
 highlighted.
