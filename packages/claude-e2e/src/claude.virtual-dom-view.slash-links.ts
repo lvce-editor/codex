@@ -12,8 +12,8 @@ export const test: Test = async ({ Command, expect, KeyBoard, Locator }) => {
   const selected = Locator('.ClaudeSlashItemSelected .ClaudeSlashItemLabel')
   const errors = Locator('.ClaudeErrorMessage')
 
-  // View help docs and Report a problem open their web page outside of the
-  // editor, so the test only checks that they run without an error.
+  // View help docs and Report a problem open their web page in the browser
+  // without an error, see slash-help-docs-opens for the pages.
   await focusPrompt(Command)
   await setPrompt(Command, '/docs')
   await expect(selected).toHaveText('View help docs')

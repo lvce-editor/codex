@@ -1,6 +1,6 @@
 import { VirtualDomElements } from '@lvce-editor/virtual-dom-worker'
 import type { PendingPermission } from '../ClaudeTypes/ClaudeTypes.ts'
-import type { DiffHunk } from '../GetMultiEditDiff/GetMultiEditDiff.ts'
+import type { DiffHunk, DiffLine } from '../GetMultiEditDiff/GetMultiEditDiff.ts'
 import type { PermissionCardState, PermissionOption } from '../PermissionCard/PermissionCard.ts'
 import type { TreeNode } from '../VirtualDom/VirtualDom.ts'
 import { div } from '../Div/Div.ts'
@@ -8,6 +8,7 @@ import { element } from '../Element/Element.ts'
 import { getItemAt } from '../GetItemAt/GetItemAt.ts'
 import { getPermissionDiff } from '../GetPermissionDiff/GetPermissionDiff.ts'
 import { iconButton } from '../IconButton/IconButton.ts'
+import { numberEditHunk } from '../NumberEditHunk/NumberEditHunk.ts'
 import { paragraph } from '../Paragraph/Paragraph.ts'
 import {
   getAllowAlwaysText,
@@ -15,10 +16,12 @@ import {
   getPermissionCardTitle,
   getPermissionDescription,
   getPermissionDetail,
+  getPermissionDiffToggleLabel,
   getPermissionOptionElementId,
   getPermissionOptions,
   getPermissionScopeLabel,
   isEditPermission,
+  permissionDiffToggleName,
   permissionFeedbackName,
   permissionFeedbackPlaceholder,
   permissionScopes,
@@ -113,21 +116,56 @@ const renderScopeMenu = (card: Readonly<PermissionCardState>): TreeNode =>
     { ariaLabel: 'Save the rule to', role: 'listbox' },
   )
 
-const renderDiffLine = (type: 'added' | 'removed', text: string): TreeNode =>
-  div(`ClaudePermissionLine ClaudePermissionLine${type === 'added' ? 'Added' : 'Removed'}`, [
-    span('ClaudePermissionSign', type === 'added' ? '+' : '-'),
-    span('ClaudePermissionText', text),
+const permissionLineClasses: Readonly<Record<DiffLine['type'], string>> = {
+  added: 'ClaudePermissionLineAdded',
+  context: 'ClaudePermissionLineContext',
+  removed: 'ClaudePermissionLineRemoved',
+}
+
+const permissionLineSigns: Readonly<Record<DiffLine['type'], string>> = { added: '+', context: ' ', removed: '-' }
+
+// A line of the change, with its number in the file when it is known.
+const renderDiffLine = (line: Readonly<DiffLine>): TreeNode =>
+  div(`ClaudePermissionLine ${permissionLineClasses[line.type]}`, [
+    ...(line.lineNumber === undefined ? [] : [span('ClaudePermissionNumber', String(line.lineNumber))]),
+    span('ClaudePermissionSign', permissionLineSigns[line.type]),
+    span('ClaudePermissionText', line.text),
   ])
 
-const renderHunks = (hunks: readonly DiffHunk[]): TreeNode[] =>
-  hunks.flatMap((hunk) => hunk.lines.map((line) => renderDiffLine(line.type, line.text)))
+const renderHunks = (hunks: readonly DiffHunk[]): TreeNode[] => hunks.flatMap((hunk) => hunk.lines.map(renderDiffLine))
 
-// The number of added and removed lines of an edit, and the change.
-const renderEdit = (pending: Readonly<PendingPermission>): TreeNode[] => {
-  const diff = getPermissionDiff(pending)
+// The chevron that collapses or expands the diff of an edit. It points down
+// while the diff is shown.
+const renderDiffToggle = (card: Readonly<PermissionCardState>): TreeNode => {
+  const label = getPermissionDiffToggleLabel(card.collapsed)
+  return element(
+    VirtualDomElements.Button,
+    card.collapsed ? 'ClaudePermissionDiffToggle ClaudePermissionDiffToggleCollapsed' : 'ClaudePermissionDiffToggle',
+    [span('ClaudePermissionDiffChevron', '⌄')],
+    {
+      ariaExpanded: !card.collapsed,
+      ariaLabel: label,
+      name: permissionDiffToggleName,
+      onClick: 'handleClick',
+      title: label,
+    },
+  )
+}
+
+// The file of the edit in full, with the number of added and removed lines and
+// the chevron, above the change. The lines are numbered once the file of the
+// edit has been read.
+const renderEdit = (card: Readonly<PermissionCardState>): TreeNode[] => {
+  const diff = getPermissionDiff(card.pending)
+  const position = card.editPosition
+  const hunks = position && card.pending.toolName === 'Edit' ? diff.hunks.map((hunk) => numberEditHunk(hunk, position)) : diff.hunks
   return [
-    div('ClaudePermissionCount', [span('ClaudePermissionAdded', `+${diff.added}`), span('ClaudePermissionRemoved', `-${diff.removed}`)]),
-    div('ClaudePermissionDiff', renderHunks(diff.hunks)),
+    div('ClaudePermissionHeader', [
+      ...(card.pending.filePath ? [span('ClaudePermissionPath', card.pending.filePath)] : []),
+      div('ClaudePermissionCount', [span('ClaudePermissionAdded', `+${diff.added}`), span('ClaudePermissionRemoved', `-${diff.removed}`)]),
+      renderDiffToggle(card),
+    ]),
+    ...(card.collapsed ? [] : [div('ClaudePermissionDiff', renderHunks(hunks))]),
   ]
 }
 
@@ -189,7 +227,7 @@ export const renderPermission = (card: Readonly<PermissionCardState> | null): Tr
       'ClaudePermission',
       [
         element(VirtualDomElements.H3, 'ClaudePermissionTitle', [textNode(title)]),
-        ...(isEditPermission(pending) ? renderEdit(pending) : renderToolCall(pending)),
+        ...(isEditPermission(pending) ? renderEdit(card) : renderToolCall(pending)),
         div(
           'ClaudePermissionOptions',
           options.map((option) =>

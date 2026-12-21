@@ -17,7 +17,7 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   const status = Locator('.ClaudeRunStatus')
   await expect(tool).toBeVisible()
   await expect(row).toBeVisible()
-  await expect(status).toHaveText('Running…')
+  await expect(status).toHaveClass('ClaudeRunStatusRunning')
 
   await Command.executeExtensionCommand('claude.stop')
   await expect(status).toHaveText('Stopped')

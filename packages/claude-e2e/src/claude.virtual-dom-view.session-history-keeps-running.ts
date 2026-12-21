@@ -19,7 +19,7 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   await expect(outputs).toHaveText('Mock Claude received: First chat')
   await clickButton(Command, 'newChat')
   await submitPrompt(Command, 'Long task')
-  await expect(status).toHaveText('Running…')
+  await expect(status).toHaveClass('ClaudeRunStatusRunning')
   await expect(outputs).toHaveText('Working on it')
 
   // Opening another chat from the session history keeps the task running.
@@ -36,7 +36,7 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   // Going back shows the task, still running.
   await clickButton(Command, 'history:chat-2')
   await expect(userMessage).toHaveText('Long task')
-  await expect(status).toHaveText('Running…')
+  await expect(status).toHaveClass('ClaudeRunStatusRunning')
   await expect(outputs).toHaveText('Working on it')
 
   await Command.executeExtensionCommand('claude.stop')

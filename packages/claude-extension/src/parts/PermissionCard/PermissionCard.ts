@@ -1,4 +1,4 @@
-import type { PendingPermission, PermissionDecision, PermissionSuggestion } from '../ClaudeTypes/ClaudeTypes.ts'
+import type { EditPosition, PendingPermission, PermissionDecision, PermissionSuggestion } from '../ClaudeTypes/ClaudeTypes.ts'
 
 export type PermissionOptionId = 'allow' | 'allowAll' | 'allowAlways' | 'deny'
 
@@ -120,6 +120,11 @@ The tool call that Claude waits for the permission of, with the choice being
 made and what the user tells Claude to do instead.
 */
 export interface PermissionCardState {
+  // Whether the diff of an edit is hidden. The choices stay usable.
+  readonly collapsed: boolean
+  // Where the edit lies in its file, once the file has been read. Missing when
+  // the file cannot be read, so the diff has no line numbers.
+  readonly editPosition?: EditPosition
   // The text of "Tell Claude what to do instead".
   readonly feedback: string
   // Whether the feedback field has the focus.
@@ -149,7 +154,18 @@ export const permissionFeedbackName = 'permissionFeedback'
 
 export const permissionFeedbackPlaceholder = 'Tell Claude what to do instead'
 
+// The name of the chevron of the diff. Clicks on it are routed with the options
+// of the card, by their prefix.
+export const permissionDiffToggleName = 'permissionDiff:toggle'
+
+/**
+The label of the button that collapses or expands the diff of an edit, which
+names the action that it takes.
+*/
+export const getPermissionDiffToggleLabel = (collapsed: boolean): string => (collapsed ? 'Show the diff' : 'Hide the diff')
+
 export const createPermissionCard = (runId: string, pending: Readonly<PendingPermission>): PermissionCardState => ({
+  collapsed: false,
   feedback: '',
   feedbackFocused: false,
   focusIndex: 0,
