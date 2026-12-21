@@ -30,6 +30,8 @@ export interface ListItem {
   readonly checked?: boolean
   // The number of leading spaces. A deeper item nests under the item above it.
   readonly indent: number
+  // The index of its source line, set by MarkdownRenderer.
+  readonly line?: number
   readonly ordered: boolean
   // The first number of an ordered item (1 for bullets). Only the first item of a list sets the start.
   readonly start: number
@@ -491,6 +493,13 @@ export const renderListItem = (item: Readonly<ListItem>, footnotes: Footnotes = 
   return element(VirtualDomElements.Li, 'ClaudeMarkdownTaskItem', [renderTaskCheckbox(item.checked), ...children])
 }
 
+/**
+Marks a block that was rendered from the source lines firstLine to lastLine
+(0-based, inclusive), for example to make the lines of a plan selectable. It
+returns the node to render instead.
+*/
+export type MarkdownBlockMarker = (node: TreeNode, firstLine: number, lastLine: number) => TreeNode
+
 interface RenderedList {
   readonly next: number
   readonly node: TreeNode
@@ -504,7 +513,7 @@ interface ListEntry {
 // Renders the list that starts at items[index]. It takes the following items at the same indent and
 // the same type, and nests deeper items under the item above them. It stops at a shallower item, or at
 // an item of the other type at the same indent, which starts the next list.
-const renderListAt = (items: readonly ListItem[], index: number, footnotes: Footnotes): RenderedList => {
+const renderListAt = (items: readonly ListItem[], index: number, footnotes: Footnotes, marker: MarkdownBlockMarker | undefined): RenderedList => {
   const first = items[index]
   const entries: ListEntry[] = []
   let position = index
@@ -514,7 +523,7 @@ const renderListAt = (items: readonly ListItem[], index: number, footnotes: Foot
       break
     }
     if (item.indent > first.indent) {
-      const child = renderListAt(items, position, footnotes)
+      const child = renderListAt(items, position, footnotes, marker)
       const parent = entries.at(-1)
       if (parent) {
         entries[entries.length - 1] = { item: parent.item, nested: [...parent.nested, child.node] }
@@ -530,16 +539,24 @@ const renderListAt = (items: readonly ListItem[], index: number, footnotes: Foot
   }
   const type = first.ordered ? VirtualDomElements.Ol : VirtualDomElements.Ul
   const properties = first.ordered && first.start !== 1 ? { start: first.start } : {}
-  const children = entries.map((entry: Readonly<ListEntry>) => renderListItem(entry.item, footnotes, entry.nested))
+  const children = entries.map((entry: Readonly<ListEntry>) => {
+    const node = renderListItem(entry.item, footnotes, entry.nested)
+    const { line } = entry.item
+    return marker && line !== undefined ? marker(node, line, line) : node
+  })
   return { next: position, node: element(type, 'ClaudeMarkdownList', children, properties) }
 }
 
 // Renders consecutive list items as one or more lists.
-export const renderLists = (items: readonly ListItem[], footnotes: Footnotes = noFootnotes): TreeNode[] => {
+export const renderLists = (
+  items: readonly ListItem[],
+  footnotes: Footnotes = noFootnotes,
+  marker: MarkdownBlockMarker | undefined = undefined,
+): TreeNode[] => {
   const nodes: TreeNode[] = []
   let index = 0
   while (index < items.length) {
-    const list = renderListAt(items, index, footnotes)
+    const list = renderListAt(items, index, footnotes, marker)
     nodes.push(list.node)
     index = list.next
   }
@@ -678,14 +695,32 @@ export class MarkdownRenderer {
   private readonly highlighter: CodeHighlighter
   private listItems: ListItem[] = []
   private paragraphLines: string[] = []
+  // The source line indexes of paragraphLines.
+  private paragraphLineIndexes: number[] = []
+  // The index of the current source line, and the first lines of the open blocks.
+  private lineIndex = -1
+  private codeStart = 0
+  private quoteStart = 0
+  private tableStart = 0
+  private readonly marker: MarkdownBlockMarker | undefined
   private quoteLines: string[] = []
   private table: Table | undefined
   readonly nodes: TreeNode[] = []
 
-  constructor(footnotes: Footnotes, highlighter: CodeHighlighter, codeBlocks: MarkdownCodeBlockList) {
+  constructor(
+    footnotes: Footnotes,
+    highlighter: CodeHighlighter,
+    codeBlocks: MarkdownCodeBlockList,
+    marker: MarkdownBlockMarker | undefined = undefined,
+  ) {
     this.footnotes = footnotes
     this.highlighter = highlighter
     this.codeBlocks = codeBlocks
+    this.marker = marker
+  }
+
+  private pushBlock(node: TreeNode, firstLine: number, lastLine: number): void {
+    this.nodes.push(this.marker ? this.marker(node, firstLine, lastLine) : node)
   }
 
   // Every code block is recorded before it is rendered, so that a copy button
@@ -701,7 +736,7 @@ export class MarkdownRenderer {
       return
     }
     if (isFence(line)) {
-      this.nodes.push(this.renderCode(this.code, this.codeLanguage))
+      this.pushBlock(this.renderCode(this.code, this.codeLanguage), this.codeStart, this.lineIndex)
       this.code = undefined
       return
     }
@@ -710,7 +745,7 @@ export class MarkdownRenderer {
 
   private addListItem(item: Readonly<ListItem>): void {
     this.flushParagraph()
-    this.listItems.push(item)
+    this.listItems.push({ ...item, line: this.lineIndex })
   }
 
   // A blockquote is rendered by a nested renderer, so `>>` nests and lists, code and bold work inside it.
@@ -722,7 +757,8 @@ export class MarkdownRenderer {
     for (const line of this.quoteLines) {
       renderer.addLine(line)
     }
-    this.nodes.push(element(VirtualDomElements.BlockQuote, 'ClaudeMarkdownBlockquote', renderer.renderBlocks()))
+    const quote = element(VirtualDomElements.BlockQuote, 'ClaudeMarkdownBlockquote', renderer.renderBlocks())
+    this.pushBlock(quote, this.quoteStart, this.quoteStart + this.quoteLines.length - 1)
     this.quoteLines = []
   }
 
@@ -736,7 +772,8 @@ export class MarkdownRenderer {
     if (!this.table) {
       return
     }
-    this.nodes.push(renderTable(this.table, this.footnotes))
+    // The header and delimiter rows come before the body rows.
+    this.pushBlock(renderTable(this.table, this.footnotes), this.tableStart, this.tableStart + this.table.rows.length + 1)
     this.table = undefined
   }
 
@@ -752,6 +789,7 @@ export class MarkdownRenderer {
       return false
     }
     this.paragraphLines.pop()
+    this.tableStart = this.paragraphLineIndexes.pop() ?? this.lineIndex - 1
     this.flushParagraph()
     this.table = { alignments, header: cells, rows: [] }
     return true
@@ -761,7 +799,7 @@ export class MarkdownRenderer {
     if (this.listItems.length === 0) {
       return
     }
-    this.nodes.push(...renderLists(this.listItems, this.footnotes))
+    this.nodes.push(...renderLists(this.listItems, this.footnotes, this.marker))
     this.listItems = []
   }
 
@@ -769,8 +807,11 @@ export class MarkdownRenderer {
     if (this.paragraphLines.length === 0) {
       return
     }
-    this.nodes.push(renderParagraph(this.paragraphLines, this.footnotes))
+    const firstLine = this.paragraphLineIndexes[0] ?? this.lineIndex
+    const lastLine = this.paragraphLineIndexes.at(-1) ?? this.lineIndex
+    this.pushBlock(renderParagraph(this.paragraphLines, this.footnotes), firstLine, lastLine)
     this.paragraphLines = []
+    this.paragraphLineIndexes = []
   }
 
   // The notes are rendered before their back-links, so that a reference inside
@@ -810,6 +851,7 @@ export class MarkdownRenderer {
   }
 
   addLine(line: string): void {
+    this.lineIndex++
     if (this.code) {
       this.addCodeLine(line)
       return
@@ -826,6 +868,9 @@ export class MarkdownRenderer {
     if (quoteText !== undefined) {
       this.flushParagraph()
       this.flushList()
+      if (this.quoteLines.length === 0) {
+        this.quoteStart = this.lineIndex
+      }
       this.quoteLines.push(quoteText)
       return
     }
@@ -833,6 +878,7 @@ export class MarkdownRenderer {
     if (isFence(line)) {
       this.flush()
       this.code = []
+      this.codeStart = this.lineIndex
       this.codeLanguage = getFenceLanguage(line)
       return
     }
@@ -844,7 +890,7 @@ export class MarkdownRenderer {
     const heading = getHeading(line)
     if (heading) {
       this.flush()
-      this.nodes.push(renderHeading(heading, this.footnotes))
+      this.pushBlock(renderHeading(heading, this.footnotes), this.lineIndex, this.lineIndex)
       return
     }
     // Checked before list items, so that `* * *` and `- - -` are rules rather than empty list items.
@@ -863,6 +909,7 @@ export class MarkdownRenderer {
     if (line.trim()) {
       this.flushList()
       this.paragraphLines.push(line)
+      this.paragraphLineIndexes.push(this.lineIndex)
       return
     }
     // A blank line ends the paragraph but not the list: the next item may continue it. Any other
@@ -874,7 +921,7 @@ export class MarkdownRenderer {
   renderBlocks(): readonly TreeNode[] {
     if (this.code) {
       // An unclosed fence while the reply is still streaming.
-      this.nodes.push(this.renderCode(this.code, this.codeLanguage))
+      this.pushBlock(this.renderCode(this.code, this.codeLanguage), this.codeStart, this.lineIndex)
       this.code = undefined
     }
     this.flushQuote()
