@@ -28,9 +28,10 @@ export const test: Test = async ({ Command, expect, Locator }) => {
 
   // Like the Claude Code VS Code extension, the 60 lines are collapsed to their
   // first eight rows of 18px, so the output is no nested scroll area: a wheel of
-  // 3000px over it does not move it, and the transcript scrolls instead.
-  await expect(toolResult).toHaveJSProperty('clientHeight', 156)
-  await expect(toolResult).toHaveJSProperty('scrollHeight', 156)
+  // 3000px over it does not move it, and the transcript scrolls instead. The
+  // output fills the OUT row of the Bash box, without padding of its own.
+  await expect(toolResult).toHaveJSProperty('clientHeight', 144)
+  await expect(toolResult).toHaveJSProperty('scrollHeight', 144)
   await scrollToolResult(Command, 3000)
   await expect(toolResult).toHaveJSProperty('scrollTop', 0)
   await scrollTranscript(Command, 300)
@@ -40,8 +41,8 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   // wheel chains to the transcript.
   await clickButton(Command, 'toggleTool:result:tool-1')
   await expect(toggle).toHaveText('Show less')
-  await expect(toolResult).toHaveJSProperty('scrollHeight', 1092)
+  await expect(toolResult).toHaveJSProperty('scrollHeight', 1080)
   await expect(toolResult).toHaveCSS('overscrollBehaviorY', 'auto')
   await scrollToolResult(Command, 3000)
-  await expect(toolResult).toHaveJSProperty('scrollTop', 874)
+  await expect(toolResult).toHaveJSProperty('scrollTop', 860)
 }
