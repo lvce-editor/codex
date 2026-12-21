@@ -4,8 +4,8 @@ import { VirtualDomElements } from '@lvce-editor/virtual-dom-worker'
 import type { ChatHistoryItem } from '../ChatHistory/ChatHistory.ts'
 import type { TreeNode } from '../VirtualDom/VirtualDom.ts'
 import { element } from '../Element/Element.ts'
+import { renderMatchedText } from '../RenderMatchedText/RenderMatchedText.ts'
 import { span } from '../Span/Span.ts'
-import { textNode } from '../TextNode/TextNode.ts'
 
 const getLabel = (item: Readonly<ChatHistoryItem>): string => {
   if (item.current) {
@@ -15,26 +15,6 @@ const getLabel = (item: Readonly<ChatHistoryItem>): string => {
     return `${item.title} (running)`
   }
   return item.title
-}
-
-// The title with the parts that the search text matches in their own span.
-const renderTitle = (item: Readonly<ChatHistoryItem>): TreeNode => {
-  if (!item.matches || item.matches.length === 0) {
-    return span('ClaudeHistoryItemTitle', item.title)
-  }
-  const children: TreeNode[] = []
-  let position = 0
-  for (const { end, start } of item.matches) {
-    if (start > position) {
-      children.push(textNode(item.title.slice(position, start)))
-    }
-    children.push(span('ClaudeHistoryItemMatch', item.title.slice(start, end)))
-    position = end
-  }
-  if (position < item.title.length) {
-    children.push(textNode(item.title.slice(position)))
-  }
-  return element(VirtualDomElements.Span, 'ClaudeHistoryItemTitle', children)
 }
 
 export const renderHistoryItem = (item: Readonly<ChatHistoryItem>, selected = false): TreeNode => {
@@ -51,7 +31,8 @@ export const renderHistoryItem = (item: Readonly<ChatHistoryItem>, selected = fa
       ...(selected ? ['ClaudeMenuItemSelected', 'ClaudeHistoryItemSelected'] : []),
     ].join(' '),
     [
-      renderTitle(item),
+      // The parts of the title that the search text matches are bold.
+      renderMatchedText('ClaudeHistoryItemTitle', 'ClaudeHistoryItemMatch', item.title, item.matches),
       // A turn that keeps running while another chat is shown.
       ...(item.running ? [span('ClaudeHistoryItemSpinner', '')] : []),
       ...(item.time ? [span('ClaudeHistoryItemTime', item.time)] : []),
