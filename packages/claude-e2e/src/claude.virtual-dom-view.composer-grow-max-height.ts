@@ -8,6 +8,8 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   await useMockDataAndShowClaude(Command)
   const root = Locator('.ClaudeRoot')
   const input = Locator('.ClaudeInput')
+  // The box of the prompt scrolls it together with its mention tokens.
+  const inputBox = Locator('.ClaudeInputBox')
   const transcript = Locator('.ClaudeTranscript')
 
   // The view of the test page is 677px high.
@@ -17,13 +19,15 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   // height of the view, which is 304.641px in layout units, and scrolls
   // instead.
   await setPrompt(Command, promptLines(60))
-  await expect(input).toHaveCSS('height', '304.641px')
-  await expect(input).toHaveJSProperty('scrollHeight', 1184)
+  await expect(inputBox).toHaveCSS('height', '304.641px')
+  await expect(inputBox).toHaveJSProperty('scrollHeight', 1184)
+  await expect(input).toHaveCSS('height', '1184px')
   await expect(transcript).toBeVisible()
 
   // More lines do not make it higher.
   await setPrompt(Command, promptLines(80))
-  await expect(input).toHaveCSS('height', '304.641px')
+  await expect(input).toHaveCSS('height', '1574px')
+  await expect(inputBox).toHaveCSS('height', '304.641px')
 
   // The tests share one page.
   await setPrompt(Command, '')

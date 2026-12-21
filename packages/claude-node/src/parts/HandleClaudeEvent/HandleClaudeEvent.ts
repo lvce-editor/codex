@@ -1,6 +1,8 @@
 import type { StreamState } from '../StreamJsonParser/StreamJsonParser.ts'
 import { getString } from '../GetString/GetString.ts'
 import { handleAssistantMessage } from '../HandleAssistantMessage/HandleAssistantMessage.ts'
+import { handleCompactBoundary } from '../HandleCompactBoundary/HandleCompactBoundary.ts'
+import { handleCompactSummary } from '../HandleCompactSummary/HandleCompactSummary.ts'
 import { handleInitEvent } from '../HandleInitEvent/HandleInitEvent.ts'
 import { handleRateLimitEvent } from '../HandleRateLimitEvent/HandleRateLimitEvent.ts'
 import { handleResult } from '../HandleResult/HandleResult.ts'
@@ -40,9 +42,22 @@ export const handleClaudeEvent = (state: StreamState, event: unknown, now: numbe
     case 'stream_event':
       return isRecord(event.event) ? handleStreamEvent(withSession, event.event, now, parentToolUseId) : withSession
     case 'system':
-      return getString(event, 'subtype') === 'init' ? handleInitEvent(withSession, event) : handleTaskEvent(withSession, event, now)
+      switch (getString(event, 'subtype')) {
+        case 'compact_boundary':
+          return handleCompactBoundary(withSession, event)
+        case 'init':
+          return handleInitEvent(withSession, event)
+        default:
+          return handleTaskEvent(withSession, event, now)
+      }
     case 'user':
-      return isRecord(event.message) ? handleUserMessage(withSession, event.message, now, event.tool_use_result) : withSession
+      if (!isRecord(event.message)) {
+        return withSession
+      }
+      // The summary of a compaction is a user message that the CLI wrote.
+      return event.isCompactSummary === true
+        ? handleCompactSummary(withSession, event.message)
+        : handleUserMessage(withSession, event.message, now, event.tool_use_result)
     default:
       return withSession
   }

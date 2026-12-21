@@ -1,6 +1,30 @@
-import type { ClaudeEntry } from '../ClaudeTypes/ClaudeTypes.ts'
+import type { ClaudeEntry, OutputBlock } from '../ClaudeTypes/ClaudeTypes.ts'
+import { getCompactLabel } from '../GetCompactLabel/GetCompactLabel.ts'
 import { getPromptWithAttachments } from '../GetPromptWithAttachments/GetPromptWithAttachments.ts'
 import { getToolSummary } from '../GetToolSummary/GetToolSummary.ts'
+
+// The line of a block of the answer, or an empty string for a block that the
+// session text leaves out.
+const getBlockLine = (block: Readonly<OutputBlock>, cwd: string): string => {
+  // The work of subagents is summarized by their Agent tool call.
+  if (block.parentToolUseId) {
+    return ''
+  }
+  switch (block.type) {
+    // A compaction is exported as its label: its summary is not part of the answer.
+    case 'compact':
+      return getCompactLabel(block)
+    case 'text':
+      return block.text.trim()
+    // Thinking is not part of the answer, so the session text leaves it out.
+    case 'thinking':
+      return ''
+    default: {
+      const summary = getToolSummary(block.name, block.input, cwd)
+      return summary ? `⏺ ${block.name}(${summary})` : `⏺ ${block.name}`
+    }
+  }
+}
 
 const getTurnText = (entry: Readonly<ClaudeEntry>, cwd: string): string => {
   const prompt = getPromptWithAttachments(entry.prompt, entry.attachments || [])
@@ -11,22 +35,10 @@ const getTurnText = (entry: Readonly<ClaudeEntry>, cwd: string): string => {
       .join('\n'),
   ]
   for (const block of entry.blocks) {
-    // The work of subagents is summarized by their Agent tool call.
-    if (block.parentToolUseId) {
-      continue
+    const line = getBlockLine(block, cwd)
+    if (line) {
+      lines.push(line)
     }
-    if (block.type === 'text') {
-      if (block.text.trim()) {
-        lines.push(block.text.trim())
-      }
-      continue
-    }
-    // Thinking is not part of the answer, so the session text leaves it out.
-    if (block.type === 'thinking') {
-      continue
-    }
-    const summary = getToolSummary(block.name, block.input, cwd)
-    lines.push(summary ? `⏺ ${block.name}(${summary})` : `⏺ ${block.name}`)
   }
   if (entry.blocks.length === 0 && entry.output.trim()) {
     lines.push(entry.output.trim())

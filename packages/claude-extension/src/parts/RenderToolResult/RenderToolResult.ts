@@ -1,4 +1,5 @@
 import { VirtualDomElements } from '@lvce-editor/virtual-dom-worker'
+import type { ToolResultRow } from '../GetToolResultTable/GetToolResultTable.ts'
 import type { TreeNode } from '../VirtualDom/VirtualDom.ts'
 import { element } from '../Element/Element.ts'
 import { getToolResultLines } from '../GetToolResultLines/GetToolResultLines.ts'
@@ -45,3 +46,16 @@ export const renderToolResult = (result: string, toggleName: string, expanded: b
   })
   return [pre, toggle]
 }
+
+const renderToolResultRow = (row: Readonly<ToolResultRow>): TreeNode =>
+  element(VirtualDomElements.Tr, '', [
+    element(VirtualDomElements.Td, 'ClaudeToolResultKey', [textNode(row.key)]),
+    element(VirtualDomElements.Td, 'ClaudeToolResultValue', [textNode(row.value)]),
+  ])
+
+/**
+The result of a tool call that is a flat JSON object, as one key/value row per
+property.
+*/
+export const renderToolResultTable = (rows: readonly ToolResultRow[]): TreeNode =>
+  element(VirtualDomElements.Table, 'ClaudeToolResultTable', rows.map(renderToolResultRow))

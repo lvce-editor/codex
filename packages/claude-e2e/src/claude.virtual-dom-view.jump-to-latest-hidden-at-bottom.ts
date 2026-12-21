@@ -17,7 +17,7 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   await submitPrompt(Command, 'Hello')
 
   const status = Locator('.ClaudeRunStatus')
-  const jump = Locator('.ClaudeJumpToLatest')
+  const jump = Locator('.ClaudeJumpToLatestVisible')
   const output = Locator('.ClaudeAssistantText')
   await expect(status).toHaveText('')
   await measureTranscriptScroll(Locator)

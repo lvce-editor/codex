@@ -6,5 +6,5 @@ entry are not recorded. The composer is cleared on submit, so browsing ends.
 */
 export const addPromptHistoryEntry = (history: PromptHistory, prompt: string): PromptHistory => {
   const entries = prompt.trim() && prompt !== history.entries.at(-1) ? [...history.entries, prompt].slice(-maxPromptHistoryLength) : history.entries
-  return { draft: '', entries, index: -1 }
+  return { entries, index: -1 }
 }

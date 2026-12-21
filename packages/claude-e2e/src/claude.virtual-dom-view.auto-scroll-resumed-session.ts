@@ -20,7 +20,7 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   const historyItems = Locator('.ClaudeHistoryItem')
   const userMessages = Locator('.ClaudeUserMessage')
   const outputs = Locator('.ClaudeAssistantText')
-  const jump = Locator('.ClaudeJumpToLatest')
+  const jump = Locator('.ClaudeJumpToLatestVisible')
   const lastOutput = outputs.nth(11)
 
   await clickButton(Command, 'toggleHistory')
