@@ -18,7 +18,7 @@ export const getPermissionFeedbackMessage = (feedback: string): string =>
   `The user doesn't want to proceed with this tool use. The tool use was rejected (eg. if it was a file edit, the new_string was NOT written to the file). To tell you how to proceed, the user said:\n${feedback}`
 
 /**
-The permission mode that "Yes, allow all edits this session" switches to, so
+The permission mode that "Yes, allow all edits and deletes this session" switches to, so
 that later edits of the session need no permission.
 */
 export const allowAllEditsMode = 'acceptEdits'
