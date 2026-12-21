@@ -32,6 +32,7 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   const toolResult = tool.locator('.ClaudeToolResult')
   const toggle = tool.locator('.ClaudeToolResultToggle')
   // Long output shows its first lines only.
+  await clickButton(Command, 'toggleTool:tool-1')
   await expect(toolResult).toHaveText(clampedText)
   await expect(toggle).toHaveText('Show more')
   await expect(toggle).toHaveAttribute('aria-expanded', 'false')

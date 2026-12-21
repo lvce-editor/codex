@@ -60,6 +60,7 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   // Yes runs the command, and its output appears.
   await clickButton(Command, 'permissionOption:allow')
   await expect(card).toHaveCount(0)
+  await clickButton(Command, 'toggleTool:tool-1')
   await expect(result).toHaveText('Wrote to /test/package.json')
   await expect(tool).toHaveClass('ClaudeDotSuccess')
   await expect(transcript).toContainText('npm init created a scoped package.json.')

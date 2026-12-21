@@ -3,6 +3,7 @@ import type { Test } from '@lvce-editor/test-with-playwright'
 import {
   answeredQuestionsText,
   askQuestionEvents,
+  clickButton,
   submitPrompt,
   successResult,
   textEvents,
@@ -46,6 +47,8 @@ export const test: Test = async ({ Command, expect, KeyBoard, Locator }) => {
   // The second Enter sends the answer and the turn continues.
   await KeyBoard.press('Enter')
   await expect(card).toHaveCount(0)
+  // The answered question is a collapsed row until it is expanded.
+  await clickButton(Command, 'toggleTool:tool-1')
   await expect(toolResult).toHaveText(answeredQuestionsText({ 'Where should the multiply function live?': 'New file' }))
   await expect(status).toHaveText('')
   await expect(input).toBeFocused()

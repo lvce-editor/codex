@@ -54,6 +54,7 @@ export const test: Test = async ({ Command, expect, KeyBoard, Locator }) => {
     // The mode becomes Manual, so the next edit asks for the permission.
     await expect(card).toHaveCount(0)
     await expect(modeButton).toHaveText('Manual')
+    await clickButton(Command, 'toggleTool:tool-1')
     await expect(planResult).toHaveText(planApprovedText)
     await expect(permission).toBeVisible()
     await expect(permissionTitle).toHaveText('Make this edit to math.js?')

@@ -1,6 +1,7 @@
 import type { Test } from '@lvce-editor/test-with-playwright'
 // eslint-disable-next-line e2e/no-imports
 import {
+  clickButton,
   submitPrompt,
   successResult,
   textEvents,
@@ -27,6 +28,7 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   const toolResult = Locator('.ClaudeToolCall .ClaudeToolResult')
   const toggle = Locator('.ClaudeToolCall .ClaudeToolResultToggle')
   // Three lines are shown in full, so there is no Show more button.
+  await clickButton(Command, 'toggleTool:tool-1')
   await expect(toolResult).toHaveText('first\nsecond\nthird')
   await expect(toggle).toHaveCount(0)
 }

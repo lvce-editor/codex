@@ -97,6 +97,7 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   await expect(history).toHaveCount(0)
   await expect(userMessages).toHaveText('List the files')
   await expect(toolName).toHaveText('Bash')
+  await clickButton(Command, 'toggleTool:tool-1')
   await expect(toolResult).toHaveText('README.md')
   await expect(outputs).toHaveText('There is a README.')
 

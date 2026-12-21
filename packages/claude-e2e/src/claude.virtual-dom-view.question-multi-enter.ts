@@ -3,6 +3,7 @@ import type { Test } from '@lvce-editor/test-with-playwright'
 import {
   answeredQuestionsText,
   askQuestionEvents,
+  clickButton,
   submitPrompt,
   successResult,
   textEvents,
@@ -53,6 +54,8 @@ export const test: Test = async ({ Command, expect, KeyBoard, Locator }) => {
   // Enter submits both answers.
   await KeyBoard.press('Enter')
   await expect(card).toHaveCount(0)
+  // The answered question is a collapsed row until it is expanded.
+  await clickButton(Command, 'toggleTool:tool-1')
   await expect(toolResult).toHaveText(answeredQuestionsText({ 'Which checks should run?': 'Unit tests, Lint' }))
   await expect(status).toHaveText('')
 }
