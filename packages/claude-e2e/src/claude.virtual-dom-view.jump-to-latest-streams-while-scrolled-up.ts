@@ -15,7 +15,7 @@ export const test: Test = async ({ Command, expect, Locator }) => {
 
   const output = Locator('.ClaudeAssistantText')
   const transcript = Locator('.ClaudeTranscript')
-  const jump = Locator('.ClaudeJumpToLatest')
+  const jump = Locator('.ClaudeJumpToLatestVisible')
   const status = Locator('.ClaudeRunStatus')
   await expectParagraphs(expect, output, 1, 20)
   await expect(jump).toHaveCount(0)

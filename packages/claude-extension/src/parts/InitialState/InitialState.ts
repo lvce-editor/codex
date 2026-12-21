@@ -82,6 +82,7 @@ export const createInitialState = (): ClaudeViewState => ({
   stopping: false,
   title: '',
   transcriptEdgeFade: noTranscriptEdgeFade,
+  transcriptNewOutput: false,
   transcriptScrolledUp: false,
   unavailable: '',
   usagePanel: closedUsagePanel,
