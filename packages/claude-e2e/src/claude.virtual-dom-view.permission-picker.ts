@@ -29,7 +29,7 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   await expect(composer).toHaveCSS('position', 'relative')
   await expect(composer).toHaveCSS('overflow', 'visible')
   await expect(title).toHaveText('Mode')
-  await expect(hint).toHaveText('⇧ + tab to switch')
+  await expect(hint).toHaveAttribute('aria-label', 'Shift+Tab to switch')
   await expect(acceptEdits).toHaveText('Accept edits')
   // The current mode is highlighted and checked when the menu opens.
   await expect(selected).toHaveText('Auto')
