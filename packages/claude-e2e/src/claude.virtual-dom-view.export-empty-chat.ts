@@ -41,7 +41,7 @@ export const test: Test = async ({ Command, expect, FileSystem, KeyBoard, Locato
   await setPrompt(Command, '/export')
   await KeyBoard.press('Enter')
   await expect(dialog).toBeVisible()
-  await clickButton(Command, 'closeExportDialog')
+  await clickButton(Command, 'doneExportDialog')
   await expect(dialog).toHaveCount(0)
   await expect(userMessages).toHaveCount(0)
 }

@@ -48,7 +48,7 @@ test('the saved message names the file', () => {
 test('the closed dialog renders a hidden overlay without its buttons', () => {
   const nodes = flatten(renderExportDialog(closedExportDialog))
   expect(nodes).toHaveLength(1)
-  expect(nodes[0]).toMatchObject({ className: 'ClaudeExportOverlay ClaudeExportOverlayHidden' })
+  expect(nodes[0]).toMatchObject({ className: 'ClaudeDialogOverlayHidden' })
 })
 
 test('the open dialog offers copy, save and close', () => {
@@ -56,7 +56,8 @@ test('the open dialog offers copy, save and close', () => {
   expect(findNodes(dialog, 'copyExport')[0]?.disabled).toBeUndefined()
   expect(findNodes(dialog, 'saveExport')[0]?.disabled).toBeUndefined()
   // The close button in the header and the Close button.
-  expect(findNodes(dialog, 'closeExportDialog')).toHaveLength(2)
+  expect(findNodes(dialog, 'closeExportDialog')).toHaveLength(1)
+  expect(findNodes(dialog, 'doneExportDialog')).toHaveLength(1)
   expect(hasText(dialog, 'Export session')).toBe(true)
   expect(hasText(dialog, 'Copy to clipboard')).toBe(true)
   expect(hasText(dialog, 'Save to file')).toBe(true)
@@ -66,7 +67,7 @@ test('the dialog of an empty chat disables copy and save and shows the message',
   const dialog = openExportDialog('')
   expect(findNodes(dialog, 'copyExport')[0]).toMatchObject({ disabled: true })
   expect(findNodes(dialog, 'saveExport')[0]).toMatchObject({ disabled: true })
-  expect(findNodes(dialog, 'closeExportDialog')[1]?.disabled).toBeUndefined()
+  expect(findNodes(dialog, 'doneExportDialog')[0]?.disabled).toBeUndefined()
   expect(hasText(dialog, exportEmptyMessage)).toBe(true)
 })
 

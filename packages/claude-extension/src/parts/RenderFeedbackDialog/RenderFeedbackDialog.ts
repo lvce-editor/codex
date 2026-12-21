@@ -6,6 +6,7 @@ import { element } from '../Element/Element.ts'
 import {
   canSendFeedback,
   feedbackCancelLabel,
+  feedbackCancelName,
   feedbackDialogFieldName,
   feedbackDialogTitle,
   feedbackNote,
@@ -14,13 +15,19 @@ import {
   feedbackTooLongMessage,
   isFeedbackTooLong,
 } from '../FeedbackDialog/FeedbackDialog.ts'
-import { iconButton } from '../IconButton/IconButton.ts'
+import { renderClosedDialog, renderDialog, type DialogOptions } from '../RenderDialog/RenderDialog.ts'
 import { span } from '../Span/Span.ts'
 import { textNode } from '../TextNode/TextNode.ts'
 
-const renderFeedbackHeader = (): TreeNode => {
-  const title = element(VirtualDomElements.H2, 'ClaudeFeedbackTitle', [textNode(feedbackDialogTitle)])
-  return div('ClaudeFeedbackHeader', [title, iconButton('closeFeedbackDialog', 'Close', 'ClaudeFeedbackClose')])
+const feedbackDialogOptions: DialogOptions = {
+  classNames: {
+    close: 'ClaudeFeedbackClose',
+    dialog: 'ClaudeFeedbackDialog',
+    header: 'ClaudeFeedbackHeader',
+    title: 'ClaudeFeedbackTitle',
+  },
+  closeName: 'closeFeedbackDialog',
+  title: feedbackDialogTitle,
 }
 
 const renderFeedbackBody = (dialog: Readonly<FeedbackDialogState>): TreeNode => {
@@ -43,7 +50,7 @@ const renderFeedbackActions = (dialog: Readonly<FeedbackDialogState>): TreeNode 
   const sendDisabled = !canSendFeedback(dialog.text)
   return div('ClaudeFeedbackActions', [
     element(VirtualDomElements.Button, 'ClaudeFeedbackCancel', [textNode(feedbackCancelLabel)], {
-      name: 'closeFeedbackDialog',
+      name: feedbackCancelName,
       onClick: 'handleClick',
       type: 'button',
     }),
@@ -58,19 +65,11 @@ const renderFeedbackActions = (dialog: Readonly<FeedbackDialogState>): TreeNode 
 }
 
 /**
-The Feedback dialog of the /feedback and /bug commands. The overlay element
-always exists, hidden while the dialog is closed, so that the nodes after it
-keep their positions in the view, like the Account & Usage panel.
+The Feedback dialog of the /feedback and /bug commands, see RenderDialog.
 */
 export const renderFeedbackDialog = (dialog: Readonly<FeedbackDialogState>): TreeNode => {
   if (!dialog.visible) {
-    return div('ClaudeFeedbackOverlay ClaudeFeedbackOverlayHidden', [])
+    return renderClosedDialog()
   }
-  const panel = div('ClaudeFeedbackDialog', [renderFeedbackHeader(), renderFeedbackBody(dialog), renderFeedbackActions(dialog)], {
-    ariaLabel: feedbackDialogTitle,
-    ariaModal: true,
-    role: 'dialog',
-    tabIndex: 0,
-  })
-  return div('ClaudeFeedbackOverlay', [panel])
+  return renderDialog(feedbackDialogOptions, [renderFeedbackBody(dialog), renderFeedbackActions(dialog)])
 }

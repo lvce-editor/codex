@@ -118,14 +118,12 @@ import { renderCompactBoundary } from '../RenderCompactBoundary/RenderCompactBou
 import { renderComposerAttachments } from '../RenderComposerAttachments/RenderComposerAttachments.ts'
 import { renderContextPill } from '../RenderContextPill/RenderContextPill.ts'
 import { renderDateSeparator } from '../RenderDateSeparator/RenderDateSeparator.ts'
+import { renderDialogs } from '../RenderDialogs/RenderDialogs.ts'
 import { renderEffortControl } from '../RenderEffortControl/RenderEffortControl.ts'
 import { renderEmpty } from '../RenderEmpty/RenderEmpty.ts'
 import { renderEntryAttachments } from '../RenderEntryAttachments/RenderEntryAttachments.ts'
 import { renderEntryError } from '../RenderEntryError/RenderEntryError.ts'
-import { renderExportDialog } from '../RenderExportDialog/RenderExportDialog.ts'
-import { renderFeedbackDialog } from '../RenderFeedbackDialog/RenderFeedbackDialog.ts'
 import { renderHistorySection } from '../RenderHistorySection/RenderHistorySection.ts'
-import { renderHooksDialog } from '../RenderHooksDialog/RenderHooksDialog.ts'
 import { renderMarkdown } from '../RenderMarkdown/RenderMarkdown.ts'
 import { renderMentionMenu } from '../RenderMentionMenu/RenderMentionMenu.ts'
 import { renderMenuBackdrop } from '../RenderMenuBackdrop/RenderMenuBackdrop.ts'
@@ -151,7 +149,6 @@ import { renderToolResult, getToggleToolResultName, getToolResultKey } from '../
 import { renderUltracodeItem } from '../RenderUltracodeItem/RenderUltracodeItem.ts'
 import { renderUnavailable } from '../RenderUnavailable/RenderUnavailable.ts'
 import { renderUsageBanner } from '../RenderUsageBanner/RenderUsageBanner.ts'
-import { renderUsagePanel } from '../RenderUsagePanel/RenderUsagePanel.ts'
 import { renderUserMessage } from '../RenderUserMessage/RenderUserMessage.ts'
 import { renderWritePreview } from '../RenderWritePreview/RenderWritePreview.ts'
 import { shouldShowJumpToLatest, shouldShowJumpToLatestDot } from '../ShouldShowJumpToLatest/ShouldShowJumpToLatest.ts'
@@ -1552,10 +1549,7 @@ export const render = (
         renderTranscript(state, now, highlighter),
         ...composerParts,
         renderComposer(state, now),
-        renderUsagePanel(state.usagePanel, state.account),
-        renderFeedbackDialog(state.feedbackDialog),
-        renderExportDialog(state.exportDialog),
-        renderHooksDialog(state.hooksDialog),
+        ...renderDialogs(state),
         // Last, so that opening a menu does not shift the nodes before it. The
         // view is diffed by position, and a shifted prompt would be replaced,
         // losing its focus.

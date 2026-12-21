@@ -34,6 +34,10 @@ export const feedbackSendLabel = 'Send feedback'
 
 export const feedbackCancelLabel = 'Cancel'
 
+// The name of the Cancel button. It differs from the name of the close button
+// in the header, so that Tab can tell the two apart.
+export const feedbackCancelName = 'cancelFeedbackDialog'
+
 export const feedbackNote = 'Sending opens a new issue in your browser with this text. Review it there before submitting.'
 
 // A longer text would not fit into the address of the issue page.
