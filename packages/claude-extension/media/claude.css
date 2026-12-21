@@ -26,6 +26,12 @@
   overflow: hidden;
 }
 
+/* A slot of an optional part of the view, see renderSlot. It has no box of its
+own, so its part is laid out as if the slot was not there. */
+.ClaudeSlot {
+  display: contents;
+}
+
 .ClaudeRoot button,
 .ClaudeRoot textarea {
   font-family: inherit;

@@ -134,6 +134,7 @@ import { renderResponseBookmarks } from '../RenderResponseBookmarks/RenderRespon
 import { renderResponseFooter } from '../RenderResponseFooter/RenderResponseFooter.ts'
 import { renderSlashButton } from '../RenderSlashButton/RenderSlashButton.ts'
 import { renderSlashMenu } from '../RenderSlashMenu/RenderSlashMenu.ts'
+import { renderSlot } from '../RenderSlot/RenderSlot.ts'
 import { renderThinkingBlock } from '../RenderThinkingBlock/RenderThinkingBlock.ts'
 import { renderTodoCard } from '../RenderTodoCard/RenderTodoCard.ts'
 import { renderToolResult, getToggleToolResultName, getToolResultKey } from '../RenderToolResult/RenderToolResult.ts'
@@ -1327,7 +1328,9 @@ export const renderComposer = (state: Readonly<ClaudeViewState>, now: number): T
   const modeId = getCurrentPermissionModeId(state.selectedPermissionMode)
   const className = ['ClaudeComposer', `ClaudeComposer-${modeId}`, ...(busy ? ['ClaudeComposerBusy'] : [])].join(' ')
   return div(className, [
-    ...renderComposerAttachments(state.attachments),
+    // Sending a prompt clears its attachments; the prompt after them keeps
+    // its position and focus, see RenderSlot.
+    renderSlot(renderComposerAttachments(state.attachments)),
     element(VirtualDomElements.TextArea, 'ClaudeInput', [], {
       ariaLabel: 'Prompt for Claude',
       name: 'prompt',
@@ -1371,19 +1374,28 @@ export const render = (
   highlighter: CodeHighlighter = noHighlighter,
 ): ReturnType<typeof flatten> => {
   const pinnedTodoList = getPinnedTodoList(state.entries)
+  // The optional parts before the prompt are in slots, so that the prompt
+  // keeps its position, its focus and its caret when they come and go, for
+  // example when the todo list of a turn is pinned, see RenderSlot.
+  const optionalParts = [
+    renderHistory(state, now),
+    renderResponseBookmarks(state.responseBookmarksVisible, state.entries, state.bookmarkedResponses),
+    renderNotices(state),
+  ].map(renderSlot)
+  const composerParts = [
+    renderJumpToLatest(state),
+    renderUsageWarning(state),
+    renderPermission(state.permission),
+    renderPlan(state.plan, highlighter),
+    renderQuestion(state.question),
+    pinnedTodoList ? [renderPinnedTodoList(pinnedTodoList, state.pinnedTodosCollapsed)] : [],
+  ].map(renderSlot)
   return flatten(
     div('ClaudeRoot', [
       renderHeader(state),
-      ...renderHistory(state, now),
-      ...renderResponseBookmarks(state.responseBookmarksVisible, state.entries, state.bookmarkedResponses),
-      ...renderNotices(state),
+      ...optionalParts,
       renderTranscript(state, now, highlighter),
-      ...renderJumpToLatest(state),
-      ...renderUsageWarning(state),
-      ...renderPermission(state.permission),
-      ...renderPlan(state.plan, highlighter),
-      ...renderQuestion(state.question),
-      ...(pinnedTodoList ? [renderPinnedTodoList(pinnedTodoList, state.pinnedTodosCollapsed)] : []),
+      ...composerParts,
       renderComposer(state, now),
       renderUsagePanel(state.usagePanel, state.account),
       renderFeedbackDialog(state.feedbackDialog),
