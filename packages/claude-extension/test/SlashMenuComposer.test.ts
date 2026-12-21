@@ -24,5 +24,9 @@ test('opening the slash menu keeps the prompt textarea at the same position', ()
 })
 
 test('closing the slash menu keeps the prompt textarea at the same position', () => {
+  expect(getPromptTextAreaIndex('/st ')).toBe(getPromptTextAreaIndex('/st'))
+})
+
+test('the No matching commands row keeps the prompt textarea at the same position', () => {
   expect(getPromptTextAreaIndex('/xyz')).toBe(getPromptTextAreaIndex('/st'))
 })

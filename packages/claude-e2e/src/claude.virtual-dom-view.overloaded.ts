@@ -6,12 +6,19 @@ export const name = 'claude.virtual-dom-view.overloaded'
 
 export const test: Test = async ({ Command, expect, Locator }) => {
   await useMockDataAndShowClaude(Command, {
-    events: apiErrorEvents('overloaded', 'Overloaded'),
+    events: apiErrorEvents('overloaded', 'API Error: 529 Overloaded. The API is temporarily overloaded; please try again.'),
     exitCode: 1,
   })
 
   await submitPrompt(Command, 'Hello')
 
-  const error = Locator('.ClaudeEntryError-overloaded .ClaudeErrorMessage')
-  await expect(error).toHaveText('Claude is overloaded right now. Try again in a moment.')
+  const entry = Locator('.ClaudeEntryError-overloaded')
+  const error = entry.locator('.ClaudeErrorMessage')
+  const hint = entry.locator('.ClaudeErrorHint')
+  const detail = entry.locator('.ClaudeErrorDetail')
+  // Like the Claude Code VS Code extension, the message of the CLI is the
+  // headline, without a rewritten text.
+  await expect(error).toHaveText('API Error: 529 Overloaded. The API is temporarily overloaded; please try again.')
+  await expect(hint).toHaveCount(0)
+  await expect(detail).toHaveCount(0)
 }

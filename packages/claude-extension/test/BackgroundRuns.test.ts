@@ -77,7 +77,7 @@ test('marks chats with a running turn in the session history', () => {
   expect(running.running).toBe(true)
   expect(renderHistoryItem(running)).toMatchObject({
     node: {
-      className: 'ClaudeHistoryItem ClaudeHistoryItemRunning',
+      className: 'ClaudeMenuItem ClaudeHistoryItem ClaudeHistoryItemRunning',
       title: 'Prompt run-1 (running)',
     },
   })
