@@ -13,8 +13,9 @@ const getModelLabel = (value: string, label: string, resolvedModels: ResolvedMod
 }
 
 /**
-The rows of the Model menu: the models, the effort levels, then the Ultracode
-switch. Arrow keys move through the groups in this order. Like in the Claude
+The items of the Model menu: the models, the effort levels, then the Ultracode
+switch. ArrowUp and ArrowDown move through the groups in this order, with the
+effort levels as one row, see moveModelMenuRow. Like in the Claude
 Code VS Code extension, the default model is described with the model that it
 resolved to.
 */

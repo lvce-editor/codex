@@ -28,7 +28,8 @@ export const test: Test = async ({ Command, expect, Locator }) => {
 
   await submitPrompt(Command, 'List the files')
 
-  const items = Locator('.ClaudeTimeline > .ClaudeTimelineItem')
+  // The top-level blocks: tool calls and plain text.
+  const items = Locator('.ClaudeTimeline > *')
   const tool = Locator('.ClaudeTimeline > .ClaudeToolCall')
   const status = Locator('.ClaudeRunStatus')
   const agents = Locator('.ClaudeAgentCall')

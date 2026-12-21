@@ -20,6 +20,6 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   const paragraph = text.locator('.ClaudeMarkdownParagraph')
   await expect(reference).toHaveText('1')
   await expect(title).toHaveText('Footnotes')
-  await expect(items).toHaveText('The footnote.')
+  await expect(items).toHaveText('The footnote.↩')
   await expect(paragraph).toHaveText('The result is ready1 and tested.')
 }

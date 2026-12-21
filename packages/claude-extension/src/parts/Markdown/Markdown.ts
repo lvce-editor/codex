@@ -3,6 +3,7 @@ import type { CodeHighlighter } from '../HighlightedCode/HighlightedCode.ts'
 import type { TreeNode } from '../VirtualDom/VirtualDom.ts'
 import { codeNode } from '../CodeNode/CodeNode.ts'
 import { element } from '../Element/Element.ts'
+import { footnoteClickPrefix, getFootnoteNoteId, getFootnoteReferenceId } from '../FootnoteIds/FootnoteIds.ts'
 import { getEmphasisSpan } from '../GetEmphasisSpan/GetEmphasisSpan.ts'
 import { getFenceLanguage } from '../GetFenceLanguage/GetFenceLanguage.ts'
 import { getQuoteText } from '../GetQuoteText/GetQuoteText.ts'
@@ -27,6 +28,8 @@ export interface ListItem {
   readonly checked?: boolean
   // The number of leading spaces. A deeper item nests under the item above it.
   readonly indent: number
+  // The index of its source line, set by MarkdownRenderer.
+  readonly line?: number
   readonly ordered: boolean
   // The first number of an ordered item (1 for bullets). Only the first item of a list sets the start.
   readonly start: number
@@ -116,7 +119,38 @@ export interface FootnoteDefinition {
   readonly text: string
 }
 
-const noFootnotes: readonly FootnoteDefinition[] = []
+/**
+The footnotes of one Markdown text. With an id prefix, a reference links to its
+note and the note links back to its first reference: a click focuses the other
+element, which scrolls it into view inside the transcript. Without an id
+prefix, such as in a plan, a reference is a plain number.
+*/
+export interface Footnotes {
+  // Records a rendered reference to footnote `number`, and returns whether it
+  // is the first one. Only the first reference gets the id that the back-link
+  // of its note focuses.
+  readonly addReference: (number: number) => boolean
+  readonly definitions: readonly FootnoteDefinition[]
+  readonly hasReference: (number: number) => boolean
+  readonly idPrefix: string
+}
+
+export const createFootnotes = (definitions: readonly FootnoteDefinition[], idPrefix = ''): Footnotes => {
+  const referenced = new Set<number>()
+  return {
+    addReference(number: number): boolean {
+      const first = !referenced.has(number)
+      referenced.add(number)
+      return first
+    },
+    definitions,
+    hasReference: (number: number): boolean => referenced.has(number),
+    idPrefix,
+  }
+}
+
+// Without definitions, no reference is rendered, so nothing is recorded.
+const noFootnotes: Footnotes = createFootnotes([])
 
 // Matches a `[^id]: text` definition line (one line per definition).
 const footnoteDefinitionPattern = /^\[\^([^\]\s]+)\]:\s?(.*)$/
@@ -200,11 +234,7 @@ const renderImageChip = (image: Readonly<ImageSpan>): TreeNode =>
   element(VirtualDomElements.Span, 'ClaudeMarkdownImageChip', [textNode(getImageLabel(image))], { title: image.url })
 
 // Returns the `[^id]` reference span starting at index when the footnote is defined.
-const getFootnoteReference = (
-  text: string,
-  index: number,
-  footnotes: readonly FootnoteDefinition[],
-): { readonly end: number; readonly number: number } | undefined => {
+const getFootnoteReference = (text: string, index: number, footnotes: Footnotes): { readonly end: number; readonly number: number } | undefined => {
   if (!text.startsWith('[^', index)) {
     return undefined
   }
@@ -213,7 +243,7 @@ const getFootnoteReference = (
     return undefined
   }
   const id = text.slice(index + 2, idEnd)
-  const number = footnotes.findIndex((definition) => definition.id === id) + 1
+  const number = footnotes.definitions.findIndex((definition) => definition.id === id) + 1
   if (number === 0) {
     return undefined
   }
@@ -342,13 +372,38 @@ const renderLink = (link: Readonly<LinkSpan>): TreeNode => {
   })
 }
 
+// A linked reference focuses its note. Only the first reference to a note has
+// an id, so that the ids stay unique and the back-link goes to the first one.
+const renderFootnoteReference = (number: number, footnotes: Footnotes): TreeNode => {
+  const { idPrefix } = footnotes
+  if (!idPrefix) {
+    return element(VirtualDomElements.Span, 'ClaudeFootnoteRef', [textNode(String(number))])
+  }
+  const first = footnotes.addReference(number)
+  return element(VirtualDomElements.Span, 'ClaudeFootnoteRef ClaudeFootnoteLink', [textNode(String(number))], {
+    ...(first && { id: getFootnoteReferenceId(idPrefix, number), tabIndex: -1 }),
+    name: `${footnoteClickPrefix}${getFootnoteNoteId(idPrefix, number)}`,
+    onClick: 'handleClick',
+    title: `Footnote ${number}`,
+  })
+}
+
+// The back-link at the end of a note focuses the first reference to it.
+const renderFootnoteBackLink = (idPrefix: string, number: number): TreeNode =>
+  element(VirtualDomElements.Span, 'ClaudeFootnoteBackLink', [textNode('↩')], {
+    ariaLabel: `Back to reference ${number}`,
+    name: `${footnoteClickPrefix}${getFootnoteReferenceId(idPrefix, number)}`,
+    onClick: 'handleClick',
+    title: 'Back to reference',
+  })
+
 interface InlineNode {
   readonly end: number
   readonly node: TreeNode
 }
 
 // Code and bold win first. Code stays literal; bold content is parsed, so inline code inside it renders.
-const getInlineNode = (text: string, index: number, footnotes: readonly FootnoteDefinition[]): InlineNode | undefined => {
+const getInlineNode = (text: string, index: number, footnotes: Footnotes): InlineNode | undefined => {
   const inlineSpan = getInlineSpan(text, index)
   if (inlineSpan) {
     const { end, inner, marker } = inlineSpan
@@ -365,7 +420,7 @@ const getInlineNode = (text: string, index: number, footnotes: readonly Footnote
   }
   const reference = getFootnoteReference(text, index, footnotes)
   if (reference) {
-    return { end: reference.end, node: element(VirtualDomElements.Span, 'ClaudeFootnoteRef', [textNode(String(reference.number))]) }
+    return { end: reference.end, node: renderFootnoteReference(reference.number, footnotes) }
   }
   const link = getLinkSpan(text, index)
   if (link) {
@@ -378,7 +433,7 @@ const getInlineNode = (text: string, index: number, footnotes: readonly Footnote
   return undefined
 }
 
-export const renderInline = (text: string, footnotes: readonly FootnoteDefinition[] = noFootnotes): TreeNode[] => {
+export const renderInline = (text: string, footnotes: Footnotes = noFootnotes): TreeNode[] => {
   const nodes: TreeNode[] = []
   let plain = ''
   let index = 0
@@ -402,15 +457,20 @@ export const renderInline = (text: string, footnotes: readonly FootnoteDefinitio
   return nodes
 }
 
-export const renderParagraph = (lines: readonly string[], footnotes: readonly FootnoteDefinition[] = noFootnotes): TreeNode => {
+export const renderParagraph = (lines: readonly string[], footnotes: Footnotes = noFootnotes): TreeNode => {
   const children = renderInline(lines.join('\n'), footnotes)
   return element(VirtualDomElements.P, 'ClaudeMarkdownParagraph', children)
 }
 
-export const renderHeading = (heading: Readonly<Heading>, footnotes: readonly FootnoteDefinition[] = noFootnotes): TreeNode => {
+// Levels 4 to 6 share the smallest heading size, which is still the size of body text.
+const maxHeadingSizeLevel = 4
+
+export const getHeadingClassName = (level: number): string => `ClaudeMarkdownHeading ClaudeMarkdownHeading${Math.min(level, maxHeadingSizeLevel)}`
+
+export const renderHeading = (heading: Readonly<Heading>, footnotes: Footnotes = noFootnotes): TreeNode => {
   const type = heading.level <= 2 ? VirtualDomElements.H3 : VirtualDomElements.H4
   const children = renderInline(heading.text, footnotes)
-  return element(type, 'ClaudeMarkdownHeading', children)
+  return element(type, getHeadingClassName(heading.level), children)
 }
 
 // A read-only checkbox for a task list item. It is not an input, so it cannot be toggled.
@@ -423,17 +483,20 @@ const renderTaskCheckbox = (checked: boolean): TreeNode =>
   )
 
 // `nested` holds the lists that are indented under this item.
-export const renderListItem = (
-  item: Readonly<ListItem>,
-  footnotes: readonly FootnoteDefinition[] = noFootnotes,
-  nested: readonly TreeNode[] = [],
-): TreeNode => {
+export const renderListItem = (item: Readonly<ListItem>, footnotes: Footnotes = noFootnotes, nested: readonly TreeNode[] = []): TreeNode => {
   const children = [...renderInline(item.text, footnotes), ...nested]
   if (item.checked === undefined) {
     return element(VirtualDomElements.Li, '', children)
   }
   return element(VirtualDomElements.Li, 'ClaudeMarkdownTaskItem', [renderTaskCheckbox(item.checked), ...children])
 }
+
+/**
+Marks a block that was rendered from the source lines firstLine to lastLine
+(0-based, inclusive), for example to make the lines of a plan selectable. It
+returns the node to render instead.
+*/
+export type MarkdownBlockMarker = (node: TreeNode, firstLine: number, lastLine: number) => TreeNode
 
 interface RenderedList {
   readonly next: number
@@ -448,7 +511,7 @@ interface ListEntry {
 // Renders the list that starts at items[index]. It takes the following items at the same indent and
 // the same type, and nests deeper items under the item above them. It stops at a shallower item, or at
 // an item of the other type at the same indent, which starts the next list.
-const renderListAt = (items: readonly ListItem[], index: number, footnotes: readonly FootnoteDefinition[]): RenderedList => {
+const renderListAt = (items: readonly ListItem[], index: number, footnotes: Footnotes, marker: MarkdownBlockMarker | undefined): RenderedList => {
   const first = items[index]
   const entries: ListEntry[] = []
   let position = index
@@ -458,7 +521,7 @@ const renderListAt = (items: readonly ListItem[], index: number, footnotes: read
       break
     }
     if (item.indent > first.indent) {
-      const child = renderListAt(items, position, footnotes)
+      const child = renderListAt(items, position, footnotes, marker)
       const parent = entries.at(-1)
       if (parent) {
         entries[entries.length - 1] = { item: parent.item, nested: [...parent.nested, child.node] }
@@ -474,16 +537,24 @@ const renderListAt = (items: readonly ListItem[], index: number, footnotes: read
   }
   const type = first.ordered ? VirtualDomElements.Ol : VirtualDomElements.Ul
   const properties = first.ordered && first.start !== 1 ? { start: first.start } : {}
-  const children = entries.map((entry: Readonly<ListEntry>) => renderListItem(entry.item, footnotes, entry.nested))
+  const children = entries.map((entry: Readonly<ListEntry>) => {
+    const node = renderListItem(entry.item, footnotes, entry.nested)
+    const { line } = entry.item
+    return marker && line !== undefined ? marker(node, line, line) : node
+  })
   return { next: position, node: element(type, 'ClaudeMarkdownList', children, properties) }
 }
 
 // Renders consecutive list items as one or more lists.
-export const renderLists = (items: readonly ListItem[], footnotes: readonly FootnoteDefinition[] = noFootnotes): TreeNode[] => {
+export const renderLists = (
+  items: readonly ListItem[],
+  footnotes: Footnotes = noFootnotes,
+  marker: MarkdownBlockMarker | undefined = undefined,
+): TreeNode[] => {
   const nodes: TreeNode[] = []
   let index = 0
   while (index < items.length) {
-    const list = renderListAt(items, index, footnotes)
+    const list = renderListAt(items, index, footnotes, marker)
     nodes.push(list.node)
     index = list.next
   }
@@ -572,12 +643,7 @@ const alignmentClassNames: Readonly<Record<TableAlignment, string>> = {
 // Pads a row with empty cells, or drops its extra cells, so that it has one cell per column.
 const fitTableRow = (cells: readonly string[], columns: number): string[] => Array.from({ length: columns }, (_, index) => cells[index] ?? '')
 
-const renderTableRow = (
-  cells: readonly string[],
-  alignments: readonly TableAlignment[],
-  isHeader: boolean,
-  footnotes: readonly FootnoteDefinition[],
-): TreeNode => {
+const renderTableRow = (cells: readonly string[], alignments: readonly TableAlignment[], isHeader: boolean, footnotes: Footnotes): TreeNode => {
   const cellClassName = isHeader ? 'ClaudeMarkdownTableHeaderCell' : 'ClaudeMarkdownTableCell'
   const type = isHeader ? VirtualDomElements.Th : VirtualDomElements.Td
   const children = fitTableRow(cells, alignments.length).map((text, index) => {
@@ -588,7 +654,7 @@ const renderTableRow = (
 }
 
 // The table scrolls horizontally inside its own wrapper, so a wide table does not widen the side bar.
-export const renderTable = (table: Readonly<Table>, footnotes: readonly FootnoteDefinition[] = noFootnotes): TreeNode => {
+export const renderTable = (table: Readonly<Table>, footnotes: Footnotes = noFootnotes): TreeNode => {
   const head = element(VirtualDomElements.THead, '', [renderTableRow(table.header, table.alignments, true, footnotes)])
   const body = element(
     VirtualDomElements.TBody,
@@ -623,18 +689,36 @@ export class MarkdownRenderer {
   private code: string[] | undefined
   private codeLanguage = ''
   private readonly codeBlocks: MarkdownCodeBlockList
-  private readonly footnoteDefinitions: readonly FootnoteDefinition[]
+  private readonly footnotes: Footnotes
   private readonly highlighter: CodeHighlighter
   private listItems: ListItem[] = []
   private paragraphLines: string[] = []
+  // The source line indexes of paragraphLines.
+  private paragraphLineIndexes: number[] = []
+  // The index of the current source line, and the first lines of the open blocks.
+  private lineIndex = -1
+  private codeStart = 0
+  private quoteStart = 0
+  private tableStart = 0
+  private readonly marker: MarkdownBlockMarker | undefined
   private quoteLines: string[] = []
   private table: Table | undefined
   readonly nodes: TreeNode[] = []
 
-  constructor(footnoteDefinitions: readonly FootnoteDefinition[], highlighter: CodeHighlighter, codeBlocks: MarkdownCodeBlockList) {
-    this.footnoteDefinitions = footnoteDefinitions
+  constructor(
+    footnotes: Footnotes,
+    highlighter: CodeHighlighter,
+    codeBlocks: MarkdownCodeBlockList,
+    marker: MarkdownBlockMarker | undefined = undefined,
+  ) {
+    this.footnotes = footnotes
     this.highlighter = highlighter
     this.codeBlocks = codeBlocks
+    this.marker = marker
+  }
+
+  private pushBlock(node: TreeNode, firstLine: number, lastLine: number): void {
+    this.nodes.push(this.marker ? this.marker(node, firstLine, lastLine) : node)
   }
 
   // Every code block is recorded before it is rendered, so that a copy button
@@ -650,7 +734,7 @@ export class MarkdownRenderer {
       return
     }
     if (isFence(line)) {
-      this.nodes.push(this.renderCode(this.code, this.codeLanguage))
+      this.pushBlock(this.renderCode(this.code, this.codeLanguage), this.codeStart, this.lineIndex)
       this.code = undefined
       return
     }
@@ -659,7 +743,7 @@ export class MarkdownRenderer {
 
   private addListItem(item: Readonly<ListItem>): void {
     this.flushParagraph()
-    this.listItems.push(item)
+    this.listItems.push({ ...item, line: this.lineIndex })
   }
 
   // A blockquote is rendered by a nested renderer, so `>>` nests and lists, code and bold work inside it.
@@ -667,11 +751,12 @@ export class MarkdownRenderer {
     if (this.quoteLines.length === 0) {
       return
     }
-    const renderer = new MarkdownRenderer(this.footnoteDefinitions, this.highlighter, this.codeBlocks)
+    const renderer = new MarkdownRenderer(this.footnotes, this.highlighter, this.codeBlocks)
     for (const line of this.quoteLines) {
       renderer.addLine(line)
     }
-    this.nodes.push(element(VirtualDomElements.BlockQuote, 'ClaudeMarkdownBlockquote', renderer.renderBlocks()))
+    const quote = element(VirtualDomElements.BlockQuote, 'ClaudeMarkdownBlockquote', renderer.renderBlocks())
+    this.pushBlock(quote, this.quoteStart, this.quoteStart + this.quoteLines.length - 1)
     this.quoteLines = []
   }
 
@@ -685,7 +770,8 @@ export class MarkdownRenderer {
     if (!this.table) {
       return
     }
-    this.nodes.push(renderTable(this.table, this.footnoteDefinitions))
+    // The header and delimiter rows come before the body rows.
+    this.pushBlock(renderTable(this.table, this.footnotes), this.tableStart, this.tableStart + this.table.rows.length + 1)
     this.table = undefined
   }
 
@@ -701,6 +787,7 @@ export class MarkdownRenderer {
       return false
     }
     this.paragraphLines.pop()
+    this.tableStart = this.paragraphLineIndexes.pop() ?? this.lineIndex - 1
     this.flushParagraph()
     this.table = { alignments, header: cells, rows: [] }
     return true
@@ -710,7 +797,7 @@ export class MarkdownRenderer {
     if (this.listItems.length === 0) {
       return
     }
-    this.nodes.push(...renderLists(this.listItems, this.footnoteDefinitions))
+    this.nodes.push(...renderLists(this.listItems, this.footnotes, this.marker))
     this.listItems = []
   }
 
@@ -718,14 +805,26 @@ export class MarkdownRenderer {
     if (this.paragraphLines.length === 0) {
       return
     }
-    this.nodes.push(renderParagraph(this.paragraphLines, this.footnoteDefinitions))
+    const firstLine = this.paragraphLineIndexes[0] ?? this.lineIndex
+    const lastLine = this.paragraphLineIndexes.at(-1) ?? this.lineIndex
+    this.pushBlock(renderParagraph(this.paragraphLines, this.footnotes), firstLine, lastLine)
     this.paragraphLines = []
+    this.paragraphLineIndexes = []
   }
 
+  // The notes are rendered before their back-links, so that a reference inside
+  // a later note also gives an earlier note its back-link.
   private renderFootnotes(): TreeNode {
-    const items = this.footnoteDefinitions.map((definition) =>
-      element(VirtualDomElements.Li, '', renderInline(definition.text, this.footnoteDefinitions)),
-    )
+    const { definitions, idPrefix } = this.footnotes
+    const contents = definitions.map((definition) => renderInline(definition.text, this.footnotes))
+    const items = contents.map((children: readonly TreeNode[], index) => {
+      if (!idPrefix) {
+        return element(VirtualDomElements.Li, '', children)
+      }
+      const number = index + 1
+      const backLink = this.footnotes.hasReference(number) ? [renderFootnoteBackLink(idPrefix, number)] : []
+      return element(VirtualDomElements.Li, '', [...children, ...backLink], { id: getFootnoteNoteId(idPrefix, number), tabIndex: -1 })
+    })
     return element(VirtualDomElements.Section, 'ClaudeFootnotes', [
       element(VirtualDomElements.Span, 'ClaudeFootnotesTitle', [textNode('Footnotes')]),
       element(VirtualDomElements.Ol, 'ClaudeFootnotesList', items),
@@ -733,6 +832,7 @@ export class MarkdownRenderer {
   }
 
   addLine(line: string): void {
+    this.lineIndex++
     if (this.code) {
       this.addCodeLine(line)
       return
@@ -749,6 +849,9 @@ export class MarkdownRenderer {
     if (quoteText !== undefined) {
       this.flushParagraph()
       this.flushList()
+      if (this.quoteLines.length === 0) {
+        this.quoteStart = this.lineIndex
+      }
       this.quoteLines.push(quoteText)
       return
     }
@@ -756,18 +859,19 @@ export class MarkdownRenderer {
     if (isFence(line)) {
       this.flush()
       this.code = []
+      this.codeStart = this.lineIndex
       this.codeLanguage = getFenceLanguage(line)
       return
     }
     const footnote = getFootnoteDefinition(line)
-    if (footnote && this.footnoteDefinitions.some((definition) => definition.id === footnote.id)) {
+    if (footnote && this.footnotes.definitions.some((definition) => definition.id === footnote.id)) {
       // Definitions are rendered in the footnotes section by finish().
       return
     }
     const heading = getHeading(line)
     if (heading) {
       this.flush()
-      this.nodes.push(renderHeading(heading, this.footnoteDefinitions))
+      this.pushBlock(renderHeading(heading, this.footnotes), this.lineIndex, this.lineIndex)
       return
     }
     const item = getListItem(line)
@@ -782,6 +886,7 @@ export class MarkdownRenderer {
     if (line.trim()) {
       this.flushList()
       this.paragraphLines.push(line)
+      this.paragraphLineIndexes.push(this.lineIndex)
       return
     }
     // A blank line ends the paragraph but not the list: the next item may continue it. Any other
@@ -793,7 +898,7 @@ export class MarkdownRenderer {
   renderBlocks(): readonly TreeNode[] {
     if (this.code) {
       // An unclosed fence while the reply is still streaming.
-      this.nodes.push(this.renderCode(this.code, this.codeLanguage))
+      this.pushBlock(this.renderCode(this.code, this.codeLanguage), this.codeStart, this.lineIndex)
       this.code = undefined
     }
     this.flushQuote()
@@ -803,7 +908,7 @@ export class MarkdownRenderer {
 
   finish(): readonly TreeNode[] {
     this.renderBlocks()
-    if (this.footnoteDefinitions.length > 0) {
+    if (this.footnotes.definitions.length > 0) {
       this.nodes.push(this.renderFootnotes())
     }
     return this.nodes

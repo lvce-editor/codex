@@ -27,9 +27,34 @@ export const planOptions: readonly PlanOption[] = [
 ]
 
 /**
+Source lines of the plan, 0-based and inclusive, such as a list item or a code
+block that was clicked in the plan.
+*/
+export interface PlanLineRange {
+  readonly firstLine: number
+  readonly lastLine: number
+}
+
+/**
+A comment on lines of the plan. It is sent with the feedback, below the quoted
+lines.
+*/
+export interface PlanComment extends PlanLineRange {
+  readonly comment: string
+  // The source text of the lines.
+  readonly quote: string
+}
+
+/**
 The plan that Claude waits for the approval of, with the choice being made.
 */
 export interface PlanCardState {
+  // The text of the comment field for the selected lines.
+  readonly commentDraft: string
+  // Whether the comment field has the focus.
+  readonly commentFocused: boolean
+  // The comments to send with the feedback, in the order they were added.
+  readonly comments: readonly PlanComment[]
   // The text of "Tell Claude what to do instead".
   readonly feedback: string
   // Whether the feedback field has the focus.
@@ -38,6 +63,8 @@ export interface PlanCardState {
   readonly focusIndex: number
   readonly pending: PendingPlan
   readonly runId: string
+  // The lines of the plan to comment on, or null.
+  readonly selection: PlanLineRange | null
   // Whether the decision is being sent.
   readonly submitting: boolean
 }
@@ -50,12 +77,24 @@ export const planFeedbackName = 'planFeedback'
 
 export const planFeedbackPlaceholder = 'Tell Claude what to do instead'
 
+export const planCommentHint = 'Select text in the plan to add comments'
+
+export const planCommentName = 'planComment'
+
+export const planCommentPlaceholder = 'Add a comment'
+
+export const planCommentSelector = '.ClaudePlanComment'
+
 export const createPlanCard = (runId: string, pending: Readonly<PendingPlan>): PlanCardState => ({
+  commentDraft: '',
+  commentFocused: false,
+  comments: [],
   feedback: '',
   feedbackFocused: false,
   focusIndex: 0,
   pending,
   runId,
+  selection: null,
   submitting: false,
 })
 

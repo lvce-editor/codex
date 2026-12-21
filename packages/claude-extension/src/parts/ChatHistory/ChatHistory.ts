@@ -1,4 +1,5 @@
 import type { ClaudeEntry } from '../ClaudeTypes/ClaudeTypes.ts'
+import type { FuzzyRange } from '../FuzzyMatch/FuzzyMatch.ts'
 import type { ForkSource } from '../MessageActions/MessageActions.ts'
 
 /**
@@ -7,6 +8,9 @@ history, like the past conversations of the Claude Code VS Code extension.
 */
 export interface ClaudeChat {
   readonly bookmarked: boolean
+  // The ids of the bookmarked answers of the chat. Missing in chats saved
+  // before response bookmarks, which have none.
+  readonly bookmarkedResponses?: readonly string[]
   readonly entries: readonly ClaudeEntry[]
   // Where a forked chat continues until it has a session of its own.
   readonly forkSource?: ForkSource
@@ -24,11 +28,20 @@ export interface ChatHistoryItem {
   readonly bookmarked: boolean
   readonly current: boolean
   readonly id: string
+  // The parts of the title that the search text matches. Missing without a filter.
+  readonly matches?: readonly FuzzyRange[]
+  // Whether a turn of the chat is running, also while another chat is shown.
+  readonly running: boolean
   readonly time: string
   readonly title: string
 }
 
 export interface ChatHistorySection {
+  // Whether the items of a collapsible section are hidden.
+  readonly collapsed?: boolean
+  // Whether the section is a group that can be folded, such as the archived
+  // sessions. Its header is a button then.
+  readonly collapsible?: boolean
   readonly items: readonly ChatHistoryItem[]
   readonly title: string
 }
@@ -58,6 +71,12 @@ export const minuteMs = 60_000
 export const hourMs = 60 * minuteMs
 
 export const dayMs = 24 * hourMs
+
+/**
+Chats that were last used longer ago than this are archived, unless they are
+bookmarked or open.
+*/
+export const archiveAfterMs = 14 * dayMs
 
 export interface ListedChat {
   readonly chat: ClaudeChat

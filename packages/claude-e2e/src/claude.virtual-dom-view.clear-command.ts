@@ -16,8 +16,9 @@ export const test: Test = async ({ Command, expect, KeyBoard, Locator }) => {
   const emptyTitle = Locator('.ClaudeEmptyTitle')
   const historyItems = Locator('.ClaudeHistoryItem')
   const titles = Locator('.ClaudeHistoryItemTitle')
-  const firstTitle = titles.nth(0)
-  const secondTitle = titles.nth(1)
+  // The open chat, which is empty after /clear, is listed first.
+  const firstTitle = titles.nth(1)
+  const secondTitle = titles.nth(2)
 
   await submitPrompt(Command, 'First chat')
   await expect(outputs).toHaveText('Mock Claude received: First chat')
@@ -54,7 +55,7 @@ export const test: Test = async ({ Command, expect, KeyBoard, Locator }) => {
 
   // The cleared chats stay available in the session history.
   await clickButton(Command, 'toggleHistory')
-  await expect(historyItems).toHaveCount(2)
+  await expect(historyItems).toHaveCount(3)
   await expect(firstTitle).toHaveText('Second chat')
   await expect(secondTitle).toHaveText('First chat')
 }

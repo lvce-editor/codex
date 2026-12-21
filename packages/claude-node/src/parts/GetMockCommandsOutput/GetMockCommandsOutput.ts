@@ -1,34 +1,13 @@
 import type { MockClaudeData } from '../ClaudeTypes/ClaudeTypes.ts'
-import { getString } from '../GetString/GetString.ts'
-import { isRecord } from '../StreamJsonParser/StreamJsonParser.ts'
-
-const getInitializeRequestId = (input: string): string | undefined => {
-  for (const line of input.split('\n')) {
-    let event: unknown
-    try {
-      event = JSON.parse(line)
-    } catch {
-      continue
-    }
-    if (
-      isRecord(event) &&
-      getString(event, 'type') === 'control_request' &&
-      isRecord(event.request) &&
-      getString(event.request, 'subtype') === 'initialize'
-    ) {
-      return getString(event, 'request_id')
-    }
-  }
-  return undefined
-}
+import { getControlRequestId } from '../GetControlRequestId/GetControlRequestId.ts'
 
 /**
 Returns what the mock CLI writes for an initialize control request on stdin:
-the control response with the commands of the mock data. Returns undefined
-when the input has no initialize request.
+the control response with the commands, version, models and output styles
+of the mock data. Returns undefined when the input has no initialize request.
 */
 export const getMockCommandsOutput = (data: Readonly<MockClaudeData>, input: string): string | undefined => {
-  const requestId = getInitializeRequestId(input)
+  const requestId = getControlRequestId(input, 'initialize')
   if (requestId === undefined) {
     return undefined
   }
@@ -36,7 +15,13 @@ export const getMockCommandsOutput = (data: Readonly<MockClaudeData>, input: str
     ? { error: data.commandsError, request_id: requestId, subtype: 'error' }
     : {
         request_id: requestId,
-        response: data.commands ? { commands: data.commands } : {},
+        response: {
+          ...(data.commands && { commands: data.commands }),
+          ...(data.version && { claude_code_version: data.version }),
+          ...(data.models && { models: data.models }),
+          ...(data.outputStyle && { output_style: data.outputStyle }),
+          ...(data.outputStyles && { available_output_styles: data.outputStyles }),
+        },
         subtype: 'success',
       }
   return `${JSON.stringify({ response, type: 'control_response' })}\n`

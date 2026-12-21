@@ -4,8 +4,11 @@ import { expect, test } from '@jest/globals'
 import { VirtualDomElements } from '@lvce-editor/virtual-dom-worker'
 import type { ClaudeEntry } from '../src/parts/ClaudeTypes/ClaudeTypes.ts'
 import type { ClaudeViewState } from '../src/parts/Render/Render.ts'
+import { openedAddMenu } from '../src/parts/Attachments/Attachments.ts'
 import { formatDateLabel } from '../src/parts/FormatDateLabel/FormatDateLabel.ts'
 import { createInitialState } from '../src/parts/InitialState/InitialState.ts'
+import { createPermissionCard } from '../src/parts/PermissionCard/PermissionCard.ts'
+import { createQuestionForm } from '../src/parts/QuestionForm/QuestionForm.ts'
 import { render } from '../src/parts/Render/Render.ts'
 
 const findByClass = (state: Readonly<ClaudeViewState>, className: string): readonly Record<string, unknown>[] =>
@@ -57,7 +60,36 @@ test('hides the recent sessions without sessions and while the session history i
     savedSessions: [{ bookmarked: false, entries: [], id: 'session:a', sessionId: 'a', title: 'A', updatedAt: Date.now() }],
   }
   expect(findByClass(state, 'ClaudeRecentSessions')).toHaveLength(0)
-  expect(findByClass(state, 'ClaudeHistoryItem')).toHaveLength(1)
+  // The open chat, which is still empty, and the saved session.
+  expect(findByClass(state, 'ClaudeHistoryItem')).toHaveLength(2)
+})
+
+test('lists the empty open chat as Untitled and keeps the empty text beneath it', () => {
+  const state: ClaudeViewState = { ...createInitialState(), historyVisible: true }
+
+  expect(findByClass(state, 'ClaudeHistoryItemCurrent')).toEqual([
+    expect.objectContaining({
+      ariaCurrent: 'true',
+      className: 'ClaudeMenuItem ClaudeHistoryItem ClaudeHistoryItemCurrent ClaudeMenuItemSelected ClaudeHistoryItemSelected',
+      name: 'history:current',
+    }),
+  ])
+  expect(getTexts(state)).toEqual(expect.arrayContaining(['Untitled', 'now', 'No previous chats']))
+  expect(findByClass(state, 'ClaudeHistoryEmpty')).toHaveLength(1)
+})
+
+test('hides the empty text once another chat is listed', () => {
+  const now = 1_800_000_000_000
+  const state: ClaudeViewState = { ...createInitialState(), history: searchableHistory(now), historyVisible: true }
+
+  expect(findByClass(state, 'ClaudeHistoryEmpty')).toHaveLength(0)
+  expect(getTexts(state)).not.toContain('No previous chats')
+})
+
+test('shows the loading text beneath the open chat while the saved sessions load', () => {
+  const state: ClaudeViewState = { ...createInitialState(), historyVisible: true, loadingSessions: true }
+
+  expect(getTexts(state)).toEqual(expect.arrayContaining(['Untitled', 'Loading sessions…']))
 })
 
 const getHeaderTitleNode = (state: Readonly<ClaudeViewState>): Record<string, unknown> | undefined => {
@@ -120,6 +152,7 @@ test('renders markdown text, tool calls and a stop button while running', () => 
         status: 'running',
       },
     ],
+    settings: { ...createInitialState().settings, spinnerVerbs: ['Testing'] },
   }
 
   expect(findByClass(state, 'ClaudeAssistantText')).toHaveLength(2)
@@ -130,12 +163,13 @@ test('renders markdown text, tool calls and a stop button while running', () => 
   )
   expect(findByClass(state, 'ClaudeMarkdownHeading')).toHaveLength(1)
   expect(findByClass(state, 'ClaudeInlineCode')).toHaveLength(1)
+  // Plain answer text has no bullet, not even while it streams: the run status row shows progress.
   expect(findByClass(state, 'ClaudeAssistantText')[1]).toEqual(
     expect.objectContaining({
-      className: expect.stringContaining('ClaudeDotProgress'),
+      className: 'ClaudeAssistantText',
     }),
   )
-  expect(getTexts(state)).toEqual(expect.arrayContaining(['Explain', 'Checking files', 'Bash', 'ls -la', 'a.txt', 'Result', 'Running…', 'Stop']))
+  expect(getTexts(state)).toEqual(expect.arrayContaining(['Explain', 'Checking files', 'Bash', 'ls -la', 'a.txt', 'Result', 'Testing…', 'Stop']))
   expect(findByClass(state, 'ClaudeStopButton')[0]).toEqual(expect.objectContaining({ ariaLabel: 'Stop', name: 'stop' }))
   expect(findByClass(state, 'ClaudeSubmitButton')).toHaveLength(0)
   expect(findByClass(state, 'ClaudeEmptyTitle')).toHaveLength(0)
@@ -159,7 +193,14 @@ test('renders run errors', () => {
     ],
   }
 
-  expect(getTexts(state)).toEqual(expect.arrayContaining(['Failed', 'Claude Code is not logged in.', 'Not logged in · Please run /login']))
+  // One error row: the message of the CLI first, the friendly text as a hint,
+  // and no separate Failed label.
+  const texts = getTexts(state)
+  expect(texts).toEqual(expect.arrayContaining(['Not logged in · Please run /login', 'Claude Code is not logged in.', 'Copy error', 'Try again']))
+  expect(texts.indexOf('Not logged in · Please run /login')).toBeLessThan(texts.indexOf('Claude Code is not logged in.'))
+  expect(texts).not.toContain('Failed')
+  expect(findByClass(state, 'ClaudeRunStatus')).toHaveLength(0)
+  expect(findByClass(state, 'ClaudeErrorRow')).toHaveLength(1)
   expect(findByClass(state, 'ClaudeEntryError-notLoggedIn')).toHaveLength(1)
 })
 
@@ -225,7 +266,7 @@ test('renders the usage warning links inline and attached to the composer', () =
   const nodes = render(state)
   const classNames = nodes.map((node) => node.className)
   const warningIndex = classNames.indexOf('ClaudeUsageWarning')
-  const composerIndex = classNames.indexOf('ClaudeComposer')
+  const composerIndex = classNames.findIndex((className) => typeof className === 'string' && className.split(' ').includes('ClaudeComposer'))
 
   expect(findByClass(state, 'ClaudeUsageWarningSeparator')).toHaveLength(2)
   expect(findByClass(state, 'ClaudeUsageWarningBody')).toHaveLength(1)
@@ -234,7 +275,14 @@ test('renders the usage warning links inline and attached to the composer', () =
   expect(
     classNames
       .slice(warningIndex + 1, composerIndex)
-      .every((className) => typeof className !== 'string' || className.startsWith('ClaudeUsageWarning') || className === 'ClaudeVisuallyHidden'),
+      // Only the empty slots of the parts that are not shown come in between.
+      .every(
+        (className) =>
+          typeof className !== 'string' ||
+          className.startsWith('ClaudeUsageWarning') ||
+          className === 'ClaudeVisuallyHidden' ||
+          className === 'ClaudeSlot',
+      ),
   ).toBe(true)
 })
 
@@ -413,6 +461,18 @@ test('renders the Modes button with the chosen mode', () => {
   expect(findByClass(state, 'ClaudePermissionMenu')).toHaveLength(0)
 })
 
+const getComposerClassName = (selectedPermissionMode: string): unknown =>
+  findByClass({ ...createInitialState(), selectedPermissionMode }, 'ClaudeComposer')[0].className
+
+test('marks the composer with the current mode, so that its outline takes the color of the mode', () => {
+  expect(getComposerClassName('manual')).toBe('ClaudeComposer ClaudeComposer-manual')
+  expect(getComposerClassName('acceptEdits')).toBe('ClaudeComposer ClaudeComposer-acceptEdits')
+  expect(getComposerClassName('plan')).toBe('ClaudeComposer ClaudeComposer-plan')
+  expect(getComposerClassName('auto')).toBe('ClaudeComposer ClaudeComposer-auto')
+  // Without a choice, the composer shows the default mode.
+  expect(getComposerClassName('')).toBe('ClaudeComposer ClaudeComposer-auto')
+})
+
 test('renders the Modes menu with the highlighted and checked items', () => {
   const state: ClaudeViewState = {
     ...createInitialState(),
@@ -422,7 +482,8 @@ test('renders the Modes menu with the highlighted and checked items', () => {
 
   expect(findByClass(state, 'ClaudePermissionMenu')).toEqual([expect.objectContaining({ ariaLabel: 'Mode', role: 'menu' })])
   expect(findByClass(state, 'ClaudePermissionMenuTitle')).toHaveLength(1)
-  expect(getTexts(state)).toEqual(expect.arrayContaining(['Mode', '⇧', ' + ', 'tab', ' to switch', 'Manual', 'Accept edits', 'Plan', 'Auto']))
+  expect(getTexts(state)).toEqual(expect.arrayContaining(['Mode', 'Shift', 'Tab', 'to switch', 'Manual', 'Accept edits', 'Plan', 'Auto']))
+  expect(findByClass(state, 'ClaudePermissionMenuHint')).toEqual([expect.objectContaining({ ariaLabel: 'Shift+Tab to switch' })])
   expect(findByClass(state, 'ClaudeKey')).toEqual([
     expect.objectContaining({ type: VirtualDomElements.Kbd }),
     expect.objectContaining({ type: VirtualDomElements.Kbd }),
@@ -440,12 +501,12 @@ test('renders an icon for each mode, like the Claude Code extension', () => {
   const icons = findByClass(state, 'ClaudePermissionIcon').map((node: Readonly<Record<string, unknown>>) => node.className)
 
   // The Mode button shows the icon of the chosen mode, followed by the menu
-  // items.
+  // items in the layer of the menus, which is the last child of the composer.
   expect(icons).toEqual([
+    'ClaudePermissionIcon ClaudePermissionIcon-auto',
     'ClaudePermissionIcon ClaudePermissionIcon-manual',
     'ClaudePermissionIcon ClaudePermissionIcon-acceptEdits',
     'ClaudePermissionIcon ClaudePermissionIcon-plan',
-    'ClaudePermissionIcon ClaudePermissionIcon-auto',
     'ClaudePermissionIcon ClaudePermissionIcon-auto',
   ])
   expect(findByClass(state, 'ClaudePermissionIcon')[0]).toEqual(expect.objectContaining({ ariaHidden: true, childCount: 0 }))
@@ -595,9 +656,14 @@ test('describes the Mode button with the mode and how to change it', () => {
   expect(findByClass(state, 'ClaudePermissionButton')).toEqual([
     expect.objectContaining({
       ariaLabel: 'Mode: Auto. Runs what it judges lower-risk, blocks the rest, rarely asks. Click to change, or press Shift+Tab to switch.',
-      title: 'Runs what it judges lower-risk, blocks the rest, rarely asks. Click to change, or press Shift+Tab to switch.',
     }),
   ])
+  // The description is the tooltip of the button, shown on hover and focus.
+  expect(render(state)).toContainEqual(
+    expect.objectContaining({
+      'data-tooltip': 'Runs what it judges lower-risk, blocks the rest, rarely asks. Click to change, or press Shift+Tab to switch.',
+    }),
+  )
 })
 
 test('renders the add button, its menu and attached files', () => {
@@ -628,6 +694,9 @@ test('renders the add button, its menu and attached files', () => {
     expect.objectContaining({ name: 'addMenu:mentionFile', role: 'menuitem' }),
   ])
   expect(findByClass(open, 'ClaudeAddMenuItemSelected')).toEqual([expect.objectContaining({ name: 'addMenu:mentionFile' })])
+  // Each item has a secondary text that says where the file comes from.
+  expect(findByClass(open, 'ClaudeAddMenuItemDescription')).toHaveLength(2)
+  expect(getTexts(open)).toEqual(expect.arrayContaining(['Attach file', 'From your computer', 'Mention file', 'From this project']))
   expect(findByClass(open, 'ClaudeAddButton')[0]).toEqual(expect.objectContaining({ ariaExpanded: true }))
   expect(findByClass(open, 'ClaudeAttachmentLabel')).toEqual([
     expect.objectContaining({ title: 'src/main.ts' }),
@@ -644,6 +713,15 @@ test('renders the add button, its menu and attached files', () => {
     }),
   ])
   expect(getTexts(open)).toEqual(expect.arrayContaining(['Attach file', 'Mention file', 'main.ts']))
+})
+
+test('renders the opened add menu without a highlighted item', () => {
+  const state: ClaudeViewState = { ...createInitialState(), addMenu: openedAddMenu }
+  const menu = findByClass(state, 'ClaudeAddMenu')
+  expect(menu).toHaveLength(1)
+  expect(menu[0]).not.toHaveProperty('ariaActivedescendant')
+  expect(findByClass(state, 'ClaudeAddMenuItem')).toHaveLength(2)
+  expect(findByClass(state, 'ClaudeAddMenuItemSelected')).toHaveLength(0)
 })
 
 test('highlights the add button while its file picker is open', () => {
@@ -779,8 +857,15 @@ test('renders saved sessions of the Claude CLI in the session history', () => {
   const nodes = render(state, now)
   expect(nodes).toContainEqual(
     expect.objectContaining({
-      className: 'ClaudeHistoryItem ClaudeHistoryItemSelected',
+      className: 'ClaudeMenuItem ClaudeHistoryItem',
       name: 'history:session:remote-1',
+    }),
+  )
+  // The open chat is the first row and the one that Enter resumes.
+  expect(nodes).toContainEqual(
+    expect.objectContaining({
+      className: 'ClaudeMenuItem ClaudeHistoryItem ClaudeHistoryItemCurrent ClaudeMenuItemSelected ClaudeHistoryItemSelected',
+      name: 'history:current',
     }),
   )
   expect(getTexts(state)).toEqual(expect.arrayContaining(['Remote session', 'Recent']))
@@ -826,17 +911,17 @@ test('renders bookmarked and recent chats in the session history', () => {
   const items = nodes.filter((node) => typeof node.className === 'string' && node.className.split(' ').includes('ClaudeHistoryItem'))
   expect(items).toEqual([
     expect.objectContaining({
-      className: 'ClaudeHistoryItem ClaudeHistoryItemBookmarked ClaudeHistoryItemSelected',
+      className: 'ClaudeMenuItem ClaudeHistoryItem ClaudeHistoryItemBookmarked ClaudeMenuItemSelected ClaudeHistoryItemSelected',
       name: 'history:chat-2',
       role: 'menuitem',
     }),
     expect.objectContaining({
       ariaCurrent: 'true',
-      className: 'ClaudeHistoryItem ClaudeHistoryItemCurrent',
+      className: 'ClaudeMenuItem ClaudeHistoryItem ClaudeHistoryItemCurrent',
       name: 'history:current',
     }),
     expect.objectContaining({
-      className: 'ClaudeHistoryItem',
+      className: 'ClaudeMenuItem ClaudeHistoryItem',
       name: 'history:chat-1',
     }),
   ])
@@ -888,9 +973,27 @@ test('filters the session history by title, ignoring case and surrounding spaces
   const state: ClaudeViewState = { ...createInitialState(), history: searchableHistory(now), historyFilter: '  FLAKY ', historyVisible: true }
 
   expect(findByClass(state, 'ClaudeHistoryItem')).toHaveLength(1)
-  expect(getTexts(state)).toContain('Fix flaky login')
+  // The matched part is emphasized in its own span, the rest is plain text.
+  expect(getTexts(state)).toEqual(expect.arrayContaining(['Fix ', 'flaky', ' login']))
   expect(getTexts(state)).not.toContain('README outline')
   expect(getTexts(state)).not.toContain('No sessions found')
+})
+
+test('emphasizes the matched part of each title only', () => {
+  const now = 1_800_000_000_000
+  const state: ClaudeViewState = { ...createInitialState(), history: searchableHistory(now), historyFilter: 'login', historyVisible: true }
+
+  expect(findByClass(state, 'ClaudeHistoryItemMatch')).toEqual([expect.objectContaining({ childCount: 1, className: 'ClaudeHistoryItemMatch' })])
+  expect(getTexts(state)).toEqual(expect.arrayContaining(['Fix flaky ', 'login']))
+  expect(getTexts(state)).not.toContain('Fix flaky login')
+})
+
+test('keeps a title without a filter as one plain span', () => {
+  const now = 1_800_000_000_000
+  const state: ClaudeViewState = { ...createInitialState(), history: searchableHistory(now), historyVisible: true }
+
+  expect(findByClass(state, 'ClaudeHistoryItemMatch')).toHaveLength(0)
+  expect(getTexts(state)).toContain('Fix flaky login')
 })
 
 test('says when no session title matches the filter', () => {
@@ -916,10 +1019,10 @@ test('highlights the session that Enter resumes, clamped to the sessions shown',
     findByClass(state, 'ClaudeHistoryItemSelected').map((node: Readonly<Record<string, unknown>>) => String(node.name))
 
   const first: ClaudeViewState = { ...createInitialState(), history: searchableHistory(now), historyVisible: true }
-  expect(highlighted(first)).toEqual(['history:login'])
+  expect(highlighted(first)).toEqual(['history:current'])
 
   const second: ClaudeViewState = { ...first, historySelectedIndex: 1 }
-  expect(highlighted(second)).toEqual(['history:outline'])
+  expect(highlighted(second)).toEqual(['history:login'])
 
   const pastEnd: ClaudeViewState = { ...first, historySelectedIndex: 99 }
   expect(highlighted(pastEnd)).toEqual(['history:sum'])
@@ -950,14 +1053,22 @@ test('renders each prompt as the first child of its own turn so it can stay stic
   expect(entryIndexes).toHaveLength(2)
   for (const [turn, index] of entryIndexes.entries()) {
     const prompt = turn === 0 ? 'First' : 'Second'
+    // The row holds the message actions button left of the prompt box.
     expect(nodes[index + 1]).toEqual(
       expect.objectContaining({
         childCount: 2,
+        className: 'ClaudeUserMessageRow',
+      }),
+    )
+    expect(nodes[index + 2]).toEqual(expect.objectContaining({ className: 'ClaudeMessageActionsButton' }))
+    expect(nodes[index + 3]).toEqual(
+      expect.objectContaining({
+        childCount: 1,
         className: 'ClaudeUserMessage',
       }),
     )
-    expect(nodes[index + 2]).toEqual(expect.objectContaining({ className: 'ClaudeUserMessageText' }))
-    expect(nodes[index + 3]).toEqual(expect.objectContaining({ text: prompt }))
+    expect(nodes[index + 4]).toEqual(expect.objectContaining({ className: 'ClaudeUserMessageText' }))
+    expect(nodes[index + 5]).toEqual(expect.objectContaining({ text: prompt }))
   }
 })
 
@@ -998,8 +1109,9 @@ test('renders the date between wavy lines before the first prompt of each day', 
     // The separator is a sibling of the turn, outside its sticky prompt.
     expect(hasClass(index + 5, 'ClaudeEntry')).toBe(true)
   }
-  expect(nodes[separatorIndexes[0] + 8]).toEqual(expect.objectContaining({ text: 'First' }))
-  expect(nodes[separatorIndexes[1] + 8]).toEqual(expect.objectContaining({ text: 'Third' }))
+  // The prompt text follows the row, its button and the prompt box.
+  expect(nodes[separatorIndexes[0] + 10]).toEqual(expect.objectContaining({ text: 'First' }))
+  expect(nodes[separatorIndexes[1] + 10]).toEqual(expect.objectContaining({ text: 'Third' }))
   const transcript = findByClass(state, 'ClaudeTranscript')[0]
   // Two separators, three turns and the end of the transcript.
   expect(transcript).toEqual(expect.objectContaining({ childCount: 6 }))
@@ -1025,9 +1137,9 @@ test('renders a message actions button on each prompt', () => {
     expect.objectContaining({
       ariaExpanded: false,
       ariaHasPopup: 'menu',
-      ariaLabel: 'Message actions',
+      ariaLabel: 'Fork or rewind',
       name: 'messageActions:turn-1',
-      title: 'Message actions',
+      title: 'Fork or rewind',
     }),
     expect.objectContaining({ name: 'messageActions:turn-2' }),
   ])
@@ -1051,7 +1163,7 @@ test('renders the message actions menu of a prompt', () => {
   expect(findByClass(state, 'ClaudeMessageActionsMenu')).toEqual([
     expect.objectContaining({
       ariaActivedescendant: 'ClaudeMessageActionsItem-rewind',
-      ariaLabel: 'Message actions',
+      ariaLabel: 'Fork or rewind',
       role: 'menu',
     }),
   ])
@@ -1069,7 +1181,7 @@ test('renders the message actions menu of a prompt', () => {
     }),
     expect.objectContaining({
       ariaDisabled: false,
-      className: 'ClaudeMessageActionsItem ClaudeMessageActionsItemSelected',
+      className: 'ClaudeMenuItem ClaudeMessageActionsItem ClaudeMenuItemSelected ClaudeMessageActionsItemSelected',
       name: 'messageAction:rewind:turn-2',
     }),
     expect.objectContaining({
@@ -1078,6 +1190,34 @@ test('renders the message actions menu of a prompt', () => {
     }),
   ])
   expect(getTexts(state)).toEqual(expect.arrayContaining(['Fork session from here', 'Rewind code to here', 'Fork session and rewind code']))
+})
+
+test('separates forking from rewinding in the message actions menu', () => {
+  const state: ClaudeViewState = {
+    ...createInitialState(),
+    entries: [createTurnWithIds('turn-1', 'First'), createTurnWithIds('turn-2', 'Second')],
+    messageMenu: { entryId: 'turn-2', selectedIndex: -1 },
+  }
+
+  const menu = findByClass(state, 'ClaudeMessageActionsMenu')[0] as Readonly<{ childCount: number }>
+  expect(menu.childCount).toBe(4)
+  expect(findByClass(state, 'ClaudeMessageActionsSeparator')).toEqual([expect.objectContaining({ role: 'separator' })])
+  expect(findByClass(state, 'ClaudeMessageActionsItem').map((node: Readonly<Record<string, unknown>>) => node.name)).toEqual([
+    'messageAction:fork:turn-2',
+    'messageAction:rewind:turn-2',
+    'messageAction:forkAndRewind:turn-2',
+  ])
+})
+
+test('highlights no message action when the menu opens', () => {
+  const state: ClaudeViewState = {
+    ...createInitialState(),
+    entries: [createTurnWithIds('turn-1', 'First'), createTurnWithIds('turn-2', 'Second')],
+    messageMenu: { entryId: 'turn-2', selectedIndex: -1 },
+  }
+
+  expect(findByClass(state, 'ClaudeMessageActionsItemSelected')).toHaveLength(0)
+  expect(findByClass(state, 'ClaudeMessageActionsMenu')).toEqual([expect.objectContaining({ ariaActivedescendant: '' })])
 })
 
 test('disables message actions without the ids from the Claude CLI or while running', () => {
@@ -1108,18 +1248,52 @@ test('renders the / menu with its sections while the prompt is a slash', () => {
   expect(getTexts(state)).toEqual(
     expect.arrayContaining([
       'Context',
-      'Attach file…',
-      'Mention file from this project…',
+      'Attach file',
+      'Mention file from this project',
+      'Session',
       'Rewind',
       'Clear session',
       'Model',
       'Switch model',
-      'Mode',
       'Modes',
+      'Account',
       'Support',
     ]),
   )
   expect(findByClass(state, 'ClaudeSlashItemSelected')).toHaveLength(1)
+})
+
+test('separates the sections of the / menu with a line, like in the Claude Code VS Code extension', () => {
+  const state: ClaudeViewState = { ...createInitialState(), prompt: '/' }
+  const nodes = render(state)
+  const classNames = nodes.map((node) => node.className)
+  const menuIndex = classNames.indexOf('ClaudeMenu ClaudeSlashMenu')
+  const headersAfterSeparators = classNames.filter((_className, index) => index > 0 && classNames[index - 1] === 'ClaudeSlashSeparator')
+
+  expect(findByClass(state, 'ClaudeSlashSection')).toHaveLength(7)
+  expect(findByClass(state, 'ClaudeSlashSeparator')).toEqual(Array.from({ length: 6 }, () => expect.objectContaining({ role: 'separator' })))
+  // The first section has no line above it, and every line is followed by the
+  // header of the next section.
+  expect(classNames[menuIndex + 1]).toBe('ClaudeSlashSection')
+  expect(headersAfterSeparators).toHaveLength(6)
+  expect(new Set(headersAfterSeparators)).toEqual(new Set(['ClaudeSlashSection']))
+})
+
+test('shows a flat list without section headers while a query is typed', () => {
+  const state: ClaudeViewState = { ...createInitialState(), prompt: '/rewind' }
+
+  expect(findByClass(state, 'ClaudeSlashSection')).toHaveLength(0)
+  expect(findByClass(state, 'ClaudeSlashSeparator')).toHaveLength(0)
+  expect(getTexts(state)).toEqual(expect.arrayContaining(['Rewind', 'Code and conversation']))
+  expect(getTexts(state)).not.toContain('Context')
+})
+
+test('shows the sections of the / menu for a bare slash', () => {
+  const state: ClaudeViewState = { ...createInitialState(), prompt: '/' }
+
+  // Without commands of the CLI, the Slash commands section is not shown.
+  expect(findByClass(state, 'ClaudeSlashSection')).toHaveLength(7)
+  expect(findByClass(state, 'ClaudeSlashSeparator')).toHaveLength(6)
 })
 
 test('renders the / menu only for a prompt that matches a command', () => {
@@ -1129,7 +1303,7 @@ test('renders the / menu only for a prompt that matches a command', () => {
       {
         ...createInitialState(),
         prompt: '/',
-        slashMenu: { dismissedPrompt: '/', selectedIndex: 0 },
+        slashMenu: { dismissedPrompt: '/', openedByButton: false, selectedIndex: 0 },
       },
       'ClaudeSlashMenu',
     ),
@@ -1390,14 +1564,14 @@ test('renders a TodoWrite call without todos as a generic tool card', () => {
 
   expect(findByClass(state, 'ClaudeTodoCall')).toHaveLength(0)
   expect(findByClass(state, 'ClaudeToolCall')).toHaveLength(1)
-  expect(getTexts(state)).toEqual(expect.arrayContaining(['TodoWrite', 'Todos have been modified successfully']))
+  expect(getTexts(state)).toEqual(expect.arrayContaining(['Update todos', 'Todos have been modified successfully']))
 })
 
 test('renders a TodoWrite call with streaming input as a generic tool card', () => {
   const state = renderTodoWrite('{"todos": [{"content"', 'running', '')
 
   expect(findByClass(state, 'ClaudeTodoCall')).toHaveLength(0)
-  expect(getTexts(state)).toContain('TodoWrite')
+  expect(getTexts(state)).toContain('Update todos')
 })
 
 test('renders a failed TodoWrite call with its error', () => {
@@ -1417,22 +1591,98 @@ test('disables the send button while the prompt is empty or only whitespace', ()
 
 test('enables the send button once the prompt has text', () => {
   const state: ClaudeViewState = { ...createInitialState(), prompt: ' a ' }
+  const [send] = findByClass(state, 'ClaudeSendButton')
 
-  expect(findByClass(state, 'ClaudeSendButton')[0].disabled).toBeUndefined()
+  expect(send.disabled).toBeUndefined()
+  // An explicit false clears aria-disabled, which the renderer would otherwise keep as "true".
+  expect(send).toEqual(expect.objectContaining({ ariaDisabled: false }))
 })
 
-test('shows a spinner, the label and the elapsed time while a turn runs', () => {
+test('shows a spinner, the verb and the elapsed time while a turn runs', () => {
   const state: ClaudeViewState = {
     ...createInitialState(),
     activeRunId: 'turn-1',
     entries: [{ ...createTurn('turn-1', 'Slow'), createdAt: Date.now() - 65_000, status: 'running' }],
+    settings: { ...createInitialState().settings, spinnerVerbs: ['Testing'] },
   }
 
   expect(findByClass(state, 'ClaudeRunStatusRow')).toHaveLength(1)
   expect(findByClass(state, 'ClaudeRunSpinner')).toHaveLength(1)
   expect(findByClass(state, 'ClaudeRunStatus')).toHaveLength(1)
   expect(findByClass(state, 'ClaudeRunElapsed')).toHaveLength(1)
-  expect(getTexts(state)).toEqual(expect.arrayContaining(['Running…', '1m 5s']))
+  expect(getTexts(state)).toEqual(expect.arrayContaining(['Testing…', '1m 5s']))
+  expect(getTexts(state)).not.toContain('Running…')
+})
+
+const pendingQuestion = {
+  questions: [{ header: '', multiSelect: false, options: [{ description: '', label: 'Yes' }], question: 'Continue?' }],
+  requestId: 'request-1',
+  toolUseId: 'tool-1',
+}
+
+const createWaitingState = (submitting = false): ClaudeViewState => {
+  const state = createInitialState()
+  return {
+    ...state,
+    activeRunId: 'turn-1',
+    entries: [
+      {
+        ...createTurn('turn-1', 'Ask'),
+        blocks: [
+          { id: 'tool-1', input: '{}', name: 'AskUserQuestion', result: '', status: 'running', type: 'tool' },
+          { id: 'tool-2', input: '{}', name: 'Read', result: '', status: 'running', type: 'tool' },
+        ],
+        createdAt: Date.now() - 65_000,
+        status: 'running',
+      },
+    ],
+    question: { ...createQuestionForm('turn-1', pendingQuestion), submitting },
+  }
+}
+
+test('shows a pending ring and no spinner or timer while a turn waits for the user', () => {
+  const state = createWaitingState()
+  const tools = findByClass(state, 'ClaudeToolCall')
+
+  expect(tools).toHaveLength(2)
+  expect(String(tools[0].className).split(' ')).toContain('ClaudeDotPending')
+  expect(String(tools[0].className).split(' ')).not.toContain('ClaudeDotProgress')
+  // Another running tool of the turn keeps its blinking dot.
+  expect(String(tools[1].className).split(' ')).toContain('ClaudeDotProgress')
+  expect(findByClass(state, 'ClaudeRunStatusRow')).toHaveLength(0)
+  expect(findByClass(state, 'ClaudeRunSpinner')).toHaveLength(0)
+  expect(findByClass(state, 'ClaudeRunElapsed')).toHaveLength(0)
+})
+
+test('shows the spinner again while the answer is being sent', () => {
+  const state = createWaitingState(true)
+  const tools = findByClass(state, 'ClaudeToolCall')
+
+  expect(String(tools[0].className).split(' ')).toContain('ClaudeDotProgress')
+  expect(findByClass(state, 'ClaudeDotPending')).toHaveLength(0)
+  expect(findByClass(state, 'ClaudeRunStatusRow')).toHaveLength(1)
+})
+
+test('shows a pending ring on an Edit that waits for its permission', () => {
+  const base = createWaitingState()
+  const input = JSON.stringify({ file_path: '/test/math.js', new_string: 'b', old_string: 'a' })
+  const state: ClaudeViewState = {
+    ...base,
+    entries: [{ ...base.entries[0], blocks: [{ id: 'tool-3', input, name: 'Edit', result: '', status: 'running', type: 'tool' }] }],
+    permission: createPermissionCard('turn-1', {
+      description: '',
+      filePath: '/test/math.js',
+      input: { file_path: '/test/math.js', new_string: 'b', old_string: 'a' },
+      requestId: 'request-2',
+      suggestions: [],
+      toolName: 'Edit',
+      toolUseId: 'tool-3',
+    }),
+    question: null,
+  }
+
+  expect(findByClass(state, 'ClaudeDotPending')).toHaveLength(1)
+  expect(findByClass(state, 'ClaudeRunStatusRow')).toHaveLength(0)
 })
 
 test('shows no label after a successful turn and keeps the labels of stopped and failed turns', () => {
@@ -1457,7 +1707,8 @@ test('renders the time of a prompt and of its answer when claude.showMessageTime
     ...createInitialState(),
     entries: [{ ...createTurn('turn-1', 'First'), createdAt: decTenFifteenThirtyEight }],
   }
-  expect(findByClass(state, 'ClaudeMessageTimePrompt')).toHaveLength(1)
+  // The time is in the response footer, under the answer, not under the prompt.
+  expect(findByClass(state, 'ClaudeMessageTimePrompt')).toHaveLength(0)
   expect(findByClass(state, 'ClaudeMessageTimeAnswer')).toHaveLength(1)
 
   const hidden: ClaudeViewState = {
@@ -1476,13 +1727,26 @@ test('renders no time for an entry without a valid time', () => {
   expect(getTexts(state).some((text) => text.includes('Invalid'))).toBe(false)
 })
 
-test('renders the time of a prompt but not of an answer that is still running', () => {
+test('renders no time while the answer is still running, the footer appears once it finished', () => {
   const state: ClaudeViewState = {
     ...createInitialState(),
     entries: [{ ...createTurn('turn-1', 'First'), createdAt: decTenFifteenThirtyEight, status: 'running' }],
   }
-  expect(findByClass(state, 'ClaudeMessageTimePrompt')).toHaveLength(1)
-  expect(findByClass(state, 'ClaudeMessageTimeAnswer')).toHaveLength(0)
+  expect(findByClass(state, 'ClaudeMessageTime')).toHaveLength(0)
+  expect(findByClass(state, 'ClaudeResponseFooter')).toHaveLength(0)
+})
+
+test('renders plain answer text without the timeline bullet class', () => {
+  const state: ClaudeViewState = {
+    ...createInitialState(),
+    entries: [createTurn('turn-1', 'First')],
+  }
+  const texts = findByClass(state, 'ClaudeAssistantText')
+  expect(texts.length).toBeGreaterThan(0)
+  for (const text of texts) {
+    expect(text.className).toBe('ClaudeAssistantText')
+  }
+  expect(findByClass(state, 'ClaudeTimelineItem')).toHaveLength(0)
 })
 
 test('renders a copy button under a finished answer, also when it failed or was stopped', () => {
@@ -1535,4 +1799,254 @@ test('renders the copy button and the time of the answer in one row', () => {
   expect(
     nodes.slice(footerIndex).find((node) => typeof node.className === 'string' && node.className.includes('ClaudeMessageTimeAnswer')),
   ).toBeDefined()
+})
+
+const getTextAfterClass = (state: Readonly<ClaudeViewState>, className: string): unknown => {
+  const nodes = render(state, 0)
+  const index = nodes.findIndex((node) => node.className === className)
+  return index === -1 ? undefined : (nodes[index + 1] as { readonly text?: unknown }).text
+}
+
+const createChangedLinesState = (input: Readonly<Record<string, unknown>>): ClaudeViewState => ({
+  ...createInitialState(),
+  entries: [
+    {
+      blocks: [{ id: 'tool-1', input: JSON.stringify(input), name: 'Edit', result: 'ok', status: 'done', type: 'tool' }],
+      error: '',
+      errorDetail: '',
+      errorKind: '',
+      id: 'run-1',
+      output: '',
+      prompt: 'Edit',
+      rateLimit: null,
+      status: 'completed',
+    } as unknown as ClaudeEntry,
+  ],
+})
+
+test('shows the changed lines before the header buttons when the chat has edits', () => {
+  const state = createChangedLinesState({ file_path: '/src/a.ts', new_string: 'b\nc', old_string: 'a' })
+  const [pill] = findByClass(state, 'ClaudeChangedLines')
+
+  expect(pill).toEqual(expect.objectContaining({ ariaLabel: expect.stringContaining('Review changes: 1 file, 2 lines added') }))
+  expect(getTextAfterClass(state, 'ClaudeChangedLinesAdded')).toBe('+2')
+  expect(getTextAfterClass(state, 'ClaudeChangedLinesRemoved')).toBe('-1')
+  expect(findByClass(state, 'ClaudeHeaderActions')[0]).toEqual(expect.objectContaining({ childCount: 4 }))
+})
+
+test('hides the changed lines without edits', () => {
+  expect(findByClass(createInitialState(), 'ClaudeChangedLines')).toHaveLength(0)
+  expect(findByClass(createChangedLinesState({ file_path: '/src/a.ts', new_string: 'a', old_string: 'a' }), 'ClaudeChangedLines')).toHaveLength(0)
+})
+
+test('renders the archived sessions as a folded group that expands on click', () => {
+  const now = Date.now()
+  const history = [historyChat('recent', 'Recent chat', now - 2 * 60_000), historyChat('old', 'Old chat', now - 40 * 86_400_000)]
+  const folded = { ...createInitialState(), history, historyVisible: true }
+
+  expect(findByClass(folded, 'ClaudeHistorySectionToggle')).toEqual([
+    expect.objectContaining({
+      ariaExpanded: false,
+      ariaLabel: 'Archived sessions · 1',
+      name: 'toggleArchivedSessions',
+      onClick: 'handleClick',
+    }),
+  ])
+  expect(getTexts(folded)).toContain('Archived sessions · 1')
+  expect(getTexts(folded)).not.toContain('Old chat')
+  expect(findByClass(folded, 'ClaudeHistoryItem').map((item: Readonly<Record<string, unknown>>) => item.name)).toEqual([
+    'history:current',
+    'history:recent',
+  ])
+
+  const expanded = { ...folded, archivedSessionsExpanded: true }
+  expect(findByClass(expanded, 'ClaudeHistorySectionToggle')[0]).toEqual(expect.objectContaining({ ariaExpanded: true }))
+  expect(getTexts(expanded)).toContain('Old chat')
+  expect(findByClass(expanded, 'ClaudeHistoryItem').map((item: Readonly<Record<string, unknown>>) => item.name)).toEqual([
+    'history:current',
+    'history:recent',
+    'history:old',
+  ])
+
+  const archivingOff = { ...folded, settings: { ...folded.settings, archiveInactiveSessions: false } }
+  expect(findByClass(archivingOff, 'ClaudeHistorySectionToggle')).toHaveLength(0)
+  expect(findByClass(archivingOff, 'ClaudeHistoryItem')).toHaveLength(3)
+})
+
+// The class names of the direct children of the node at index, see render.
+const getChildClassNames = (nodes: readonly Readonly<Record<string, unknown>>[], parentIndex: number): string[] => {
+  const names: string[] = []
+  let index = parentIndex + 1
+  for (let child = 0; child < (nodes[parentIndex].childCount as number); child++) {
+    names.push(String(nodes[index].className))
+    let pending = nodes[index].childCount as number
+    index++
+    while (pending > 0) {
+      pending += (nodes[index].childCount as number) - 1
+      index++
+    }
+  }
+  return names
+}
+
+const getComposerChildren = (state: Readonly<ClaudeViewState>): string[] => {
+  const nodes = render(state)
+  const composerIndex = nodes.findIndex((node) => String(node.className).startsWith('ClaudeComposer '))
+  return getChildClassNames(nodes, composerIndex)
+}
+
+test('renders no layer of the menus while no menu is open', () => {
+  expect(findByClass(createInitialState(), 'ClaudeComposerPopup')).toHaveLength(0)
+  expect(getComposerChildren(createInitialState())).toEqual(['ClaudeSlot', 'ClaudeInputBox', 'ClaudeComposerFooter'])
+})
+
+// The open menus hide the tooltips of the composer buttons, see
+// ClaudeComposerFooterTooltipsHidden. The @ picker is no such menu.
+const footerWithHiddenTooltips = 'ClaudeComposerFooter ClaudeComposerFooterTooltipsHidden'
+
+test.each([
+  ['/ menu', { prompt: '/' }, 'ClaudeMenu ClaudeSlashMenu', footerWithHiddenTooltips],
+  ['@ picker', { mentionFiles: ['src/a.ts'], prompt: '@' }, 'ClaudeMenu ClaudeMentionMenu', 'ClaudeComposerFooter'],
+  ['+ menu', { addMenu: { selectedIndex: 0, visible: true } }, 'ClaudeMenu ClaudeAddMenu', footerWithHiddenTooltips],
+  ['Mode menu', { permissionMenu: { selectedIndex: 0, visible: true } }, 'ClaudeMenu ClaudePermissionMenu', footerWithHiddenTooltips],
+  ['Model menu', { modelMenu: { selectedIndex: 0, visible: true } }, 'ClaudeMenu ClaudeModelMenu', footerWithHiddenTooltips],
+] as const)(
+  'renders the %s in the layer of the menus after the footer, so that the prompt keeps its position',
+  (_label, change, menuClass, footerClass) => {
+    const state: ClaudeViewState = { ...createInitialState(), ...(change as Partial<ClaudeViewState>) }
+    const nodes = render(state)
+    const popupIndex = nodes.findIndex((node) => node.className === 'ClaudeComposerPopup')
+
+    // The prompt and the footer keep their positions in the composer, after the
+    // slot of its attachments; the layer follows them.
+    expect(getComposerChildren(state)).toEqual(['ClaudeSlot', 'ClaudeInputBox', footerClass, 'ClaudeComposerPopup'])
+    expect(getChildClassNames(nodes, popupIndex)).toEqual([menuClass])
+  },
+)
+
+type ToolFixtureStatus = 'done' | 'error' | 'running'
+
+const renderTool = (name: string, input: string, status: ToolFixtureStatus, result = ''): ClaudeViewState => ({
+  ...createInitialState(),
+  entries: [
+    {
+      blocks: [{ id: 'tool-1', input, name, result, status, type: 'tool' }],
+      error: '',
+      errorDetail: '',
+      errorKind: '',
+      id: 'run-1',
+      output: '',
+      prompt: name,
+      rateLimit: null,
+      status: status === 'running' ? 'running' : 'completed',
+    },
+  ],
+})
+
+test('renders a successful WebFetch call with its full URL as a link and says that it was fetched, without the summary', () => {
+  const state = renderTool(
+    'WebFetch',
+    JSON.stringify({ prompt: 'Summarize', url: 'https://example.com/docs/getting-started' }),
+    'done',
+    'The page describes the getting started guide.',
+  )
+
+  expect(findByClass(state, 'ClaudeToolFileLink')).toHaveLength(1)
+  expect(findByClass(state, 'ClaudeToolFetched')).toHaveLength(1)
+  expect(findByClass(state, 'ClaudeToolResult')).toHaveLength(0)
+  expect(getTexts(state)).toEqual(expect.arrayContaining(['Web fetch', 'https://example.com/docs/getting-started', 'Fetched']))
+  expect(getTexts(state)).not.toContain('The page describes the getting started guide.')
+})
+
+test('renders a failed WebFetch call with the Failed badge and its error text', () => {
+  const state = renderTool('WebFetch', JSON.stringify({ url: 'https://example.com/missing' }), 'error', 'Request failed with status 404')
+
+  expect(findByClass(state, 'ClaudeToolBadge')).toHaveLength(1)
+  expect(findByClass(state, 'ClaudeToolFetched')).toHaveLength(0)
+  expect(getTexts(state)).toEqual(expect.arrayContaining(['Failed', 'https://example.com/missing', 'Request failed with status 404']))
+})
+
+test('renders a WebFetch call that is still running with its URL and without Fetched', () => {
+  const state = renderTool('WebFetch', JSON.stringify({ url: 'https://example.com/' }), 'running')
+
+  expect(findByClass(state, 'ClaudeToolFileLink')).toHaveLength(1)
+  expect(findByClass(state, 'ClaudeToolFetched')).toHaveLength(0)
+})
+
+test('renders a WebFetch URL that is not a web link as text', () => {
+  const state = renderTool('WebFetch', JSON.stringify({ url: 'javascript:alert(1)' }), 'done')
+
+  expect(findByClass(state, 'ClaudeToolFileLink')).toHaveLength(0)
+  expect(getTexts(state)).toContain('javascript:alert(1)')
+})
+
+test('renders a successful WebSearch call with its query and one link per result, without the raw result text', () => {
+  const result =
+    'Web search results for query: "lvce editor"\n\nLinks: [{"title":"Lvce","url":"https://lvce.example/"},{"title":"Docs","url":"https://lvce.example/docs"},{"title":"Blog","url":"https://lvce.example/blog"}]'
+  const state = renderTool('WebSearch', JSON.stringify({ query: 'lvce editor' }), 'done', result)
+
+  expect(findByClass(state, 'ClaudeWebSearchLink')).toHaveLength(3)
+  expect(findByClass(state, 'ClaudeWebSearchEmpty')).toHaveLength(0)
+  expect(findByClass(state, 'ClaudeToolResult')).toHaveLength(0)
+  expect(getTexts(state)).toEqual(expect.arrayContaining(['Web search', 'lvce editor', 'Lvce', 'Docs', 'Blog']))
+  expect(getTexts(state).some((text) => text.includes('Links:') || text.includes('Web search results for query'))).toBe(false)
+})
+
+test('renders a successful WebSearch call without results as No results', () => {
+  const state = renderTool('WebSearch', JSON.stringify({ query: 'nothing' }), 'done', 'Web search results for query: "nothing"\n\nNo links found.')
+
+  expect(findByClass(state, 'ClaudeWebSearchLink')).toHaveLength(0)
+  expect(findByClass(state, 'ClaudeWebSearchEmpty')).toHaveLength(1)
+  expect(getTexts(state)).toContain('No results')
+})
+
+test('keeps the error text of a failed WebSearch call', () => {
+  const state = renderTool('WebSearch', JSON.stringify({ query: 'broken' }), 'error', 'Search is unavailable')
+
+  expect(findByClass(state, 'ClaudeWebSearchResult')).toHaveLength(0)
+  expect(getTexts(state)).toEqual(expect.arrayContaining(['Failed', 'Search is unavailable']))
+})
+
+const footnoteTurn = (id: string): ClaudeEntry => ({
+  ...createTurn(id, 'Why?'),
+  blocks: [{ text: ['Because[^1].', '', '[^1]: The reason.'].join('\n'), type: 'text' }],
+})
+
+test('gives the footnotes of each answer their own ids, so that two [^1] notes do not clash', () => {
+  const state: ClaudeViewState = {
+    ...createInitialState(),
+    entries: [footnoteTurn('turn-1'), footnoteTurn('turn-2')],
+  }
+
+  const references = findByClass(state, 'ClaudeFootnoteLink')
+  expect(references.map((node: Readonly<Record<string, unknown>>) => [node.id, node.name])).toEqual([
+    ['ClaudeFootnote-turn-1-0-ref-1', 'footnote:ClaudeFootnote-turn-1-0-note-1'],
+    ['ClaudeFootnote-turn-2-0-ref-1', 'footnote:ClaudeFootnote-turn-2-0-note-1'],
+  ])
+  const backLinks = findByClass(state, 'ClaudeFootnoteBackLink')
+  expect(backLinks.map((node: Readonly<Record<string, unknown>>) => node.name)).toEqual([
+    'footnote:ClaudeFootnote-turn-1-0-ref-1',
+    'footnote:ClaudeFootnote-turn-2-0-ref-1',
+  ])
+})
+
+test('draws the accepted @ mentions of the prompt as tokens in a layer after the prompt field', () => {
+  const state: ClaudeViewState = { ...createInitialState(), prompt: 'Explain @math.js now', promptMentions: [{ end: 16, start: 8 }] }
+  const nodes = render(state)
+  const boxIndex = nodes.findIndex((node) => node.className === 'ClaudeInputBox')
+  const layerIndex = nodes.findIndex((node) => node.className === 'ClaudeInputMentions')
+
+  // The prompt field stays the first child of its box, so that it keeps its
+  // position and focus when the layer comes and goes.
+  expect(getChildClassNames(nodes, boxIndex)).toEqual(['ClaudeInput', 'ClaudeInputMentions'])
+  expect(nodes[layerIndex]).toEqual(expect.objectContaining({ ariaHidden: true, childCount: 3 }))
+  expect(findByClass(state, 'ClaudeMentionToken')).toHaveLength(1)
+  expect(getTexts(state)).toEqual(expect.arrayContaining(['Explain ', '@math.js', ' now']))
+})
+
+test('renders no layer of mention tokens without a valid mention', () => {
+  expect(findByClass(createInitialState(), 'ClaudeInputMentions')).toHaveLength(0)
+  // A stale range that no longer covers a mention is not drawn.
+  const stale: ClaudeViewState = { ...createInitialState(), prompt: 'Explain', promptMentions: [{ end: 16, start: 8 }] }
+  expect(findByClass(stale, 'ClaudeInputMentions')).toHaveLength(0)
 })

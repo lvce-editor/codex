@@ -28,6 +28,14 @@ test('getFocusSelector does not focus the prompt on the first context report', (
   expect(getFocusSelector({}, context(false), noReturnSelector)).toBe('')
 })
 
+test('getFocusSelector focuses the open selector on the first context report, when the view opens', () => {
+  expect(getFocusSelector({}, context(false), noReturnSelector, '', '', inputSelector)).toBe(inputSelector)
+})
+
+test('getFocusSelector does not focus the open selector after the first context report', () => {
+  expect(getFocusSelector(context(false), context(false, { 'claude.running': true }), noReturnSelector, '', '', inputSelector)).toBe('')
+})
+
 test('getFocusSelector keeps the menu focus when the toggle is unchanged', () => {
   const before = context(false, { 'claude.addMenuFocus': false })
   const after = context(false, { 'claude.addMenuFocus': true })

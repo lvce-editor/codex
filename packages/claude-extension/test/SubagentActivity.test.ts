@@ -74,10 +74,18 @@ const subagentBlocks: readonly OutputBlock[] = [
   { text: 'math.js has 1 line.', type: 'text' },
 ]
 
+// The id of a tool call, or the text of another block.
+const getBlockLabel = (block: Readonly<OutputBlock>): string => {
+  if (block.type === 'tool') {
+    return block.id
+  }
+  return block.type === 'compact' ? block.summary : block.text
+}
+
 test('groups the blocks of subagents under their Agent tool call in order', () => {
   const nodes = groupBlocks(subagentBlocks)
 
-  const describe = (node: TimelineNode): unknown => [node.block.type === 'tool' ? node.block.id : node.block.text, node.children.map(describe)]
+  const describe = (node: TimelineNode): unknown => [getBlockLabel(node.block), node.children.map(describe)]
   expect(nodes.map(describe)).toEqual([
     [
       'agent-1',
@@ -100,10 +108,7 @@ test('groups the blocks of parallel subagents under the right Agent tool call', 
     { parentToolUseId: 'agent-2', text: 'b has 2 lines', type: 'text' },
   ])
 
-  expect(nodes.map((node) => node.children.map((child) => (child.block.type === 'tool' ? child.block.id : child.block.text)))).toEqual([
-    ['read-1'],
-    ['read-2', 'b has 2 lines'],
-  ])
+  expect(nodes.map((node) => node.children.map((child) => getBlockLabel(child.block)))).toEqual([['read-1'], ['read-2', 'b has 2 lines']])
 })
 
 test('nests the subagent of a subagent', () => {
@@ -140,7 +145,7 @@ test('renders an Agent tool call collapsed with its description and duration', (
   const nodes = render(stateWith(subagentBlocks))
 
   const timeline = getDescendants(nodes, 'ClaudeTimeline')
-  const topLevel = timeline.filter((node) => hasClass(node, 'ClaudeTimelineItem'))
+  const topLevel = timeline.filter((node) => hasClass(node, 'ClaudeTimelineItem') || hasClass(node, 'ClaudeAssistantText'))
   expect(topLevel).toHaveLength(2)
   const card = getDescendants(nodes, 'ClaudeAgentCall')
   expect(getText(card)).toBe('Agent|Count lines in math.js|9s')
@@ -156,9 +161,9 @@ test('renders the activity of an expanded Agent tool call inside it', () => {
   const nodes = render(stateWith(subagentBlocks, ['agent-1']))
 
   const children = getDescendants(nodes, 'ClaudeAgentChildren')
-  const items = children.filter((node) => hasClass(node, 'ClaudeTimelineItem'))
+  const items = children.filter((node) => hasClass(node, 'ClaudeTimelineItem') || hasClass(node, 'ClaudeAssistantText'))
   expect(items).toHaveLength(3)
-  expect(getText(children)).toBe('Bash|Failed|wc -l math.js|IN|wc -l math.js|OUT|Permission denied|Bash is denied.|Read|math.js|1 line')
+  expect(getText(children)).toBe('Bash|Failed|wc -l math.js|Copy command|IN|wc -l math.js|OUT|Permission denied|Bash is denied.|Read|math.js|1 line')
   // The failed tool call of the subagent shows as failed with a badge, the Agent
   // tool call with its own status.
   expect(hasClass(items[0], 'ClaudeDotFailure')).toBe(true)
@@ -186,6 +191,6 @@ test('renders blocks of an unknown Agent tool call at the top level', () => {
   )
 
   expect(nodes.filter((node) => hasClass(node, 'ClaudeAgentCall'))).toHaveLength(0)
-  expect(nodes.filter((node) => hasClass(node, 'ClaudeTimelineItem'))).toHaveLength(2)
+  expect(nodes.filter((node) => hasClass(node, 'ClaudeTimelineItem') || hasClass(node, 'ClaudeAssistantText'))).toHaveLength(2)
   expect(getText(nodes)).toContain('Orphan text')
 })

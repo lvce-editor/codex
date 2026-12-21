@@ -27,7 +27,8 @@ export const test: Test = async ({ Command, expect, Locator }) => {
 
   await submitPrompt(Command, 'What files are here?')
 
-  const items = Locator('.ClaudeTimelineItem')
+  // The blocks of the timeline: two plain texts and the tool call.
+  const items = Locator('.ClaudeTimeline > *')
   const tool = Locator('.ClaudeToolCall')
   const toolName = tool.locator('.ClaudeToolName')
   const toolSummary = tool.locator('.ClaudeToolSummary')

@@ -38,7 +38,8 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   await submitPrompt(Command, 'Use a subagent to count the lines of math.js and package.json')
 
   const status = Locator('.ClaudeRunStatus')
-  const topLevelItems = Locator('.ClaudeTimeline > .ClaudeTimelineItem')
+  // The top-level blocks: tool calls, agent cards and plain text.
+  const topLevelItems = Locator('.ClaudeTimeline > *')
   const topLevelTools = Locator('.ClaudeTimeline > .ClaudeToolCall')
   const agent = Locator('.ClaudeAgentCall')
   const childTools = agent.locator('.ClaudeAgentChildren > .ClaudeToolCall')

@@ -41,6 +41,7 @@ export const test: Test = async ({ Command, expect, Locator }) => {
       },
     ],
   })
+  // The time of the turn is in its response footer, not under the prompt.
   const promptTimes = Locator('.ClaudeMessageTimePrompt')
   const answerTimes = Locator('.ClaudeMessageTimeAnswer')
   const outputs = Locator('.ClaudeAssistantText')
@@ -54,10 +55,8 @@ export const test: Test = async ({ Command, expect, Locator }) => {
     hour: 'numeric',
     minute: '2-digit',
   }).format(new Date('2026-12-18T15:38:00.000Z'))
-  const firstPromptTime = promptTimes.nth(0)
   const firstAnswerTime = answerTimes.nth(0)
-  await expect(promptTimes).toHaveCount(1)
-  await expect(firstPromptTime).toHaveText(expected)
+  await expect(promptTimes).toHaveCount(0)
   await expect(answerTimes).toHaveCount(1)
   await expect(firstAnswerTime).toHaveText(expected)
 }
