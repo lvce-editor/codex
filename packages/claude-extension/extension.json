@@ -112,6 +112,7 @@
     "onCommand:claude.attachFile",
     "onCommand:claude.focusInput",
     "onCommand:claude.focusLastMessage",
+    "onCommand:claude.getOpenedWebPages",
     "onCommand:claude.goToNextPrompt",
     "onCommand:claude.goToPreviousPrompt",
     "onCommand:claude.insertMention",
@@ -161,6 +162,10 @@
     {
       "id": "claude.focusLastMessage",
       "label": "Claude Code: Focus Last Message"
+    },
+    {
+      "id": "claude.getOpenedWebPages",
+      "label": "Claude Code: Get Opened Web Pages (Tests)"
     },
     {
       "id": "claude.goToPreviousPrompt",

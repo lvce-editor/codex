@@ -554,6 +554,9 @@ export interface MockClaudeData {
   // The models of the initialize control response of the CLI.
   readonly models?: readonly unknown[]
   readonly notInstalled?: boolean
+  // Why opening a web page fails, such as the help documentation. The view
+  // records the pages that it opens instead of opening the browser.
+  readonly openWebPageError?: string
   readonly resultText?: string
   readonly rewindError?: string
   readonly sessionId?: string
