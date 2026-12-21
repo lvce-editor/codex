@@ -2,7 +2,7 @@ import type { Test } from '@lvce-editor/test-with-playwright'
 // eslint-disable-next-line e2e/no-imports
 import { clickButton, savedSession, submitPrompt, useMockDataAndShowClaude } from './_claude.virtual-dom-view.shared.ts'
 
-export const name = 'claude.virtual-dom-view.recent-sessions-click'
+export const name = 'claude.virtual-dom-view.recent-sessions-empty-state-resume'
 
 // A click on a recent session of the empty state opens it with its messages,
 // and a follow-up prompt resumes it.
