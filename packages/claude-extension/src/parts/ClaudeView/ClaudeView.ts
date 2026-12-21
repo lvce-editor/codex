@@ -28,6 +28,10 @@ export const view: InstanceView<ActiveClaudeViewInstance, Readonly<ClaudeViewSta
       void instance.attachFile()
       return instance
     },
+    'claude.composerTooltip.dismiss': (instance) => {
+      instance.dismissComposerTooltip()
+      return instance
+    },
     'claude.contextDialog.close': (instance) => {
       instance.closeContextDialog()
       return instance

@@ -93,6 +93,7 @@ import { getCliResolvedModels } from '../GetCliResolvedModels/GetCliResolvedMode
 import { getClosedChatToReopen } from '../GetClosedChatToReopen/GetClosedChatToReopen.ts'
 import { codeBlockCopyPrefix } from '../GetCodeBlockCopyName/GetCodeBlockCopyName.ts'
 import { getCodeBlockCopyText } from '../GetCodeBlockCopyText/GetCodeBlockCopyText.ts'
+import { getComposerTooltipKeyContext } from '../GetComposerTooltipKeyContext/GetComposerTooltipKeyContext.ts'
 import { getDialogKeyContext } from '../GetDialogKeyContext/GetDialogKeyContext.ts'
 import { getEntryErrorCopyText } from '../GetEntryErrorCopyText/GetEntryErrorCopyText.ts'
 import { getErrorMessage } from '../GetErrorMessage/GetErrorMessage.ts'
@@ -164,6 +165,7 @@ import { insertLineBreak, type PromptSelection } from '../InsertLineBreak/Insert
 import { insertMention } from '../InsertMention/InsertMention.ts'
 import { insertSlashCommand } from '../InsertSlashCommand/InsertSlashCommand.ts'
 import { isAddMenuItemId } from '../IsAddMenuItemId/IsAddMenuItemId.ts'
+import { isComposerButtonName } from '../IsComposerButtonName/IsComposerButtonName.ts'
 import { isMentionMenuOpen } from '../IsMentionMenuOpen/IsMentionMenuOpen.ts'
 import { isMessageActionEnabled } from '../IsMessageActionEnabled/IsMessageActionEnabled.ts'
 import { isPlanFilePath } from '../IsPlanFilePath/IsPlanFilePath.ts'
@@ -345,6 +347,9 @@ export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
   // Hides the chip of the active file, so that the next prompts are sent
   // without it until another file becomes active.
   readonly dismissActiveFile: () => void
+  // Hides the tooltip of the focused composer button until another button gets
+  // the focus. The button keeps the focus.
+  readonly dismissComposerTooltip: () => void
   // Hides the CLI crash banner of an entry. Its partial answer stays.
   readonly dismissError: (entryId: string) => void
   // Focuses the prompt, for example from the editor.
@@ -2504,6 +2509,21 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     await handleFootnoteOrPrefixedClick(name)
   }
 
+  // A button of the composer has the focus or lost it. Another button shows its
+  // tooltip again, even after Escape hid the previous one.
+  const setComposerButtonFocus = (buttonName: string): void => {
+    state.composerButtonFocus = buttonName
+    state.composerTooltipDismissed = false
+    requestRerender()
+  }
+
+  // Reports the focus of the composer buttons, and ignores the other events.
+  const handleComposerButtonFocus = (name: string, type: string): void => {
+    if (isComposerButtonName(name) && (type === 'focus' || type === 'blur')) {
+      setComposerButtonFocus(type === 'focus' ? name : '')
+    }
+  }
+
   // The prompt has the focus or lost it. Focus keeps the keys of the composer
   // enabled, so the keybindings are updated when they change.
   const setComposerFocused = async (focused: boolean): Promise<void> => {
@@ -2519,6 +2539,8 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       requestRerender()
     }
     if (focused) {
+      // The prompt has the focus, so no composer button shows its tooltip.
+      state.composerButtonFocus = ''
       // For example whether Enter sends the prompt.
       await loadSettings()
     }
@@ -3636,6 +3658,10 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       state.activeFileDismissed = true
       requestRerender()
     },
+    dismissComposerTooltip(): void {
+      state.composerTooltipDismissed = true
+      requestRerender()
+    },
     dismissError(entryId: string): void {
       if (!entryId || state.dismissedErrors.includes(entryId)) {
         return
@@ -3723,6 +3749,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         ...getDialogKeyContext(state),
         ...getHistoryKeyContext(state),
         ...getSettingsKeyContext(state),
+        ...getComposerTooltipKeyContext(state),
         ...getPermissionModeCycleKeyContext(state),
         ...getQuestionKeyContext(state),
         ...getPlanKeyContext(state),
@@ -3810,6 +3837,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         await setComposerFocused(event.type === 'focus')
         return
       }
+      handleComposerButtonFocus(name, event.type)
       // Clicks on the response bookmark controls are handled by
       // handleResponseBookmarkClick, which returns true when it handled one.
       if (event.type !== 'click' || handleResponseBookmarkClick(name)) {
@@ -4541,7 +4569,9 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         attachments: addAttachments({ ...createInitialState(), ...newState }.attachments, state.attachments),
         // The commands of the CLI can be stale, so the current ones are kept.
         cliCommands: state.cliCommands,
+        composerButtonFocus: '',
         composerFocused: false,
+        composerTooltipDismissed: false,
         // The context usage changes with each prompt, so the dialog reads it
         // again when it opens.
         contextDialog: closedContextDialog,
