@@ -74,6 +74,12 @@ void test('turns on Ultracode with the settings of the Claude CLI only when it i
   assert.equal(getClaudeArgs({ ultracode: false }).includes('--settings'), false)
 })
 
+void test('turns off thinking only when the Thinking switch is off', () => {
+  assert.deepEqual(getClaudeArgs({ thinking: false }).slice(-2), ['--thinking', 'disabled'])
+  assert.equal(getClaudeArgs({ thinking: true }).includes('--thinking'), false)
+  assert.equal(getClaudeArgs({}).includes('--thinking'), false)
+})
+
 void test('passes the chosen model and effort to the Claude CLI', () => {
   assert.deepEqual(getClaudeArgs({ effort: 'medium', model: 'opus' }).slice(-4), ['--model', 'opus', '--effort', 'medium'])
   assert.deepEqual(getClaudeArgs({ model: 'sonnet', permissionMode: 'plan', sessionId: 'session-1' }).slice(-6), [
@@ -357,6 +363,26 @@ void test('rejects unknown runs', async () => {
 
 const spawnNode = (code: string): ChildProcessWithoutNullStreams => spawn(process.execPath, ['-e', code], { stdio: ['pipe', 'pipe', 'pipe'] })
 
+void test('resumes the session to read its context usage', async () => {
+  const calls: (readonly string[])[] = []
+  const runner = new ClaudeRunner({
+    resolveExecutable: (executable): ExecutableResolution => ({
+      command: executable,
+      directory: undefined,
+    }),
+    spawn: (_command, arguments_, _options): ChildProcessWithoutNullStreams => {
+      calls.push(arguments_)
+      return spawnNode('process.exit(0)')
+    },
+  })
+  runners.add(runner)
+  const usage = await runner.getContextUsage({ cwd: '', model: 'sonnet', sessionId: 'session-7' })
+
+  assert.equal(usage.error, 'The Claude CLI did not report its context usage.')
+  assert.equal(calls.length, 1)
+  assert.deepEqual(calls[0]?.slice(-5), ['--no-session-persistence', '--model', 'sonnet', '--resume', 'session-7'])
+})
+
 void test('spawns the resolved Claude executable with its directory on PATH', async () => {
   const calls: { command: string; path: string | undefined }[] = []
   const runner = new ClaudeRunner({
@@ -502,9 +528,11 @@ process.stdin.on('end', () => {
   const list = await runner.listCommands({ cwd: '', environmentVariables: { CLAUDE_CONFIG_DIR: '/tmp/claude-config' } })
 
   assert.deepEqual(list, {
-    commands: [{ argumentHint: '', description: 'Initialize a new CLAUDE.md file', name: 'init', source: '' }],
+    commands: [{ aliases: [], argumentHint: '', description: 'Initialize a new CLAUDE.md file', name: 'init', source: '' }],
     error: '',
     models: [],
+    outputStyle: '',
+    outputStyles: [],
   })
   assert.deepEqual(calls[0]?.args, ['-p', '--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose', '--no-session-persistence'])
   assert.equal(calls[0]?.env?.CLAUDE_CONFIG_DIR, '/tmp/claude-config')
@@ -521,7 +549,7 @@ void test('reports a Claude CLI that does not list its commands', async () => {
   })
   runners.add(runner)
 
-  assert.deepEqual(await runner.listCommands({ cwd: '' }), { commands: [], error: 'unknown request', models: [] })
+  assert.deepEqual(await runner.listCommands({ cwd: '' }), { commands: [], error: 'unknown request', models: [], outputStyle: '', outputStyles: [] })
 
   // A CLI that never answers is stopped.
   code = 'setInterval(() => {}, 1000)'
@@ -529,6 +557,8 @@ void test('reports a Claude CLI that does not list its commands', async () => {
     commands: [],
     error: 'The Claude CLI did not list its commands.',
     models: [],
+    outputStyle: '',
+    outputStyles: [],
   })
 
   const missing = createRunner({ notInstalled: true })

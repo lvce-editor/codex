@@ -308,6 +308,77 @@ void test('lists the same hooks as the mock CLI', async () => {
   })
 })
 
+const mockMcpServers = [
+  { name: 'github', scope: 'user', status: 'connected', tools: [{ description: 'Create an issue', name: 'create_issue' }] },
+  { error: 'Connection closed', name: 'broken', scope: 'project', status: 'failed' },
+]
+
+void test('lists the same MCP servers as the mock CLI', async () => {
+  const cases: readonly MockClaudeData[] = [{}, { mcpServers: mockMcpServers }, { mcpStatusError: 'Not logged in' }]
+  for (const data of cases) {
+    const expected = await createProcessRunner(data).getMcpStatus({ cwd: '' })
+    const actual = await createMemoryRunner(data).getMcpStatus()
+    assert.deepEqual(actual, expected)
+  }
+  assert.deepEqual(await createProcessRunner({ mcpServers: mockMcpServers }).getMcpStatus({ cwd: '' }), {
+    error: '',
+    servers: [
+      {
+        error: '',
+        name: 'github',
+        scope: 'user',
+        status: 'connected',
+        tools: [{ description: 'Create an issue', name: 'create_issue' }],
+        version: '',
+      },
+      { error: 'Connection closed', name: 'broken', scope: 'project', status: 'failed', tools: [], version: '' },
+    ],
+  })
+  // Without MCP servers in the mock data, the CLI lists none.
+  assert.deepEqual(await createProcessRunner({}).getMcpStatus({ cwd: '' }), { error: '', servers: [] })
+  assert.deepEqual(await createProcessRunner({ mcpStatusError: 'Not logged in' }).getMcpStatus({ cwd: '' }), {
+    error: 'Not logged in',
+    servers: [],
+  })
+  // The commands of the mock CLI are still listed on their own.
+  const commands = await createProcessRunner({ mcpServers: mockMcpServers }).listCommands({ cwd: '' })
+  assert.equal(commands.error, '')
+})
+
+const mockContextUsage = {
+  categories: [
+    { id: 'system_prompt', kind: 'used', name: 'System prompt', tokens: 3400 },
+    { id: 'messages', kind: 'used', name: 'Messages', tokens: 4000 },
+    { id: 'free_space', kind: 'free', name: 'Free space', tokens: 359_600 },
+  ],
+  maxTokens: 400_000,
+  model: 'claude-opus-5-5',
+  percentage: 2,
+  totalTokens: 7400,
+}
+
+void test('reports the same context usage as the mock CLI', async () => {
+  const cases: readonly MockClaudeData[] = [{}, { contextUsage: mockContextUsage }, { contextUsageError: 'Not logged in' }]
+  for (const data of cases) {
+    const expected = await createProcessRunner(data).getContextUsage({ cwd: '', model: 'opus', sessionId: 'session-7' })
+    const actual = await createMemoryRunner(data).getContextUsage()
+    assert.deepEqual(actual, expected)
+  }
+  const usage = await createProcessRunner({ contextUsage: mockContextUsage }).getContextUsage({ cwd: '', sessionId: 'session-7' })
+  assert.equal(usage.error, '')
+  assert.equal(usage.totalTokens, 7400)
+  assert.equal(usage.model, 'claude-opus-5-5')
+  assert.deepEqual(
+    usage.categories.map((category) => category.name),
+    ['System prompt', 'Messages', 'Free space'],
+  )
+  const failed = await createProcessRunner({ contextUsageError: 'Not logged in' }).getContextUsage({ cwd: '' })
+  assert.equal(failed.error, 'Not logged in')
+  // An invalid session id is not passed to the CLI.
+  const invalid = await createProcessRunner({}).getContextUsage({ cwd: '', sessionId: '--help' })
+  assert.equal(invalid.error, 'Invalid session id: --help')
+})
+
 void test('lists the same commands as the mock CLI', async () => {
   const cases: readonly MockClaudeData[] = [{}, { commands: mockCommands }, { commandsError: 'Not logged in' }]
   for (const data of cases) {
@@ -318,22 +389,33 @@ void test('lists the same commands as the mock CLI', async () => {
   assert.deepEqual(await createProcessRunner({ commands: mockCommands }).listCommands({ cwd: '' }), {
     commands: [
       {
+        aliases: [],
         argumentHint: '<optional custom summarization instructions>',
         description: 'Free up context by summarizing the conversation so far',
         name: 'compact',
         source: '',
       },
-      { argumentHint: '', description: 'Render the morning brief', name: 'morning', source: 'user' },
+      { aliases: [], argumentHint: '', description: 'Render the morning brief', name: 'morning', source: 'user' },
     ],
     error: '',
     models: [],
+    outputStyle: '',
+    outputStyles: [],
   })
   // Without commands in the response, only the commands of the extension are shown.
-  assert.deepEqual(await createProcessRunner({}).listCommands({ cwd: '' }), { commands: [], error: '', models: [] })
+  assert.deepEqual(await createProcessRunner({}).listCommands({ cwd: '' }), {
+    commands: [],
+    error: '',
+    models: [],
+    outputStyle: '',
+    outputStyles: [],
+  })
   assert.deepEqual(await createProcessRunner({ commandsError: 'Not logged in' }).listCommands({ cwd: '' }), {
     commands: [],
     error: 'Not logged in',
     models: [],
+    outputStyle: '',
+    outputStyles: [],
   })
 })
 

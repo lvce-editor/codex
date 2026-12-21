@@ -32,7 +32,7 @@ export const test: Test = async ({ Command, expect, Locator }) => {
 
     // A query without a match keeps the place of the list and of the prompt.
     await setPrompt(Command, '@nothing-matches')
-    await expect(mentionMenu).toHaveText('No files')
+    await expect(mentionMenu).toHaveText('No files found')
     await expect(popup).toHaveCSS('bottom', '83px')
     await expect(composer).toHaveJSProperty('offsetTop', 587)
     await expect(input).toHaveJSProperty('offsetTop', 0)

@@ -19,7 +19,7 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   await submitPrompt(Command, 'Write a long answer')
 
   const output = Locator('.ClaudeAssistantText')
-  const jump = Locator('.ClaudeJumpToLatest')
+  const jump = Locator('.ClaudeJumpToLatestVisible')
   const status = Locator('.ClaudeRunStatus')
   await expect(output).toContainText('Paragraph 3 of the long answer.')
   // The transcript follows the output, so there is no button yet.
@@ -28,7 +28,7 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   // The user scrolls up while Claude is still writing.
   await reportTranscriptScroll(Command, 0, 5000, 300)
   await expect(jump).toBeVisible()
-  await expect(jump).toHaveText('Jump to latest')
+  await expect(jump).toHaveAttribute('title', 'Jump to bottom')
 
   // More output does not take the user back down, so the button stays after
   // each paragraph.

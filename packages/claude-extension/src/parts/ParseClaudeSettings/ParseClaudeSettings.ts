@@ -1,6 +1,7 @@
 import { defaultSettings, type ClaudeSettings } from '../ClaudeSettings/ClaudeSettings.ts'
 import { findPermissionMode } from '../FindPermissionMode/FindPermissionMode.ts'
 import { parseEnvironmentVariables } from '../ParseEnvironmentVariables/ParseEnvironmentVariables.ts'
+import { parseTranscriptWidth } from '../ParseTranscriptWidth/ParseTranscriptWidth.ts'
 
 const toBoolean = (value: unknown, fallback: boolean): boolean => (typeof value === 'boolean' ? value : fallback)
 
@@ -21,6 +22,7 @@ export const parseClaudeSettings = (values: Readonly<Partial<Record<keyof Claude
   archiveInactiveSessions: toBoolean(values.archiveInactiveSessions, defaultSettings.archiveInactiveSessions),
   attachOpenFile: toBoolean(values.attachOpenFile, defaultSettings.attachOpenFile),
   disableLoginPrompt: toBoolean(values.disableLoginPrompt, defaultSettings.disableLoginPrompt),
+  enableReopenClosedSessionShortcut: toBoolean(values.enableReopenClosedSessionShortcut, defaultSettings.enableReopenClosedSessionShortcut),
   environmentVariables: parseEnvironmentVariables(values.environmentVariables),
   escapeStopsClaude: toBoolean(values.escapeStopsClaude, defaultSettings.escapeStopsClaude),
   initialPermissionMode:
@@ -29,7 +31,9 @@ export const parseClaudeSettings = (values: Readonly<Partial<Record<keyof Claude
       : defaultSettings.initialPermissionMode,
   pinPrompt: toBoolean(values.pinPrompt, defaultSettings.pinPrompt),
   respectGitIgnore: toBoolean(values.respectGitIgnore, defaultSettings.respectGitIgnore),
+  scrollToBottomOnSend: toBoolean(values.scrollToBottomOnSend, defaultSettings.scrollToBottomOnSend),
   showMessageTimestamps: toBoolean(values.showMessageTimestamps, defaultSettings.showMessageTimestamps),
   spinnerVerbs: toStringList(values.spinnerVerbs),
+  transcriptWidth: parseTranscriptWidth(values.transcriptWidth),
   useCtrlEnterToSend: toBoolean(values.useCtrlEnterToSend, defaultSettings.useCtrlEnterToSend),
 })

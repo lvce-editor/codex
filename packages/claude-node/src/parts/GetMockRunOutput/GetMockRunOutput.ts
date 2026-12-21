@@ -67,6 +67,42 @@ const isResultEvent = (event: unknown): boolean =>
   typeof event === 'object' && event !== null && 'type' in event && (event as { readonly type: unknown }).type === 'result'
 
 /**
+The output style of the `--settings` option of the CLI args, or an empty string.
+*/
+const getOutputStyleSetting = (args: readonly string[]): string => {
+  const index = args.indexOf('--settings')
+  if (index === -1) {
+    return ''
+  }
+  try {
+    const settings: unknown = JSON.parse(args[index + 1] ?? '')
+    return typeof settings === 'object' && settings !== null && 'outputStyle' in settings && typeof settings.outputStyle === 'string'
+      ? settings.outputStyle
+      : ''
+  } catch {
+    return ''
+  }
+}
+
+/**
+A run with an output style setting names it first, so that the e2e tests can
+see which style the next request uses.
+*/
+const getOutputStyleChunks = (args: readonly string[]): readonly string[] => {
+  const outputStyle = getOutputStyleSetting(args)
+  return outputStyle ? [`Output style: ${outputStyle}. `] : []
+}
+
+/**
+A run with a `--thinking` option names its mode, so that the e2e tests can see
+whether the next request turns thinking off.
+*/
+const getThinkingChunks = (args: readonly string[]): readonly string[] => {
+  const thinking = getArgument(args, '--thinking')
+  return thinking ? [`Thinking: ${thinking}. `] : []
+}
+
+/**
 Returns what the mock CLI writes for a prompt. Without turn information, the
 prompt is the first one of its process.
 */
@@ -84,7 +120,13 @@ export const getMockRunOutput = (
   // a retry of a failed prompt can succeed.
   const events = data.promptEvents?.[turn.promptNumber - 1] ?? data.events
   const promptLabel = getPromptLabel(cliArgs, turn)
-  const chunks = data.chunks || [...(promptLabel ? [promptLabel] : []), 'Mock Claude received: ', prompt]
+  const chunks = data.chunks || [
+    ...getOutputStyleChunks(cliArgs),
+    ...getThinkingChunks(cliArgs),
+    ...(promptLabel ? [promptLabel] : []),
+    'Mock Claude received: ',
+    prompt,
+  ]
   const delayMs = data.delayMs ?? 0
   // A run whose prompt contains failingPrompt exits with an error, like a CLI
   // that fails, while the other runs still succeed.

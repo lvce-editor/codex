@@ -22,7 +22,7 @@ export const test: Test = async ({ Command, expect, KeyBoard, Locator }) => {
   // draft stays as it is.
   await clickButton(Command, 'toggleSlashMenu')
   await expect(menu).toBeVisible()
-  await expect(items).toHaveCount(17)
+  await expect(items).toHaveCount(24)
   await expect(selected).toHaveText('Attach file')
   await expect(input).toHaveValue('hello')
 

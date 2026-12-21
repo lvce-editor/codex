@@ -1,3 +1,7 @@
+// cspell:ignore ultracode
+
+import type { FuzzyRange } from '../FuzzyMatch/FuzzyMatch.ts'
+
 // The commands of the / menu of the composer, like the slash commands of the
 // Claude Code VS Code extension: the actions of the extension, followed by the
 // commands, skills and custom commands that the Claude CLI lists.
@@ -8,6 +12,7 @@ export type SlashCommandId =
   | 'bookmarks'
   | 'browseCommands'
   | 'clear'
+  | 'contextUsage'
   | 'effort'
   | 'bugReport'
   | 'exportSession'
@@ -18,14 +23,21 @@ export type SlashCommandId =
   | 'helpDocs'
   | 'hooks'
   | 'instructions'
+  | 'managePlugins'
+  | 'mcpServers'
   | 'mentionFile'
   | 'modes'
   | 'newChat'
+  | 'openInTerminal'
+  | 'outputStyle'
   | 'reportProblem'
   | 'resumeSession'
   | 'rewind'
   | 'sideQuestion'
+  | 'status'
   | 'switchModel'
+  | 'thinking'
+  | 'ultracode'
 
 export interface SlashCommand {
   // The command of the Claude CLI that this action replaces, such as "clear",
@@ -48,10 +60,40 @@ export interface SlashMenuItem {
   readonly description: string
   readonly id: string
   readonly label: string
+  // The characters of the label that match a typed query, shown in bold.
+  readonly matches?: readonly FuzzyRange[]
   readonly section: string
   // Where a command of the CLI comes from, such as "user", or an empty string.
   readonly source: string
 }
+
+// An item of the / menu with the score of its match, used to sort the items
+// while a query is typed.
+export interface RankedSlashMenuItem {
+  readonly item: SlashMenuItem
+  readonly score: number
+}
+
+// How a command matches a typed query. A higher tier is listed first, and the
+// fuzzy score of the match orders the commands within a tier. The names of the
+// commands of the CLI are what is typed, so they come before the labels of the
+// actions, such as /model before Switch model.
+export const slashMatchTier = {
+  // An alias of a command of the CLI, such as "cost" for /usage.
+  alias: 2,
+  // The name of a command of the CLI, such as /model.
+  commandName: 4,
+  // The description of a command of the CLI.
+  description: 0,
+  // An action whose CLI command is exactly the query, such as /help.
+  exact: 5,
+  // The id of an action.
+  id: 1,
+  // The label of an action, such as Switch model.
+  label: 3,
+} as const
+
+export const getSlashScore = (tier: number, fuzzyScore: number): number => tier * 1000 + fuzzyScore
 
 export interface SlashMenuState {
   // The prompt the menu was closed with. The menu stays closed until the
@@ -72,7 +114,7 @@ export const cliCommandSection = 'Slash commands'
 // descriptions of the / menu of the Claude Code VS Code extension: Context,
 // Session, Model, Customize, Settings, Account, Support and Slash commands.
 // Actions that need a dialog of that extension that is not implemented yet,
-// such as MCP servers, are left out. The menu shows a section only when it
+// such as Agents, are left out. The menu shows a section only when it
 // has matching actions.
 export const slashCommands: readonly SlashCommand[] = [
   {
@@ -85,6 +127,18 @@ export const slashCommands: readonly SlashCommand[] = [
     description: '',
     id: 'mentionFile',
     label: 'Mention file from this project',
+    section: 'Context',
+  },
+  // Like in the Claude Code VS Code extension, the /context command of the CLI
+  // opens the Context usage dialog instead of printing its long tables. It is
+  // listed for a typed query, like /context. Its label does not start a word
+  // with "usage", so a typed /usa still selects Account and usage first.
+  {
+    cliName: 'context',
+    description: 'Token usage',
+    filterOnly: true,
+    id: 'contextUsage',
+    label: 'Context window',
     section: 'Context',
   },
   {
@@ -118,6 +172,12 @@ export const slashCommands: readonly SlashCommand[] = [
     filterOnly: true,
     id: 'newChat',
     label: 'New session',
+    section: 'Session',
+  },
+  {
+    description: '',
+    id: 'openInTerminal',
+    label: 'Open Claude in Terminal',
     section: 'Session',
   },
   {
@@ -160,11 +220,36 @@ export const slashCommands: readonly SlashCommand[] = [
     label: 'Effort',
     section: 'Model',
   },
+  // Like in the Claude Code VS Code extension, the row shows whether extended
+  // thinking is on, and choosing it toggles the switch.
+  {
+    description: 'Toggle extended thinking mode',
+    id: 'thinking',
+    label: 'Thinking',
+    section: 'Model',
+  },
+  // Like in the Claude Code VS Code extension, the row shows the Ultracode
+  // switch of the Model menu, and choosing it toggles the switch.
+  {
+    description: 'Run workflows',
+    id: 'ultracode',
+    label: 'Ultracode',
+    section: 'Model',
+  },
   {
     description: 'Edit and run permissions',
     id: 'modes',
     label: 'Modes',
     section: 'Model',
+  },
+  // Like in the Claude Code VS Code extension, the /mcp command of the CLI
+  // opens the MCP servers dialog instead of asking Claude.
+  {
+    cliName: 'mcp',
+    description: 'Connected tools',
+    id: 'mcpServers',
+    label: 'MCP servers',
+    section: 'Customize',
   },
   {
     cliName: 'hooks',
@@ -173,10 +258,28 @@ export const slashCommands: readonly SlashCommand[] = [
     label: 'Hooks',
     section: 'Customize',
   },
+  // The /plugin command of the CLI opens the plugins of the Claude Code VS Code
+  // extension, so the action replaces it: a typed /plugin lists the plugins.
+  {
+    cliName: 'plugin',
+    description: '',
+    id: 'managePlugins',
+    label: 'Manage plugins',
+    section: 'Customize',
+  },
   {
     description: '',
     id: 'browseCommands',
     label: 'Slash commands',
+    section: 'Customize',
+  },
+  // Like in the Claude Code VS Code extension, Status opens a panel with the
+  // version, account, model and MCP servers instead of the CLI's /status.
+  {
+    cliName: 'status',
+    description: '',
+    id: 'status',
+    label: 'Status',
     section: 'Customize',
   },
   {
@@ -185,6 +288,15 @@ export const slashCommands: readonly SlashCommand[] = [
     id: 'instructions',
     label: 'Instructions',
     section: 'Customize',
+  },
+  // Like the Output style menu of the Claude Code VS Code extension, the CLI's
+  // own /output-style command is replaced by this action.
+  {
+    cliName: 'output-style',
+    description: '',
+    id: 'outputStyle',
+    label: 'Output style',
+    section: 'Settings',
   },
   {
     description: '',
@@ -244,6 +356,10 @@ export const reportProblemUrl = 'https://github.com/lvce-editor/codex/issues/new
 
 export const slashMenuTitle = 'Commands'
 
+// The single row of the / menu when no command matches the typed query, like
+// in the Claude Code VS Code extension.
+export const slashNoMatchText = 'No matching commands'
+
 /**
 The prefix of the ids of the commands of the Claude CLI in the / menu, such
 as `cli:compact`.
@@ -251,6 +367,10 @@ as `cli:compact`.
 export const cliCommandPrefix = 'cli:'
 
 export const slashMenuContextKey = 'claude.slashMenuFocus'
+
+// Set while the Effort row of the / menu is highlighted and the prompt has the
+// focus: the left and right arrow keys then move its effort slider.
+export const slashMenuEffortContextKey = 'claude.slashMenuEffortFocus'
 
 export const closedSlashMenu: SlashMenuState = {
   dismissedPrompt: '',

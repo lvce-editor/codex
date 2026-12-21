@@ -36,6 +36,10 @@ export const exportSaveLabel = 'Save to file'
 
 export const exportCloseLabel = 'Close'
 
+// The name of the Close button. It differs from the name of the close button in
+// the header, so that Tab can tell the two apart.
+export const exportDoneName = 'doneExportDialog'
+
 export const exportEmptyMessage = 'There is no conversation to export yet.'
 
 export const exportNoFolderMessage = 'Open a folder to save the session to.'

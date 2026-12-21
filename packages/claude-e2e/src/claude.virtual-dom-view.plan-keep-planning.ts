@@ -47,12 +47,13 @@ export const test: Test = async ({ Command, expect, KeyBoard, Locator }) => {
     await expect(firstResult).toContainText(keepPlanningText)
     await expect(firstTool).toHaveClass('ClaudeDotFailure')
     await expect(modeButton).toHaveText('Plan')
-    await expect(status).toHaveClass('ClaudeRunStatusRunning')
 
     // Claude presents the revised plan; No, keep planning works with the mouse
     // too.
     await expect(card).toBeVisible()
     await expect(body).toContainText('Add math.test.js')
+    // While Claude waits for the decision, no spinner and timer run.
+    await expect(status).toHaveCount(0)
     await clickButton(Command, 'planOption:keepPlanning')
     await expect(card).toHaveCount(0)
     await expect(secondResult).toContainText(keepPlanningText)
