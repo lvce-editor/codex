@@ -5,8 +5,10 @@ import type { ClaudeViewState } from '../src/parts/Render/Render.ts'
 import { canSubmitQuestion } from '../src/parts/CanSubmitQuestion/CanSubmitQuestion.ts'
 import { getFocusSelector, inputSelector, questionInputFocusContextKey } from '../src/parts/CreateInstance/CreateInstance.ts'
 import { getQuestionAnswers } from '../src/parts/GetQuestionAnswers/GetQuestionAnswers.ts'
+import { getQuestionEnterPick } from '../src/parts/GetQuestionEnterPick/GetQuestionEnterPick.ts'
 import { getQuestionFocusItems } from '../src/parts/GetQuestionFocusItems/GetQuestionFocusItems.ts'
 import { getQuestionKeyContext } from '../src/parts/GetQuestionKeyContext/GetQuestionKeyContext.ts'
+import { getQuestionNumberPick } from '../src/parts/GetQuestionNumberPick/GetQuestionNumberPick.ts'
 import { getSettingsKeyContext } from '../src/parts/GetSettingsKeyContext/GetSettingsKeyContext.ts'
 import { createInitialState } from '../src/parts/InitialState/InitialState.ts'
 import { moveQuestionFocus } from '../src/parts/MoveQuestionFocus/MoveQuestionFocus.ts'
@@ -150,6 +152,46 @@ test('renders the questions as a card above the composer', () => {
   expect(findByClass(state, 'ClaudeQuestionOtherInput')).toHaveLength(0)
 })
 
+test('Enter picks the highlighted option of a single-select question without an answer', () => {
+  const form = { ...createQuestionForm('run-1', pending), focusIndex: 1 }
+  expect(getQuestionEnterPick(form)).toEqual({ optionIndex: 1, questionIndex: 0 })
+})
+
+test('Enter picks nothing once the question has an answer, or for a multiSelect question', () => {
+  const chosen = toggleQuestionOption(createQuestionForm('run-1', pending), 0, 0)
+  expect(getQuestionEnterPick({ ...chosen, focusIndex: 1 })).toBeUndefined()
+  // Index 3 is the first option of the multiSelect question, which Enter only submits.
+  expect(getQuestionEnterPick({ ...createQuestionForm('run-1', pending), focusIndex: 3 })).toBeUndefined()
+  expect(getQuestionEnterPick({ ...createQuestionForm('run-1', pending), focusIndex: 99 })).toBeUndefined()
+})
+
+test('a number key chooses an option of the question with the highlight, Other included', () => {
+  // Index 4 is the second option of the multiSelect question.
+  const form = { ...createQuestionForm('run-1', pending), focusIndex: 4 }
+  expect(getQuestionNumberPick(form, 3)).toEqual({ optionIndex: 2, questionIndex: 1 })
+  expect(getQuestionNumberPick(form, 4)).toEqual({ optionIndex: 3, questionIndex: 1 })
+  expect(getQuestionNumberPick(form, 0)).toBeUndefined()
+  expect(getQuestionNumberPick(form, 5)).toBeUndefined()
+  expect(getQuestionNumberPick(form, 9)).toBeUndefined()
+  // Index 0 is the first question, which has two options and Other.
+  expect(getQuestionNumberPick({ ...form, focusIndex: 0 }, 3)).toEqual({ optionIndex: 2, questionIndex: 0 })
+  expect(getQuestionNumberPick({ ...form, focusIndex: 0 }, 4)).toBeUndefined()
+})
+
+test('numbers the options and shows the submit hint once an answer can be submitted', () => {
+  const unanswered = { ...createInitialState(), question: createQuestionForm('run-1', pending) }
+  // The numbers of the options of both questions, Other included, in order.
+  expect(getTexts(unanswered).filter((text) => text.length === 1 && text >= '1' && text <= '9')).toEqual(['1', '2', '3', '1', '2', '3', '4'])
+  expect(getTexts(unanswered)).toContain('Esc to cancel')
+  expect(getTexts(unanswered)).not.toContain('Enter to submit · Esc to cancel')
+
+  let answered = toggleQuestionOption(createQuestionForm('run-1', pending), 0, 0)
+  answered = toggleQuestionOption(answered, 1, 0)
+  const state: ClaudeViewState = { ...createInitialState(), question: answered }
+  expect(getTexts(state)).toContain('Enter to submit · Esc to cancel')
+  expect(getTexts(state)).not.toContain('Esc to cancel')
+})
+
 test('shows a text field for a chosen Other option', () => {
   let form = toggleQuestionOption(createQuestionForm('run-1', pending), 0, 2)
   form = setQuestionOtherText(form, 0, 'Purple')
@@ -214,4 +256,37 @@ test('focuses the text field of a chosen Other option', () => {
   const after = { 'claude.questionOpen': true, [questionInputFocusContextKey]: true }
   expect(getFocusSelector(before, after, '', '[name="questionOther:0"]')).toBe('[name="questionOther:0"]')
   expect(getFocusSelector(before, before, '', '[name="questionOther:0"]')).toBe('')
+})
+
+test('collapses the card to its questions with the collapse button of the title row', () => {
+  const form = createQuestionForm('run-1', pending)
+  const expanded: ClaudeViewState = { ...createInitialState(), activeRunId: 'run-1', question: form }
+  const [collapseButton] = findByClass(expanded, 'ClaudeQuestionCollapse')
+  expect(collapseButton).toEqual(
+    expect.objectContaining({ ariaExpanded: true, name: 'toggleQuestionCollapsed', title: 'Collapse the question', type: VirtualDomElements.Button }),
+  )
+  expect(findByClass(expanded, 'ClaudeQuestionActions')).toHaveLength(1)
+  expect(findByClass(expanded, 'ClaudeQuestionClose')).toHaveLength(1)
+
+  const collapsed: ClaudeViewState = { ...expanded, question: { ...form, collapsed: true } }
+  expect(findByClass(collapsed, 'ClaudeQuestionCollapsed')).toHaveLength(1)
+  expect(findByClass(collapsed, 'ClaudeQuestionCollapse')[0]).toEqual(expect.objectContaining({ ariaExpanded: false, title: 'Expand the question' }))
+  expect(findByClass(collapsed, 'ClaudeQuestionTitle')).toHaveLength(2)
+  expect(findByClass(collapsed, 'ClaudeQuestionHeader')).toHaveLength(1)
+  expect(findByClass(collapsed, 'ClaudeQuestionOption')).toHaveLength(0)
+  expect(findByClass(collapsed, 'ClaudeQuestionSubmit')).toHaveLength(0)
+  expect(findByClass(collapsed, 'ClaudeQuestionHint')).toHaveLength(0)
+  // The close button stays, so the questions can still be cancelled.
+  expect(findByClass(collapsed, 'ClaudeQuestionClose')).toHaveLength(1)
+})
+
+test('only Escape applies to a collapsed card', () => {
+  const form = { ...createQuestionForm('run-1', pending), collapsed: true }
+  const state: ClaudeViewState = { ...createInitialState(), activeRunId: 'run-1', question: form }
+  expect(getQuestionKeyContext(state)).toEqual({
+    'claude.questionCancel': true,
+    'claude.questionFocus': false,
+    'claude.questionOpen': true,
+    'claude.questionSubmit': false,
+  })
 })

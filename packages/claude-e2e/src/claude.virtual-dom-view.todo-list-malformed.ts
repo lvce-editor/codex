@@ -32,7 +32,7 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   const answer = Locator('.ClaudeAssistantText').nth(1)
   await expect(todoCard).toHaveCount(0)
   await expect(tool).toHaveCount(1)
-  await expect(toolName).toHaveText('TodoWrite')
+  await expect(toolName).toHaveText('Update todos')
   await expect(toolResult).toHaveText('Todos have been modified successfully.')
   await expect(answer).toHaveText('The plan is ready.')
 }

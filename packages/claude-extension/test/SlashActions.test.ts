@@ -49,10 +49,14 @@ test('puts the action whose CLI command is the query first', () => {
 
 test('runs an action for a prompt of a command of the CLI that it replaces', () => {
   expect(findPromptCommand('/usage')?.id).toBe('accountUsage')
+  expect(findPromptCommand('/status')?.id).toBe('status')
   expect(findPromptCommand('/clear')?.id).toBe('clear')
   expect(findPromptCommand('/export')?.id).toBe('exportSession')
   expect(findPromptCommand('/help')?.id).toBe('help')
   expect(findPromptCommand('/memory')?.id).toBe('instructions')
+  expect(findPromptCommand('/hooks')?.id).toBe('hooks')
+  expect(findPromptCommand('/mcp')?.id).toBe('mcpServers')
+  expect(findPromptCommand('/context')?.id).toBe('contextUsage')
   expect(findPromptCommand('/resume')?.id).toBe('resumeSession')
   expect(findPromptCommand('/compact')).toBeUndefined()
   expect(findPromptCommand('/copy')).toBeUndefined()
@@ -60,8 +64,32 @@ test('runs an action for a prompt of a command of the CLI that it replaces', () 
   expect(findPromptCommand('copy')).toBeUndefined()
 })
 
+test('runs an action for an alias of the command of the CLI that it replaces', () => {
+  const commands = [
+    { aliases: ['cost', 'stats'], argumentHint: '', description: '', name: 'usage', source: '' },
+    { aliases: ['reset', 'new'], argumentHint: '', description: '', name: 'clear', source: '' },
+    { aliases: ['summarize'], argumentHint: '', description: '', name: 'compact', source: '' },
+  ]
+  expect(findPromptCommand('/cost', commands)?.id).toBe('accountUsage')
+  expect(findPromptCommand('/stats', commands)?.id).toBe('accountUsage')
+  expect(findPromptCommand('/reset', commands)?.id).toBe('clear')
+  expect(findPromptCommand('/usage', commands)?.id).toBe('accountUsage')
+  // An alias of a command that no action replaces is sent to the CLI.
+  expect(findPromptCommand('/summarize', commands)).toBeUndefined()
+  expect(findPromptCommand('/cost now', commands)).toBeUndefined()
+  expect(findPromptCommand('cost', commands)).toBeUndefined()
+  // Without the commands of the CLI, its aliases are unknown.
+  expect(findPromptCommand('/cost')).toBeUndefined()
+})
+
 test('leaves out the commands of the CLI that an action replaces', () => {
-  const commands = ['export', 'help', 'memory', 'resume', 'compact'].map((name) => ({ argumentHint: '', description: '', name, source: '' }))
+  const commands = ['export', 'help', 'memory', 'resume', 'compact'].map((name) => ({
+    aliases: [],
+    argumentHint: '',
+    description: '',
+    name,
+    source: '',
+  }))
   expect(getCliMenuItems(commands, '').map((item) => item.id)).toEqual(['cli:compact'])
 })
 

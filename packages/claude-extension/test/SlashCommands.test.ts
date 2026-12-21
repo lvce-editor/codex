@@ -1,3 +1,5 @@
+// cspell:ignore ultracode
+
 import { expect, test } from '@jest/globals'
 import type { CliCommand } from '../src/parts/ClaudeTypes/ClaudeTypes.ts'
 import type { ClaudeViewState } from '../src/parts/Render/Render.ts'
@@ -8,9 +10,12 @@ import { getSlashQuery } from '../src/parts/GetSlashQuery/GetSlashQuery.ts'
 import { getSlashSelectedIndex } from '../src/parts/GetSlashSelectedIndex/GetSlashSelectedIndex.ts'
 import { createInitialState } from '../src/parts/InitialState/InitialState.ts'
 import { isSlashMenuOpen } from '../src/parts/IsSlashMenuOpen/IsSlashMenuOpen.ts'
+import { isSlashNoMatch } from '../src/parts/IsSlashNoMatch/IsSlashNoMatch.ts'
+import { isTypedSlashItem } from '../src/parts/IsTypedSlashItem/IsTypedSlashItem.ts'
 import { moveSlashSelection } from '../src/parts/MoveSlashSelection/MoveSlashSelection.ts'
 import { needsCommandArgument } from '../src/parts/NeedsCommandArgument/NeedsCommandArgument.ts'
 import { renderSlashItem } from '../src/parts/RenderSlashItem/RenderSlashItem.ts'
+import { renderSlashMenu } from '../src/parts/RenderSlashMenu/RenderSlashMenu.ts'
 import { replaceSlashQuery } from '../src/parts/ReplaceSlashQuery/ReplaceSlashQuery.ts'
 
 const withPrompt = (prompt: string, cliCommands: readonly CliCommand[] = []): ClaudeViewState => ({
@@ -19,7 +24,8 @@ const withPrompt = (prompt: string, cliCommands: readonly CliCommand[] = []): Cl
   prompt,
 })
 
-const command = (name: string, description = '', source = '', argumentHint = ''): CliCommand => ({
+const command = (name: string, description = '', source = '', argumentHint = '', aliases: readonly string[] = []): CliCommand => ({
+  aliases,
   argumentHint,
   description,
   name,
@@ -38,9 +44,17 @@ const cliCommands: readonly CliCommand[] = [
   command('usage', 'Show session cost and plan usage'),
 ]
 
+// The text of a node and of its children, such as the highlighted parts of a label.
+const getNodeText = (tree: TreeNode): string => (tree.node.text === undefined ? tree.children.map(getNodeText).join('') : String(tree.node.text))
+
 // The texts of the spans of an item, separated by |.
-const getText = (tree: TreeNode): string =>
-  tree.children.map((child) => child.children.map((textChild) => String(textChild.node.text)).join('')).join('|')
+const getText = (tree: TreeNode): string => tree.children.map(getNodeText).join('|')
+
+// The highlighted parts of the label of an item.
+const getHighlights = (tree: TreeNode): readonly string[] => {
+  const label = tree.children.find((child) => child.node.className === 'ClaudeSlashItemLabel')
+  return (label?.children ?? []).filter((child) => child.node.className === 'ClaudeSlashItemLabelMatch').map(getNodeText)
+}
 
 test('reads the query of a prompt that starts with a slash', () => {
   expect(getSlashQuery('/')).toBe('')
@@ -67,7 +81,7 @@ test('does not read a query for a slash inside a word or path', () => {
 
 test('opens the menu for a slash typed after a space in the middle of text', () => {
   expect(isSlashMenuOpen(withPrompt('hello /'))).toBe(true)
-  expect(getSlashMenuItems(withPrompt('hello /mod', cliCommands)).map((item) => item.id)).toEqual(['switchModel', 'modes', 'cli:model', 'cli:fast'])
+  expect(getSlashMenuItems(withPrompt('hello /mod', cliCommands)).map((item) => item.id)).toEqual(['cli:model', 'switchModel', 'modes', 'cli:fast'])
   expect(isSlashMenuOpen(withPrompt('src/a', cliCommands))).toBe(false)
 })
 
@@ -89,11 +103,19 @@ test('lists every command for a bare slash and filters by the query', () => {
     'bookmarks',
     'exportSession',
     'clear',
+    'openInTerminal',
     'switchModel',
     'effort',
+    'thinking',
+    'ultracode',
     'modes',
+    'mcpServers',
+    'hooks',
+    'managePlugins',
     'browseCommands',
+    'status',
     'instructions',
+    'outputStyle',
     'generalConfig',
     'accountUsage',
     'helpDocs',
@@ -102,7 +124,14 @@ test('lists every command for a bare slash and filters by the query', () => {
   ])
   expect(getSlashMenuItems(withPrompt('/mod')).map((item) => item.id)).toEqual(['switchModel', 'modes'])
   expect(getSlashMenuItems(withPrompt('/file')).map((item) => item.id)).toEqual(['attachFile', 'mentionFile'])
-  expect(getSlashMenuItems(withPrompt('/usage')).map((item) => item.id)).toEqual(['accountUsage'])
+  // The Context window action matches /usage by its id, after Account and
+  // usage, and /usa still selects Account and usage.
+  expect(getSlashMenuItems(withPrompt('/usage')).map((item) => item.id)).toEqual(['accountUsage', 'contextUsage'])
+  expect(getSlashMenuItems(withPrompt('/usa')).map((item) => item.id)).toEqual(['accountUsage', 'contextUsage'])
+  expect(getSlashMenuItems(withPrompt('/context')).map((item) => item.id)).toEqual(['contextUsage'])
+  // Like in the Claude Code VS Code extension, Status is in the Customize
+  // section.
+  expect(getSlashMenuItems(withPrompt('/status')).map((item) => [item.id, item.section])).toEqual([['status', 'Customize']])
   expect(getSlashMenuItems(withPrompt('/clear')).map((item) => item.id)).toEqual(['clear'])
   expect(getSlashMenuItems(withPrompt('/zzz'))).toEqual([])
   expect(getSlashMenuItems(withPrompt('hello'))).toEqual([])
@@ -111,11 +140,49 @@ test('lists every command for a bare slash and filters by the query', () => {
 test('stays closed for a dismissed prompt until the prompt changes', () => {
   const state = {
     ...withPrompt('/mo'),
-    slashMenu: { dismissedPrompt: '/mo', selectedIndex: 0 },
+    slashMenu: { dismissedPrompt: '/mo', openedByButton: false, selectedIndex: 0 },
   }
   expect(getSlashMenuItems(state)).toEqual([])
   expect(isSlashMenuOpen(state)).toBe(false)
   expect(isSlashMenuOpen({ ...state, prompt: '/mod' })).toBe(true)
+})
+
+test('shows No matching commands for a typed command without matches', () => {
+  expect(isSlashNoMatch(withPrompt('/zzz', cliCommands))).toBe(true)
+  expect(isSlashMenuOpen(withPrompt('/zzz', cliCommands))).toBe(true)
+  // A bare slash and a query with matches list the commands.
+  expect(isSlashNoMatch(withPrompt('/', cliCommands))).toBe(false)
+  expect(isSlashNoMatch(withPrompt('/mod', cliCommands))).toBe(false)
+  // A space after the query, or a slash in the middle of text, closes the menu.
+  expect(isSlashNoMatch(withPrompt('/zzz ', cliCommands))).toBe(false)
+  expect(isSlashMenuOpen(withPrompt('/zzz ', cliCommands))).toBe(false)
+  expect(isSlashNoMatch(withPrompt('hello /zzz', cliCommands))).toBe(false)
+  expect(isSlashMenuOpen(withPrompt('hello /zzz', cliCommands))).toBe(false)
+  expect(isSlashNoMatch(withPrompt(' /zzz', cliCommands))).toBe(false)
+  expect(isSlashNoMatch(withPrompt('src/zzz', cliCommands))).toBe(false)
+})
+
+test('closes No matching commands for a dismissed prompt and for other menus', () => {
+  const state = { ...withPrompt('/zzz'), slashMenu: { dismissedPrompt: '/zzz', openedByButton: false, selectedIndex: 0 } }
+  expect(isSlashNoMatch(state)).toBe(false)
+  expect(isSlashMenuOpen(state)).toBe(false)
+  expect(isSlashMenuOpen({ ...withPrompt('/zzz'), addMenu: { selectedIndex: 0, visible: true } })).toBe(false)
+  expect(isSlashMenuOpen({ ...withPrompt('/zzz'), historyVisible: true })).toBe(false)
+})
+
+test('renders a single No matching commands row', () => {
+  const nodes = renderSlashMenu(withPrompt('/zzz', cliCommands))
+  expect(nodes).toHaveLength(1)
+  const [menu] = nodes
+  expect(menu.node.className).toBe('ClaudeMenu ClaudeSlashMenu')
+  expect(menu.node.ariaActivedescendant).toBeUndefined()
+  expect(menu.children).toHaveLength(1)
+  const [row] = menu.children
+  expect(row.node.className).toBe('ClaudeSlashNoMatch')
+  expect(row.node.role).toBe('option')
+  expect(row.node.ariaDisabled).toBe(true)
+  expect(getText(row)).toBe('No matching commands')
+  expect(renderSlashMenu(withPrompt('hello /zzz', cliCommands))).toEqual([])
 })
 
 test('yields to the other menus of the view', () => {
@@ -152,11 +219,19 @@ test('lists the commands of the Claude CLI after the actions of the extension', 
     'Bookmarks',
     'Export session',
     'Clear session',
+    'Open Claude in Terminal',
     'Switch model',
     'Effort',
+    'Thinking',
+    'Ultracode',
     'Modes',
+    'MCP servers',
+    'Hooks',
+    'Manage plugins',
     'Slash commands',
+    'Status',
     'Instructions',
+    'Output style',
     'Extension settings',
     'Account and usage',
     'View help docs',
@@ -179,25 +254,79 @@ test('lists the commands of the Claude CLI after the actions of the extension', 
 })
 
 test('filters the commands of the CLI by name, then by description', () => {
-  // Names that start with the query come first, then names and descriptions
-  // that contain it.
+  // The names of the commands come first, best matches first, then the labels
+  // of the actions. The descriptions of the commands that contain the query come last.
   expect(getSlashMenuItems(withPrompt('/mo', cliCommands)).map((item) => item.id)).toEqual([
-    'switchModel',
-    'modes',
     'cli:model',
     'cli:morning',
     'cli:remote-control',
+    'switchModel',
+    'modes',
+    'mentionFile',
     'cli:fast',
   ])
   expect(getSlashMenuItems(withPrompt('/COMP', cliCommands)).map((item) => item.id)).toEqual(['cli:compact'])
   expect(getSlashMenuItems(withPrompt('/zzz', cliCommands))).toEqual([])
 })
 
+test('matches the characters of a query in order, not only next to each other', () => {
+  expect(getSlashMenuItems(withPrompt('/rmc', cliCommands)).map((item) => item.id)).toEqual(['cli:remote-control'])
+  expect(getSlashMenuItems(withPrompt('/rmc', cliCommands))[0].matches).toEqual([
+    { end: 2, start: 1 },
+    { end: 4, start: 3 },
+    { end: 9, start: 8 },
+  ])
+})
+
+test('sorts the actions and the commands of the CLI together by how well they match', () => {
+  const items = getSlashMenuItems(withPrompt('/mo', cliCommands))
+  expect(items.map((item) => item.label)).toEqual([
+    '/model',
+    '/morning',
+    '/remote-control',
+    'Switch model',
+    'Modes',
+    'Mention file from this project',
+    '/fast',
+  ])
+})
+
+test('highlights the characters of the label that match the query', () => {
+  const [switchModel, modes] = getSlashMenuItems(withPrompt('/mo'))
+  expect(getHighlights(renderSlashItem(switchModel, false))).toEqual(['mo'])
+  expect(getHighlights(renderSlashItem(modes, false))).toEqual(['Mo'])
+  expect(getText(renderSlashItem(switchModel, false))).toBe('Switch model|Change the model')
+  // Without a query no characters are highlighted.
+  const [attachFile] = getSlashMenuItems(withPrompt('/'))
+  expect(getHighlights(renderSlashItem(attachFile, false))).toEqual([])
+})
+
+test('matches the labels of the actions only at the start of a word', () => {
+  // "audit" is not a word of "Open Claude in Terminal", only letters spread over it.
+  const items = getSlashMenuItems(withPrompt('/audit', [command('audit-docs', 'Review the docs')]))
+  expect(items.map((item) => item.id)).toEqual(['cli:audit-docs'])
+})
+
+test('matches the query regardless of its case', () => {
+  expect(getSlashMenuItems(withPrompt('/MO', cliCommands)).map((item) => item.id)).toEqual(
+    getSlashMenuItems(withPrompt('/mo', cliCommands)).map((item) => item.id),
+  )
+  expect(getSlashMenuItems(withPrompt('/MO', cliCommands)).map((item) => item.matches)).toEqual(
+    getSlashMenuItems(withPrompt('/mo', cliCommands)).map((item) => item.matches),
+  )
+})
+
+test('treats special characters of the query literally', () => {
+  expect(getSlashMenuItems(withPrompt('/(', cliCommands))).toEqual([])
+  expect(getSlashMenuItems(withPrompt('/.*', cliCommands))).toEqual([])
+  expect(isSlashNoMatch(withPrompt('/(', cliCommands))).toBe(true)
+})
+
 test('shows a command once when the extension or the CLI lists it twice', () => {
   const items = getCliMenuItems([command('init', 'First'), command('init', 'Second'), command('clear'), command('usage')], '')
   expect(items.map((item) => [item.id, item.description])).toEqual([['cli:init', 'First']])
   expect(getSlashMenuItems(withPrompt('/clear', cliCommands)).map((item) => item.id)).toEqual(['clear'])
-  expect(getSlashMenuItems(withPrompt('/usage', cliCommands)).map((item) => item.id)).toEqual(['accountUsage'])
+  expect(getSlashMenuItems(withPrompt('/usage', cliCommands)).map((item) => item.id)).toEqual(['accountUsage', 'contextUsage'])
 })
 
 test('shows only the actions of the extension without commands of the CLI', () => {
@@ -208,11 +337,19 @@ test('shows only the actions of the extension without commands of the CLI', () =
     'bookmarks',
     'exportSession',
     'clear',
+    'openInTerminal',
     'switchModel',
     'effort',
+    'thinking',
+    'ultracode',
     'modes',
+    'mcpServers',
+    'hooks',
+    'managePlugins',
     'browseCommands',
+    'status',
     'instructions',
+    'outputStyle',
     'generalConfig',
     'accountUsage',
     'helpDocs',
@@ -247,4 +384,53 @@ test('shows the section of an exact match once, before the other sections', () =
     ['cli:help-me', 'Slash commands'],
     ['helpDocs', 'Support'],
   ])
+})
+
+const aliasCommands: readonly CliCommand[] = [
+  command('usage', 'Show session cost and plan usage', '', '', ['cost', 'stats']),
+  command('status', 'Show Claude Code status'),
+  command('skill-doctor', 'Audit skills'),
+  command('doctor', 'Find unused skills versus their context cost', '', '', ['checkup']),
+  command('feedback', 'Submit feedback', '', '', ['bug']),
+  command('docx', 'Edit Word documents', 'claude.ai sync', '', ['anthropic-skills:docx']),
+]
+
+const getLabels = (prompt: string): readonly string[] => getSlashMenuItems(withPrompt(prompt, aliasCommands)).map((item) => item.label)
+
+test('lists a command for an alias that starts with the query, with the alias', () => {
+  expect(getLabels('/cost')).toEqual(['/usage (cost)', '/doctor'])
+  expect(getLabels('/check')).toEqual(['/doctor (checkup)'])
+  expect(getLabels('/anthropic-skills:d')).toEqual(['/docx (anthropic-skills:docx)'])
+  // A name that starts with the query comes before an alias. The Status action
+  // replaces the /status command of the CLI.
+  expect(getLabels('/stat')).toEqual(['Status', '/usage (stats)'])
+  // An alias only matches from its start.
+  expect(getLabels('/heck')).toEqual([])
+})
+
+test('lists a command that an action replaces only for an alias', () => {
+  expect(getSlashMenuItems(withPrompt('/usage', aliasCommands)).map((item) => item.id)).toEqual(['accountUsage', 'contextUsage'])
+  expect(getSlashMenuItems(withPrompt('/cost', aliasCommands)).map((item) => item.id)).toEqual(['cli:usage', 'cli:doctor'])
+  // /bug is an action of its own, so /feedback is not listed for it.
+  expect(getSlashMenuItems(withPrompt('/bug', aliasCommands)).map((item) => item.id)).toEqual(['bugReport'])
+})
+
+test('runs on Enter only an item whose name or alias matches the query', () => {
+  const isTyped = (prompt: string, id: string): boolean => {
+    const item = getSlashMenuItems(withPrompt(prompt, aliasCommands)).find((candidate) => candidate.id === id)
+    if (!item) {
+      throw new Error(`${id} is not listed for ${prompt}`)
+    }
+    return isTypedSlashItem(item, aliasCommands, getSlashQuery(prompt) ?? '')
+  }
+  expect(isTyped('/cost', 'cli:usage')).toBe(true)
+  expect(isTyped('/stat', 'status')).toBe(true)
+  expect(isTyped('/doctor', 'cli:skill-doctor')).toBe(true)
+  expect(isTyped('/attach', 'attachFile')).toBe(true)
+  // /doctor only mentions "cost" in its description.
+  expect(isTyped('/cost', 'cli:doctor')).toBe(false)
+  // A command that the CLI no longer lists is not run.
+  expect(isTypedSlashItem({ description: '', id: 'cli:gone', label: '/gone', section: 'Slash commands', source: '' }, aliasCommands, 'gone')).toBe(
+    false,
+  )
 })

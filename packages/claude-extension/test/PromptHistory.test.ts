@@ -40,22 +40,27 @@ test('Arrow Up shows the newest prompt, then older ones, and stops at the oldest
   expect(third?.value).toBe('older')
 })
 
-test('Arrow Down goes back to the draft that Arrow Up saved', () => {
+test('Arrow Up does not replace a typed draft', () => {
   const history = addPromptHistoryEntry(emptyPromptHistory, 'sent')
-  const up = recallPromptHistoryUp(history, 'my draft')
-  const down = recallPromptHistoryDown(up!.history)
-  expect(down?.value).toBe('my draft')
-  expect(down?.history.index).toBe(-1)
-  expect(recallPromptHistoryDown(down!.history)).toBeUndefined()
+  expect(recallPromptHistoryUp(history, 'draft')).toBeUndefined()
+  expect(recallPromptHistoryUp(history, 'line one\nline two')).toBeUndefined()
 })
 
-test('Arrow Down moves forward through the entries before the draft', () => {
+test('Arrow Down at the newest prompt keeps it shown', () => {
+  const history = addPromptHistoryEntry(emptyPromptHistory, 'sent')
+  const up = recallPromptHistoryUp(history, '')
+  expect(up?.value).toBe('sent')
+  expect(recallPromptHistoryDown(up!.history)).toBeUndefined()
+})
+
+test('Arrow Down moves forward through the entries and stops at the newest', () => {
   const history = addPromptHistoryEntry(addPromptHistoryEntry(emptyPromptHistory, 'one'), 'two')
-  const up1 = recallPromptHistoryUp(history, 'draft')
+  const up1 = recallPromptHistoryUp(history, '')
   const up2 = recallPromptHistoryUp(up1!.history, 'two')
+  expect(up2?.value).toBe('one')
   const down1 = recallPromptHistoryDown(up2!.history)
   expect(down1?.value).toBe('two')
-  expect(recallPromptHistoryDown(down1!.history)?.value).toBe('draft')
+  expect(recallPromptHistoryDown(down1!.history)).toBeUndefined()
 })
 
 test('a submitted prompt ends browsing', () => {
@@ -67,13 +72,14 @@ test('a submitted prompt ends browsing', () => {
 
 const composerState = (prompt: string): ClaudeViewState => ({ ...createInitialState(), composerFocused: true, prompt })
 
-test('Arrow Up is available in empty and single-line text, and in multi-line text only while browsing', () => {
+test('Arrow Up is available in an empty composer, and in text only while browsing', () => {
   const history = addPromptHistoryEntry(emptyPromptHistory, 'sent')
   const state = composerState
   expect(getPromptHistoryKeyContext(state(''), history)['claude.promptHistoryUp']).toBe(true)
-  expect(getPromptHistoryKeyContext(state('one line'), history)['claude.promptHistoryUp']).toBe(true)
+  expect(getPromptHistoryKeyContext(state('draft'), history)['claude.promptHistoryUp']).toBe(false)
   expect(getPromptHistoryKeyContext(state('line one\nline two'), history)['claude.promptHistoryUp']).toBe(false)
-  const browsing = recallPromptHistoryUp(history, 'x')!.history
+  const browsing = recallPromptHistoryUp(history, '')!.history
+  expect(getPromptHistoryKeyContext(state('sent'), browsing)['claude.promptHistoryUp']).toBe(true)
   expect(getPromptHistoryKeyContext(state('sent'), browsing)['claude.promptHistoryDown']).toBe(true)
   expect(getPromptHistoryKeyContext(state('sent'), history)['claude.promptHistoryDown']).toBe(false)
   expect(getPromptHistoryKeyContext(state(''), emptyPromptHistory)['claude.promptHistoryUp']).toBe(false)
@@ -83,7 +89,7 @@ test('the tooltip of the prompt field tells the position of a recalled prompt', 
   const history = addPromptHistoryEntry(addPromptHistoryEntry(emptyPromptHistory, 'one'), 'two')
   expect(getPromptHistoryTitle(history)).toBe('')
   const up = recallPromptHistoryUp(history, '')
-  expect(getPromptHistoryTitle(up!.history)).toBe('Recalled prompt 2 of 2. Arrow Down returns to your draft.')
+  expect(getPromptHistoryTitle(up!.history)).toBe('Recalled prompt 2 of 2. Arrow Down shows a newer prompt.')
   const older = recallPromptHistoryUp(up!.history, 'two')
-  expect(getPromptHistoryTitle(older!.history)).toBe('Recalled prompt 1 of 2. Arrow Down returns to your draft.')
+  expect(getPromptHistoryTitle(older!.history)).toBe('Recalled prompt 1 of 2. Arrow Down shows a newer prompt.')
 })
