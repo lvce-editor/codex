@@ -97,6 +97,7 @@ import { iconButton } from '../IconButton/IconButton.ts'
 import { isCurrentPrompt } from '../IsCurrentPrompt/IsCurrentPrompt.ts'
 import { isPromptBlank } from '../IsPromptBlank/IsPromptBlank.ts'
 import { isSafeLinkUrl } from '../IsSafeLinkUrl/IsSafeLinkUrl.ts'
+import { mergeThinkingBlocks } from '../MergeThinkingBlocks/MergeThinkingBlocks.ts'
 import { moveHistorySelection } from '../MoveHistorySelection/MoveHistorySelection.ts'
 import { moveModelMenuSelection } from '../MoveModelMenuSelection/MoveModelMenuSelection.ts'
 import { numberEditHunk } from '../NumberEditHunk/NumberEditHunk.ts'
@@ -919,10 +920,12 @@ export const renderTimeline = (
   pendingToolIds: readonly string[] = [],
 ): TreeNode[] => {
   // A turn with only internal tool calls shows no empty timeline.
-  const blocks = getVisibleBlocks(entry.blocks)
-  if (blocks.length === 0) {
+  const visibleBlocks = getVisibleBlocks(entry.blocks)
+  if (visibleBlocks.length === 0) {
     return []
   }
+  const rows = mergeThinkingBlocks(visibleBlocks)
+  const blocks = rows.map((row) => row.block)
   // A code block is copied by its entry, its block and its index in the block,
   // so that the copy button finds the same code again.
   const copyNames: BlockCopyNames = (block) => {
@@ -931,8 +934,12 @@ export const renderTimeline = (
   }
   // A thinking row is keyed like the copy buttons, by its turn and position,
   // and so is a compaction.
+  // A merged thinking row keeps the position of its first block.
+  const thinkingIndexes = new Map<OutputBlock, number>(rows.map((row) => [row.block, entry.blocks.indexOf(visibleBlocks[row.index])]))
   const thinkingKeys: ThinkingKeys = (block) =>
-    block.type === 'compact' ? getCompactKey(entry.id, entry.blocks.indexOf(block)) : getThinkingKey(entry.id, entry.blocks.indexOf(block))
+    block.type === 'compact'
+      ? getCompactKey(entry.id, entry.blocks.indexOf(block))
+      : getThinkingKey(entry.id, thinkingIndexes.get(block) ?? entry.blocks.indexOf(block))
   const nodes = groupBlocks(blocks)
   return [
     div(
