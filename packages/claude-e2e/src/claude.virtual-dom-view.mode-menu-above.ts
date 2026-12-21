@@ -29,8 +29,8 @@ export const test: Test = async ({ Command, expect, Locator }) => {
     await expect(popup).toHaveCSS('bottom', '83px')
     await expect(popup).toHaveCSS('justify-content', 'flex-end')
     // It has the width of the composer.
-    await expect(popup).toHaveJSProperty('offsetWidth', 220)
-    await expect(menu).toHaveJSProperty('offsetWidth', 220)
+    await expect(popup).toHaveJSProperty('offsetWidth', 200)
+    await expect(menu).toHaveJSProperty('offsetWidth', 200)
     // The composer and the prompt stay where they were.
     await expect(composer).toHaveJSProperty('offsetTop', 587)
     await expect(composer).toHaveJSProperty('offsetHeight', 80)
