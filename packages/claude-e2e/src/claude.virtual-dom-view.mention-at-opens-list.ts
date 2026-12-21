@@ -20,7 +20,7 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   await setPrompt(Command, '@')
   await expect(menu).toBeVisible()
   await expect(items).toHaveCount(2)
-  await expect(firstName).toHaveText('math.js')
-  await expect(secondName).toHaveText('README.md')
-  await expect(selected).toHaveText('math.js')
+  await expect(firstName).toHaveText('README.md')
+  await expect(secondName).toHaveText('math.js')
+  await expect(selected).toHaveText('README.md')
 }

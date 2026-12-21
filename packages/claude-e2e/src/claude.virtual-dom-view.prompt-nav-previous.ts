@@ -24,7 +24,7 @@ export const test: Test = async ({ Command, expect, KeyBoard, Locator }) => {
 
   const userMessages = Locator('.ClaudeUserMessage')
   const outputs = Locator('.ClaudeAssistantText')
-  const jump = Locator('.ClaudeJumpToLatest')
+  const jump = Locator('.ClaudeJumpToLatestVisible')
   const lastOutput = outputs.nth(5)
   const input = Locator('.ClaudeInput')
   await clickButton(Command, 'toggleHistory')

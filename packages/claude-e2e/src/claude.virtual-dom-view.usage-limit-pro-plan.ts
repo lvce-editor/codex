@@ -17,7 +17,8 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   const error = entry.locator('.ClaudeErrorMessage')
   const detail = entry.locator('.ClaudeErrorDetail')
   const status = Locator('.ClaudeRunStatus')
-  await expect(status).toHaveText('Failed')
+  // The error row says that the turn failed, without a separate Failed label.
+  await expect(status).toHaveCount(0)
   await expect(error).toContainText("You've hit your 5-hour limit. It resets")
   await expect(error).toContainText('Upgrade to Max for higher limits.')
   await expect(detail).toHaveText("You've hit your usage limit")

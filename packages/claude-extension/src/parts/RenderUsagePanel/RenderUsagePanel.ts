@@ -9,8 +9,8 @@ import { getAccountLabel } from '../GetAccountLabel/GetAccountLabel.ts'
 import { getSignInLabel } from '../GetSignInLabel/GetSignInLabel.ts'
 import { getUsageLimitLabel } from '../GetUsageLimitLabel/GetUsageLimitLabel.ts'
 import { getUsagePeriod } from '../GetUsagePeriod/GetUsagePeriod.ts'
-import { iconButton } from '../IconButton/IconButton.ts'
 import { paragraph } from '../Paragraph/Paragraph.ts'
+import { renderClosedDialog, renderDialog, type DialogOptions } from '../RenderDialog/RenderDialog.ts'
 import { span } from '../Span/Span.ts'
 import { textNode } from '../TextNode/TextNode.ts'
 import { usagePanelTitle, usagePeriodOptions } from '../UsagePanel/UsagePanel.ts'
@@ -137,9 +137,15 @@ export const renderContributingSection = (panel: Readonly<UsagePanelState>, repo
   ]
 }
 
-export const renderUsagePanelHeader = (): TreeNode => {
-  const title = element(VirtualDomElements.H2, 'ClaudeUsagePanelTitle', [textNode(usagePanelTitle)])
-  return div('ClaudeUsagePanelHeader', [title, iconButton('closeUsagePanel', 'Close', 'ClaudeUsagePanelClose')])
+const usagePanelOptions: DialogOptions = {
+  classNames: {
+    close: 'ClaudeUsagePanelClose',
+    dialog: 'ClaudeUsagePanel',
+    header: 'ClaudeUsagePanelHeader',
+    title: 'ClaudeUsagePanelTitle',
+  },
+  closeName: 'closeUsagePanel',
+  title: usagePanelTitle,
 }
 
 export const renderUsagePanelBody = (panel: Readonly<UsagePanelState>, account: Readonly<AccountStatus> | null): TreeNode => {
@@ -148,22 +154,12 @@ export const renderUsagePanelBody = (panel: Readonly<UsagePanelState>, account: 
 }
 
 /**
-The Account & Usage panel of the /usage command, over the chat like the panel
-of the Claude Code VS Code extension.
-
-The overlay element always exists, hidden while the panel is closed. Opening
-the panel then adds nodes inside it: the renderer adds nodes that are appended
-directly to the root of the view to the parent of the root instead.
+The Account & Usage panel of the /usage command, a dialog over the chat like
+the panel of the Claude Code VS Code extension, see RenderDialog.
 */
 export const renderUsagePanel = (panel: Readonly<UsagePanelState>, account: Readonly<AccountStatus> | null): TreeNode => {
   if (!panel.visible) {
-    return div('ClaudeUsageOverlay ClaudeUsageOverlayHidden', [])
+    return renderClosedDialog()
   }
-  const panelNode = div('ClaudeUsagePanel', [renderUsagePanelHeader(), renderUsagePanelBody(panel, account)], {
-    ariaLabel: usagePanelTitle,
-    ariaModal: true,
-    role: 'dialog',
-    tabIndex: 0,
-  })
-  return div('ClaudeUsageOverlay', [panelNode])
+  return renderDialog(usagePanelOptions, [renderUsagePanelBody(panel, account)])
 }
