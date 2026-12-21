@@ -1,6 +1,13 @@
 import type { Test } from '@lvce-editor/test-with-playwright'
 // eslint-disable-next-line e2e/no-imports
-import { clickButton, submitPrompt, successResult, textEvents, useMockDataAndShowClaude } from './_claude.virtual-dom-view.shared.ts'
+import {
+  clickButton,
+  expectOpenedWebPages,
+  submitPrompt,
+  successResult,
+  textEvents,
+  useMockDataAndShowClaude,
+} from './_claude.virtual-dom-view.shared.ts'
 
 export const name = 'claude.virtual-dom-view.md-link-external'
 
@@ -19,9 +26,10 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   await expect(link).toHaveAttribute('title', 'https://example.com')
   await expect(text).toContainText('Read docs for details.')
 
-  // The click opens the link externally. A failure to open it is shown as an
-  // error in the transcript.
+  // The click opens the link in the browser, like View help docs. A failure to
+  // open it is shown as an error below the prompt.
   await clickButton(Command, 'link:https://example.com')
+  await expectOpenedWebPages(Command, ['https://example.com'])
   const error = Locator('.ClaudeErrorMessage')
   await expect(error).toHaveCount(0)
 }

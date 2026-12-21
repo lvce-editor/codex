@@ -15,7 +15,7 @@ export const test: Test = async ({ Command, expect, Locator }) => {
 
   const transcript = Locator('.ClaudeTranscript')
   const outputs = Locator('.ClaudeAssistantText')
-  const jump = Locator('.ClaudeJumpToLatest')
+  const jump = Locator('.ClaudeJumpToLatestVisible')
   const status = Locator('.ClaudeRunStatus')
   const firstOutput = outputs.nth(0)
   const secondOutput = outputs.nth(1)

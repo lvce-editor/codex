@@ -6,7 +6,7 @@ import { toItem } from '../ToItem/ToItem.ts'
 How many sessions the empty state lists, like the recent sessions below the
 logo of the Claude Code VS Code extension.
 */
-export const maximumRecentSessions = 5
+export const maximumRecentSessions = 3
 
 /**
 The newest sessions other than the open chat, newest first, so that the empty

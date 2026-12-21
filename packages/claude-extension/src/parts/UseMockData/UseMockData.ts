@@ -2,6 +2,7 @@ import type { ClaudeClient } from '../ClaudeClient/ClaudeClient.ts'
 import type { MockClaudeData } from '../ClaudeTypes/ClaudeTypes.ts'
 import { activeInstances, clientState, defaultStartTimeout } from '../CreateInstance/CreateInstance.ts'
 import { createMockClaudeClient } from '../MockClaudeClient/MockClaudeClient.ts'
+import { useMockWebPageOpener } from '../WebPageOpener/WebPageOpener.ts'
 
 /**
 Answers prompts with mock data in this worker instead of the node process, so
@@ -16,6 +17,8 @@ export const useMockData = async (data: Readonly<MockClaudeData>): Promise<void>
   // mock data.
   clientState.create = async (): Promise<ClaudeClient> => client
   clientState.startTimeout = data.startTimeoutMs ?? defaultStartTimeout
+  clientState.focusOnOpen = data.focusOnOpen ?? false
+  useMockWebPageOpener(data.openWebPageError)
   try {
     const previousClient = await previous
     await previousClient?.dispose()
