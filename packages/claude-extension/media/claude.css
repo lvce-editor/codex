@@ -3346,6 +3346,12 @@ extension. */
   flex-shrink: 0;
 }
 
+/* The characters of a label that match the typed query, like in the Claude
+Code VS Code extension. */
+.ClaudeSlashItemLabelMatch {
+  font-weight: bold;
+}
+
 .ClaudeSlashItemDescription {
   color: var(--ClaudeSecondaryForeground);
   flex: 1;
