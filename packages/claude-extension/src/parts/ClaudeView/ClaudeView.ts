@@ -108,6 +108,14 @@ export const view: InstanceView<ActiveClaudeViewInstance, Readonly<ClaudeViewSta
       instance.closeModelMenu()
       return instance
     },
+    'claude.modelMenu.effortDown': (instance) => {
+      instance.stepModelMenuEffort(-1)
+      return instance
+    },
+    'claude.modelMenu.effortUp': (instance) => {
+      instance.stepModelMenuEffort(1)
+      return instance
+    },
     'claude.modelMenu.selectNext': (instance) => {
       instance.moveModelMenuSelection(1)
       return instance
