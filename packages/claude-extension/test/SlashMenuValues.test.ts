@@ -80,7 +80,7 @@ test('knows when the Effort row of the / menu is highlighted', () => {
   expect(isSlashEffortSelected(withPrompt('/effort'))).toBe(true)
   expect(isSlashEffortSelected(withPrompt('/switch'))).toBe(false)
   expect(isSlashEffortSelected(withPrompt('hello'))).toBe(false)
-  expect(isSlashEffortSelected(withPrompt('/', { slashMenu: { dismissedPrompt: '', openedByButton: false, selectedIndex: 7 } }))).toBe(true)
+  expect(isSlashEffortSelected(withPrompt('/', { slashMenu: { dismissedPrompt: '', openedByButton: false, selectedIndex: 8 } }))).toBe(true)
   expect(isSlashEffortSelected(withPrompt('/effort', { slashMenu: { dismissedPrompt: '/effort', openedByButton: false, selectedIndex: 0 } }))).toBe(
     false,
   )
