@@ -2421,10 +2421,14 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     }
   }
 
-  // Clicks on footnotes, such as `footnote:ClaudeFootnote-run-1-0-note-1`, on
-  // the Copy command button of a Bash card, such as `copyCommand:tool-1`, and
-  // on items of lists.
+  // Clicks on the prompt, on footnotes, such as
+  // `footnote:ClaudeFootnote-run-1-0-note-1`, on the Copy command button of a
+  // Bash card, such as `copyCommand:tool-1`, and on items of lists.
   const handleFootnoteOrPrefixedClick = async (name: string): Promise<void> => {
+    if (name === 'prompt') {
+      closeHistoryForPromptClick()
+      return
+    }
     if (name.startsWith(footnoteClickPrefix)) {
       focusFootnote(name.slice(footnoteClickPrefix.length))
       return
@@ -2495,10 +2499,6 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       if (isSafeLinkUrl(url)) {
         await openExternalUrl(url)
       }
-      return
-    }
-    if (name === 'prompt') {
-      closeHistoryForPromptClick()
       return
     }
     await handleFootnoteOrPrefixedClick(name)
