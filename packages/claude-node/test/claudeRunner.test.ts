@@ -350,6 +350,26 @@ void test('rejects unknown runs', async () => {
 
 const spawnNode = (code: string): ChildProcessWithoutNullStreams => spawn(process.execPath, ['-e', code], { stdio: ['pipe', 'pipe', 'pipe'] })
 
+void test('resumes the session to read its context usage', async () => {
+  const calls: (readonly string[])[] = []
+  const runner = new ClaudeRunner({
+    resolveExecutable: (executable): ExecutableResolution => ({
+      command: executable,
+      directory: undefined,
+    }),
+    spawn: (_command, arguments_, _options): ChildProcessWithoutNullStreams => {
+      calls.push(arguments_)
+      return spawnNode('process.exit(0)')
+    },
+  })
+  runners.add(runner)
+  const usage = await runner.getContextUsage({ cwd: '', model: 'sonnet', sessionId: 'session-7' })
+
+  assert.equal(usage.error, 'The Claude CLI did not report its context usage.')
+  assert.equal(calls.length, 1)
+  assert.deepEqual(calls[0]?.slice(-5), ['--no-session-persistence', '--model', 'sonnet', '--resume', 'session-7'])
+})
+
 void test('spawns the resolved Claude executable with its directory on PATH', async () => {
   const calls: { command: string; path: string | undefined }[] = []
   const runner = new ClaudeRunner({

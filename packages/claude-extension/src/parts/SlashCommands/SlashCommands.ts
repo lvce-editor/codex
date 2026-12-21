@@ -12,6 +12,7 @@ export type SlashCommandId =
   | 'bookmarks'
   | 'browseCommands'
   | 'clear'
+  | 'contextUsage'
   | 'effort'
   | 'bugReport'
   | 'exportSession'
@@ -123,6 +124,18 @@ export const slashCommands: readonly SlashCommand[] = [
     description: '',
     id: 'mentionFile',
     label: 'Mention file from this project',
+    section: 'Context',
+  },
+  // Like in the Claude Code VS Code extension, the /context command of the CLI
+  // opens the Context usage dialog instead of printing its long tables. It is
+  // listed for a typed query, like /context. Its label does not start a word
+  // with "usage", so a typed /usa still selects Account and usage first.
+  {
+    cliName: 'context',
+    description: 'Token usage',
+    filterOnly: true,
+    id: 'contextUsage',
+    label: 'Context window',
     section: 'Context',
   },
   {

@@ -6,6 +6,7 @@ import { decodeMockData } from '../DecodeMockData/DecodeMockData.ts'
 import { getAllowedRules, isAllowResponse } from '../GetAllowedRules/GetAllowedRules.ts'
 import { getMockAuthStatus } from '../GetMockAuthStatus/GetMockAuthStatus.ts'
 import { getMockCommandsOutput } from '../GetMockCommandsOutput/GetMockCommandsOutput.ts'
+import { getMockContextUsageOutput } from '../GetMockContextUsageOutput/GetMockContextUsageOutput.ts'
 import { getMockControlResult } from '../GetMockControlResult/GetMockControlResult.ts'
 import { getMockHooksOutput } from '../GetMockHooksOutput/GetMockHooksOutput.ts'
 import { getMockInterruptedEvents } from '../GetMockInterruptedEvents/GetMockInterruptedEvents.ts'
@@ -187,10 +188,13 @@ export const runMockClaude = async (args: readonly string[]): Promise<void> => {
   const stdin = new StdinLines()
   const firstInput = await readInput(stdin)
   // Control requests without a prompt are answered in order: initialize lists
-  // the commands, get_hooks_listing the hooks and mcp_status the MCP servers.
+  // the commands, get_hooks_listing the hooks, mcp_status the MCP servers and
+  // get_context_usage the context usage.
   const firstPrompt = firstInput.trim().split('\n').at(-1) || ''
   if (!isPromptLine(firstPrompt)) {
-    const controlOutputs = [getMockCommandsOutput, getMockHooksOutput, getMockMcpOutput].map((getOutput) => getOutput(data, firstInput) || '')
+    const controlOutputs = [getMockCommandsOutput, getMockHooksOutput, getMockMcpOutput, getMockContextUsageOutput].map(
+      (getOutput) => getOutput(data, firstInput) || '',
+    )
     process.stdout.write(controlOutputs.join(''))
     stdin.close()
     return

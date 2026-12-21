@@ -4,6 +4,7 @@ import type {
   AccountStatus,
   CommandList,
   ErrorKind,
+  ContextUsage,
   HooksListing,
   McpServerListing,
   LoginOptions,
@@ -32,6 +33,8 @@ import { getClaudeArgs, getRewindFilesArgs } from '../ClaudeArgs/ClaudeArgs.ts'
 import { createStreamState } from '../CreateStreamState/CreateStreamState.ts'
 import { getAllowedRules, isAllowResponse } from '../GetAllowedRules/GetAllowedRules.ts'
 import { getCommandsErrorList, getCommandsResponse } from '../GetCommandsResponse/GetCommandsResponse.ts'
+import { contextUsageRequestId, getContextUsageRequest } from '../GetContextUsageRequest/GetContextUsageRequest.ts'
+import { getContextUsageError, getContextUsageResponse } from '../GetContextUsageResponse/GetContextUsageResponse.ts'
 import { getControlResponse } from '../GetControlResponse/GetControlResponse.ts'
 import { getHooksListingRequest, hooksRequestId } from '../GetHooksListingRequest/GetHooksListingRequest.ts'
 import { getHooksErrorListing, getHooksResponse } from '../GetHooksResponse/GetHooksResponse.ts'
@@ -40,6 +43,7 @@ import { getMcpStatusRequest, mcpStatusRequestId } from '../GetMcpStatusRequest/
 import { getMcpErrorListing, getMcpStatusResponse } from '../GetMcpStatusResponse/GetMcpStatusResponse.ts'
 import { getMockAuthStatus } from '../GetMockAuthStatus/GetMockAuthStatus.ts'
 import { getMockCommandsOutput } from '../GetMockCommandsOutput/GetMockCommandsOutput.ts'
+import { getMockContextUsageOutput } from '../GetMockContextUsageOutput/GetMockContextUsageOutput.ts'
 import { getMockControlResult } from '../GetMockControlResult/GetMockControlResult.ts'
 import { getMockHooksOutput } from '../GetMockHooksOutput/GetMockHooksOutput.ts'
 import { getMockMcpOutput } from '../GetMockMcpOutput/GetMockMcpOutput.ts'
@@ -756,6 +760,27 @@ export class MockClaudeRunner {
       }
     }
     return getMcpErrorListing('The Claude CLI did not list its MCP servers.')
+  }
+
+  // Like getContextUsage of ClaudeRunner, the context usage is read from the
+  // control response of the mock CLI.
+  async getContextUsage(): Promise<ContextUsage> {
+    if (this.data.notInstalled) {
+      return getContextUsageError(getNotInstalledMessage(mockExecutable))
+    }
+    const delayMs = this.data.delayMs ?? 0
+    if (delayMs) {
+      await delay(delayMs)
+    }
+    const output = getMockContextUsageOutput(this.data, getContextUsageRequest(contextUsageRequestId)) || ''
+    const events = new JsonLineDecoder().push(output)
+    for (const event of events) {
+      const usage = getContextUsageResponse(event, contextUsageRequestId)
+      if (usage) {
+        return usage
+      }
+    }
+    return getContextUsageError('The Claude CLI did not report its context usage.')
   }
 
   async rewindFiles(options: Readonly<RewindFilesOptions>): Promise<void> {

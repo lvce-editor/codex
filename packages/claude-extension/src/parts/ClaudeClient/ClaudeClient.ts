@@ -12,6 +12,8 @@ import type {
   LogoutResult,
   McpServerListing,
   McpStatusOptions,
+  ContextUsage,
+  ContextUsageOptions,
   PermissionDecision,
   PlanDecision,
   QuestionAnswers,
@@ -50,6 +52,8 @@ export interface ClaudeClient {
   readonly generateSessionTitle: (cwd: string, description: string, options?: Readonly<SessionOptions>) => Promise<string>
   readonly getAccount: () => Promise<AccountStatus>
   // The hooks of the settings of the Claude CLI, grouped by event.
+  // How much of the context window of a session is used.
+  readonly getContextUsage: (options: Readonly<ContextUsageOptions>) => Promise<ContextUsage>
   readonly getHooks: (options: Readonly<HooksOptions>) => Promise<HooksListing>
   // The stderr of the Claude CLI processes so far, for the Show Logs command.
   readonly getLogs: () => Promise<string>

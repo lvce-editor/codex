@@ -440,6 +440,39 @@ export interface McpStatusOptions {
   readonly environmentVariables?: Readonly<Record<string, string>>
 }
 
+// A category of the context window; see the node package.
+export interface ContextUsageCategory {
+  // Such as "system_prompt", "skills", "messages" or "free_space".
+  readonly id: string
+  // Such as "used", "free", "buffer" or "deferred".
+  readonly kind: string
+  readonly name: string
+  readonly tokens: number
+}
+
+// The context usage of the get_context_usage control request of the Claude
+// CLI; see the node package.
+export interface ContextUsage {
+  readonly categories: readonly ContextUsageCategory[]
+  // Why the context usage could not be read, or an empty string.
+  readonly error: string
+  readonly maxTokens: number
+  // Such as "claude-opus-5-5".
+  readonly model: string
+  // The used part of the context window, from 0 to 100.
+  readonly percentage: number
+  readonly totalTokens: number
+}
+
+export interface ContextUsageOptions {
+  readonly cwd: string
+  // Environment variables of the Claude CLI, such as CLAUDE_CONFIG_DIR.
+  readonly environmentVariables?: Readonly<Record<string, string>>
+  // The model alias of the chat, such as "opus".
+  readonly model?: string
+  readonly sessionId?: string
+}
+
 export interface HooksOptions {
   readonly cwd: string
   // Environment variables of the Claude CLI, such as CLAUDE_CONFIG_DIR.
@@ -595,6 +628,10 @@ export interface MockClaudeData {
   readonly commands?: readonly unknown[]
   // Why the CLI cannot list its commands.
   readonly commandsError?: string
+  // The get_context_usage control response of the mock CLI.
+  readonly contextUsage?: unknown
+  // Why the mock CLI cannot report its context usage.
+  readonly contextUsageError?: string
   // The model that the init event of the mock CLI reports when no model is
   // chosen, such as claude-opus-5-5.
   readonly defaultModel?: string

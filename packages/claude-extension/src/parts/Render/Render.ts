@@ -14,6 +14,7 @@ import type {
   SignInState,
   ToolBlock,
 } from '../ClaudeTypes/ClaudeTypes.ts'
+import type { ContextDialogState } from '../ContextDialog/ContextDialog.ts'
 import type { ExportDialogState } from '../ExportDialog/ExportDialog.ts'
 import type { FeedbackDialogState } from '../FeedbackDialog/FeedbackDialog.ts'
 import type { NotebookEdit } from '../GetNotebookEdit/GetNotebookEdit.ts'
@@ -199,6 +200,8 @@ export interface ClaudeViewState {
   cliOutputStyle: string
   // Whether the prompt has the focus. The keys of the / menu only work then.
   composerFocused: boolean
+  // The Context usage dialog of the /context command.
+  contextDialog: ContextDialogState
   cwd: string
   // Ids of the entries whose CLI crash banner the user closed. The partial
   // answer of the entry stays.

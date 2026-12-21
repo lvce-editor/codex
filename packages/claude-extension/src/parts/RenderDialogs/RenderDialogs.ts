@@ -1,6 +1,7 @@
 import type { ClaudeViewState } from '../Render/Render.ts'
 import type { TreeNode } from '../VirtualDom/VirtualDom.ts'
 import { getFocusableNames } from '../GetFocusableNames/GetFocusableNames.ts'
+import { renderContextDialog } from '../RenderContextDialog/RenderContextDialog.ts'
 import { renderExportDialog } from '../RenderExportDialog/RenderExportDialog.ts'
 import { renderFeedbackDialog } from '../RenderFeedbackDialog/RenderFeedbackDialog.ts'
 import { renderHooksDialog } from '../RenderHooksDialog/RenderHooksDialog.ts'
@@ -17,6 +18,7 @@ export const renderDialogs = (state: Readonly<ClaudeViewState>): readonly TreeNo
   renderExportDialog(state.exportDialog),
   renderHooksDialog(state.hooksDialog),
   renderMcpDialog(state.mcpDialog),
+  renderContextDialog(state.contextDialog),
 ]
 
 /**

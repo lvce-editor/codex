@@ -1,4 +1,4 @@
-// cspell:ignore ultracode
+// cspell:ignore ultracode autocompact
 
 import type { ChildProcessWithoutNullStreams, SpawnOptionsWithoutStdio } from 'node:child_process'
 import type { JsonRecord } from '../StreamJsonParser/StreamJsonParser.ts'
@@ -509,6 +509,51 @@ export interface McpStatusOptions {
   readonly environmentVariables?: Readonly<Record<string, string>>
 }
 
+/**
+A category of the context window, as the get_context_usage control response
+lists it, such as the system prompt, the tools or the messages of the chat.
+*/
+export interface ContextUsageCategory {
+  // Such as "system_prompt", "skills", "messages", "free_space" or
+  // "autocompact_buffer".
+  readonly id: string
+  // Such as "used", "free", "buffer" or "deferred". Deferred tools are not in
+  // the context window until Claude loads them.
+  readonly kind: string
+  // Such as "System prompt".
+  readonly name: string
+  readonly tokens: number
+}
+
+/**
+How much of the context window of a session is used, from the
+get_context_usage control response of the Claude CLI.
+*/
+export interface ContextUsage {
+  readonly categories: readonly ContextUsageCategory[]
+  // Why the context usage could not be read, or an empty string.
+  readonly error: string
+  // The size of the context window.
+  readonly maxTokens: number
+  // The model whose context window it is, such as "claude-opus-5-5".
+  readonly model: string
+  // The used part of the context window, from 0 to 100.
+  readonly percentage: number
+  // The tokens in the context window.
+  readonly totalTokens: number
+}
+
+export interface ContextUsageOptions {
+  readonly cwd: string
+  // Environment variables of the Claude CLI, such as CLAUDE_CONFIG_DIR.
+  readonly environmentVariables?: Readonly<Record<string, string>>
+  // The model alias of the chat, such as "opus", whose context window is used.
+  readonly model?: string
+  // The session whose messages are counted. Without it, only the context that
+  // every session starts with is counted.
+  readonly sessionId?: string
+}
+
 // A plugin that the Claude CLI has installed, from `claude plugin list --json`.
 export interface PluginEntry {
   readonly displayName: string
@@ -750,6 +795,17 @@ export interface MockClaudeData {
   Why the CLI cannot list its commands, written as an error control response.
   */
   readonly commandsError?: string
+  /**
+  The get_context_usage control response of the mock CLI, such as
+  `{ categories: [{ id: 'messages', name: 'Messages', tokens: 4000, kind: 'used' }], totalTokens: 36_100, maxTokens: 400_000, percentage: 9, model: 'claude-opus-5-5' }`.
+  Without it, the CLI reports an empty context window.
+  */
+  readonly contextUsage?: unknown
+  /**
+  Why the CLI cannot report its context usage, written as an error control
+  response.
+  */
+  readonly contextUsageError?: string
   /**
   The model that the init event reports when no model is chosen, such as
   `claude-opus-5-5`. A chosen model alias reports its mock model, see
