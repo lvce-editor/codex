@@ -12,6 +12,10 @@ export const enterSendsContextKey = 'claude.enterSends'
 // Escape stops Claude while it works, unless claude.escapeStopsClaude is off.
 export const escapeStopsContextKey = 'claude.escapeStops'
 
+// Ctrl+Shift+T reopens the chat closed last, when
+// claude.enableReopenClosedSessionShortcut is on and no dialog is open.
+export const reopenClosedSessionContextKey = 'claude.reopenClosedSessionShortcut'
+
 // Shift+Tab cycles the permission mode only while the prompt has the focus.
 export const permissionModeCycleContextKey = 'claude.permissionModeCycle'
 
@@ -53,5 +57,7 @@ export const getSettingsKeyContext = (state: Readonly<ClaudeViewState>): Readonl
       !state.question &&
       !state.plan &&
       !state.permission,
+    // A dialog over the chat keeps the keys to itself.
+    [reopenClosedSessionContextKey]: state.settings.enableReopenClosedSessionShortcut && !isDialogOpen(state),
   }
 }

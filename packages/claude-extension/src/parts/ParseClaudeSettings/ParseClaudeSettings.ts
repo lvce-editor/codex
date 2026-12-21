@@ -22,6 +22,7 @@ export const parseClaudeSettings = (values: Readonly<Partial<Record<keyof Claude
   archiveInactiveSessions: toBoolean(values.archiveInactiveSessions, defaultSettings.archiveInactiveSessions),
   attachOpenFile: toBoolean(values.attachOpenFile, defaultSettings.attachOpenFile),
   disableLoginPrompt: toBoolean(values.disableLoginPrompt, defaultSettings.disableLoginPrompt),
+  enableReopenClosedSessionShortcut: toBoolean(values.enableReopenClosedSessionShortcut, defaultSettings.enableReopenClosedSessionShortcut),
   environmentVariables: parseEnvironmentVariables(values.environmentVariables),
   escapeStopsClaude: toBoolean(values.escapeStopsClaude, defaultSettings.escapeStopsClaude),
   initialPermissionMode:

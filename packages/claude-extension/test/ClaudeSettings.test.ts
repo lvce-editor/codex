@@ -9,6 +9,7 @@ test('uses the defaults of the Claude Code VS Code extension', () => {
     archiveInactiveSessions: true,
     attachOpenFile: true,
     disableLoginPrompt: false,
+    enableReopenClosedSessionShortcut: false,
     environmentVariables: {},
     escapeStopsClaude: true,
     initialPermissionMode: '',
@@ -37,6 +38,7 @@ test('reads valid values and ignores invalid ones', () => {
       archiveInactiveSessions: false,
       attachOpenFile: false,
       disableLoginPrompt: true,
+      enableReopenClosedSessionShortcut: true,
       escapeStopsClaude: false,
       initialPermissionMode: 'plan',
       pinPrompt: false,
@@ -51,6 +53,7 @@ test('reads valid values and ignores invalid ones', () => {
     archiveInactiveSessions: false,
     attachOpenFile: false,
     disableLoginPrompt: true,
+    enableReopenClosedSessionShortcut: true,
     escapeStopsClaude: false,
     initialPermissionMode: 'plan',
     pinPrompt: false,
@@ -62,6 +65,7 @@ test('reads valid values and ignores invalid ones', () => {
   })
   expect(
     parseClaudeSettings({
+      enableReopenClosedSessionShortcut: 'true',
       escapeStopsClaude: 'false',
       initialPermissionMode: 'bypassPermissions',
       pinPrompt: 0,

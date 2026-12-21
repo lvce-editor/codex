@@ -148,6 +148,10 @@ export const view: InstanceView<ActiveClaudeViewInstance, Readonly<ClaudeViewSta
       await instance.newChat()
       return instance
     },
+    'claude.nextSession': async (instance) => {
+      await instance.openAdjacentChat(1)
+      return instance
+    },
     'claude.outputStyleMenu.accept': (instance) => {
       instance.acceptOutputStyle()
       return instance
@@ -228,6 +232,10 @@ export const view: InstanceView<ActiveClaudeViewInstance, Readonly<ClaudeViewSta
       await instance.submitPlan()
       return instance
     },
+    'claude.previousSession': async (instance) => {
+      await instance.openAdjacentChat(-1)
+      return instance
+    },
     'claude.promptHistory.down': (instance) => {
       instance.showNewerPrompt()
       return instance
@@ -294,6 +302,10 @@ export const view: InstanceView<ActiveClaudeViewInstance, Readonly<ClaudeViewSta
     },
     'claude.refreshAccount': async (instance) => {
       await instance.refreshAccount()
+      return instance
+    },
+    'claude.reopenClosedSession': async (instance) => {
+      await instance.reopenClosedChat()
       return instance
     },
     'claude.showLogs': async (instance) => {

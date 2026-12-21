@@ -98,6 +98,11 @@
       "type": "boolean",
       "default": false,
       "description": "Never ask to log in. Use this when you log in another way, such as through a cloud provider."
+    },
+    "claude.enableReopenClosedSessionShortcut": {
+      "type": "boolean",
+      "default": false,
+      "description": "Reopen the chat that New Chat or another session replaced last with Ctrl+Shift+T while the Claude Code view has the focus."
     }
   },
   "outputChannels": [
@@ -129,9 +134,12 @@
     "onCommand:claude.insertMention",
     "onCommand:claude.logout",
     "onCommand:claude.newChat",
+    "onCommand:claude.nextSession",
+    "onCommand:claude.previousSession",
     "onCommand:claude.promptHistory.down",
     "onCommand:claude.promptHistory.up",
     "onCommand:claude.refreshAccount",
+    "onCommand:claude.reopenClosedSession",
     "onCommand:claude.show",
     "onCommand:claude.showLogs",
     "onCommand:claude.mentionMenu.accept",
@@ -157,6 +165,18 @@
     {
       "id": "claude.newChat",
       "label": "Claude Code: New Chat"
+    },
+    {
+      "id": "claude.reopenClosedSession",
+      "label": "Claude Code: Reopen Closed Session"
+    },
+    {
+      "id": "claude.nextSession",
+      "label": "Claude Code: Next Session"
+    },
+    {
+      "id": "claude.previousSession",
+      "label": "Claude Code: Previous Session"
     },
     {
       "id": "claude.attachFile",
@@ -535,6 +555,11 @@
     {
       "key": "Alt+K",
       "command": "claude.insertMention"
+    },
+    {
+      "key": "Ctrl+Shift+T",
+      "command": "claude.reopenClosedSession",
+      "when": "claude.reopenClosedSessionShortcut"
     },
     {
       "key": "Ctrl+Alt+UpArrow",
