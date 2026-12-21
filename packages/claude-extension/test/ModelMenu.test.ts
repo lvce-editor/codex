@@ -10,7 +10,9 @@ import { getModelItemKey } from '../src/parts/GetModelItemKey/GetModelItemKey.ts
 import { getModelMenuItems } from '../src/parts/GetModelMenuItems/GetModelMenuItems.ts'
 import { getModelRunOptions } from '../src/parts/GetModelRunOptions/GetModelRunOptions.ts'
 import { getPermissionButtonTitle } from '../src/parts/GetPermissionButtonTitle/GetPermissionButtonTitle.ts'
+import { moveModelMenuRow } from '../src/parts/MoveModelMenuRow/MoveModelMenuRow.ts'
 import { moveModelMenuSelection } from '../src/parts/MoveModelMenuSelection/MoveModelMenuSelection.ts'
+import { stepModelMenuEffort } from '../src/parts/StepModelMenuEffort/StepModelMenuEffort.ts'
 
 test('lists the default, Opus, Fable, Sonnet and Haiku models with descriptions', () => {
   expect(claudeModels.map((model) => model.value)).toEqual(['', 'opus', 'fable', 'sonnet', 'haiku'])
@@ -101,6 +103,51 @@ test('moves the highlight through the rows and wraps around at both ends', () =>
   expect(moveModelMenuSelection(9, 1, 10)).toBe(0)
   expect(moveModelMenuSelection(0, -1, 10)).toBe(9)
   expect(moveModelMenuSelection(42, 0, 10)).toBe(9)
+})
+
+// The rows of the menu: five models (0-4), six effort levels (5-10) and the
+// Ultracode switch (11).
+test('moves over the effort levels as one row and lands on the chosen level', () => {
+  const items = getModelMenuItems('', 'medium')
+  // Haiku, then the chosen effort level Medium, then Ultracode.
+  expect(moveModelMenuRow(items, 4, 1)).toBe(7)
+  expect(moveModelMenuRow(items, 7, 1)).toBe(11)
+  expect(moveModelMenuRow(items, 5, 1)).toBe(11)
+  expect(moveModelMenuRow(items, 10, -1)).toBe(4)
+  expect(moveModelMenuRow(items, 11, -1)).toBe(7)
+  expect(moveModelMenuRow(items, 0, 1)).toBe(1)
+})
+
+test('lands on the first effort level when no level is chosen', () => {
+  const items = getModelMenuItems('', 'unknown')
+  expect(moveModelMenuRow(items, 4, 1)).toBe(5)
+})
+
+test('wraps the row highlight around at both ends', () => {
+  const items = getModelMenuItems('', '')
+  expect(moveModelMenuRow(items, 11, 1)).toBe(0)
+  expect(moveModelMenuRow(items, 0, -1)).toBe(11)
+  // Seven rows: a full turn comes back to the same row.
+  expect(moveModelMenuRow(items, 2, 7)).toBe(2)
+  // An index past the end counts as the last row.
+  expect(moveModelMenuRow(items, 42, 1)).toBe(0)
+  expect(moveModelMenuRow([], 3, 1)).toBe(0)
+})
+
+test('steps the highlighted effort level and stops at the lowest and highest level', () => {
+  const items = getModelMenuItems('', 'medium')
+  expect(stepModelMenuEffort(items, 7, 1)).toBe(8)
+  expect(stepModelMenuEffort(items, 7, -1)).toBe(6)
+  expect(stepModelMenuEffort(items, 10, 1)).toBe(10)
+  expect(stepModelMenuEffort(items, 5, -1)).toBe(5)
+  expect(items[stepModelMenuEffort(items, 9, 1)].value).toBe('max')
+})
+
+test('does not step the effort level while a model or Ultracode is highlighted', () => {
+  const items = getModelMenuItems('', '')
+  expect(stepModelMenuEffort(items, 2, 1)).toBe(2)
+  expect(stepModelMenuEffort(items, 11, -1)).toBe(11)
+  expect(stepModelMenuEffort([], 0, 1)).toBe(0)
 })
 
 test('sends only the chosen model and effort to the CLI', () => {

@@ -365,6 +365,14 @@
       "label": "Claude Code: Close Model Menu"
     },
     {
+      "id": "claude.modelMenu.effortDown",
+      "label": "Claude Code: Lower the Effort in the Model Menu"
+    },
+    {
+      "id": "claude.modelMenu.effortUp",
+      "label": "Claude Code: Raise the Effort in the Model Menu"
+    },
+    {
       "id": "claude.modelMenu.selectNext",
       "label": "Claude Code: Highlight Next Model Option"
     },
@@ -528,6 +536,16 @@
     {
       "key": "Escape",
       "command": "claude.modelMenu.close",
+      "when": "claude.modelMenuFocus"
+    },
+    {
+      "key": "LeftArrow",
+      "command": "claude.modelMenu.effortDown",
+      "when": "claude.modelMenuFocus"
+    },
+    {
+      "key": "RightArrow",
+      "command": "claude.modelMenu.effortUp",
       "when": "claude.modelMenuFocus"
     },
     {
