@@ -1,3 +1,5 @@
+// cspell:ignore ultracode
+
 // The commands of the / menu of the composer, like the slash commands of the
 // Claude Code VS Code extension: the actions of the extension, followed by the
 // commands, skills and custom commands that the Claude CLI lists.
@@ -24,6 +26,7 @@ export type SlashCommandId =
   | 'resumeSession'
   | 'rewind'
   | 'switchModel'
+  | 'ultracode'
 
 export interface SlashCommand {
   // The command of the Claude CLI that this action replaces, such as "clear",
@@ -138,6 +141,14 @@ export const slashCommands: readonly SlashCommand[] = [
     label: 'Effort',
     section: 'Model',
   },
+  // Like in the Claude Code VS Code extension, the row shows the Ultracode
+  // switch of the Model menu, and choosing it toggles the switch.
+  {
+    description: 'Run workflows',
+    id: 'ultracode',
+    label: 'Ultracode',
+    section: 'Model',
+  },
   {
     description: 'Edit and run permissions',
     id: 'modes',
@@ -233,6 +244,10 @@ as `cli:compact`.
 export const cliCommandPrefix = 'cli:'
 
 export const slashMenuContextKey = 'claude.slashMenuFocus'
+
+// Set while the Effort row of the / menu is highlighted and the prompt has the
+// focus: the left and right arrow keys then move its effort slider.
+export const slashMenuEffortContextKey = 'claude.slashMenuEffortFocus'
 
 export const closedSlashMenu: SlashMenuState = {
   dismissedPrompt: '',

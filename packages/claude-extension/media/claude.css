@@ -3313,6 +3313,35 @@ extension. */
   flex-shrink: 0;
 }
 
+/* The current value of a row of the Model section, such as the chosen model,
+at the right end of the row, like in the Claude Code VS Code extension. */
+.ClaudeSlashItemValue {
+  color: var(--ClaudeSecondaryForeground);
+  flex-shrink: 0;
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+.ClaudeSlashItem .ClaudeModelSwitch {
+  align-self: center;
+  margin-left: auto;
+}
+
+/* The Effort row of the / menu reuses the effort slider of the Model menu. */
+.ClaudeSlashItemEffort {
+  align-items: center;
+  box-sizing: border-box;
+  cursor: default;
+}
+
+.ClaudeSlashItemEffort .ClaudeModelEffort {
+  border-top: none;
+  flex: 1;
+  font-size: inherit;
+  margin: 0;
+  padding: 0;
+}
+
 /* Like in the Claude Code VS Code extension, the highlighted item shows its
 whole description over several lines; the other items truncate it. */
 .ClaudeSlashItemSelected .ClaudeSlashItemDescription {

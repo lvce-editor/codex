@@ -4,12 +4,21 @@ import type { TreeNode } from '../VirtualDom/VirtualDom.ts'
 import { element } from '../Element/Element.ts'
 import { span } from '../Span/Span.ts'
 
+/**
+What a row of the / menu shows after its description, such as the current
+model or an on/off switch, and whether the switch is on.
+*/
+export interface SlashItemExtras {
+  readonly checked?: boolean
+  readonly trailing?: readonly TreeNode[]
+}
+
 const getTitle = (command: Readonly<SlashMenuItem>): string => {
   const source = command.source ? ` (${command.source})` : ''
   return command.description ? `${command.label} — ${command.description}${source}` : `${command.label}${source}`
 }
 
-export const renderSlashItem = (command: Readonly<SlashMenuItem>, selected: boolean): TreeNode =>
+export const renderSlashItem = (command: Readonly<SlashMenuItem>, selected: boolean, extras: Readonly<SlashItemExtras> = {}): TreeNode =>
   element(
     VirtualDomElements.Button,
     selected ? 'ClaudeSlashItem ClaudeSlashItemSelected' : 'ClaudeSlashItem',
@@ -17,8 +26,10 @@ export const renderSlashItem = (command: Readonly<SlashMenuItem>, selected: bool
       span('ClaudeSlashItemLabel', command.label),
       ...(command.description ? [span('ClaudeSlashItemDescription', command.description)] : []),
       ...(command.source ? [span('ClaudeSlashItemSource', `(${command.source})`)] : []),
+      ...(extras.trailing ?? []),
     ],
     {
+      ...(extras.checked !== undefined && { ariaChecked: extras.checked }),
       ariaSelected: selected,
       id: `ClaudeSlashItem-${command.id}`,
       name: `slash:${command.id}`,

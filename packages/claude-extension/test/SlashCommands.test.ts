@@ -1,3 +1,5 @@
+// cspell:ignore ultracode
+
 import { expect, test } from '@jest/globals'
 import type { CliCommand } from '../src/parts/ClaudeTypes/ClaudeTypes.ts'
 import type { ClaudeViewState } from '../src/parts/Render/Render.ts'
@@ -95,6 +97,7 @@ test('lists every command for a bare slash and filters by the query', () => {
     'clear',
     'switchModel',
     'effort',
+    'ultracode',
     'modes',
     'hooks',
     'browseCommands',
@@ -197,6 +200,7 @@ test('lists the commands of the Claude CLI after the actions of the extension', 
     'Clear session',
     'Switch model',
     'Effort',
+    'Ultracode',
     'Modes',
     'Hooks',
     'Slash commands',
@@ -254,6 +258,7 @@ test('shows only the actions of the extension without commands of the CLI', () =
     'clear',
     'switchModel',
     'effort',
+    'ultracode',
     'modes',
     'hooks',
     'browseCommands',
