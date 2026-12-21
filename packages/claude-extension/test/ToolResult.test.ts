@@ -118,7 +118,7 @@ const getTextsOf = (state: Readonly<ClaudeViewState>): readonly unknown[] =>
 test('shows the command and output of an expanded Bash call in IN and OUT rows', () => {
   const state = createState(createBash({ input: '{"command":"npm test","description":"Run tests"}', result: 'ok' }), ['tool-1'])
   expect(countByClass(state, 'ClaudeBashCall')).toBe(1)
-  expect(getBashBlockClasses(state)).toEqual([
+  expect(getBashBlockClasses(state)).toStrictEqual([
     'ClaudeBashBlock',
     'ClaudeBashRow ClaudeBashInput',
     'ClaudeBashLabel',
@@ -128,7 +128,7 @@ test('shows the command and output of an expanded Bash call in IN and OUT rows',
     'ClaudeBashLabel',
     'ClaudeBashCell',
   ])
-  expect(getTextsOf(state)).toEqual(expect.arrayContaining(['Bash', 'Run tests', 'IN', 'npm test', 'OUT', 'ok']))
+  expect(getTextsOf(state)).toStrictEqual(expect.arrayContaining(['Bash', 'Run tests', 'IN', 'npm test', 'OUT', 'ok']))
   expect(getToolResultText(state)).toBe('ok')
 })
 
@@ -141,14 +141,14 @@ test('shows the whole command of a Bash call without cutting it off', () => {
 test('shows only the IN row of a collapsed Bash call', () => {
   const state = createState(createBash({ input: '{"command":"npm test","description":"Run tests"}', result: 'ok' }))
   expect(countByClass(state, 'ClaudeToolRow')).toBe(1)
-  expect(getBashBlockClasses(state)).toEqual([
+  expect(getBashBlockClasses(state)).toStrictEqual([
     'ClaudeBashBlock',
     'ClaudeBashRow ClaudeBashInput',
     'ClaudeBashLabel',
     'ClaudeBashCell',
     'ClaudeBashCommand',
   ])
-  expect(getTextsOf(state)).toEqual(expect.arrayContaining(['IN', 'npm test', '1 line']))
+  expect(getTextsOf(state)).toStrictEqual(expect.arrayContaining(['IN', 'npm test', '1 line']))
   expect(getTextsOf(state)).not.toContain('OUT')
   expect(countByClass(state, 'ClaudeToolResult')).toBe(0)
 })
