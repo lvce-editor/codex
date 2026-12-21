@@ -67,6 +67,7 @@ import {
 } from '../FeedbackDialog/FeedbackDialog.ts'
 import { findPermissionMode } from '../FindPermissionMode/FindPermissionMode.ts'
 import { findPromptCommand } from '../FindPromptCommand/FindPromptCommand.ts'
+import { initialFocusRequest, markFocusRequestReported, requestFocusFor } from '../FocusRequest/FocusRequest.ts'
 import { getActiveContextFile } from '../GetActiveContextFile/GetActiveContextFile.ts'
 import { getActiveEditorSelections } from '../GetActiveEditorSelections/GetActiveEditorSelections.ts'
 import { getActiveEditorUri } from '../GetActiveEditorUri/GetActiveEditorUri.ts'
@@ -669,15 +670,13 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
   let questionInputSelector = ''
   // The element of the transcript that a command focuses, see
   // requestedFocusContextKey.
-  let requestedFocusToggle = false
-  let requestedFocusSelector = ''
+  let focusRequest = initialFocusRequest
   // The id of the prompt that Go to Previous Prompt or Go to Next Prompt
   // focuses. Its focus event scrolls its turn to the top, see
   // handlePromptFocus; other focus events of prompts, such as a click, do not.
   let promptFocusId = ''
   const requestFocus = (selector: string): void => {
-    requestedFocusSelector = selector
-    requestedFocusToggle = !requestedFocusToggle
+    focusRequest = requestFocusFor(focusRequest, selector)
   }
   // The prompts sent in this view. The instance keeps them across New chat
   // and the switches between chats, which replace the state.
@@ -3063,8 +3062,10 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       await Promise.all(runs.map(async (run: Readonly<{ runId: string; sessionId: string }>) => endChatRun(run.runId, run.sessionId)))
     },
     focusInput(): void {
-      // The context change requests focus for the prompt, see getFocusSelector.
-      newChatFocusToggle = !newChatFocusToggle
+      // A command can request focus for another element before the view
+      // renders, such as Go to Previous Prompt right after Focus Prompt: the
+      // latest request wins, see FocusRequest.
+      requestFocus(inputSelector)
       requestRerender()
     },
     focusLastMessage(): void {
@@ -3079,6 +3080,9 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       return state
     },
     getContext(): Readonly<Record<string, boolean>> {
+      const { toggle: requestedFocusToggle } = focusRequest
+      // The view reports its context on each render, see FocusRequest.
+      focusRequest = markFocusRequestReported(focusRequest)
       return {
         [addMenuContextKey]: state.addMenu.visible,
         'claude.chatFocus': true,
@@ -3573,7 +3577,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       return render(state, Date.now(), codeHighlighter.highlight)
     },
     renderFocus(oldContext: Readonly<Record<string, boolean>>, newContext: Readonly<Record<string, boolean>>): string {
-      return getFocusSelector(oldContext, newContext, messageMenuReturnFocus, questionInputSelector, requestedFocusSelector)
+      return getFocusSelector(oldContext, newContext, messageMenuReturnFocus, questionInputSelector, focusRequest.selector)
     },
     renderScrollPosition(): readonly [] | readonly [string, number] {
       return transcriptScroller.renderScrollPosition(state.transcriptScrolledUp)
