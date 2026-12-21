@@ -157,6 +157,7 @@ import { moveAddMenuSelection } from '../MoveAddMenuSelection/MoveAddMenuSelecti
 import { moveHistorySelection } from '../MoveHistorySelection/MoveHistorySelection.ts'
 import { moveMentionSelection } from '../MoveMentionSelection/MoveMentionSelection.ts'
 import { getMessageMenuSelectedIndex, moveMessageMenuSelection } from '../MoveMessageMenuSelection/MoveMessageMenuSelection.ts'
+import { moveModelMenuRow } from '../MoveModelMenuRow/MoveModelMenuRow.ts'
 import { moveModelMenuSelection } from '../MoveModelMenuSelection/MoveModelMenuSelection.ts'
 import { movePermissionSelection } from '../MovePermissionSelection/MovePermissionSelection.ts'
 import { moveQuestionFocus } from '../MoveQuestionFocus/MoveQuestionFocus.ts'
@@ -223,6 +224,7 @@ import {
   slashMenuEffortContextKey,
   type SlashCommandId,
 } from '../SlashCommands/SlashCommands.ts'
+import { stepModelMenuEffort } from '../StepModelMenuEffort/StepModelMenuEffort.ts'
 import { toggleQuestionOption } from '../ToggleQuestionOption/ToggleQuestionOption.ts'
 import { toggleResponseBookmark } from '../ToggleResponseBookmark/ToggleResponseBookmark.ts'
 import { tokenizeCodeBlock } from '../TokenizeCodeBlock/TokenizeCodeBlock.ts'
@@ -358,6 +360,9 @@ export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
   // Runs `claude auth login` in an integrated terminal and refreshes the
   // account once it is logged in.
   readonly signIn: (method: LoginMethod) => Promise<void>
+  // ArrowLeft and ArrowRight in the Model menu change the effort level while
+  // the effort row is highlighted.
+  readonly stepModelMenuEffort: (delta: number) => void
   readonly stop: () => Promise<void>
   // fromButton: the Send or Queue button was clicked, see submit.
   readonly submit: (fromButton?: boolean) => Promise<void>
@@ -3408,10 +3413,10 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       if (!state.modelMenu.visible) {
         return
       }
-      const count = getModelMenuItems(state.selectedModel, state.selectedEffort, state.resolvedModels, state.selectedUltracode).length
+      const items = getModelMenuItems(state.selectedModel, state.selectedEffort, state.resolvedModels, state.selectedUltracode)
       state.modelMenu = {
         ...state.modelMenu,
-        selectedIndex: moveModelMenuSelection(state.modelMenu.selectedIndex, delta, count),
+        selectedIndex: moveModelMenuRow(items, state.modelMenu.selectedIndex, delta),
       }
       requestRerender()
     },
@@ -3737,7 +3742,8 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         state.selectedUltracode = !state.selectedUltracode
       }
       state.modelMenu = closedModelMenu
-      requestRerender()
+      // Like Escape, choosing an option returns the focus to the prompt.
+      instance.focusInput()
     },
     selectPermissionMode(id: string): void {
       if (findPermissionMode(id)) {
@@ -3925,6 +3931,22 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     },
     async signIn(method: LoginMethod): Promise<void> {
       await signIn(method)
+    },
+    stepModelMenuEffort(delta: number): void {
+      if (!state.modelMenu.visible) {
+        return
+      }
+      const items = getModelMenuItems(state.selectedModel, state.selectedEffort, state.resolvedModels, state.selectedUltracode)
+      const selectedIndex = stepModelMenuEffort(items, state.modelMenu.selectedIndex, delta)
+      const item = items[selectedIndex]
+      if (item.group !== 'effort') {
+        return
+      }
+      // Like the effort slider of the Claude Code VS Code extension, the level
+      // changes right away and the menu stays open.
+      state.selectedEffort = item.value
+      state.modelMenu = { ...state.modelMenu, selectedIndex }
+      requestRerender()
     },
     async stop(): Promise<void> {
       const runId = state.activeRunId
