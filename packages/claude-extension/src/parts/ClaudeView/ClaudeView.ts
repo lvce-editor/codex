@@ -379,6 +379,30 @@ export const view: InstanceView<ActiveClaudeViewInstance, Readonly<ClaudeViewSta
   displayName: 'Claude Code',
   eventListeners: [
     {
+      // A press on a step of an effort slider starts a drag. The step keeps the
+      // pointer until it is released, so the slider follows the pointer even
+      // outside of it. The neighbors of the step give the distance between
+      // steps, see EffortDrag.
+      name: 'handleEffortPointerDown',
+      params: [
+        'handleEffortPointerDown',
+        'event.target.name',
+        'event.clientX',
+        'event.target.offsetLeft',
+        'event.target.previousElementSibling.offsetLeft',
+        'event.target.nextElementSibling.offsetLeft',
+      ],
+      trackPointerEvents: ['handleEffortPointerMove', 'handleEffortPointerUp'],
+    },
+    {
+      name: 'handleEffortPointerMove',
+      params: ['handleEffortPointerMove', 'event.clientX'],
+    },
+    {
+      name: 'handleEffortPointerUp',
+      params: ['handleEffortPointerUp', 'event.clientX'],
+    },
+    {
       // Where the turn of a focused prompt is: the prompt is in its sticky row,
       // the first child of the turn. See handlePromptFocus.
       name: 'handlePromptFocus',

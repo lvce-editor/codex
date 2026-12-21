@@ -56,6 +56,7 @@ import { createCodeHighlighter } from '../CreateCodeHighlighter/CreateCodeHighli
 import { createTranscriptScroller } from '../CreateTranscriptScroller/CreateTranscriptScroller.ts'
 import { cyclePermissionMode } from '../CyclePermissionMode/CyclePermissionMode.ts'
 import { delay } from '../Delay/Delay.ts'
+import { moveEffortDrag, startEffortDrag, type EffortDrag } from '../EffortDrag/EffortDrag.ts'
 import {
   closedExportDialog,
   copiedExportMessage,
@@ -355,6 +356,17 @@ export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
   // the turn of that prompt to the top of the transcript and focuses the
   // prompt, see getPromptNavigationTarget.
   readonly goToPrompt: (delta: number) => void
+  // A press, a move and the release of the pointer on a step of an effort
+  // slider, see EffortDrag.
+  readonly handleEffortPointerDown: (
+    name: unknown,
+    clientX: unknown,
+    offsetLeft: unknown,
+    previousOffsetLeft: unknown,
+    nextOffsetLeft: unknown,
+  ) => void
+  readonly handleEffortPointerMove: (clientX: unknown) => void
+  readonly handleEffortPointerUp: (clientX: unknown) => void
   // A prompt got the focus; offsetTop is where its turn is in the transcript.
   readonly handlePromptFocus: (id: unknown, offsetTop: unknown) => void
   // The caret or the selected text of the prompt field changed, see
@@ -858,6 +870,10 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
   // The latest run started in the view, with the model choice it was started
   // with, so that the model its init event reports is shown for that choice.
   let modelChoiceRun = { choice: '', runId: '' }
+  // The drag on an effort slider since the pointer went down on one of its
+  // steps, see EffortDrag. It stays after the release until the click that
+  // follows it, so that click does not choose the pressed step again.
+  let effortDrag: EffortDrag | undefined
   // The latest run started with `/model <model>`, like `/model haiku`. Its
   // model becomes the model choice once the CLI completes the run.
   let modelCommandRun = { model: '', runId: '' }
@@ -2318,12 +2334,52 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     requestRerender()
   }
 
+  // An effort slider can be dragged only while its menu is open.
+  const isEffortDragMenuOpen = (drag: Readonly<EffortDrag>): boolean => (drag.menu === 'slash' ? isSlashMenuOpen(state) : state.modelMenu.visible)
+
+  const moveEffortDragTo = (clientX: unknown): void => {
+    if (!effortDrag) {
+      return
+    }
+    if (!isEffortDragMenuOpen(effortDrag)) {
+      effortDrag = undefined
+      return
+    }
+    const result = moveEffortDrag(effortDrag, clientX)
+    if (!result) {
+      return
+    }
+    effortDrag = result.drag
+    if (result.value === state.selectedEffort) {
+      return
+    }
+    state.selectedEffort = result.value
+    requestRerender()
+  }
+
+  // The click on a step that ends a drag on an effort slider. Returns true
+  // when the drag chose another level already; the menu then stays open.
+  const endEffortDragClick = (): boolean => {
+    const drag = effortDrag
+    effortDrag = undefined
+    if (!drag?.moved) {
+      return false
+    }
+    if (drag.menu === 'slash') {
+      instance.focusInput()
+    }
+    return true
+  }
+
   // A row of the Model menu, such as `modelChoice:model:opus`, or a step of
   // the effort slider of the / menu, such as `slashChoice:effort:high`.
   const selectMenuChoice = (name: string): void => {
     const separator = name.indexOf(':')
     const choice = getModelChoice(name.slice(separator + 1))
     if (!choice) {
+      return
+    }
+    if (choice.group === 'effort' && endEffortDragClick()) {
       return
     }
     if (name.startsWith('modelChoice:')) {
@@ -3687,6 +3743,29 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       promptFocusId = getPromptElementId(index)
       requestFocus(`#${promptFocusId}`)
       requestRerender()
+    },
+    handleEffortPointerDown(name: unknown, clientX: unknown, offsetLeft: unknown, previousOffsetLeft: unknown, nextOffsetLeft: unknown): void {
+      effortDrag = startEffortDrag(name, clientX, offsetLeft, previousOffsetLeft, nextOffsetLeft)
+      if (!effortDrag) {
+        return
+      }
+      if (!isEffortDragMenuOpen(effortDrag)) {
+        effortDrag = undefined
+        return
+      }
+      // Like a slider, the level goes to the pressed step right away.
+      moveEffortDragTo(clientX)
+    },
+    handleEffortPointerMove(clientX: unknown): void {
+      moveEffortDragTo(clientX)
+    },
+    handleEffortPointerUp(clientX: unknown): void {
+      moveEffortDragTo(clientX)
+      // The menu stays open and the prompt keeps the focus, so the keys of the
+      // / menu keep working, like after a click on a step.
+      if (effortDrag?.moved && effortDrag.menu === 'slash') {
+        instance.focusInput()
+      }
     },
     async handleEvent(event: Readonly<ViewEvent>): Promise<void> {
       activeInstances.delete(instance)
