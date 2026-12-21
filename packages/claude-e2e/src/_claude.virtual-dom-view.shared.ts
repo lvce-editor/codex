@@ -467,15 +467,19 @@ export const answeredQuestionsText = (answers: Readonly<Record<string, string>>)
 }
 
 /**
-Claude calls the ExitPlanMode tool with its plan, and the CLI asks for the
-approval with a can_use_tool control request, like `claude -p
---permission-prompt-tool stdio --permission-mode plan` 2.1.353. The mock CLI
-then waits for the decision.
+Claude calls the ExitPlanMode tool, with the inputs of claude 2.1.353, which writes the
+plan to a file in ~/.claude/plans first: the tool call of the model can have an
+empty input, and the CLI adds the plan and the planFilePath to the input of its
+can_use_tool control request.
 */
-export const exitPlanModeEvents = (id: string, plan: string, requestId = 'mock-plan-request-1'): readonly unknown[] => {
-  const input = { plan }
+export const exitPlanModeFileEvents = (
+  id: string,
+  toolInput: Readonly<Record<string, unknown>>,
+  input: Readonly<Record<string, unknown>>,
+  requestId = 'mock-plan-request-1',
+): readonly unknown[] => {
   return [
-    ...toolUseEvents(id, 'ExitPlanMode', input),
+    ...toolUseEvents(id, 'ExitPlanMode', toolInput),
     {
       request: {
         display_name: 'ExitPlanMode',
@@ -489,6 +493,15 @@ export const exitPlanModeEvents = (id: string, plan: string, requestId = 'mock-p
     },
   ]
 }
+
+/**
+Claude calls the ExitPlanMode tool with its plan, and the CLI asks for the
+approval with a can_use_tool control request, like `claude -p
+--permission-prompt-tool stdio --permission-mode plan` 2.1.353. The mock CLI
+then waits for the decision.
+*/
+export const exitPlanModeEvents = (id: string, plan: string, requestId = 'mock-plan-request-1'): readonly unknown[] =>
+  exitPlanModeFileEvents(id, { plan }, { plan }, requestId)
 
 // The tool result of an edit that the user denied; see permissionRequestEvents.
 export const permissionDeniedText = 'The user declined to allow this edit.'
