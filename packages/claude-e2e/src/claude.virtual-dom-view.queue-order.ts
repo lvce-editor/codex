@@ -18,16 +18,18 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   await expect(queuedThird).toHaveText('Third')
 
   // Each queued prompt starts after the previous turn, in the order it was
-  // sent.
+  // sent. An expectation waits for at most two seconds, and each turn takes
+  // about 800ms, more on a slow runner, so each turn is awaited on its own.
   const prompts = Locator('.ClaudeUserMessageText')
   const statuses = Locator('.ClaudeRunStatus')
   const firstPrompt = prompts.nth(0)
   const secondPrompt = prompts.nth(1)
   const thirdPrompt = prompts.nth(2)
   const thirdStatus = statuses.nth(2)
-  await expect(statuses).toHaveCount(3)
+  await expect(statuses).toHaveCount(2)
   await expect(firstPrompt).toHaveText('First')
   await expect(secondPrompt).toHaveText('Second')
+  await expect(statuses).toHaveCount(3)
   await expect(thirdPrompt).toHaveText('Third')
   await expect(thirdStatus).toHaveText('')
   await expect(queued).toHaveCount(0)
