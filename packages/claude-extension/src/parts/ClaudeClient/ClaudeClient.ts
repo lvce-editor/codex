@@ -10,6 +10,8 @@ import type {
   LoginOptions,
   LoginResult,
   LogoutResult,
+  McpServerListing,
+  McpStatusOptions,
   PermissionDecision,
   PlanDecision,
   QuestionAnswers,
@@ -51,6 +53,8 @@ export interface ClaudeClient {
   readonly getHooks: (options: Readonly<HooksOptions>) => Promise<HooksListing>
   // The stderr of the Claude CLI processes so far, for the Show Logs command.
   readonly getLogs: () => Promise<string>
+  // The MCP servers of the Claude CLI with their status and tools.
+  readonly getMcpStatus: (options: Readonly<McpStatusOptions>) => Promise<McpServerListing>
   // The title that the Claude CLI gave a session, or an empty string when it
   // has none yet.
   readonly getSessionTitle: (cwd: string, sessionId: string, options?: Readonly<SessionOptions>) => Promise<string>

@@ -7,6 +7,7 @@ import type {
   PluginListing,
   LoginResult,
   LogoutResult,
+  McpServerListing,
   RunSnapshot,
   SessionSummary,
   UsageReport,
@@ -46,6 +47,7 @@ export const createClaudeClient = async (options: Readonly<CreateClaudeClientOpt
     getAccount: async () => (await rpc.invoke('Claude.getAccount')) as AccountStatus,
     getHooks: async (hooksOptions) => (await rpc.invoke('Claude.getHooks', hooksOptions)) as HooksListing,
     getLogs: async () => (await rpc.invoke('Claude.getLogs')) as string,
+    getMcpStatus: async (mcpOptions) => (await rpc.invoke('Claude.getMcpStatus', mcpOptions)) as McpServerListing,
     getSessionTitle: async (cwd, sessionId, sessionOptions = {}) =>
       (await rpc.invoke('Claude.getSessionTitle', cwd, sessionId, sessionOptions)) as string,
     getUsage: async (usageOptions) => (await rpc.invoke('Claude.getUsage', usageOptions)) as UsageReport,

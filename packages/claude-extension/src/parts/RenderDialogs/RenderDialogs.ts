@@ -4,6 +4,7 @@ import { getFocusableNames } from '../GetFocusableNames/GetFocusableNames.ts'
 import { renderExportDialog } from '../RenderExportDialog/RenderExportDialog.ts'
 import { renderFeedbackDialog } from '../RenderFeedbackDialog/RenderFeedbackDialog.ts'
 import { renderHooksDialog } from '../RenderHooksDialog/RenderHooksDialog.ts'
+import { renderMcpDialog } from '../RenderMcpDialog/RenderMcpDialog.ts'
 import { renderUsagePanel } from '../RenderUsagePanel/RenderUsagePanel.ts'
 
 /**
@@ -15,6 +16,7 @@ export const renderDialogs = (state: Readonly<ClaudeViewState>): readonly TreeNo
   renderFeedbackDialog(state.feedbackDialog),
   renderExportDialog(state.exportDialog),
   renderHooksDialog(state.hooksDialog),
+  renderMcpDialog(state.mcpDialog),
 ]
 
 /**
