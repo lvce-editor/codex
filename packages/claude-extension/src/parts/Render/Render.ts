@@ -33,6 +33,7 @@ import type { PromptMention } from '../PromptMentions/PromptMentions.ts'
 import type { PromptNavigation } from '../PromptNavigation/PromptNavigation.ts'
 import type { QuestionFormState } from '../QuestionForm/QuestionForm.ts'
 import type { QueuedPrompt } from '../QueuedPrompts/QueuedPrompts.ts'
+import type { SideQuestion } from '../SideQuestion/SideQuestion.ts'
 import type { SlashMenuState } from '../SlashCommands/SlashCommands.ts'
 import type { StatusPanelState } from '../StatusPanel/StatusPanel.ts'
 import type { UsagePanelState } from '../UsagePanel/UsagePanel.ts'
@@ -151,6 +152,7 @@ import { renderPromptMentions } from '../RenderPromptMentions/RenderPromptMentio
 import { renderQuestion } from '../RenderQuestion/RenderQuestion.ts'
 import { renderResponseBookmarks } from '../RenderResponseBookmarks/RenderResponseBookmarks.ts'
 import { renderResponseFooter } from '../RenderResponseFooter/RenderResponseFooter.ts'
+import { renderSideQuestion } from '../RenderSideQuestion/RenderSideQuestion.ts'
 import { renderSlashButton } from '../RenderSlashButton/RenderSlashButton.ts'
 import { renderSlashMenu } from '../RenderSlashMenu/RenderSlashMenu.ts'
 import { renderSlot } from '../RenderSlot/RenderSlot.ts'
@@ -326,6 +328,8 @@ export interface ClaudeViewState {
   sessionId: string
   // The claude.* settings, read again before they are used.
   settings: ClaudeSettings
+  // The card of a /btw side question below the composer, see SideQuestion.
+  sideQuestion: SideQuestion | null
   // The sign-in of the not logged in notice.
   signIn: SignInState
   slashMenu: SlashMenuState
@@ -1672,6 +1676,9 @@ export const render = (
     renderQuestion(state.question),
     pinnedTodoList ? [renderPinnedTodoList(pinnedTodoList, state.pinnedTodosCollapsed)] : [],
   ].map(renderSlot)
+  // The card of a /btw side question below the composer is in a slot, so that
+  // the dialogs after it keep their positions and focus when it comes and goes.
+  const sideQuestionPart = renderSlot(renderSideQuestion(state.sideQuestion, highlighter))
   return flatten(
     div(
       'ClaudeRoot',
@@ -1681,6 +1688,7 @@ export const render = (
         renderTranscript(state, now, highlighter),
         ...composerParts,
         renderComposer(state, now),
+        sideQuestionPart,
         ...renderDialogs(state),
         // Last, so that opening a menu does not shift the nodes before it. The
         // view is diffed by position, and a shifted prompt would be replaced,

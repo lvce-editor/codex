@@ -90,6 +90,7 @@ export const createInitialState = (): ClaudeViewState => ({
   selectedUltracode: false,
   sessionId: '',
   settings: defaultSettings,
+  sideQuestion: null,
   signIn: idleSignIn,
   slashMenu: closedSlashMenu,
   starting: false,
