@@ -1345,6 +1345,19 @@ prompt or an answer. */
   animation: ClaudeBlink 1s linear infinite;
 }
 
+/* A tool call that waits for the user, such as a question or a permission, has
+   a blue ring around a dot and does not blink, like the pending rows of the
+   Claude Code VS Code extension. */
+.ClaudeDotPending::before {
+  background: radial-gradient(circle, var(--ClaudePendingColor, #3794ff) 0 2px, transparent 2.5px);
+  border: 1.5px solid var(--ClaudePendingColor, #3794ff);
+  box-sizing: border-box;
+  height: 11px;
+  left: 1px;
+  top: 5px;
+  width: 11px;
+}
+
 .ClaudeDotCancelled::before {
   background: var(--ClaudeSecondaryForeground);
 }
@@ -2327,8 +2340,42 @@ Claude Code VS Code extension. */
 
 .ClaudeQuestionHeader {
   color: var(--ClaudeSecondaryForeground);
-  font-size: 11px;
-  text-transform: uppercase;
+  font-size: 12px;
+}
+
+/* The collapse and close buttons in the title row of the question card. */
+.ClaudeQuestionActions {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 2px;
+}
+
+.ClaudeQuestionCollapse {
+  align-items: center;
+  background: transparent;
+  border: none;
+  border-radius: 3px;
+  color: var(--ClaudeSecondaryForeground);
+  cursor: pointer;
+  display: flex;
+  height: 20px;
+  justify-content: center;
+  padding: 0;
+  width: 20px;
+}
+
+.ClaudeQuestionCollapse:hover {
+  background: var(--ToolbarHoverBackground, rgba(90, 93, 94, 0.31));
+}
+
+.ClaudeQuestionCollapseChevron {
+  display: inline-block;
+  transition: transform 0.1s;
+}
+
+/* The chevron points right while the card is collapsed. */
+.ClaudeQuestionCollapseCollapsed .ClaudeQuestionCollapseChevron {
+  transform: rotate(-90deg);
 }
 
 .ClaudeQuestionTitle {

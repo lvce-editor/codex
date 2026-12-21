@@ -15,12 +15,13 @@ export const questionCancelContextKey = 'claude.questionCancel'
 
 /**
 The keybinding context of the question card. The keys of the card do not
-apply while the prompt has the focus, so typing there works as usual.
+apply while the prompt has the focus, so typing there works as usual. A
+collapsed card hides its options, so only Escape applies to it.
 */
 export const getQuestionKeyContext = (state: Readonly<ClaudeViewState>): Readonly<Record<string, boolean>> => {
   const { question } = state
   const open = Boolean(question)
-  const cardFocus = open && !state.composerFocused && !isMenuOpen(state)
+  const cardFocus = open && !question?.collapsed && !state.composerFocused && !isMenuOpen(state)
   return {
     [questionCancelContextKey]: open && !isMenuOpen(state) && !state.historyVisible,
     [questionFocusContextKey]: cardFocus && !question?.otherFocused,
