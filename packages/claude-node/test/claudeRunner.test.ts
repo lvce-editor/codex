@@ -144,6 +144,19 @@ void test('forks a session up to a message', () => {
   })
 })
 
+void test('does not save the session of a side question', () => {
+  assert.deepEqual(
+    getClaudeArgs({
+      forkSession: true,
+      noSessionPersistence: true,
+      resumeSessionAt: 'message-1',
+      sessionId: 'session-1',
+    }).slice(-6),
+    ['--resume', 'session-1', '--resume-session-at', 'message-1', '--fork-session', '--no-session-persistence'],
+  )
+  assert.equal(getClaudeArgs({}).includes('--no-session-persistence'), false)
+})
+
 void test('builds arguments to rewind code to a prompt', () => {
   assert.deepEqual(getRewindFilesArgs('session-1', 'prompt-1'), ['-p', '--resume', 'session-1', '--rewind-files', 'prompt-1'])
   assert.throws(() => getRewindFilesArgs('session-1', '-x'), {
