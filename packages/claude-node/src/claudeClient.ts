@@ -9,6 +9,8 @@ import type {
   LogoutResult,
   McpServerListing,
   McpStatusOptions,
+  ContextUsage,
+  ContextUsageOptions,
   MockClaudeData,
   PermissionDecision,
   PlanDecision,
@@ -43,6 +45,7 @@ export const commandMap = {
   'Claude.generateSessionTitle': (cwd: string, description: string, options?: Readonly<SessionOptions>): Promise<string> =>
     runner.generateSessionTitle(description, { cwd, ...options }),
   'Claude.getAccount': (): Promise<AccountStatus> => runner.getAccount(),
+  'Claude.getContextUsage': (options: Readonly<ContextUsageOptions>): Promise<ContextUsage> => runner.getContextUsage(options),
   'Claude.getHooks': (options: Readonly<HooksOptions>): Promise<HooksListing> => runner.getHooks(options),
   'Claude.getLogs': (): string => runner.getLogs(),
   'Claude.getMcpStatus': (options: Readonly<McpStatusOptions>): Promise<McpServerListing> => runner.getMcpStatus(options),

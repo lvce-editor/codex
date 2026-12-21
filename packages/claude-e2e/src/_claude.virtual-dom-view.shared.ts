@@ -1,4 +1,4 @@
-// cspell:ignore backgrounded Sidechain
+// cspell:ignore backgrounded Sidechain autocompact
 
 import type { TestApi } from '@lvce-editor/test-with-playwright'
 
@@ -89,6 +89,16 @@ export interface MockClaudeData {
   Why the mock CLI cannot list its commands.
   */
   readonly commandsError?: string
+  /**
+  The get_context_usage control response of the mock CLI, such as
+  mockContextUsage. Without it, the CLI reports an empty context window.
+  */
+  readonly contextUsage?: unknown
+  /**
+  Why the mock CLI cannot report its context usage, as an error control
+  response.
+  */
+  readonly contextUsageError?: string
   /**
   The model that the init event of the mock CLI reports when no model is
   chosen, such as `claude-opus-5-5`. A chosen alias such as `haiku` reports
@@ -948,6 +958,29 @@ The output styles that the initialize response of Claude CLI 2.1.353 lists,
 with the default style that it uses.
 */
 export const mockOutputStyles: readonly string[] = ['default', 'Proactive', 'Concise', 'Explanatory', 'Learning']
+
+/**
+A get_context_usage control response like that of Claude CLI 2.1.353, with the
+token counts of the Context usage dialog of the Claude Code VS Code extension
+screenshot: Opus 5.5 with 36.1k of 400k tokens. The grid of the terminal view
+is left out.
+*/
+export const mockContextUsage = {
+  categories: [
+    { color: 'promptBorder', id: 'system_prompt', kind: 'used', name: 'System prompt', tokens: 3400 },
+    { color: 'inactive', id: 'system_tools', kind: 'used', name: 'System tools', tokens: 12_700 },
+    { color: 'inactive', id: 'system_tools_deferred', isDeferred: true, kind: 'deferred', name: 'System tools (deferred)', tokens: 13_602 },
+    { color: 'cyan_FOR_SUBAGENTS_ONLY', id: 'mcp_tools', kind: 'used', name: 'MCP tools', tokens: 6600 },
+    { color: 'warning', id: 'skills', kind: 'used', name: 'Skills', tokens: 7600 },
+    { color: 'purple_FOR_SUBAGENTS_ONLY', id: 'messages', kind: 'used', name: 'Messages', tokens: 4100 },
+    { color: 'inactive', id: 'autocompact_buffer', kind: 'buffer', name: 'Autocompact buffer', tokens: 33_000 },
+    { color: 'promptBorder', id: 'free_space', kind: 'free', name: 'Free space', tokens: 330_900 },
+  ],
+  maxTokens: 400_000,
+  model: 'claude-opus-5-5',
+  percentage: 9,
+  totalTokens: 36_100,
+}
 
 export const useMockDataAndShowClaude = async (Command: Command, data: Readonly<MockClaudeData> = {}): Promise<void> => {
   await Command.executeExtensionCommand('claude.show', data)

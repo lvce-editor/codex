@@ -40,6 +40,15 @@ import { canSubmitQuestion } from '../CanSubmitQuestion/CanSubmitQuestion.ts'
 import { carryAttachments, takeCarriedAttachments } from '../CarriedAttachments/CarriedAttachments.ts'
 import { type ClaudeChat, currentChatId, savedSessionIdPrefix } from '../ChatHistory/ChatHistory.ts'
 import { closedModelMenu, findClaudeEffort, findClaudeModel, type ModelMenuGroup } from '../ClaudeModels/ClaudeModels.ts'
+import {
+  closedContextDialog,
+  compactPrompt,
+  contextCompactName,
+  contextDialogCloseName,
+  contextDialogContextKey,
+  contextDialogFocusSelector,
+  contextRetryName,
+} from '../ContextDialog/ContextDialog.ts'
 import { createChatId } from '../CreateChatId/CreateChatId.ts'
 import { createClaudeClient } from '../CreateClaudeClient/CreateClaudeClient.ts'
 import { createCodeHighlighter } from '../CreateCodeHighlighter/CreateCodeHighlighter.ts'
@@ -301,6 +310,7 @@ export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
   // Chooses the option with the number of a digit key, 1 to 9.
   readonly chooseQuestionNumber: (digit: number) => void
   readonly closeAddMenu: () => void
+  readonly closeContextDialog: () => void
   // Closes the Feedback dialog without sending anything.
   // Closes the Export session dialog without copying or saving.
   readonly closeExportDialog: () => void
@@ -401,6 +411,9 @@ export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
   readonly selectSlashEffort: (value: string) => void
   readonly selectUsagePeriod: (period: UsagePeriodId) => void
   readonly setComponentState: (state: Readonly<ClaudeViewState>) => void
+  // Opens the Context usage dialog of the /context command and reads the
+  // context usage of the chat.
+  readonly showContextUsage: () => Promise<void>
   // Opens the Hooks dialog of the /hooks command and reads the hooks again.
   readonly showHooks: () => Promise<void>
   // Writes the stderr of the Claude CLI processes to the Claude output channel
@@ -581,6 +594,12 @@ export const focusTargets: readonly FocusTarget[] = [
   {
     contextKey: mcpDialogContextKey,
     menuSelector: mcpDialogFocusSelector,
+    triggerSelector: inputSelector,
+  },
+  // The Context usage dialog opens from the / menu in the same way.
+  {
+    contextKey: contextDialogContextKey,
+    menuSelector: contextDialogFocusSelector,
     triggerSelector: inputSelector,
   },
   // Like the Claude Code VS Code extension, the question card takes the focus
@@ -834,6 +853,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
   let usageRequest = 0
   let hooksRequest = 0
   let mcpRequest = 0
+  let contextRequest = 0
   // Where focus goes when the message actions menu closes: back to its button,
   // or to the prompt input after a fork.
   let messageMenuReturnFocus = ''
@@ -1686,6 +1706,75 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
   }
 
   /**
+  Reads how much of the context window of the chat is used, for the Context
+  usage dialog, with the get_context_usage control request of the Claude CLI.
+  The CLI resumes the session of the chat with its model.
+  */
+  const loadContextUsage = async (): Promise<void> => {
+    const request = ++contextRequest
+    const { sessionId } = state
+    const isCurrent = (): boolean => !disposed && request === contextRequest && state.sessionId === sessionId && state.contextDialog.visible
+    try {
+      const client = await getClient()
+      await loadSettings()
+      // The model of the chat decides the size of its context window.
+      const model = findClaudeModel(state.selectedModel) ? state.selectedModel : ''
+      const usage = await client.getContextUsage({ cwd: state.cwd, sessionId, ...getEnvironmentOption(state), ...(model && { model }) })
+      if (!isCurrent()) {
+        return
+      }
+      state.contextDialog = { ...state.contextDialog, error: usage.error, loading: false, usage }
+    } catch (error) {
+      if (!isCurrent()) {
+        return
+      }
+      // The node process cannot start, or is from a version without context
+      // usage.
+      state.contextDialog = { ...state.contextDialog, error: getErrorMessage(error), loading: false }
+    }
+    requestRerender()
+  }
+
+  // Hides the Context usage dialog. A request that is still running is
+  // ignored when it ends.
+  const hideContextDialog = (): void => {
+    contextRequest++
+    state.contextDialog = { ...state.contextDialog, loading: false, visible: false }
+  }
+
+  // Try again in the error of the Context usage dialog reads the context usage
+  // again. The button goes away meanwhile, so the dialog keeps the focus.
+  const retryContextUsage = async (): Promise<void> => {
+    if (!state.contextDialog.visible) {
+      return
+    }
+    state.contextDialog = { ...state.contextDialog, error: '', loading: true, usage: null }
+    requestFocus(contextDialogFocusSelector)
+    requestRerender()
+    await loadContextUsage()
+  }
+
+  /**
+  The Compact button of the Context usage dialog, like in the Claude Code VS
+  Code extension: the dialog closes and the /compact command of the CLI is
+  sent. While Claude works, the command waits in the queue.
+  */
+  const compactFromContextDialog = async (): Promise<void> => {
+    if (!state.contextDialog.visible) {
+      return
+    }
+    hideContextDialog()
+    requestFocus(inputSelector)
+    if (isBusy(state)) {
+      state.queuedPrompts = enqueuePrompt(state.queuedPrompts, compactPrompt, [])
+      requestRerender()
+      return
+    }
+    requestRerender()
+    await startPrompt(compactPrompt, [], false)
+  }
+
+  /**
   Reads the commands, skills and custom commands of the Claude CLI for the /
   menu. The menu shows the actions of the extension meanwhile, and keeps the
   previous commands when they cannot be read.
@@ -2468,6 +2557,15 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       case 'closeUsagePanel':
         instance.closeUsagePanel()
         return
+      case contextCompactName:
+        await compactFromContextDialog()
+        return
+      case contextDialogCloseName:
+        instance.closeContextDialog()
+        return
+      case contextRetryName:
+        await retryContextUsage()
+        return
       case mcpDialogCloseName:
         instance.closeMcpDialog()
         return
@@ -2686,6 +2784,10 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       case 'clear':
       case 'newChat': {
         await instance.newChat()
+        return
+      }
+      case 'contextUsage': {
+        await instance.showContextUsage()
         return
       }
       case 'effort': {
@@ -3221,6 +3323,13 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       state.addMenu = closedAddMenu
       instance.focusInput()
     },
+    closeContextDialog(): void {
+      if (!state.contextDialog.visible) {
+        return
+      }
+      hideContextDialog()
+      requestRerender()
+    },
     // The report stays for the next time the panel opens, while it reads the
     // usage again.
     // Escape, Close and the close button close the dialog.
@@ -3454,6 +3563,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         [addMenuContextKey]: state.addMenu.visible,
         'claude.chatFocus': true,
         'claude.running': isBusy(state),
+        [contextDialogContextKey]: state.contextDialog.visible,
         [exportDialogContextKey]: state.exportDialog.visible,
         [feedbackDialogContextKey]: state.feedbackDialog.visible,
         [hooksDialogContextKey]: state.hooksDialog.visible,
@@ -3556,6 +3666,9 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
           return
         case 'closeHooksDialog':
         case 'closeUsagePanel':
+        case contextCompactName:
+        case contextDialogCloseName:
+        case contextRetryName:
         case mcpDialogCloseName:
         case mcpDocsName:
         case mcpRetryName:
@@ -4248,6 +4361,9 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         // The commands of the CLI can be stale, so the current ones are kept.
         cliCommands: state.cliCommands,
         composerFocused: false,
+        // The context usage changes with each prompt, so the dialog reads it
+        // again when it opens.
+        contextDialog: closedContextDialog,
         // The export dialog holds the text of the chat when it opened.
         exportDialog: closedExportDialog,
         historyVisible: false,
@@ -4305,6 +4421,34 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         void loadSessionTitle()
       }
     },
+    // Opens the Context usage dialog, like the /context command of the Claude
+    // Code VS Code extension. Before the first prompt the chat has no session,
+    // so the dialog shows an empty state instead of reading the context usage.
+    async showContextUsage(): Promise<void> {
+      state.addMenu = closedAddMenu
+      state.historyVisible = false
+      state.messageMenu = closedMessageMenu
+      state.modelMenu = closedModelMenu
+      state.permissionMenu = closedPermissionMenu
+      if (state.usagePanel.visible) {
+        usageRequest++
+        state.usagePanel = { ...state.usagePanel, loading: false, visible: false }
+      }
+      if (state.hooksDialog.visible) {
+        hooksRequest++
+        state.hooksDialog = { ...state.hooksDialog, loading: false, visible: false }
+      }
+      if (state.mcpDialog.visible) {
+        hideMcpDialog()
+      }
+      const noSession = !state.sessionId
+      contextRequest++
+      state.contextDialog = { error: '', loading: !noSession, noSession, usage: null, visible: true }
+      requestRerender()
+      if (!noSession) {
+        await loadContextUsage()
+      }
+    },
     // Opens the Hooks dialog, like the /hooks command of the Claude Code VS
     // Code extension, and reads the hooks of the Claude CLI again.
     async showHooks(): Promise<void> {
@@ -4319,6 +4463,9 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       }
       if (state.mcpDialog.visible) {
         hideMcpDialog()
+      }
+      if (state.contextDialog.visible) {
+        hideContextDialog()
       }
       state.hooksDialog = { ...state.hooksDialog, error: '', loading: true, visible: true }
       requestRerender()
@@ -4342,6 +4489,9 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       if (state.hooksDialog.visible) {
         hooksRequest++
         state.hooksDialog = { ...state.hooksDialog, loading: false, visible: false }
+      }
+      if (state.contextDialog.visible) {
+        hideContextDialog()
       }
       // Servers that were read stay visible while they are read again, but an
       // earlier error is not shown again.
@@ -4382,6 +4532,9 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       }
       if (state.mcpDialog.visible) {
         hideMcpDialog()
+      }
+      if (state.contextDialog.visible) {
+        hideContextDialog()
       }
       state.usagePanel = { ...state.usagePanel, error: '', loading: true, visible: true }
       requestRerender()

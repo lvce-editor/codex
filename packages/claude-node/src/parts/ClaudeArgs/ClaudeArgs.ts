@@ -156,3 +156,24 @@ export const getCommandsArgs = (): readonly string[] => [
   '--verbose',
   '--no-session-persistence',
 ]
+
+/**
+Arguments of the CLI to answer the get_context_usage control request for a
+session: the CLI resumes it, without saving it again, so the messages of the
+chat are counted. The model decides the size of the context window.
+*/
+export const getContextUsageArgs = ({
+  model,
+  sessionId,
+}: {
+  readonly model?: string | undefined
+  readonly sessionId?: string | undefined
+}): readonly string[] => {
+  if (model && !models.includes(model)) {
+    throw new Error(`Unknown model: ${model}`)
+  }
+  if (sessionId) {
+    assertId(sessionId, 'session id')
+  }
+  return [...getCommandsArgs(), ...(model ? ['--model', model] : []), ...(sessionId ? ['--resume', sessionId] : [])]
+}

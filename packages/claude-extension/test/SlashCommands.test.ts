@@ -123,7 +123,9 @@ test('lists every command for a bare slash and filters by the query', () => {
   ])
   expect(getSlashMenuItems(withPrompt('/mod')).map((item) => item.id)).toEqual(['switchModel', 'modes'])
   expect(getSlashMenuItems(withPrompt('/file')).map((item) => item.id)).toEqual(['attachFile', 'mentionFile'])
-  expect(getSlashMenuItems(withPrompt('/usage')).map((item) => item.id)).toEqual(['accountUsage'])
+  // The Context usage action matches the second word of its label.
+  expect(getSlashMenuItems(withPrompt('/usage')).map((item) => item.id)).toEqual(['accountUsage', 'contextUsage'])
+  expect(getSlashMenuItems(withPrompt('/context')).map((item) => item.id)).toEqual(['contextUsage'])
   expect(getSlashMenuItems(withPrompt('/clear')).map((item) => item.id)).toEqual(['clear'])
   expect(getSlashMenuItems(withPrompt('/zzz'))).toEqual([])
   expect(getSlashMenuItems(withPrompt('hello'))).toEqual([])
@@ -317,7 +319,7 @@ test('shows a command once when the extension or the CLI lists it twice', () => 
   const items = getCliMenuItems([command('init', 'First'), command('init', 'Second'), command('clear'), command('usage')], '')
   expect(items.map((item) => [item.id, item.description])).toEqual([['cli:init', 'First']])
   expect(getSlashMenuItems(withPrompt('/clear', cliCommands)).map((item) => item.id)).toEqual(['clear'])
-  expect(getSlashMenuItems(withPrompt('/usage', cliCommands)).map((item) => item.id)).toEqual(['accountUsage'])
+  expect(getSlashMenuItems(withPrompt('/usage', cliCommands)).map((item) => item.id)).toEqual(['accountUsage', 'contextUsage'])
 })
 
 test('shows only the actions of the extension without commands of the CLI', () => {
@@ -398,7 +400,7 @@ test('lists a command for an alias that starts with the query, with the alias', 
 })
 
 test('lists a command that an action replaces only for an alias', () => {
-  expect(getSlashMenuItems(withPrompt('/usage', aliasCommands)).map((item) => item.id)).toEqual(['accountUsage'])
+  expect(getSlashMenuItems(withPrompt('/usage', aliasCommands)).map((item) => item.id)).toEqual(['accountUsage', 'contextUsage'])
   expect(getSlashMenuItems(withPrompt('/cost', aliasCommands)).map((item) => item.id)).toEqual(['cli:usage', 'cli:doctor'])
   // /bug is an action of its own, so /feedback is not listed for it.
   expect(getSlashMenuItems(withPrompt('/bug', aliasCommands)).map((item) => item.id)).toEqual(['bugReport'])

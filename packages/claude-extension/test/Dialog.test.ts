@@ -64,10 +64,10 @@ test('a closed dialog keeps an empty hidden overlay', () => {
 })
 
 test('the view keeps one overlay per dialog, so that opening one does not shift the nodes', () => {
-  expect(findByClass(createInitialState(), 'ClaudeDialogOverlayHidden')).toHaveLength(5)
+  expect(findByClass(createInitialState(), 'ClaudeDialogOverlayHidden')).toHaveLength(6)
   expect(findByClass(createInitialState(), 'ClaudeDialogOverlay')).toHaveLength(0)
   const state = withUsagePanel()
-  expect(findByClass(state, 'ClaudeDialogOverlayHidden')).toHaveLength(4)
+  expect(findByClass(state, 'ClaudeDialogOverlayHidden')).toHaveLength(5)
   expect(findByClass(state, 'ClaudeDialogOverlay')).toHaveLength(1)
 })
 

@@ -30,8 +30,9 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   await setPrompt(Command, '/clear')
   await expect(items).toHaveCount(1)
   await expect(selected).toHaveText('Clear session')
+  // The Context usage action matches /usage too, after Account and usage.
   await setPrompt(Command, '/usage')
-  await expect(items).toHaveCount(1)
+  await expect(items).toHaveCount(2)
   await expect(selected).toHaveText('Account and usage')
   await setPrompt(Command, '/review')
   await expect(items).toHaveCount(1)

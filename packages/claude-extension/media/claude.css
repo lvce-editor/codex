@@ -3932,17 +3932,19 @@ extension. */
 }
 
 /* The Account & Usage panel of the /usage command, the Hooks dialog of the
-/hooks command and the MCP servers dialog of the /mcp command scroll their
-body below the header. */
+/hooks command, the MCP servers dialog of the /mcp command and the Context
+usage dialog of the /context command scroll their body below the header. */
 .ClaudeUsagePanelHeader,
 .ClaudeHooksDialogHeader,
-.ClaudeMcpDialogHeader {
+.ClaudeMcpDialogHeader,
+.ClaudeContextDialogHeader {
   padding: 12px 12px 4px 16px;
 }
 
 .ClaudeUsagePanelBody,
 .ClaudeHooksDialogBody,
-.ClaudeMcpDialogBody {
+.ClaudeMcpDialogBody,
+.ClaudeContextDialogBody {
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -4310,6 +4312,198 @@ border and a Try again button. */
   flex: 0 0 auto;
   font-size: 12px;
   padding: 2px 8px;
+}
+
+/* The Context usage dialog of the /context command, like the dialog of the
+Claude Code VS Code extension: the model and the used tokens next to the
+Compact button, a bar with a segment for each category, and a table. */
+.ClaudeContextSummary {
+  align-items: flex-start;
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+}
+
+.ClaudeContextSummaryText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ClaudeContextModel {
+  color: var(--ClaudeSecondaryForeground);
+  margin: 0;
+}
+
+.ClaudeContextTotal {
+  font-weight: 600;
+  margin: 0;
+}
+
+.ClaudeContextCompact,
+.ClaudeContextRetry {
+  background: var(--ButtonSecondaryBackground, #3a3d41);
+  border: 1px solid var(--MenuBorder, #454545);
+  border-radius: 4px;
+  color: var(--ButtonSecondaryForeground, inherit);
+  cursor: pointer;
+  flex: 0 0 auto;
+  font-size: 12px;
+  padding: 3px 10px;
+}
+
+.ClaudeContextCompact:hover,
+.ClaudeContextRetry:hover {
+  background: var(--ButtonSecondaryHoverBackground, #45494e);
+}
+
+.ClaudeContextBar {
+  background: var(--ScrollBarSliderBackground, rgb(121 121 121 / 0.4));
+  border-radius: 4px;
+  display: flex;
+  height: 8px;
+  overflow: hidden;
+}
+
+.ClaudeContextBarSegment {
+  flex: 0 0 auto;
+  height: 100%;
+  min-width: 1px;
+}
+
+.ClaudeContextTable {
+  display: flex;
+  flex-direction: column;
+}
+
+.ClaudeContextRow {
+  align-items: center;
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr) auto 48px;
+  padding: 4px 0;
+}
+
+.ClaudeContextHeaderRow {
+  border-bottom: 1px solid var(--MenuBorder, #454545);
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+.ClaudeContextCategory {
+  align-items: center;
+  display: flex;
+  gap: 8px;
+  min-width: 0;
+}
+
+.ClaudeContextCategoryName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ClaudeContextHeaderRow .ClaudeContextCategory {
+  padding-left: 18px;
+}
+
+.ClaudeContextSwatch {
+  border-radius: 2px;
+  flex: 0 0 auto;
+  height: 10px;
+  width: 10px;
+}
+
+.ClaudeContextTokens,
+.ClaudeContextPercent {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.ClaudeContextPercent {
+  color: var(--ClaudeSecondaryForeground);
+}
+
+.ClaudeContextColorSystemPrompt {
+  background: #e5c07b;
+}
+
+.ClaudeContextColorSystemTools {
+  background: #a074d6;
+}
+
+.ClaudeContextColorMcpTools {
+  background: #2aa198;
+}
+
+.ClaudeContextColorMcpInstructions {
+  background: #7fdbca;
+}
+
+.ClaudeContextColorMemoryFiles {
+  background: #d97757;
+}
+
+.ClaudeContextColorAgents {
+  background: #89d185;
+}
+
+.ClaudeContextColorSkills {
+  background: #f06ba8;
+}
+
+.ClaudeContextColorMessages {
+  background: #4fa3f7;
+}
+
+.ClaudeContextColorOther {
+  background: #c5c5c5;
+}
+
+.ClaudeContextColorFree {
+  background: var(--ScrollBarSliderBackground, rgb(121 121 121 / 0.4));
+}
+
+.ClaudeContextColorBuffer {
+  background: #a9a9a9;
+}
+
+.ClaudeContextEmpty {
+  align-items: center;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px 8px;
+  text-align: center;
+}
+
+.ClaudeContextEmptyTitle {
+  font-size: 13px;
+  margin: 0;
+}
+
+.ClaudeContextEmptyText,
+.ClaudeContextLoading {
+  color: var(--ClaudeSecondaryForeground);
+  font-size: 11px;
+  margin: 0;
+}
+
+.ClaudeContextError {
+  align-items: center;
+  border: 1px solid var(--ErrorForeground, #f48771);
+  border-radius: 6px;
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  padding: 8px 10px;
+}
+
+.ClaudeContextErrorText {
+  color: var(--ErrorForeground, #f48771);
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 /* The "Make this edit?" card above the composer, like the plan card. */

@@ -19,6 +19,8 @@ import type {
   HooksOptions,
   McpServerListing,
   McpStatusOptions,
+  ContextUsage,
+  ContextUsageOptions,
   LogoutResult,
   MockClaudeData,
   PermissionDecision,
@@ -37,10 +39,12 @@ import type { PermissionRequest, PlanRequest, QuestionRequest } from '../HandleC
 import type { StreamState } from '../StreamJsonParser/StreamJsonParser.ts'
 import { appendLog, appendLogLine } from '../AppendLog/AppendLog.ts'
 import { classifyRunError } from '../ClassifyRunError/ClassifyRunError.ts'
-import { getClaudeArgs, getCommandsArgs, getRewindFilesArgs, getUsageArgs } from '../ClaudeArgs/ClaudeArgs.ts'
+import { getClaudeArgs, getCommandsArgs, getContextUsageArgs, getRewindFilesArgs, getUsageArgs } from '../ClaudeArgs/ClaudeArgs.ts'
 import { createResolveEnvironment } from '../CreateResolveEnvironment/CreateResolveEnvironment.ts'
 import { createStreamState } from '../CreateStreamState/CreateStreamState.ts'
 import { getCommandsErrorList, getCommandsResponse } from '../GetCommandsResponse/GetCommandsResponse.ts'
+import { contextUsageRequestId, getContextUsageRequest } from '../GetContextUsageRequest/GetContextUsageRequest.ts'
+import { getContextUsageError, getContextUsageResponse } from '../GetContextUsageResponse/GetContextUsageResponse.ts'
 import { getControlErrorResponse, getControlResponse } from '../GetControlResponse/GetControlResponse.ts'
 import { getExecutableEnvironment } from '../GetExecutableEnvironment/GetExecutableEnvironment.ts'
 import { generateSessionTitleRequestId, getGenerateSessionTitleRequest } from '../GetGenerateSessionTitleRequest/GetGenerateSessionTitleRequest.ts'
@@ -168,6 +172,8 @@ export const maximumCommandsOutput = 4_000_000
 // A control request of requestControl, such as the initialize request that
 // lists the commands of the CLI.
 interface ControlRequestOptions<T> {
+  // The arguments of the CLI, getCommandsArgs by default.
+  readonly args?: readonly string[]
   readonly getError: (error: string) => T
   // The result of the control response to the request, or undefined for other
   // output.
@@ -919,6 +925,29 @@ export class ClaudeRunner {
   }
 
   /**
+  Reads how much of the context window of a session is used, with the
+  get_context_usage control request that the Claude Code VS Code extension
+  sends for its Context usage dialog. The CLI resumes the session without
+  saving it and answers without asking the model.
+  */
+  async getContextUsage(options: Readonly<ContextUsageOptions>, timeout = commandsTimeout): Promise<ContextUsage> {
+    let args: readonly string[]
+    try {
+      args = getContextUsageArgs(options)
+    } catch (error) {
+      return getContextUsageError(error instanceof Error ? error.message : String(error))
+    }
+    return this.requestControl(options, timeout, {
+      args,
+      getError: getContextUsageError,
+      getResponse: (event) => getContextUsageResponse(event, contextUsageRequestId),
+      noAnswer: 'The Claude CLI did not report its context usage.',
+      request: getContextUsageRequest(contextUsageRequestId),
+      tooLong: 'The Claude CLI reported too much context usage.',
+    })
+  }
+
+  /**
   Asks the Claude CLI for a short title for a chat, given its first prompt,
   with the generate_session_title control request. The CLI answers without a
   turn of the model. Resolves with an empty string when the CLI generates no
@@ -953,7 +982,7 @@ export class ClaudeRunner {
     let child: ChildProcessWithoutNullStreams
     try {
       const resolution = this.resolveExecutable(executable)
-      child = this.spawnProcess(resolution.command, [...this.prefixArgs, ...getCommandsArgs()], {
+      child = this.spawnProcess(resolution.command, [...this.prefixArgs, ...(control.args ?? getCommandsArgs())], {
         ...(cwd && { cwd }),
         env: getExecutableEnvironment(resolution, {
           ...process.env,

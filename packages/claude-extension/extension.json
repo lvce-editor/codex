@@ -263,6 +263,10 @@
       "label": "Claude Code: Close MCP Servers"
     },
     {
+      "id": "claude.contextDialog.close",
+      "label": "Claude Code: Close Context Usage"
+    },
+    {
       "id": "claude.dialog.focusNext",
       "label": "Claude Code: Focus Next Control in Dialog"
     },
@@ -766,6 +770,11 @@
       "key": "Escape",
       "command": "claude.mcpDialog.close",
       "when": "claude.mcpDialogFocus"
+    },
+    {
+      "key": "Escape",
+      "command": "claude.contextDialog.close",
+      "when": "claude.contextDialogFocus"
     },
     {
       "key": "DownArrow",

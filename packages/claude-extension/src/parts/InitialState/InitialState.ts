@@ -4,6 +4,7 @@ import type { ClaudeViewState } from '../Render/Render.ts'
 import { closedAddMenu } from '../Attachments/Attachments.ts'
 import { closedModelMenu } from '../ClaudeModels/ClaudeModels.ts'
 import { defaultSettings } from '../ClaudeSettings/ClaudeSettings.ts'
+import { closedContextDialog } from '../ContextDialog/ContextDialog.ts'
 import { closedExportDialog } from '../ExportDialog/ExportDialog.ts'
 import { closedFeedbackDialog } from '../FeedbackDialog/FeedbackDialog.ts'
 import { noTranscriptEdgeFade } from '../GetTranscriptEdgeFade/GetTranscriptEdgeFade.ts'
@@ -33,6 +34,7 @@ export const createInitialState = (): ClaudeViewState => ({
   cliCommands: [],
   cliOutputStyle: '',
   composerFocused: false,
+  contextDialog: closedContextDialog,
   cwd: '',
   dismissedErrors: [],
   dismissedUsageWarning: '',
