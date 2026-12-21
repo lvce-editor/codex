@@ -37,7 +37,7 @@ export const test: Test = async ({ Command, expect, Locator }) => {
 
   // The rule is shown in its own bold element, followed by the scope of the rule.
   await expect(card).toBeVisible()
-  await expect(allowAlways).toHaveText('2Yes, allow npm init * for')
+  await expect(allowAlways).toHaveText('Yes, allow npm init * for')
   await expect(rule).toHaveText('npm init *')
   await expect(scope).toHaveText('this project (just you)⌄')
   await expect(scopeMenu).toHaveCount(0)

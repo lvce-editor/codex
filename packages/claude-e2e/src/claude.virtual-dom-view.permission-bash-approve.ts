@@ -48,13 +48,13 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   await expect(command).toHaveText('$npm init -y --scope=@comparison')
   await expect(description).toHaveText('Initialize package.json with scope')
   await expect(options).toHaveCount(3)
-  await expect(yes).toHaveText('1Yes')
-  await expect(allowAlways).toHaveText('2Yes, allow npm init * for')
+  await expect(yes).toHaveText('Yes')
+  await expect(allowAlways).toHaveText('Yes, allow npm init * for')
   const rule = Locator('.ClaudePermissionRule')
   const scope = Locator('.ClaudePermissionScope')
   await expect(rule).toHaveText('npm init *')
   await expect(scope).toHaveText('this project (just you)⌄')
-  await expect(no).toHaveText('3No')
+  await expect(no).toHaveText('NoEsc')
   await expect(feedback).toHaveAttribute('placeholder', 'Tell Claude what to do instead')
 
   // Yes runs the command, and its output appears.

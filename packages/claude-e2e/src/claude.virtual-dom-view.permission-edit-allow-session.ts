@@ -21,7 +21,7 @@ export const test: Test = async ({ Command, expect, Locator }) => {
         new_string: 'export const multiply = (a, b) => a * b',
         old_string: '',
       }),
-      // After "allow all edits this session", the CLI runs the next edit
+      // After "allow all edits and deletes this session", the CLI runs the next edit
       // without asking for the permission.
       ...toolUseEvents('tool-2', 'Edit', {
         file_path: '/test/math.test.js',
