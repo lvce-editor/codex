@@ -533,6 +533,10 @@ export interface MockClaudeData {
   // Runs whose prompt contains this text fail, see the mock CLI.
   readonly failingPrompt?: string
   readonly files?: readonly string[]
+  // Whether a Claude view that opens focuses its prompt, as it does without
+  // mock data. Off by default, so that the focus event of an opening view does
+  // not race with the first steps of a test.
+  readonly focusOnOpen?: boolean
   readonly hang?: boolean
   // The get_hooks_listing control response of the mock CLI.
   readonly hooks?: unknown

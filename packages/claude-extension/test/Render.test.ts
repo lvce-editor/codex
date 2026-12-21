@@ -245,7 +245,14 @@ test('renders the usage warning links inline and attached to the composer', () =
   expect(
     classNames
       .slice(warningIndex + 1, composerIndex)
-      .every((className) => typeof className !== 'string' || className.startsWith('ClaudeUsageWarning') || className === 'ClaudeVisuallyHidden'),
+      // Only the empty slots of the parts that are not shown come in between.
+      .every(
+        (className) =>
+          typeof className !== 'string' ||
+          className.startsWith('ClaudeUsageWarning') ||
+          className === 'ClaudeVisuallyHidden' ||
+          className === 'ClaudeSlot',
+      ),
   ).toBe(true)
 })
 
@@ -1805,7 +1812,7 @@ const getComposerChildren = (state: Readonly<ClaudeViewState>): string[] => {
 
 test('renders no layer of the menus while no menu is open', () => {
   expect(findByClass(createInitialState(), 'ClaudeComposerPopup')).toHaveLength(0)
-  expect(getComposerChildren(createInitialState())).toEqual(['ClaudeInput', 'ClaudeComposerFooter'])
+  expect(getComposerChildren(createInitialState())).toEqual(['ClaudeSlot', 'ClaudeInput', 'ClaudeComposerFooter'])
 })
 
 test.each([
@@ -1819,8 +1826,8 @@ test.each([
   const nodes = render(state)
   const popupIndex = nodes.findIndex((node) => node.className === 'ClaudeComposerPopup')
 
-  // The prompt and the footer keep their positions in the composer; the layer
-  // follows them.
-  expect(getComposerChildren(state)).toEqual(['ClaudeInput', 'ClaudeComposerFooter', 'ClaudeComposerPopup'])
+  // The prompt and the footer keep their positions in the composer, after the
+  // slot of its attachments; the layer follows them.
+  expect(getComposerChildren(state)).toEqual(['ClaudeSlot', 'ClaudeInput', 'ClaudeComposerFooter', 'ClaudeComposerPopup'])
   expect(getChildClassNames(nodes, popupIndex)).toEqual([menuClass])
 })
