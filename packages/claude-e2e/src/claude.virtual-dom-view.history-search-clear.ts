@@ -18,7 +18,7 @@ export const test: Test = async ({ Command, expect, KeyBoard, Locator }) => {
   // The first Escape clears the filter and keeps the history open.
   await KeyBoard.press('Escape')
   await expect(searchInput).toHaveValue('')
-  await expect(historyItems).toHaveCount(3)
+  await expect(historyItems).toHaveCount(4)
   await expect(history).toBeVisible()
 
   // The second Escape closes the history.
@@ -28,5 +28,5 @@ export const test: Test = async ({ Command, expect, KeyBoard, Locator }) => {
   // Opening it again starts with an empty filter.
   await clickButton(Command, 'toggleHistory')
   await expect(searchInput).toHaveValue('')
-  await expect(historyItems).toHaveCount(3)
+  await expect(historyItems).toHaveCount(4)
 }
