@@ -191,6 +191,7 @@ export class MockClaudeRunner {
 
   private snapshot(run: Readonly<MockRun>): RunSnapshot {
     return {
+      backgroundAgentIds: run.status === 'running' ? run.stream.backgroundAgentIds : [],
       blocks: run.stream.blocks,
       contextUsage: getContextUsageInfo(run.stream),
       error: run.error,

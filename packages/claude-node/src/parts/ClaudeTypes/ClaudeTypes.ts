@@ -296,6 +296,12 @@ rules so that the CLI does not ask again, or deny it.
 export type PermissionDecision = 'allow' | 'allowAll' | 'allowAlways' | 'deny'
 
 export interface RunSnapshot {
+  /**
+  Ids of the Agent tool calls whose subagent works in the background, while
+  the run is running. Empty once the run has finished, so that the agents pill
+  cannot outlive a run that ended without a task notification.
+  */
+  readonly backgroundAgentIds: readonly string[]
   readonly blocks: readonly OutputBlock[]
   /**
   The context usage of the conversation, or null while the run reported none.

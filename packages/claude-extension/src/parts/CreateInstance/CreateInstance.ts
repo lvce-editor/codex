@@ -423,6 +423,9 @@ export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
   // Next Session (1) and Previous Session (-1) open the next or previous chat
   // of the session history.
   readonly openAdjacentChat: (delta: number) => Promise<void>
+  // Shows the subagent activity of an Agent tool call, the Open transcript
+  // button. Unlike toggleTool, it never hides the activity.
+  readonly openAgentTranscript: (toolId: string) => void
   readonly openChat: (id: string) => Promise<void>
   // Writes the failure of an entry to the Claude output channel and shows it.
   readonly openErrorLogs: (entryId: string) => Promise<void>
@@ -2641,10 +2644,16 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
 
   // Clicks on the prompt, on footnotes, such as
   // `footnote:ClaudeFootnote-run-1-0-note-1`, on the Copy command button of a
-  // Bash card, such as `copyCommand:tool-1`, and on items of lists.
+  // Bash card, such as `copyCommand:tool-1`, on the Open transcript button of
+  // an Agent tool call, such as `openAgentTranscript:agent-1`, and on items of
+  // lists.
   const handleFootnoteOrPrefixedClick = async (name: string): Promise<void> => {
     if (name === 'prompt') {
       closeHistoryForPromptClick()
+      return
+    }
+    if (name.startsWith('openAgentTranscript:')) {
+      instance.openAgentTranscript(name.slice('openAgentTranscript:'.length))
       return
     }
     if (name.startsWith(footnoteClickPrefix)) {
@@ -4469,6 +4478,13 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       if (id) {
         await instance.openChat(id)
       }
+    },
+    openAgentTranscript(toolId: string): void {
+      if (!toolId || state.expandedTools.includes(toolId)) {
+        return
+      }
+      state.expandedTools = [...state.expandedTools, toolId]
+      requestRerender()
     },
     async openChat(id: string): Promise<void> {
       if (id === currentChatId || id === state.chatId) {

@@ -252,6 +252,11 @@ export type PlanDecision =
   | { readonly kind: 'keepPlanning' }
 
 export interface RunSnapshot {
+  /**
+  Ids of the Agent tool calls whose subagent works in the background while the
+  run is running. Missing from a node process older than the agents pill.
+  */
+  readonly backgroundAgentIds?: readonly string[]
   readonly blocks: readonly OutputBlock[]
   /**
   The context usage of the conversation. Missing from a node process older
@@ -773,6 +778,12 @@ export interface ClaudeEntry {
   // Workspace relative paths attached to the prompt. Missing in saved state
   // from before attachments.
   readonly attachments?: readonly string[]
+  /**
+  Ids of the Agent tool calls whose subagent works in the background while the
+  run is running. Empty once the run has finished. Missing in saved state from
+  before the agents pill.
+  */
+  readonly backgroundAgentIds?: readonly string[]
   readonly blocks: readonly OutputBlock[]
   /**
   The context usage of the conversation as the turn reported it. Missing
