@@ -54,12 +54,12 @@ export const test: Test = async ({ Command, expect, KeyBoard, Locator }) => {
   await submitPrompt(Command, 'Say hello.')
   await expect(assistantMessages).toHaveCount(1)
 
-  // Typing /context offers the Context usage action.
+  // Typing /context offers the Context window action.
   await focusPrompt(Command)
   await setPrompt(Command, '/context')
   await expect(menu).toBeVisible()
   await expect(items).toHaveCount(1)
-  await expect(selected).toHaveText('Context usage')
+  await expect(selected).toHaveText('Context window')
 
   // Enter opens the Context usage dialog instead of printing the long tables
   // of the CLI into the chat.

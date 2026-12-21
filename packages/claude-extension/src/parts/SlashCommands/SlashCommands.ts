@@ -128,13 +128,14 @@ export const slashCommands: readonly SlashCommand[] = [
   },
   // Like in the Claude Code VS Code extension, the /context command of the CLI
   // opens the Context usage dialog instead of printing its long tables. It is
-  // listed for a typed query, like /context.
+  // listed for a typed query, like /context. Its label does not start a word
+  // with "usage", so a typed /usa still selects Account and usage first.
   {
     cliName: 'context',
-    description: 'Token usage of the context window',
+    description: 'Token usage',
     filterOnly: true,
     id: 'contextUsage',
-    label: 'Context usage',
+    label: 'Context window',
     section: 'Context',
   },
   {

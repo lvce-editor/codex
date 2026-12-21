@@ -123,8 +123,10 @@ test('lists every command for a bare slash and filters by the query', () => {
   ])
   expect(getSlashMenuItems(withPrompt('/mod')).map((item) => item.id)).toEqual(['switchModel', 'modes'])
   expect(getSlashMenuItems(withPrompt('/file')).map((item) => item.id)).toEqual(['attachFile', 'mentionFile'])
-  // The Context usage action matches the second word of its label.
+  // The Context window action matches /usage by its id, after Account and
+  // usage, and /usa still selects Account and usage.
   expect(getSlashMenuItems(withPrompt('/usage')).map((item) => item.id)).toEqual(['accountUsage', 'contextUsage'])
+  expect(getSlashMenuItems(withPrompt('/usa')).map((item) => item.id)).toEqual(['accountUsage', 'contextUsage'])
   expect(getSlashMenuItems(withPrompt('/context')).map((item) => item.id)).toEqual(['contextUsage'])
   expect(getSlashMenuItems(withPrompt('/clear')).map((item) => item.id)).toEqual(['clear'])
   expect(getSlashMenuItems(withPrompt('/zzz'))).toEqual([])

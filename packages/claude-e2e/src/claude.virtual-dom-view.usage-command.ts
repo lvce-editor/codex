@@ -60,7 +60,7 @@ export const test: Test = async ({ Command, expect, KeyBoard, Locator, QuickPick
   await expect(attachment).toHaveText('main.ts')
 
   // Typing /usage offers the Account and usage command, before the Context
-  // usage command, whose label matches too.
+  // window command, whose id matches too.
   await focusPrompt(Command)
   await setPrompt(Command, '/usage')
   await expect(menu).toBeVisible()
