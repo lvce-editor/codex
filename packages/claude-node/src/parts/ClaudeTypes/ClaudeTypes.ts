@@ -525,6 +525,11 @@ export interface StartRunOptions {
   readonly resumeSessionAt?: string
   readonly sessionId?: string
   /**
+  False turns off extended thinking for the run, with `--thinking disabled`.
+  Otherwise the Claude CLI uses its default thinking.
+  */
+  readonly thinking?: boolean
+  /**
   Turns on Ultracode, the `ultracode` setting of the Claude CLI, for the run.
   */
   readonly ultracode?: boolean
