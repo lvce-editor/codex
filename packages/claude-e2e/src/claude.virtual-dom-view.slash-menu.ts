@@ -22,7 +22,7 @@ export const test: Test = async ({ Command, expect, KeyBoard, Locator, QuickPick
   await focusPrompt(Command)
   await setPrompt(Command, '/')
   await expect(menu).toBeVisible()
-  await expect(items).toHaveCount(19)
+  await expect(items).toHaveCount(21)
   await expect(selected).toHaveText('Attach file')
 
   // Arrow keys move the highlight and wrap around.

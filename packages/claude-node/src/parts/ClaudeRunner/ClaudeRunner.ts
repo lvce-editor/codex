@@ -21,6 +21,7 @@ import type {
   MockClaudeData,
   PermissionDecision,
   PlanDecision,
+  PluginListing,
   QuestionAnswers,
   RewindFilesOptions,
   RunSnapshot,
@@ -66,6 +67,7 @@ import { isNotFound } from '../IsNotFound/IsNotFound.ts'
 import { JsonLineDecoder } from '../JsonLineDecoder/JsonLineDecoder.ts'
 import { parseAccountStatus } from '../ParseAccountStatus/ParseAccountStatus.ts'
 import { parseControlRequest } from '../ParseControlRequest/ParseControlRequest.ts'
+import { parsePlugins } from '../ParsePlugins/ParsePlugins.ts'
 import { getUsageErrorReport, parseUsageOutput } from '../ParseUsageOutput/ParseUsageOutput.ts'
 import { resolveClaudeExecutable } from '../ResolveClaudeExecutable/ResolveClaudeExecutable.ts'
 import { resolveCwd } from '../ResolveCwd/ResolveCwd.ts'
@@ -141,6 +143,10 @@ export const accountTimeout = 15_000
 export const logoutTimeout = 30_000
 
 export const maximumAccountOutput = 64_000
+
+// The output of `claude plugin list --json`, which is read in full up to this
+// size.
+export const maximumPluginsOutput = 1_000_000
 
 export const rewindTimeout = 60_000
 
@@ -823,6 +829,59 @@ export class ClaudeRunner {
       request: getInitializeRequest(commandsRequestId),
       tooLong: 'The Claude CLI listed too many commands.',
     })
+  }
+
+  /**
+  Lists the installed plugins with `claude plugin list --json`. The CLI does
+  not ask the model.
+  */
+  async listPlugins(timeout = accountTimeout): Promise<PluginListing> {
+    const { executable } = this
+    const fail = (error: unknown): PluginListing => ({ error: getSpawnError(executable, error), plugins: [] })
+    let child: ChildProcessWithoutNullStreams
+    try {
+      const resolution = this.resolveExecutable(executable)
+      child = this.spawnProcess(resolution.command, [...this.prefixArgs, 'plugin', 'list', '--json'], {
+        env: getExecutableEnvironment(resolution, {
+          ...process.env,
+          ...this.environment,
+        }),
+        stdio: ['pipe', 'pipe', 'pipe'],
+      })
+    } catch (error) {
+      return fail(error)
+    }
+    const { promise, resolve } = Promise.withResolvers<PluginListing>()
+    let stdout = ''
+    let stderr = ''
+    const timer = setTimeout(() => {
+      child.kill()
+      resolve({ error: '"claude plugin list" did not respond.', plugins: [] })
+    }, timeout)
+    child.stdout.setEncoding('utf8')
+    child.stdout.on('data', (chunk: string) => {
+      stdout = `${stdout}${chunk}`.slice(0, maximumPluginsOutput)
+    })
+    child.stderr.setEncoding('utf8')
+    child.stderr.on('data', (chunk: string) => {
+      stderr = `${stderr}${chunk}`.slice(-maximumErrorCharacters)
+      this.log = appendLog(this.log, chunk)
+    })
+    child.stdin.on('error', () => {})
+    child.stdin.end()
+    child.on('error', (error) => {
+      resolve(fail(error))
+    })
+    child.on('close', (code) => {
+      if (code !== 0) {
+        resolve({ error: stderr.trim() || `"claude plugin list" exited with code ${code}.`, plugins: [] })
+        return
+      }
+      resolve(parsePlugins(stdout))
+    })
+    const result = await promise
+    clearTimeout(timer)
+    return result
   }
 
   /**
