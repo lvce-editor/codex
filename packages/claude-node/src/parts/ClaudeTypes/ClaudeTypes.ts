@@ -707,6 +707,17 @@ export interface MockClaudeData {
   Workspace files offered by the Attach file and Mention file pickers.
   */
   readonly files?: readonly string[]
+  /**
+  Why the mock CLI cannot generate a session title, written as an error
+  control response.
+  */
+  readonly generatedTitleError?: string
+  /**
+  The titles that the mock CLI gives to generate_session_title requests, in
+  order: the first request gets the first title. A later request without a
+  title gets none, like the CLI when it has no title for a chat.
+  */
+  readonly generatedTitles?: readonly string[]
   readonly hang?: boolean
   /**
   The get_hooks_listing control response of the CLI, such as

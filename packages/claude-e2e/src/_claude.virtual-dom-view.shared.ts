@@ -103,6 +103,15 @@ export interface MockClaudeData {
   Workspace files offered by the Attach file and Mention file pickers.
   */
   readonly files?: readonly string[]
+  /**
+  Why generate_session_title requests fail, as an error control response.
+  */
+  readonly generatedTitleError?: string
+  /**
+  The titles that the mock CLI gives to generate_session_title requests, in
+  order. A request after the last title gets none.
+  */
+  readonly generatedTitles?: readonly string[]
   readonly hang?: boolean
   /**
   The get_hooks_listing control response of the mock CLI, such as

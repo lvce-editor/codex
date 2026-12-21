@@ -697,6 +697,9 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
   let modelChoiceRun = { choice: '', runId: '' }
   let sessionsRequest = 0
   let titleRequest = 0
+  // The session whose title was asked from the Claude CLI after its first turn.
+  // It is asked once per session, so a later turn does not ask again.
+  let generatedTitleSession = ''
   let commandsRequest = 0
   // Whether the commands of the Claude CLI were read, or are being read. They
   // are read again for a new chat, for example after skills were added.
@@ -1265,7 +1268,10 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         transcriptScroller.scrollToBottom()
         requestRerender()
         if (snapshot.status !== 'running') {
-          void loadSessionTitle()
+          // The CLI names the session after a turn that completed, so the
+          // title is asked only then.
+          const completed = snapshot.status === 'completed'
+          void loadSessionTitle().then(() => (completed ? generateSessionTitle() : undefined))
           return
         }
       }
@@ -1584,6 +1590,39 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       return
     }
     if (!title || disposed || request !== titleRequest || state.sessionId !== sessionId || title === state.title) {
+      return
+    }
+    state.title = title
+    requestRerender()
+  }
+
+  /**
+  Asks the Claude CLI for a title for the open chat, from its first prompt, when
+  the first turn is done and the CLI has not named the session yet. Like the
+  Claude Code VS Code extension, the title then replaces the first prompt in the
+  header and in the session history. It is asked once per session, and a title
+  that is already shown, such as a name given with /rename, is kept. When the
+  request fails, the first prompt stays the title, without an error.
+  */
+  async function generateSessionTitle(): Promise<void> {
+    const { sessionId } = state
+    if (!sessionId || generatedTitleSession === sessionId || state.title) {
+      return
+    }
+    generatedTitleSession = sessionId
+    const description = state.entries[0]?.prompt || ''
+    const request = ++titleRequest
+    let title: string
+    try {
+      const client = await getClient()
+      await loadSettings()
+      title = await client.generateSessionTitle(state.cwd, description, getEnvironmentOption(state))
+    } catch {
+      // The node process is from a version without generated titles, or the
+      // request failed. The header keeps the first prompt.
+      return
+    }
+    if (!title || disposed || request !== titleRequest || state.sessionId !== sessionId || state.title) {
       return
     }
     state.title = title
@@ -2718,6 +2757,13 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       }
 
       const items = getSlashMenuItems(state)
+      // With the "No matching commands" row, Enter sends the typed text, such
+      // as /xyz, to the CLI.
+      if (items.length === 0) {
+        state.slashMenu = { ...closedSlashMenu, dismissedPrompt: state.prompt }
+        await instance.submit()
+        return
+      }
       const item = items[getSlashSelectedIndex(state.slashMenu.selectedIndex, items.length)]
       // Enter never runs a command that only matches the typed text with its
       // description, such as a skill that mentions "cost" for /cost: the
