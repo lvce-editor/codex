@@ -1,6 +1,7 @@
 import type { Test } from '@lvce-editor/test-with-playwright'
 // eslint-disable-next-line e2e/no-imports
 import {
+  clickButton,
   submitPrompt,
   successResult,
   textEvents,
@@ -28,6 +29,8 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   const tool = Locator('.ClaudeToolCall')
   const toolName = tool.locator('.ClaudeToolName')
   await expect(toolName).toHaveText('mcp__github__')
+  // A successful tool call is a collapsed row until it is expanded.
+  await clickButton(Command, 'toggleTool:tool-1')
   const toolResult = tool.locator('.ClaudeToolResult')
   await expect(toolResult).toHaveText('done')
 }

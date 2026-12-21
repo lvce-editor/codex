@@ -116,3 +116,13 @@ test('a collapsed row is a button that reports its expanded state', () => {
   expect(row?.ariaExpanded).toBe(false)
   expect(row?.name).toBe('toggleTool:tool-1')
 })
+
+test('the Copy command button of a collapsed Bash row is next to the row, not inside it', () => {
+  const nodes = render(createState(createBash()))
+  const rowIndex = nodes.findIndex((node) => hasClass(node, 'ClaudeToolRow'))
+  const header = nodes[rowIndex - 1] as Record<string, unknown>
+  expect(hasClass(header, 'ClaudeToolHeader')).toBe(true)
+  expect(header.childCount).toBe(2)
+  const copy = nodes.find((node) => hasClass(node, 'ClaudeBashCopyButton')) as Record<string, unknown> | undefined
+  expect(copy?.name).toBe('copyCommand:tool-1')
+})
