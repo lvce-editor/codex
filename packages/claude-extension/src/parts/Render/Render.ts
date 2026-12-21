@@ -476,6 +476,10 @@ export const renderHistory = (state: Readonly<ClaudeViewState>, now: number): Tr
   const itemIds = getHistoryItemIds(sections)
   const selectedId = itemIds[moveHistorySelection(state.historySelectedIndex, 0, itemIds.length)] || ''
   const emptyText = getHistoryEmptyText(state)
+  // The open chat is always listed, so without a filter the empty text shows
+  // beneath it while no other chat is listed.
+  const hasOtherChats = sections.some((section) => section.items.some((item) => !item.current))
+  const showEmptyText = sections.length === 0 || (!state.historyFilter.trim() && !hasOtherChats)
   return [
     div(
       'ClaudeMenu ClaudeHistory',
@@ -489,9 +493,8 @@ export const renderHistory = (state: Readonly<ClaudeViewState>, now: number): Tr
           placeholder: 'Search sessions…',
           value: state.historyFilter,
         }),
-        ...(sections.length > 0
-          ? sections.map((section) => renderHistorySection(section, selectedId))
-          : [paragraph('ClaudeHistoryEmpty', emptyText)]),
+        ...sections.map((section) => renderHistorySection(section, selectedId)),
+        ...(showEmptyText ? [paragraph('ClaudeHistoryEmpty', emptyText)] : []),
       ],
       { ariaLabel: 'Session history', role: 'menu' },
     ),
