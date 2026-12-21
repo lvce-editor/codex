@@ -3469,10 +3469,11 @@ whole description over several lines; the other items truncate it. */
   padding: 6px 8px 4px;
 }
 
+/* Like the Claude Code VS Code extension: two key caps, then "to switch". */
 .ClaudePermissionMenuHint {
   align-items: center;
   display: flex;
-  gap: 2px;
+  gap: 4px;
   white-space: nowrap;
 }
 
@@ -3726,7 +3727,10 @@ the Claude Code VS Code extension. */
   color: inherit;
 }
 
+/* Like the Claude Code VS Code extension, the + menu is only as wide as its
+items and opens above the composer on the left, see .ClaudeComposerPopup. */
 .ClaudeAddMenu {
+  align-self: flex-start;
   background: var(--MenuBackground, #252526);
   border: 1px solid var(--InputBorder, #3c3c3c);
   border-radius: 6px;
@@ -3749,7 +3753,16 @@ the Claude Code VS Code extension. */
   gap: 8px;
   padding: 6px 10px;
   text-align: left;
+  white-space: nowrap;
   width: 100%;
+}
+
+/* The secondary text, for example "From your computer". */
+.ClaudeAddMenuItemDescription {
+  color: var(--ClaudeSecondaryForeground);
+  font-size: 11px;
+  margin-left: auto;
+  padding-left: 16px;
 }
 
 .ClaudeAddMenuItemSelected,
