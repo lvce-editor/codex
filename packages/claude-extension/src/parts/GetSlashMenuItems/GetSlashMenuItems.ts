@@ -10,6 +10,11 @@ import { getSlashScore, slashCommands, slashMatchTier } from '../SlashCommands/S
 // /output-style for the Output style action, whose label has a space.
 const isExactMatch = (command: Readonly<SlashCommand>, query: string): boolean => command.cliName === query
 
+// An action also matches the start of the CLI command that it replaces, like
+// an alias of a command of the CLI, such as "bt" for the Side question action
+// of /btw, since that command is not listed itself.
+const isCliNamePrefixMatch = (command: Readonly<SlashCommand>, query: string): boolean => Boolean(command.cliName?.startsWith(query))
+
 interface ActionMatch {
   readonly matches: readonly FuzzyRange[] | undefined
   readonly score: number
@@ -17,7 +22,8 @@ interface ActionMatch {
 
 /**
 How an action matches the lowercase query: by the cliName exactly, then by a
-fuzzy match of its label, then of its id, or undefined when it does not match.
+fuzzy match of its label, then by the start of its cliName, then by a fuzzy
+match of its id, or undefined when it does not match.
 */
 const matchAction = (command: Readonly<SlashCommand>, query: string): ActionMatch | undefined => {
   // A label is a sentence, so its match starts at the start of one of its words.
@@ -27,6 +33,9 @@ const matchAction = (command: Readonly<SlashCommand>, query: string): ActionMatc
   }
   if (label) {
     return { matches: label.ranges, score: getSlashScore(slashMatchTier.label, label.score) }
+  }
+  if (isCliNamePrefixMatch(command, query)) {
+    return { matches: undefined, score: getSlashScore(slashMatchTier.alias, 0) }
   }
   const id = fuzzyMatch(command.id, query, true)
   if (id) {

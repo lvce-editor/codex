@@ -152,6 +152,8 @@ import { getSelectedPermissionModeId } from '../GetSelectedPermissionModeId/GetS
 import { getSelectionLines } from '../GetSelectionLines/GetSelectionLines.ts'
 import { getSessionText } from '../GetSessionText/GetSessionText.ts'
 import { getPermissionModeCycleKeyContext, getSettingsKeyContext } from '../GetSettingsKeyContext/GetSettingsKeyContext.ts'
+import { getSideQuestionPrompt } from '../GetSideQuestionPrompt/GetSideQuestionPrompt.ts'
+import { getSideQuestionSource } from '../GetSideQuestionSource/GetSideQuestionSource.ts'
 import { getSlashMenuItems } from '../GetSlashMenuItems/GetSlashMenuItems.ts'
 import { getSlashQuery } from '../GetSlashQuery/GetSlashQuery.ts'
 import { getSlashSelectedIndex } from '../GetSlashSelectedIndex/GetSlashSelectedIndex.ts'
@@ -271,11 +273,13 @@ import { toggleResponseBookmarksName } from '../RenderResponseBookmarks/RenderRe
 import { canCopyResponse } from '../RenderResponseFooter/RenderResponseFooter.ts'
 import { replaceSlashQuery } from '../ReplaceSlashQuery/ReplaceSlashQuery.ts'
 import { runInTerminal } from '../RunInTerminal/RunInTerminal.ts'
+import { runSideQuestion } from '../RunSideQuestion/RunSideQuestion.ts'
 import { selectPlanLines } from '../SelectPlanLines/SelectPlanLines.ts'
 import { setQuestionOtherText } from '../SetQuestionOtherText/SetQuestionOtherText.ts'
 import { getTranscriptNewOutput } from '../ShouldShowJumpToLatest/ShouldShowJumpToLatest.ts'
 import { showErrorLogs } from '../ShowErrorLogs/ShowErrorLogs.ts'
 import { showOutput } from '../ShowOutput/ShowOutput.ts'
+import { dismissSideQuestionName, getSideQuestionStatus, startSideQuestion, type SideQuestion } from '../SideQuestion/SideQuestion.ts'
 import {
   cliCommandPrefix,
   closedSlashMenu,
@@ -555,6 +559,12 @@ const getEventValue = (event: Readonly<ViewEvent>): string => (typeof event.valu
 export const getMessageMenuTriggerSelector = (entryId: string): string => `[name="messageActions:${entryId}"]`
 
 export const getRewoundMessage = (prompt: string): string => `Rewound code to before "${truncate(prompt)}".`
+
+export const forkedSessionMessage = 'Forked the conversation into a new chat.'
+
+export const nothingToForkMessage = 'There is no conversation to fork yet.'
+
+export const forkWhileBusyMessage = 'Wait until Claude is done to fork the conversation.'
 
 // The new chat context key flips on every new chat, so the host sees a context
 // change even when the state is already empty and focus should always move to
@@ -917,6 +927,9 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
   // Incremented for each start of a prompt, and when Stop cancels a start that
   // has not answered, so that only the latest start is shown.
   let startRequest = 0
+  // Incremented for each side question and when the side question card
+  // closes, so that only the latest side question updates the card.
+  let sideQuestionRequest = 0
   // The composer prompt that is being started, so that Enter does not queue
   // it a second time while its start has not answered.
   let startingComposerPrompt = ''
@@ -2349,8 +2362,9 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
   history.
   */
   const forkChat = (index: number, forkSource: ForkSource | null): void => {
+    // An index after the last prompt forks the whole conversation, see /fork.
     const entry = getItemAt(state.entries, index)
-    if (!entry) {
+    if (!entry && index !== state.entries.length) {
       return
     }
     const entries = state.entries.slice(0, index)
@@ -2367,10 +2381,101 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       },
       archiveCurrentChat(),
     )
-    state.prompt = entry.prompt
+    state.prompt = entry?.prompt || ''
     state.promptMentions = []
-    state.attachments = entry.attachments || []
+    state.attachments = entry?.attachments || []
     messageMenuReturnFocus = inputSelector
+  }
+
+  /**
+  Opens a copy of the whole conversation in a new chat, like the /fork command
+  of the Claude Code VS Code extension. The first prompt of the copy continues
+  the session in a new session; the chat itself stays in the session history.
+  */
+  const forkConversation = (): void => {
+    const index = state.entries.length
+    const forkSource = getForkSource(state.entries, index)
+    if (index === 0 || forkSource === undefined || isMessageActionBusy(state)) {
+      showInfo(isMessageActionBusy(state) ? forkWhileBusyMessage : nothingToForkMessage)
+      return
+    }
+    forkChat(index, forkSource)
+    state.info = forkedSessionMessage
+    newChatFocusToggle = !newChatFocusToggle
+    requestRerender()
+  }
+
+  const updateSideQuestion = (request: number, update: (sideQuestion: Readonly<SideQuestion>) => SideQuestion): void => {
+    if (disposed || request !== sideQuestionRequest || !state.sideQuestion) {
+      return
+    }
+    state.sideQuestion = update(state.sideQuestion)
+    requestRerender()
+  }
+
+  /**
+  Closes the side question card. A running side question stops.
+  */
+  const dismissSideQuestion = async (): Promise<void> => {
+    const current = state.sideQuestion
+    sideQuestionRequest++
+    state.sideQuestion = null
+    requestRerender()
+    if (current?.status === 'running' && current.runId) {
+      try {
+        const client = await getClient()
+        await client.stopRun(current.runId)
+      } catch {
+        // The run may already have ended.
+      }
+    }
+  }
+
+  /**
+  Asks a side question of /btw, like the Side question panel of the Claude
+  Code VS Code extension: Claude answers in a separate run that continues the
+  conversation of the chat in a new session that is not saved, so the answer
+  neither interrupts Claude nor enters the conversation. The answer shows in a
+  card below the composer, which replaces an earlier side question.
+  */
+  const askSideQuestion = async (question: string): Promise<void> => {
+    await dismissSideQuestion()
+    const request = sideQuestionRequest
+    state.sideQuestion = startSideQuestion(question)
+    requestRerender()
+    try {
+      const client = await getClient()
+      await loadSettings()
+      const source = getSideQuestionSource(state.entries)
+      const permissionMode = getPermissionCliValue(state.selectedPermissionMode)
+      await runSideQuestion({
+        client,
+        isCurrent: () => !disposed && request === sideQuestionRequest,
+        onSnapshot: (snapshot) => {
+          updateSideQuestion(request, (sideQuestion) => ({
+            ...sideQuestion,
+            answer: getResponseText(snapshot),
+            error: snapshot.status === 'failed' ? snapshot.error || 'The side question failed.' : '',
+            runId: snapshot.id,
+            sessionId: snapshot.sessionId || sideQuestion.sessionId,
+            status: getSideQuestionStatus(snapshot.status),
+          }))
+        },
+        options: {
+          cwd: state.cwd,
+          noSessionPersistence: true,
+          prompt: question,
+          sessionId: source ? source.sessionId : '',
+          ...getEnvironmentOption(state),
+          ...(source && { forkSession: true, resumeSessionAt: source.messageId }),
+          ...(permissionMode && { permissionMode }),
+          ...getModelRunOptions(state.selectedModel, state.selectedEffort, false),
+        },
+        startTimeout: clientState.startTimeout,
+      })
+    } catch (error) {
+      updateSideQuestion(request, (sideQuestion) => ({ ...sideQuestion, error: getErrorMessage(error), status: 'failed' }))
+    }
   }
 
   // Opens a saved session of the Claude CLI with its messages. A follow-up
@@ -3060,6 +3165,10 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         showInfo(state.selectedFastMode ? 'Fast mode is on.' : 'Fast mode is off.')
         return
       }
+      case 'forkSession': {
+        forkConversation()
+        return
+      }
       case 'generalConfig': {
         await openGeneralConfig()
         return
@@ -3112,6 +3221,16 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       }
       case 'rewind': {
         await rewind()
+        return
+      }
+      case 'sideQuestion': {
+        // The question follows the command, like an argument of a command of
+        // the CLI.
+        const promptBefore = state.prompt
+        state.prompt = insertSlashCommand(state.prompt, '/btw ')
+        state.promptMentions = updateMentionRanges(promptBefore, state.prompt, state.promptMentions)
+        newChatFocusToggle = !newChatFocusToggle
+        requestRerender()
         return
       }
       case 'status': {
@@ -3452,6 +3571,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     ['sendFeedback', sendFeedback],
     ['toggleSlashMenu', (): void => instance.toggleSlashMenu()],
     [toggleQuestionCollapsedName, (): void => instance.toggleQuestionCollapsed()],
+    [dismissSideQuestionName, dismissSideQuestion],
   ])
 
   const instance: ActiveClaudeViewInstance = {
@@ -3799,6 +3919,8 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       disposed = true
       signInRequest++
       followedRunId = ''
+      // A running side question stops, see runSideQuestion.
+      sideQuestionRequest++
       globalThis.clearTimeout(activeFileTimer)
       activeFileTimer = undefined
       codeHighlighter.dispose()
@@ -3812,8 +3934,12 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       if (activeInstances.size === 0) {
         carryAttachments(state.attachments)
       }
-      // The runs of other chats end with the view as well.
+      // The runs of other chats and of a side question end with the view as
+      // well.
       const runs = [{ runId: state.activeRunId, sessionId: state.sessionId }]
+      if (state.sideQuestion?.status === 'running') {
+        runs.push({ runId: state.sideQuestion.runId, sessionId: state.sideQuestion.sessionId })
+      }
       for (const [runId, { chatId }] of backgroundRuns) {
         runs.push({ runId, sessionId: state.history.find((chat) => chat.id === chatId)?.sessionId || '' })
       }
@@ -4746,6 +4872,8 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         rewinding: false,
         // Saved settings can be stale; they are read again below.
         settings: state.settings,
+        // The run of a side question is not followed after a restore.
+        sideQuestion: null,
         slashMenu: closedSlashMenu,
         // A start or stop that was waiting when the state was saved does not
         // answer this view, so it must not keep the view busy.
@@ -4978,6 +5106,16 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     },
     async submit(fromButton = false): Promise<void> {
       const prompt = state.prompt.trim()
+      // A side question of /btw is answered in a side card, also while Claude
+      // works. /btw without a question opens the menu action, see below.
+      const sideQuestion = getSideQuestionPrompt(prompt)
+      if (sideQuestion) {
+        state.prompt = ''
+        state.promptMentions = []
+        state.slashMenu = closedSlashMenu
+        await askSideQuestion(sideQuestion)
+        return
+      }
       // Like the Claude Code VS Code extension, commands such as /usage and
       // /clear run their action instead of asking Claude, also while Claude
       // works. /clear starts a new session; the previous chat stays in the
