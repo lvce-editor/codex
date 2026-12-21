@@ -77,14 +77,17 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   const outputs = Locator('.ClaudeAssistantText')
   const toolName = Locator('.ClaudeToolCall .ClaudeToolName')
   const toolResult = Locator('.ClaudeToolCall .ClaudeToolResult')
-  const firstTitle = titles.nth(0)
-  const secondTitle = titles.nth(1)
-  const firstTime = times.nth(0)
-  const secondTime = times.nth(1)
+  const lastTitle = titles.nth(0)
+  const lastSecondTitle = titles.nth(1)
+  // The open chat, which is empty, is listed first.
+  const firstTitle = titles.nth(1)
+  const secondTitle = titles.nth(2)
+  const firstTime = times.nth(1)
+  const secondTime = times.nth(2)
   const followUpOutput = outputs.nth(1)
 
   await clickButton(Command, 'toggleHistory')
-  await expect(historyItems).toHaveCount(2)
+  await expect(historyItems).toHaveCount(3)
   await expect(firstTitle).toHaveText('Explain the build')
   await expect(firstTime).toHaveText('5m')
   await expect(secondTitle).toHaveText('Remote files')
@@ -107,6 +110,6 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   // that the Claude CLI gave it.
   await clickButton(Command, 'toggleHistory')
   await expect(historyItems).toHaveCount(2)
-  await expect(firstTitle).toHaveText('Remote files')
-  await expect(secondTitle).toHaveText('Explain the build')
+  await expect(lastTitle).toHaveText('Remote files')
+  await expect(lastSecondTitle).toHaveText('Explain the build')
 }

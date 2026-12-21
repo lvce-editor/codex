@@ -60,7 +60,36 @@ test('hides the recent sessions without sessions and while the session history i
     savedSessions: [{ bookmarked: false, entries: [], id: 'session:a', sessionId: 'a', title: 'A', updatedAt: Date.now() }],
   }
   expect(findByClass(state, 'ClaudeRecentSessions')).toHaveLength(0)
-  expect(findByClass(state, 'ClaudeHistoryItem')).toHaveLength(1)
+  // The open chat, which is still empty, and the saved session.
+  expect(findByClass(state, 'ClaudeHistoryItem')).toHaveLength(2)
+})
+
+test('lists the empty open chat as Untitled and keeps the empty text beneath it', () => {
+  const state: ClaudeViewState = { ...createInitialState(), historyVisible: true }
+
+  expect(findByClass(state, 'ClaudeHistoryItemCurrent')).toEqual([
+    expect.objectContaining({
+      ariaCurrent: 'true',
+      className: 'ClaudeMenuItem ClaudeHistoryItem ClaudeHistoryItemCurrent ClaudeMenuItemSelected ClaudeHistoryItemSelected',
+      name: 'history:current',
+    }),
+  ])
+  expect(getTexts(state)).toEqual(expect.arrayContaining(['Untitled', 'now', 'No previous chats']))
+  expect(findByClass(state, 'ClaudeHistoryEmpty')).toHaveLength(1)
+})
+
+test('hides the empty text once another chat is listed', () => {
+  const now = 1_800_000_000_000
+  const state: ClaudeViewState = { ...createInitialState(), history: searchableHistory(now), historyVisible: true }
+
+  expect(findByClass(state, 'ClaudeHistoryEmpty')).toHaveLength(0)
+  expect(getTexts(state)).not.toContain('No previous chats')
+})
+
+test('shows the loading text beneath the open chat while the saved sessions load', () => {
+  const state: ClaudeViewState = { ...createInitialState(), historyVisible: true, loadingSessions: true }
+
+  expect(getTexts(state)).toEqual(expect.arrayContaining(['Untitled', 'Loading sessions…']))
 })
 
 const getHeaderTitleNode = (state: Readonly<ClaudeViewState>): Record<string, unknown> | undefined => {
@@ -828,8 +857,15 @@ test('renders saved sessions of the Claude CLI in the session history', () => {
   const nodes = render(state, now)
   expect(nodes).toContainEqual(
     expect.objectContaining({
-      className: 'ClaudeMenuItem ClaudeHistoryItem ClaudeMenuItemSelected ClaudeHistoryItemSelected',
+      className: 'ClaudeMenuItem ClaudeHistoryItem',
       name: 'history:session:remote-1',
+    }),
+  )
+  // The open chat is the first row and the one that Enter resumes.
+  expect(nodes).toContainEqual(
+    expect.objectContaining({
+      className: 'ClaudeMenuItem ClaudeHistoryItem ClaudeHistoryItemCurrent ClaudeMenuItemSelected ClaudeHistoryItemSelected',
+      name: 'history:current',
     }),
   )
   expect(getTexts(state)).toEqual(expect.arrayContaining(['Remote session', 'Recent']))
@@ -937,9 +973,27 @@ test('filters the session history by title, ignoring case and surrounding spaces
   const state: ClaudeViewState = { ...createInitialState(), history: searchableHistory(now), historyFilter: '  FLAKY ', historyVisible: true }
 
   expect(findByClass(state, 'ClaudeHistoryItem')).toHaveLength(1)
-  expect(getTexts(state)).toContain('Fix flaky login')
+  // The matched part is emphasized in its own span, the rest is plain text.
+  expect(getTexts(state)).toEqual(expect.arrayContaining(['Fix ', 'flaky', ' login']))
   expect(getTexts(state)).not.toContain('README outline')
   expect(getTexts(state)).not.toContain('No sessions found')
+})
+
+test('emphasizes the matched part of each title only', () => {
+  const now = 1_800_000_000_000
+  const state: ClaudeViewState = { ...createInitialState(), history: searchableHistory(now), historyFilter: 'login', historyVisible: true }
+
+  expect(findByClass(state, 'ClaudeHistoryItemMatch')).toEqual([expect.objectContaining({ childCount: 1, className: 'ClaudeHistoryItemMatch' })])
+  expect(getTexts(state)).toEqual(expect.arrayContaining(['Fix flaky ', 'login']))
+  expect(getTexts(state)).not.toContain('Fix flaky login')
+})
+
+test('keeps a title without a filter as one plain span', () => {
+  const now = 1_800_000_000_000
+  const state: ClaudeViewState = { ...createInitialState(), history: searchableHistory(now), historyVisible: true }
+
+  expect(findByClass(state, 'ClaudeHistoryItemMatch')).toHaveLength(0)
+  expect(getTexts(state)).toContain('Fix flaky login')
 })
 
 test('says when no session title matches the filter', () => {
@@ -965,10 +1019,10 @@ test('highlights the session that Enter resumes, clamped to the sessions shown',
     findByClass(state, 'ClaudeHistoryItemSelected').map((node: Readonly<Record<string, unknown>>) => String(node.name))
 
   const first: ClaudeViewState = { ...createInitialState(), history: searchableHistory(now), historyVisible: true }
-  expect(highlighted(first)).toEqual(['history:login'])
+  expect(highlighted(first)).toEqual(['history:current'])
 
   const second: ClaudeViewState = { ...first, historySelectedIndex: 1 }
-  expect(highlighted(second)).toEqual(['history:outline'])
+  expect(highlighted(second)).toEqual(['history:login'])
 
   const pastEnd: ClaudeViewState = { ...first, historySelectedIndex: 99 }
   expect(highlighted(pastEnd)).toEqual(['history:sum'])
@@ -1804,19 +1858,23 @@ test('renders the archived sessions as a folded group that expands on click', ()
   ])
   expect(getTexts(folded)).toContain('Archived sessions · 1')
   expect(getTexts(folded)).not.toContain('Old chat')
-  expect(findByClass(folded, 'ClaudeHistoryItem').map((item: Readonly<Record<string, unknown>>) => item.name)).toEqual(['history:recent'])
+  expect(findByClass(folded, 'ClaudeHistoryItem').map((item: Readonly<Record<string, unknown>>) => item.name)).toEqual([
+    'history:current',
+    'history:recent',
+  ])
 
   const expanded = { ...folded, archivedSessionsExpanded: true }
   expect(findByClass(expanded, 'ClaudeHistorySectionToggle')[0]).toEqual(expect.objectContaining({ ariaExpanded: true }))
   expect(getTexts(expanded)).toContain('Old chat')
   expect(findByClass(expanded, 'ClaudeHistoryItem').map((item: Readonly<Record<string, unknown>>) => item.name)).toEqual([
+    'history:current',
     'history:recent',
     'history:old',
   ])
 
   const archivingOff = { ...folded, settings: { ...folded.settings, archiveInactiveSessions: false } }
   expect(findByClass(archivingOff, 'ClaudeHistorySectionToggle')).toHaveLength(0)
-  expect(findByClass(archivingOff, 'ClaudeHistoryItem')).toHaveLength(2)
+  expect(findByClass(archivingOff, 'ClaudeHistoryItem')).toHaveLength(3)
 })
 
 // The class names of the direct children of the node at index, see render.

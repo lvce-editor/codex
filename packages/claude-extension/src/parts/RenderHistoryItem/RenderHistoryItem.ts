@@ -4,6 +4,7 @@ import { VirtualDomElements } from '@lvce-editor/virtual-dom-worker'
 import type { ChatHistoryItem } from '../ChatHistory/ChatHistory.ts'
 import type { TreeNode } from '../VirtualDom/VirtualDom.ts'
 import { element } from '../Element/Element.ts'
+import { renderMatchedText } from '../RenderMatchedText/RenderMatchedText.ts'
 import { span } from '../Span/Span.ts'
 
 const getLabel = (item: Readonly<ChatHistoryItem>): string => {
@@ -30,7 +31,8 @@ export const renderHistoryItem = (item: Readonly<ChatHistoryItem>, selected = fa
       ...(selected ? ['ClaudeMenuItemSelected', 'ClaudeHistoryItemSelected'] : []),
     ].join(' '),
     [
-      span('ClaudeHistoryItemTitle', item.title),
+      // The parts of the title that the search text matches are bold.
+      renderMatchedText('ClaudeHistoryItemTitle', 'ClaudeHistoryItemMatch', item.title, item.matches),
       // A turn that keeps running while another chat is shown.
       ...(item.running ? [span('ClaudeHistoryItemSpinner', '')] : []),
       ...(item.time ? [span('ClaudeHistoryItemTime', item.time)] : []),
