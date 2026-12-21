@@ -24,7 +24,8 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   const lastOutput = outputs.nth(11)
 
   await clickButton(Command, 'toggleHistory')
-  await expect(historyItems).toHaveCount(1)
+  // The open chat, which is empty, is listed first with the saved session.
+  await expect(historyItems).toHaveCount(2)
   await clickButton(Command, 'history:session:long-session-1')
   await expect(history).toHaveCount(0)
   await expect(userMessages).toHaveCount(12)

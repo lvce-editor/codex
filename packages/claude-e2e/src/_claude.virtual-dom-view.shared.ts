@@ -1039,6 +1039,18 @@ export const focusPrompt = async (Command: Command): Promise<void> => {
 }
 
 /**
+Reports the focus of a composer button, like the focus of the keyboard: its
+tooltip is shown until the focus moves or Escape hides it.
+*/
+export const focusComposerButton = async (Command: Command, name: string): Promise<void> => {
+  await Command.execute('Viewlet.executeViewletCommand', await getViewUid(Command), 'handleFocus', name)
+}
+
+export const blurComposerButton = async (Command: Command, name: string): Promise<void> => {
+  await Command.execute('Viewlet.executeViewletCommand', await getViewUid(Command), 'handleBlur', name)
+}
+
+/**
 Waits until the view has this text in its prompt. Lvce Editor sends the input
 events of the prompt and the keys of the keybindings on different paths, so a
 key such as Enter can arrive before the text typed just before it.

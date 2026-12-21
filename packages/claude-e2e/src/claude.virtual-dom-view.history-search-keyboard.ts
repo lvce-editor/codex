@@ -18,12 +18,14 @@ export const test: Test = async ({ Command, expect, KeyBoard, Locator }) => {
   // that the key presses below do not race with the focus moving to it.
   const historyFilter = Locator('[name="historyFilter"]')
   await expect(historyFilter).toBeFocused()
-  // The first session is highlighted when the history opens.
-  await expect(selected).toHaveText('Fix flaky login')
+  // The open chat, which is empty, is listed first and highlighted when the history opens.
+  await expect(selected).toHaveText('Untitled')
 
   // The arrow keys move the highlight. Each press waits for its highlight
   // before the next key: keys that are pressed quickly one after the other can
   // be handled in a different order, for example on the arm runners.
+  await KeyBoard.press('ArrowDown')
+  await expect(selected).toHaveText('Fix flaky login')
   await KeyBoard.press('ArrowDown')
   await expect(selected).toHaveText('README outline')
   await KeyBoard.press('ArrowDown')
