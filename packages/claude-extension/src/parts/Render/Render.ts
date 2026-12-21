@@ -25,6 +25,7 @@ import type { Notice } from '../Notices/Notices.ts'
 import type { OutputStyleMenuState } from '../OutputStyles/OutputStyles.ts'
 import type { PermissionCardState } from '../PermissionCard/PermissionCard.ts'
 import type { PlanCardState } from '../PlanCard/PlanCard.ts'
+import type { PromptMention } from '../PromptMentions/PromptMentions.ts'
 import type { PromptNavigation } from '../PromptNavigation/PromptNavigation.ts'
 import type { QuestionFormState } from '../QuestionForm/QuestionForm.ts'
 import type { QueuedPrompt } from '../QueuedPrompts/QueuedPrompts.ts'
@@ -134,6 +135,7 @@ import { renderPermissionItem } from '../RenderPermissionItem/RenderPermissionIt
 import { renderPermissionMenuHint } from '../RenderPermissionMenuHint/RenderPermissionMenuHint.ts'
 import { renderPinnedTodoList } from '../RenderPinnedTodoList/RenderPinnedTodoList.ts'
 import { renderPlan } from '../RenderPlan/RenderPlan.ts'
+import { renderPromptMentions } from '../RenderPromptMentions/RenderPromptMentions.ts'
 import { renderQuestion } from '../RenderQuestion/RenderQuestion.ts'
 import { renderResponseBookmarks } from '../RenderResponseBookmarks/RenderResponseBookmarks.ts'
 import { renderResponseFooter } from '../RenderResponseFooter/RenderResponseFooter.ts'
@@ -257,6 +259,8 @@ export interface ClaudeViewState {
   promptCacheTtlSeconds: number
   // The tooltip of the prompt field while a prompt of the history is shown.
   promptHistoryTitle: string
+  // The accepted @ mentions of the prompt, drawn as tokens; see PromptMentions.
+  promptMentions: readonly PromptMention[]
   // The prompt that Go to Previous Prompt or Go to Next Prompt moved to, or
   // null while the transcript was not moved to a prompt.
   promptNavigation: PromptNavigation | null
@@ -1372,21 +1376,24 @@ export const renderComposer = (state: Readonly<ClaudeViewState>, now: number): T
   // takes the color of the mode, see the stylesheet.
   const modeId = getCurrentPermissionModeId(state.selectedPermissionMode)
   const className = ['ClaudeComposer', `ClaudeComposer-${modeId}`, ...(busy ? ['ClaudeComposerBusy'] : [])].join(' ')
+  const promptField = element(VirtualDomElements.TextArea, 'ClaudeInput', [], {
+    ariaLabel: 'Prompt for Claude',
+    name: 'prompt',
+    onBlur: 'handleBlur',
+    onFocus: 'handleFocus',
+    onInput: 'handleInput',
+    placeholder: busy ? 'Queue another message…' : 'Ask Claude to do something…',
+    title: state.promptHistoryTitle,
+    ...(state.promptRevision > 0 && { 'data-prompt-revision': String(state.promptRevision) }),
+    value: state.prompt,
+  })
   return div(className, [
     // Sending a prompt clears its attachments; the prompt after them keeps
     // its position and focus, see RenderSlot.
     renderSlot(renderComposerAttachments(state.attachments)),
-    element(VirtualDomElements.TextArea, 'ClaudeInput', [], {
-      ariaLabel: 'Prompt for Claude',
-      name: 'prompt',
-      onBlur: 'handleBlur',
-      onFocus: 'handleFocus',
-      onInput: 'handleInput',
-      placeholder: busy ? 'Queue another message…' : 'Ask Claude to do something…',
-      title: state.promptHistoryTitle,
-      ...(state.promptRevision > 0 && { 'data-prompt-revision': String(state.promptRevision) }),
-      value: state.prompt,
-    }),
+    // The box scrolls the prompt together with the layer of its mention tokens,
+    // which follows the prompt, so that the prompt keeps its position.
+    div('ClaudeInputBox', [promptField, ...renderPromptMentions(state.prompt, state.promptMentions)]),
     ...(state.error ? [paragraph('ClaudeErrorMessage', state.error)] : []),
     ...(state.info ? [paragraph('ClaudeInfoMessage', state.info)] : []),
     div('ClaudeComposerFooter', [

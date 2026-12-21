@@ -1812,7 +1812,7 @@ const getComposerChildren = (state: Readonly<ClaudeViewState>): string[] => {
 
 test('renders no layer of the menus while no menu is open', () => {
   expect(findByClass(createInitialState(), 'ClaudeComposerPopup')).toHaveLength(0)
-  expect(getComposerChildren(createInitialState())).toEqual(['ClaudeSlot', 'ClaudeInput', 'ClaudeComposerFooter'])
+  expect(getComposerChildren(createInitialState())).toEqual(['ClaudeSlot', 'ClaudeInputBox', 'ClaudeComposerFooter'])
 })
 
 test.each([
@@ -1828,7 +1828,7 @@ test.each([
 
   // The prompt and the footer keep their positions in the composer, after the
   // slot of its attachments; the layer follows them.
-  expect(getComposerChildren(state)).toEqual(['ClaudeSlot', 'ClaudeInput', 'ClaudeComposerFooter', 'ClaudeComposerPopup'])
+  expect(getComposerChildren(state)).toEqual(['ClaudeSlot', 'ClaudeInputBox', 'ClaudeComposerFooter', 'ClaudeComposerPopup'])
   expect(getChildClassNames(nodes, popupIndex)).toEqual([menuClass])
 })
 
@@ -1936,4 +1936,25 @@ test('gives the footnotes of each answer their own ids, so that two [^1] notes d
     'footnote:ClaudeFootnote-turn-1-0-ref-1',
     'footnote:ClaudeFootnote-turn-2-0-ref-1',
   ])
+})
+
+test('draws the accepted @ mentions of the prompt as tokens in a layer after the prompt field', () => {
+  const state: ClaudeViewState = { ...createInitialState(), prompt: 'Explain @math.js now', promptMentions: [{ end: 16, start: 8 }] }
+  const nodes = render(state)
+  const boxIndex = nodes.findIndex((node) => node.className === 'ClaudeInputBox')
+  const layerIndex = nodes.findIndex((node) => node.className === 'ClaudeInputMentions')
+
+  // The prompt field stays the first child of its box, so that it keeps its
+  // position and focus when the layer comes and goes.
+  expect(getChildClassNames(nodes, boxIndex)).toEqual(['ClaudeInput', 'ClaudeInputMentions'])
+  expect(nodes[layerIndex]).toEqual(expect.objectContaining({ ariaHidden: true, childCount: 3 }))
+  expect(findByClass(state, 'ClaudeMentionToken')).toHaveLength(1)
+  expect(getTexts(state)).toEqual(expect.arrayContaining(['Explain ', '@math.js', ' now']))
+})
+
+test('renders no layer of mention tokens without a valid mention', () => {
+  expect(findByClass(createInitialState(), 'ClaudeInputMentions')).toHaveLength(0)
+  // A stale range that no longer covers a mention is not drawn.
+  const stale: ClaudeViewState = { ...createInitialState(), prompt: 'Explain', promptMentions: [{ end: 16, start: 8 }] }
+  expect(findByClass(stale, 'ClaudeInputMentions')).toHaveLength(0)
 })
