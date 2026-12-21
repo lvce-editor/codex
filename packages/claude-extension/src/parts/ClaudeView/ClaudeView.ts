@@ -236,6 +236,42 @@ export const view: InstanceView<ActiveClaudeViewInstance, Readonly<ClaudeViewSta
       await instance.cancelQuestion()
       return instance
     },
+    'claude.question.choose1': (instance) => {
+      instance.chooseQuestionNumber(1)
+      return instance
+    },
+    'claude.question.choose2': (instance) => {
+      instance.chooseQuestionNumber(2)
+      return instance
+    },
+    'claude.question.choose3': (instance) => {
+      instance.chooseQuestionNumber(3)
+      return instance
+    },
+    'claude.question.choose4': (instance) => {
+      instance.chooseQuestionNumber(4)
+      return instance
+    },
+    'claude.question.choose5': (instance) => {
+      instance.chooseQuestionNumber(5)
+      return instance
+    },
+    'claude.question.choose6': (instance) => {
+      instance.chooseQuestionNumber(6)
+      return instance
+    },
+    'claude.question.choose7': (instance) => {
+      instance.chooseQuestionNumber(7)
+      return instance
+    },
+    'claude.question.choose8': (instance) => {
+      instance.chooseQuestionNumber(8)
+      return instance
+    },
+    'claude.question.choose9': (instance) => {
+      instance.chooseQuestionNumber(9)
+      return instance
+    },
     'claude.question.selectNext': (instance) => {
       instance.moveQuestionFocus(1)
       return instance
