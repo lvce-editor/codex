@@ -24,10 +24,10 @@ export const test: Test = async ({ Command, expect, FileSystem, Locator, Workspa
 
   await submitPrompt(Command, 'List the files')
 
-  // Without a description, the command is the header and nothing is below it.
+  // Without a description, the command is the header and also in the IN row.
   const tool = Locator('.ClaudeToolCall')
   const toolSummary = tool.locator('.ClaudeToolSummary')
   await expect(toolSummary).toHaveText('ls')
-  const toolDetail = tool.locator('.ClaudeToolDetail')
-  await expect(toolDetail).toHaveCount(0)
+  const toolCommand = tool.locator('.ClaudeBashCommand')
+  await expect(toolCommand).toHaveText('ls')
 }

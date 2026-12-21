@@ -97,6 +97,94 @@ test('ANSI codes do not reach the rendered result', () => {
   expect(getToolResultText(state)).toBe('red line')
 })
 
+// The class names of the elements inside the Bash box, in render order.
+const getBashBlockClasses = (state: Readonly<ClaudeViewState>): readonly string[] => {
+  const nodes = render(state)
+  const start = nodes.findIndex((node) => hasClass(node, 'ClaudeBashBlock'))
+  if (start === -1) {
+    return []
+  }
+  return nodes
+    .slice(start)
+    .map((node) => node.className)
+    .filter((className): className is string => typeof className === 'string' && className.startsWith('ClaudeBash'))
+}
+
+const getTextsOf = (state: Readonly<ClaudeViewState>): readonly unknown[] =>
+  render(state)
+    .map((node) => (node as { readonly text?: unknown }).text)
+    .filter((text) => text !== undefined)
+
+test('shows the command and output of an expanded Bash call in IN and OUT rows', () => {
+  const state = createState(createBash({ input: '{"command":"npm test","description":"Run tests"}', result: 'ok' }), ['tool-1'])
+  expect(countByClass(state, 'ClaudeBashCall')).toBe(1)
+  expect(getBashBlockClasses(state)).toEqual([
+    'ClaudeBashBlock',
+    'ClaudeBashRow ClaudeBashInput',
+    'ClaudeBashLabel',
+    'ClaudeBashCell',
+    'ClaudeBashCommand',
+    'ClaudeBashRow ClaudeBashOutput',
+    'ClaudeBashLabel',
+    'ClaudeBashCell',
+  ])
+  expect(getTextsOf(state)).toEqual(expect.arrayContaining(['Bash', 'Run tests', 'IN', 'npm test', 'OUT', 'ok']))
+  expect(getToolResultText(state)).toBe('ok')
+})
+
+test('shows the whole command of a Bash call without cutting it off', () => {
+  const command = `echo ${'a'.repeat(300)}`
+  const state = createState(createBash({ input: JSON.stringify({ command, description: 'Echo' }) }))
+  expect(getTextsOf(state)).toContain(command)
+})
+
+test('shows only the IN row of a collapsed Bash call', () => {
+  const state = createState(createBash({ input: '{"command":"npm test","description":"Run tests"}', result: 'ok' }))
+  expect(countByClass(state, 'ClaudeToolRow')).toBe(1)
+  expect(getBashBlockClasses(state)).toEqual([
+    'ClaudeBashBlock',
+    'ClaudeBashRow ClaudeBashInput',
+    'ClaudeBashLabel',
+    'ClaudeBashCell',
+    'ClaudeBashCommand',
+  ])
+  expect(getTextsOf(state)).toEqual(expect.arrayContaining(['IN', 'npm test', '1 line']))
+  expect(getTextsOf(state)).not.toContain('OUT')
+  expect(countByClass(state, 'ClaudeToolResult')).toBe(0)
+})
+
+test('shows the IN and OUT rows of a failed Bash call without a click', () => {
+  const state = createState(createBash({ result: 'command not found', status: 'error' }))
+  expect(countByClass(state, 'ClaudeDotFailure')).toBe(1)
+  expect(countByClass(state, 'ClaudeBashInput')).toBe(1)
+  expect(countByClass(state, 'ClaudeBashOutput')).toBe(1)
+  expect(getToolResultText(state)).toBe('command not found')
+})
+
+test('shows only the IN row while a Bash call runs', () => {
+  const state = createState(createBash({ result: '', status: 'running' }))
+  expect(countByClass(state, 'ClaudeBashInput')).toBe(1)
+  expect(countByClass(state, 'ClaudeBashOutput')).toBe(0)
+})
+
+test('keeps Show more inside the OUT row of a long Bash output', () => {
+  const state = createState(createBash({ result: numberedLines(200) }), ['tool-1'])
+  const nodes = render(state)
+  const outputRow = nodes.findIndex((node) => hasClass(node, 'ClaudeBashOutput'))
+  // The row holds its label, the text of the label and its cell.
+  const outputCell = nodes[outputRow + 3]
+  expect(hasClass(outputCell, 'ClaudeBashCell')).toBe(true)
+  // The cell holds the result and its toggle.
+  expect(outputCell.childCount).toBe(2)
+  expect(nodes.findIndex((node) => hasClass(node, 'ClaudeToolResultToggle'))).toBeGreaterThan(outputRow)
+})
+
+test('shows the generic card for a Bash call without a command', () => {
+  const state = createState(createBash({ input: '{"description":"Run"}', result: 'ok' }), ['tool-1'])
+  expect(countByClass(state, 'ClaudeBashBlock')).toBe(0)
+  expect(countByClass(state, 'ClaudeToolResult')).toBe(1)
+})
+
 test('a failed call shows its output without a click', () => {
   const state = createState(createBash({ result: 'command not found', status: 'error' }))
   expect(countByClass(state, 'ClaudeToolRow')).toBe(0)

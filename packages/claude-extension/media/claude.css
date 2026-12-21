@@ -1830,15 +1830,68 @@ card does not show the buttons of the Bash cards of its subagent. */
   white-space: nowrap;
 }
 
-/* The command of a Bash call, below its header when it has a description. */
-.ClaudeToolDetail {
-  color: var(--ClaudeSecondaryForeground);
+/* The command and output of a Bash call share one bordered box with IN and
+   OUT rows, like the Claude Code VS Code extension. */
+.ClaudeBashBlock {
+  background: var(--TextCodeBlockBackground, rgba(255, 255, 255, 0.05));
+  border: 1px solid var(--ContrastBorder, var(--InputBorder, #3c3c3c));
+  border-radius: 6px;
   font-family: var(--EditorFontFamily, monospace);
   font-size: 12px;
-  margin-top: 2px;
+  line-height: 18px;
+  margin: 4px 0 6px;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+}
+
+.ClaudeBashRow {
+  display: flex;
+  gap: 10px;
+  min-width: 0;
+  padding: 6px 8px;
+}
+
+.ClaudeBashRow + .ClaudeBashRow {
+  border-top: 1px solid var(--ContrastBorder, var(--InputBorder, #3c3c3c));
+}
+
+.ClaudeBashOutput {
+  background: rgba(0, 0, 0, 0.2);
+}
+
+.ClaudeBashLabel {
+  color: var(--ClaudeSecondaryForeground);
+  flex: 0 0 3ch;
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  user-select: none;
+}
+
+.ClaudeBashCell {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.ClaudeBashCommand {
+  font: inherit;
+  margin: 0;
+  max-height: 180px;
+  overflow-wrap: anywhere;
+  overflow-x: hidden;
+  overflow-y: auto;
+  white-space: pre-wrap;
+}
+
+/* The output fills the OUT row instead of being a box of its own. */
+.ClaudeBashCell > .ClaudeToolResult {
+  background: none;
+  border: 0;
+  border-radius: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.ClaudeBashCell > .ClaudeToolResultToggle {
+  margin: 2px 0 0;
 }
 
 /* The file name of a file tool card, which opens the file. */
@@ -2352,8 +2405,9 @@ Removed". */
 
 /* A tool call with output is one row, like the Claude Code VS Code extension:
    the name in regular weight, the description and a right-aligned line count
-   with a chevron. Clicking it shows the command and the output. The Copy
-   command button of a Bash call follows the row in its header. */
+   with a chevron. Clicking it shows the output; the IN row with the command of
+   a Bash call stays visible. The Copy command button of a Bash call follows
+   the row in its header. */
 .ClaudeToolRow {
   align-items: baseline;
   background: none;

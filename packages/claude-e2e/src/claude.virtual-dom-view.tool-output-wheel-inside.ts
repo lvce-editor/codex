@@ -26,9 +26,10 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   await expect(toolResult).toContainText('line 60')
 
   // The expanded output is 220px high with room to scroll, so a wheel of 100px
-  // over it scrolls the output first and the transcript stays where it is.
-  await expect(toolResult).toHaveJSProperty('clientHeight', 218)
-  await expect(toolResult).toHaveJSProperty('scrollHeight', 1092)
+  // over it scrolls the output first and the transcript stays where it is. The
+  // output fills the OUT row of the Bash box, without a border or padding.
+  await expect(toolResult).toHaveJSProperty('clientHeight', 220)
+  await expect(toolResult).toHaveJSProperty('scrollHeight', 1080)
   await scrollTranscript(Command, 300)
   await expect(transcript).toHaveJSProperty('scrollTop', 300)
   await scrollToolResult(Command, 100)
