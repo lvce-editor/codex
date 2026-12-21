@@ -1,6 +1,7 @@
 import type { Test } from '@lvce-editor/test-with-playwright'
 // eslint-disable-next-line e2e/no-imports
 import {
+  clickButton,
   submitPrompt,
   successResult,
   textEvents,
@@ -33,6 +34,8 @@ export const test: Test = async ({ ColorTheme, Command, expect, Locator }) => {
   const codeBlock = Locator('.ClaudeCodeBlock').nth(0)
   const composer = Locator('.ClaudeComposer')
 
+  // The OUT row and its divider are shown once the row is expanded.
+  await clickButton(Command, 'toggleTool:tool-1')
   await expect(bashBlock).toHaveCSS('border-left-style', 'solid')
   await expect(bashBlock).toHaveCSS('border-left-color', contrastBorder)
   await expect(bashOutput).toHaveCSS('border-top-color', contrastBorder)

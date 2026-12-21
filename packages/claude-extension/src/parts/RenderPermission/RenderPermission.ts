@@ -32,11 +32,14 @@ import { textNode } from '../TextNode/TextNode.ts'
 
 export const sendPermissionFeedbackLabel = 'Send feedback'
 
+// The hint, such as Esc, is shown at the right of the label when the option has one.
+const renderOptionHint = (option: Readonly<PermissionOption>): TreeNode[] => (option.hint ? [span('ClaudePermissionOptionHint', option.hint)] : [])
+
 const renderPermissionOption = (option: Readonly<PermissionOption>, focused: boolean): TreeNode =>
   element(
     VirtualDomElements.Button,
     focused ? 'ClaudePermissionOption ClaudePermissionOptionFocused' : 'ClaudePermissionOption',
-    [span('ClaudePermissionOptionHint', option.hint), span('ClaudePermissionOptionLabel', option.label)],
+    [span('ClaudePermissionOptionLabel', option.label), ...renderOptionHint(option)],
     {
       id: getPermissionOptionElementId(option.id),
       name: `permissionOption:${option.id}`,
@@ -77,19 +80,14 @@ option, so that a click on the scope does not choose the option.
 const renderAllowAlwaysOption = (card: Readonly<PermissionCardState>, option: Readonly<PermissionOption>, focused: boolean): TreeNode => {
   const { prefix, rule, suffix } = getAllowAlwaysText(card.pending.suggestions)
   const className = focused ? 'ClaudePermissionOption ClaudePermissionOptionFocused' : 'ClaudePermissionOption'
-  const button = element(
-    VirtualDomElements.Button,
-    className,
-    [span('ClaudePermissionOptionHint', option.hint), renderAllowAlwaysLabel(prefix, rule, suffix)],
-    {
-      id: getPermissionOptionElementId(option.id),
-      name: `permissionOption:${option.id}`,
-      onClick: 'handleClick',
-      role: 'option',
-      tabIndex: -1,
-      title: option.label,
-    },
-  )
+  const button = element(VirtualDomElements.Button, className, [renderAllowAlwaysLabel(prefix, rule, suffix), ...renderOptionHint(option)], {
+    id: getPermissionOptionElementId(option.id),
+    name: `permissionOption:${option.id}`,
+    onClick: 'handleClick',
+    role: 'option',
+    tabIndex: -1,
+    title: option.label,
+  })
   return div('ClaudePermissionAlwaysRow', [button, renderScopeButton(card), ...(card.scopeMenuOpen ? [renderScopeMenu(card)] : [])])
 }
 

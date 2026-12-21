@@ -1,6 +1,7 @@
 import type { Test } from '@lvce-editor/test-with-playwright'
 // eslint-disable-next-line e2e/no-imports
 import {
+  clickButton,
   submitPrompt,
   successResult,
   textEvents,
@@ -38,8 +39,15 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   await expect(items).toHaveCount(3)
   await expect(toolName).toHaveText('Bash')
   await expect(toolSummary).toHaveText('List files')
+  // The command is in the IN row before the row is expanded; the output
+  // follows the row.
+  const row = tool.locator('.ClaudeToolRow')
   const toolCommand = tool.locator('.ClaudeBashCommand')
+  await expect(row).toHaveAttribute('aria-expanded', 'false')
   await expect(toolCommand).toHaveText('ls')
+  await expect(toolResult).toHaveCount(0)
+  await clickButton(Command, 'toggleTool:tool-1')
+  await expect(row).toHaveAttribute('aria-expanded', 'true')
   await expect(toolResult).toHaveText('README.md\npackage.json')
   await expect(tool).toHaveClass('ClaudeDotSuccess')
   await expect(lastText).toHaveText('There are two files.')

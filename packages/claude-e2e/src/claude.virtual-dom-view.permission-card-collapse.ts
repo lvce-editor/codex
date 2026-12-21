@@ -46,7 +46,7 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   await expect(toggle).toHaveAttribute('aria-expanded', 'false')
   await expect(diff).toHaveCount(0)
   await expect(path).toHaveText('/test/math.js')
-  await expect(firstOption).toHaveText('1Yes')
+  await expect(firstOption).toHaveText('Yes')
 
   // Expanding shows the diff again.
   await clickButton(Command, 'permissionDiff:toggle')

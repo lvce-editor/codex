@@ -94,6 +94,7 @@ import { getToolBadge, type ToolBadgeKind } from '../GetToolBadge/GetToolBadge.t
 import { getToolDisplayName } from '../GetToolDisplayName/GetToolDisplayName.ts'
 import { getToolFileTarget } from '../GetToolFileTarget/GetToolFileTarget.ts'
 import { getToolPathSummary } from '../GetToolPathSummary/GetToolPathSummary.ts'
+import { getToolResultSummary } from '../GetToolResultSummary/GetToolResultSummary.ts'
 import { getToolResultTable } from '../GetToolResultTable/GetToolResultTable.ts'
 import { getToolSummary } from '../GetToolSummary/GetToolSummary.ts'
 import { getTranscriptWidthStyle } from '../GetTranscriptWidthStyle/GetTranscriptWidthStyle.ts'
@@ -940,6 +941,90 @@ const renderPlanRow = (
   ])
 }
 
+/**
+The body of a tool call below its header. A Bash call shows its command in the
+IN row of a box and the given output in its OUT row; other tools show the
+output alone.
+*/
+const renderToolBody = (block: Readonly<ToolBlock>, className: string, header: TreeNode, output: readonly TreeNode[]): TreeNode => {
+  const command = getBashCommand(block.name, block.input)
+  if (command) {
+    return div(`${className} ClaudeBashCall`, [header, renderBashBlock(command, output)])
+  }
+  return div(className, [header, ...output])
+}
+
+// A Bash call has a button that copies its whole command.
+const renderCopyButtonOf = (block: Readonly<ToolBlock>): TreeNode[] =>
+  getBashCopyText(block.name, block.input) ? [renderBashCopyButton(block.id)] : []
+
+/**
+A successful tool call with output as one row, like the Claude Code VS Code
+extension: its name, description and the number of output lines. Clicking the
+row, or pressing Enter on it, shows the output. The command of a Bash call is
+the input of the call, not its output, so the IN row of its box stays visible
+and only the OUT row follows the row. The Copy command button of a Bash call is
+next to the row, not inside it.
+*/
+const renderToolRow = (
+  block: Readonly<ToolBlock>,
+  className: string,
+  status: ToolBlock['status'],
+  summary: string,
+  resultSummary: string,
+  expandedTools: readonly string[],
+): TreeNode => {
+  const expanded = expandedTools.includes(block.id)
+  const subject = summary ? `${block.name} ${summary}` : block.name
+  const toggleLabel = `${expanded ? 'Hide' : 'Show'} the output of ${subject}`
+  const toolName = element(VirtualDomElements.Strong, 'ClaudeToolName', [textNode(getToolDisplayName(block.name))])
+  const row = element(
+    VirtualDomElements.Button,
+    'ClaudeToolRow',
+    [
+      toolName,
+      ...renderToolBadge(block, status),
+      ...renderToolSummary(block, summary),
+      element(VirtualDomElements.Span, 'ClaudeAgentHeaderSpacer', []),
+      span('ClaudeToolLineCount', resultSummary),
+      renderChevron(expanded),
+    ],
+    {
+      ariaExpanded: expanded,
+      ariaLabel: toggleLabel,
+      name: getToggleToolName(block.id),
+      onClick: 'handleClick',
+      title: toggleLabel,
+    },
+  )
+  const output = expanded ? renderToolResultOf(block, expandedTools) : []
+  return renderToolBody(block, className, div('ClaudeToolHeader', [row, ...renderCopyButtonOf(block)]), output)
+}
+
+// A tool call without its own card. A successful call with output is a
+// collapsed row. A failed call keeps its error output visible, and a call
+// without output has nothing to expand.
+const renderGenericToolCard = (
+  block: Readonly<ToolBlock>,
+  className: string,
+  toolName: TreeNode,
+  summary: string,
+  status: ToolBlock['status'],
+  expandedTools: readonly string[],
+): TreeNode => {
+  const resultSummary = getToolResultSummary(block.result)
+  if (status !== 'error' && resultSummary && !getToolFileTarget(block.name, block.input)) {
+    return renderToolRow(block, className, status, summary, resultSummary, expandedTools)
+  }
+  const header = div('ClaudeToolHeader', [
+    toolName,
+    ...renderToolBadge(block, status),
+    ...renderToolSummary(block, summary),
+    ...renderCopyButtonOf(block),
+  ])
+  return renderToolBody(block, className, header, renderToolResultOf(block, expandedTools))
+}
+
 export const renderToolCall = (
   block: Readonly<ToolBlock>,
   entryStatus: RunStatus,
@@ -987,15 +1072,7 @@ export const renderToolCall = (
   if (toolCard) {
     return toolCard
   }
-  // A Bash call has a button in its header that copies its whole command.
-  const copyButton = getBashCopyText(block.name, block.input) ? [renderBashCopyButton(block.id)] : []
-  const header = div('ClaudeToolHeader', [toolName, ...renderToolBadge(block, status), ...renderToolSummary(block, summary), ...copyButton])
-  // A Bash call shows its command and output in one box below the header.
-  const command = getBashCommand(block.name, block.input)
-  if (command) {
-    return div(`${className} ClaudeBashCall`, [header, renderBashBlock(command, renderToolResultOf(block, expandedTools))])
-  }
-  return div(className, [header, ...renderToolResultOf(block, expandedTools)])
+  return renderGenericToolCard(block, className, toolName, summary, status, expandedTools)
 }
 
 /**

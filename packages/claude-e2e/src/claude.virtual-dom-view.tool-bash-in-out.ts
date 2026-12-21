@@ -1,6 +1,7 @@
 import type { Test } from '@lvce-editor/test-with-playwright'
 // eslint-disable-next-line e2e/no-imports
 import {
+  clickButton,
   submitPrompt,
   successResult,
   textEvents,
@@ -26,22 +27,32 @@ export const test: Test = async ({ Command, expect, Locator }) => {
 
   await submitPrompt(Command, 'Download the chart')
 
-  // The command and the output share one box with IN and OUT rows.
+  // The command and the output share one box with IN and OUT rows. While the
+  // row is collapsed, the box shows only the IN row.
   const tool = Locator('.ClaudeToolCall')
+  const row = tool.locator('.ClaudeToolRow')
   const block = tool.locator('.ClaudeBashBlock')
   const labels = block.locator('.ClaudeBashLabel')
   const bashCommand = block.locator('.ClaudeBashInput .ClaudeBashCommand')
+  const outputRow = block.locator('.ClaudeBashOutput')
   const output = block.locator('.ClaudeBashOutput .ClaudeToolResult')
   const summary = tool.locator('.ClaudeToolSummary')
   const inputLabel = labels.nth(0)
   const outputLabel = labels.nth(1)
   await expect(summary).toHaveText('Download chart SVG')
-  await expect(labels).toHaveCount(2)
+  await expect(row).toHaveAttribute('aria-expanded', 'false')
+  await expect(labels).toHaveCount(1)
   await expect(inputLabel).toHaveText('IN')
-  await expect(outputLabel).toHaveText('OUT')
+  await expect(outputRow).toHaveCount(0)
   // The whole command is shown and wraps instead of being cut off.
   await expect(bashCommand).toHaveText(command)
   await expect(bashCommand).toHaveCSS('white-space', 'pre-wrap')
+
+  // Expanding the row adds the OUT row with the output.
+  await clickButton(Command, 'toggleTool:tool-1')
+  await expect(row).toHaveAttribute('aria-expanded', 'true')
+  await expect(labels).toHaveCount(2)
+  await expect(outputLabel).toHaveText('OUT')
   await expect(output).toHaveText('4915648 renderer.svg')
   // The output fills its row instead of being a separate box.
   await expect(output).toHaveCSS('border-left-style', 'none')

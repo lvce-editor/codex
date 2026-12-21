@@ -45,6 +45,8 @@ export const test: Test = async ({ Command, expect, Locator }) => {
     await clickButton(Command, 'sendPlanFeedback')
 
     // The plan is denied with the feedback, and Claude revises the plan.
+    await clickButton(Command, 'toggleTool:tool-1')
+    await clickButton(Command, 'toggleTool:tool-2')
     await expect(firstResult).toContainText('Put multiply in its own file.')
     await expect(firstTool).toHaveClass('ClaudeDotFailure')
     await expect(modeButton).toHaveText('Plan')

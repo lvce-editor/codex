@@ -1,6 +1,7 @@
 import type { Test } from '@lvce-editor/test-with-playwright'
 // eslint-disable-next-line e2e/no-imports
 import {
+  clickButton,
   answeredQuestionsText,
   askQuestionEvents,
   submitPrompt,
@@ -59,6 +60,7 @@ export const test: Test = async ({ Command, expect, KeyBoard, Locator }) => {
   // Enter sends the answer.
   await KeyBoard.press('Enter')
   await expect(card).toHaveCount(0)
+  await clickButton(Command, 'toggleTool:tool-1')
   await expect(toolResult).toHaveText(answeredQuestionsText({ 'Where should the multiply function live?': 'New file' }))
   await expect(status).toHaveText('')
   await expect(input).toBeFocused()

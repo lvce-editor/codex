@@ -1,6 +1,7 @@
 import type { Test } from '@lvce-editor/test-with-playwright'
 // eslint-disable-next-line e2e/no-imports
 import {
+  clickButton,
   submitPrompt,
   successResult,
   textEvents,
@@ -28,6 +29,7 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   await submitPrompt(Command, 'Print the value')
 
   const toolResult = Locator('.ClaudeToolCall .ClaudeToolResult')
+  await clickButton(Command, 'toggleTool:tool-1')
   await expect(toolResult).toHaveText(longLine)
   // The line wraps inside the card, so the result has no horizontal scrollbar.
   await expect(toolResult).toHaveCSS('whiteSpace', 'pre-wrap')

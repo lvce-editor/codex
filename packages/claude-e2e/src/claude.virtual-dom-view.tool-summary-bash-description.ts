@@ -30,6 +30,9 @@ export const test: Test = async ({ Command, expect, FileSystem, Locator, Workspa
   await expect(toolName).toHaveText('Bash')
   const toolSummary = tool.locator('.ClaudeToolSummary')
   await expect(toolSummary).toHaveText('Count commits')
+  // The IN row shows the command while the row is collapsed.
+  const row = tool.locator('.ClaudeToolRow')
+  await expect(row).toHaveAttribute('aria-expanded', 'false')
   const toolCommand = tool.locator('.ClaudeBashCommand')
   await expect(toolCommand).toHaveText('git log -5')
 }

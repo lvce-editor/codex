@@ -38,6 +38,7 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   await expect(submit).toHaveJSProperty('disabled', true)
   await clickButton(Command, 'submitQuestion')
   await expect(card).toBeVisible()
+  await clickButton(Command, 'toggleTool:tool-1')
   await expect(toolResult).toHaveCount(0)
   await expect(status).toHaveCount(0)
 

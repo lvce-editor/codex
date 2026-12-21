@@ -1522,6 +1522,12 @@ prompt or an answer. */
   overflow-x: auto;
 }
 
+.ClaudeMarkdownRule {
+  border: 0;
+  border-top: 1px solid var(--BorderColor, rgba(255, 255, 255, 0.2));
+  margin: 8px 0;
+}
+
 .ClaudeMarkdownTable {
   background: var(--TextCodeBlockBackground, rgba(255, 255, 255, 0.05));
   border: 1px solid var(--ContrastBorder, transparent);
@@ -2362,6 +2368,49 @@ Removed". */
 .ClaudeAgentChevronExpanded {
   margin-bottom: 5px;
   transform: rotate(45deg);
+}
+
+/* A tool call with output is one row, like the Claude Code VS Code extension:
+   the name in regular weight, the description and a right-aligned line count
+   with a chevron. Clicking it shows the output; the IN row with the command of
+   a Bash call stays visible. The Copy command button of a Bash call follows
+   the row in its header. */
+.ClaudeToolRow {
+  align-items: baseline;
+  background: none;
+  border: 0;
+  color: inherit;
+  cursor: pointer;
+  display: flex;
+  flex: 1 1 auto;
+  font: inherit;
+  gap: 6px;
+  line-height: 20px;
+  margin: 0;
+  min-width: 0;
+  padding: 0;
+  text-align: left;
+}
+
+.ClaudeToolRow:focus-visible {
+  outline: 1px solid var(--FocusBorder, #007fd4);
+  outline-offset: 2px;
+}
+
+.ClaudeToolRow .ClaudeToolName {
+  font-weight: 400;
+}
+
+/* A thin line joins the dots of consecutive tool calls. */
+.ClaudeToolCall:has(+ .ClaudeToolCall)::after {
+  background: var(--ClaudeSecondaryForeground);
+  bottom: -13px;
+  content: '';
+  left: 6px;
+  opacity: 0.4;
+  position: absolute;
+  top: 14px;
+  width: 1px;
 }
 
 /* Extended thinking of the model: a collapsed row above the answer, which
@@ -5037,20 +5086,27 @@ Compact button, a bar with a segment for each category, and a table. */
   width: 100%;
 }
 
-/* The highlight follows the arrow keys and the pointer. */
-.ClaudePermissionOption:hover,
-.ClaudePermission:focus .ClaudePermissionOptionFocused {
+/* The pointer highlights an option. */
+.ClaudePermissionOption:hover {
   background: var(--ListInactiveSelectionBackground, #37373d);
 }
 
+/* The option chosen by the arrow keys is a filled button, like the "Make this
+edit?" card of the Claude Code VS Code extension. */
 .ClaudePermission:focus .ClaudePermissionOptionFocused {
-  border-color: var(--ClaudeAccent, #c6613f);
+  background: var(--ButtonBackground, #0e639c);
+  color: var(--ButtonForeground, #ffffff);
 }
 
 .ClaudePermissionOptionHint {
   color: var(--ClaudeSecondaryForeground);
   flex: 0 0 auto;
   font-size: 11px;
+  margin-left: auto;
+}
+
+.ClaudePermission:focus .ClaudePermissionOptionFocused .ClaudePermissionOptionHint {
+  color: inherit;
 }
 
 .ClaudePermissionOptionLabel {
