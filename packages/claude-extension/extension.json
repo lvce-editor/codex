@@ -32,6 +32,16 @@
       "default": true,
       "description": "Keep your prompt at the top while you scroll through Claude's reply."
     },
+    "claude.scrollToBottomOnSend": {
+      "type": "boolean",
+      "default": true,
+      "description": "Scroll to the bottom when you send a message. When off, the transcript stays where you scrolled to."
+    },
+    "claude.transcriptWidth": {
+      "type": ["string", "number"],
+      "default": "wide",
+      "description": "How wide messages, plans and the message box can get: narrow (up to 768 pixels), medium (up to 960 pixels), wide (up to 1280 pixels), full (as wide as the view, with the message box up to 680 pixels) or a number of pixels. Invalid values use wide."
+    },
     "claude.showMessageTimestamps": {
       "type": "boolean",
       "default": true,
@@ -66,6 +76,19 @@
       },
       "description": "Environment variables for the Claude Code CLI, as a list of { \"name\", \"value\" } objects."
     },
+    "claude.spinnerVerbs": {
+      "type": "array",
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "description": "The verbs that a running turn shows, one after another, such as Pondering…. Leave empty to use the default verbs."
+    },
+    "claude.archiveInactiveSessions": {
+      "type": "boolean",
+      "default": true,
+      "description": "Move chats that were not used for 14 days into a collapsed Archived sessions group in the session history. Bookmarked chats are never archived."
+    },
     "claude.attachOpenFile": {
       "type": "boolean",
       "default": true,
@@ -75,6 +98,11 @@
       "type": "boolean",
       "default": false,
       "description": "Never ask to log in. Use this when you log in another way, such as through a cloud provider."
+    },
+    "claude.enableReopenClosedSessionShortcut": {
+      "type": "boolean",
+      "default": false,
+      "description": "Reopen the chat that New Chat or another session replaced last with Ctrl+Shift+T while the Claude Code view has the focus."
     }
   },
   "outputChannels": [
@@ -98,18 +126,30 @@
     "onCommand:claude.addToChat",
     "onCommand:claude.attachFile",
     "onCommand:claude.focusInput",
+    "onCommand:claude.focusLastMessage",
+    "onCommand:claude.getOpenedWebPages",
+    "onCommand:claude.goToNextPrompt",
+    "onCommand:claude.goToPreviousPrompt",
+    "onCommand:claude.insertLineBreak",
     "onCommand:claude.insertMention",
+    "onCommand:claude.logout",
     "onCommand:claude.newChat",
+    "onCommand:claude.nextSession",
+    "onCommand:claude.previousSession",
     "onCommand:claude.promptHistory.down",
     "onCommand:claude.promptHistory.up",
     "onCommand:claude.refreshAccount",
+    "onCommand:claude.reopenClosedSession",
     "onCommand:claude.show",
+    "onCommand:claude.showLogs",
     "onCommand:claude.mentionMenu.accept",
     "onCommand:claude.mentionMenu.close",
     "onCommand:claude.mentionMenu.selectNext",
     "onCommand:claude.mentionMenu.selectPrevious",
     "onCommand:claude.slashMenu.accept",
     "onCommand:claude.slashMenu.close",
+    "onCommand:claude.slashMenu.decreaseEffort",
+    "onCommand:claude.slashMenu.increaseEffort",
     "onCommand:claude.slashMenu.selectNext",
     "onCommand:claude.slashMenu.selectPrevious",
     "onCommand:claude.stop",
@@ -127,6 +167,18 @@
       "label": "Claude Code: New Chat"
     },
     {
+      "id": "claude.reopenClosedSession",
+      "label": "Claude Code: Reopen Closed Session"
+    },
+    {
+      "id": "claude.nextSession",
+      "label": "Claude Code: Next Session"
+    },
+    {
+      "id": "claude.previousSession",
+      "label": "Claude Code: Previous Session"
+    },
+    {
       "id": "claude.attachFile",
       "label": "Claude Code: Attach File"
     },
@@ -139,6 +191,22 @@
       "label": "Claude Code: Focus Input"
     },
     {
+      "id": "claude.focusLastMessage",
+      "label": "Claude Code: Focus Last Message"
+    },
+    {
+      "id": "claude.getOpenedWebPages",
+      "label": "Claude Code: Get Opened Web Pages (Tests)"
+    },
+    {
+      "id": "claude.goToPreviousPrompt",
+      "label": "Claude Code: Go to Previous Prompt"
+    },
+    {
+      "id": "claude.goToNextPrompt",
+      "label": "Claude Code: Go to Next Prompt"
+    },
+    {
       "id": "claude.insertMention",
       "label": "Claude Code: Insert @-Mention of Current File"
     },
@@ -147,8 +215,20 @@
       "label": "Claude Code: Refresh Login Status"
     },
     {
+      "id": "claude.logout",
+      "label": "Claude Code: Logout"
+    },
+    {
+      "id": "claude.showLogs",
+      "label": "Claude Code: Show Logs"
+    },
+    {
       "id": "claude.submit",
       "label": "Claude Code: Send Prompt"
+    },
+    {
+      "id": "claude.insertLineBreak",
+      "label": "Claude Code: Insert Line Break"
     },
     {
       "id": "claude.stop",
@@ -179,12 +259,48 @@
       "label": "Claude Code: Clear Session Search or Close History"
     },
     {
+      "id": "claude.showStatus",
+      "label": "Claude Code: Show Status"
+    },
+    {
+      "id": "claude.statusPanel.close",
+      "label": "Claude Code: Close Status"
+    },
+    {
       "id": "claude.showUsage",
       "label": "Claude Code: Show Account & Usage"
     },
     {
       "id": "claude.usagePanel.close",
       "label": "Claude Code: Close Account & Usage"
+    },
+    {
+      "id": "claude.feedbackDialog.close",
+      "label": "Claude Code: Close Feedback"
+    },
+    {
+      "id": "claude.exportDialog.close",
+      "label": "Claude Code: Close Export Session"
+    },
+    {
+      "id": "claude.hooksDialog.close",
+      "label": "Claude Code: Close Hooks"
+    },
+    {
+      "id": "claude.mcpDialog.close",
+      "label": "Claude Code: Close MCP Servers"
+    },
+    {
+      "id": "claude.contextDialog.close",
+      "label": "Claude Code: Close Context Usage"
+    },
+    {
+      "id": "claude.dialog.focusNext",
+      "label": "Claude Code: Focus Next Control in Dialog"
+    },
+    {
+      "id": "claude.dialog.focusPrevious",
+      "label": "Claude Code: Focus Previous Control in Dialog"
     },
     {
       "id": "claude.permission.selectNext",
@@ -243,6 +359,42 @@
       "label": "Claude Code: Choose Highlighted Answer"
     },
     {
+      "id": "claude.question.choose1",
+      "label": "Claude Code: Choose Answer 1"
+    },
+    {
+      "id": "claude.question.choose2",
+      "label": "Claude Code: Choose Answer 2"
+    },
+    {
+      "id": "claude.question.choose3",
+      "label": "Claude Code: Choose Answer 3"
+    },
+    {
+      "id": "claude.question.choose4",
+      "label": "Claude Code: Choose Answer 4"
+    },
+    {
+      "id": "claude.question.choose5",
+      "label": "Claude Code: Choose Answer 5"
+    },
+    {
+      "id": "claude.question.choose6",
+      "label": "Claude Code: Choose Answer 6"
+    },
+    {
+      "id": "claude.question.choose7",
+      "label": "Claude Code: Choose Answer 7"
+    },
+    {
+      "id": "claude.question.choose8",
+      "label": "Claude Code: Choose Answer 8"
+    },
+    {
+      "id": "claude.question.choose9",
+      "label": "Claude Code: Choose Answer 9"
+    },
+    {
       "id": "claude.question.submit",
       "label": "Claude Code: Submit Answer"
     },
@@ -283,6 +435,14 @@
       "label": "Claude Code: Close Slash Commands"
     },
     {
+      "id": "claude.slashMenu.decreaseEffort",
+      "label": "Claude Code: Lower the Effort in the Slash Commands"
+    },
+    {
+      "id": "claude.slashMenu.increaseEffort",
+      "label": "Claude Code: Raise the Effort in the Slash Commands"
+    },
+    {
       "id": "claude.slashMenu.selectNext",
       "label": "Claude Code: Select Next Slash Command"
     },
@@ -315,12 +475,36 @@
       "label": "Claude Code: Close Model Menu"
     },
     {
+      "id": "claude.modelMenu.effortDown",
+      "label": "Claude Code: Lower the Effort in the Model Menu"
+    },
+    {
+      "id": "claude.modelMenu.effortUp",
+      "label": "Claude Code: Raise the Effort in the Model Menu"
+    },
+    {
       "id": "claude.modelMenu.selectNext",
       "label": "Claude Code: Highlight Next Model Option"
     },
     {
       "id": "claude.modelMenu.selectPrevious",
       "label": "Claude Code: Highlight Previous Model Option"
+    },
+    {
+      "id": "claude.outputStyleMenu.accept",
+      "label": "Claude Code: Choose Highlighted Output Style"
+    },
+    {
+      "id": "claude.outputStyleMenu.close",
+      "label": "Claude Code: Close Output Style Menu"
+    },
+    {
+      "id": "claude.outputStyleMenu.selectNext",
+      "label": "Claude Code: Highlight Next Output Style"
+    },
+    {
+      "id": "claude.outputStyleMenu.selectPrevious",
+      "label": "Claude Code: Highlight Previous Output Style"
     },
     {
       "id": "claude.permissionMenu.accept",
@@ -367,6 +551,7 @@
       "title": "Claude Code",
       "icon": "media/claude.svg",
       "kind": "virtualDom",
+      "preferredLocation": "secondarySideBar",
       "showSideBarHeader": false
     }
   ],
@@ -378,6 +563,21 @@
     {
       "key": "Alt+K",
       "command": "claude.insertMention"
+    },
+    {
+      "key": "Ctrl+Shift+T",
+      "command": "claude.reopenClosedSession",
+      "when": "claude.reopenClosedSessionShortcut"
+    },
+    {
+      "key": "Ctrl+Alt+UpArrow",
+      "command": "claude.goToPreviousPrompt",
+      "when": "claude.chatFocus"
+    },
+    {
+      "key": "Ctrl+Alt+DownArrow",
+      "command": "claude.goToNextPrompt",
+      "when": "claude.chatFocus"
     },
     {
       "key": "DownArrow",
@@ -416,6 +616,16 @@
     },
     {
       "key": "Tab",
+      "command": "claude.dialog.focusNext",
+      "when": "claude.dialogFocus"
+    },
+    {
+      "key": "Shift+Tab",
+      "command": "claude.dialog.focusPrevious",
+      "when": "claude.dialogFocus"
+    },
+    {
+      "key": "Tab",
       "command": "claude.mentionMenu.accept",
       "when": "claude.mentionMenuFocus"
     },
@@ -423,6 +633,16 @@
       "key": "Escape",
       "command": "claude.mentionMenu.close",
       "when": "claude.mentionMenuFocus"
+    },
+    {
+      "key": "RightArrow",
+      "command": "claude.slashMenu.increaseEffort",
+      "when": "claude.slashMenuEffortFocus"
+    },
+    {
+      "key": "LeftArrow",
+      "command": "claude.slashMenu.decreaseEffort",
+      "when": "claude.slashMenuEffortFocus"
     },
     {
       "key": "DownArrow",
@@ -451,16 +671,6 @@
     },
     {
       "key": "DownArrow",
-      "command": "claude.promptHistory.down",
-      "when": "claude.promptHistoryDown"
-    },
-    {
-      "key": "UpArrow",
-      "command": "claude.promptHistory.up",
-      "when": "claude.promptHistoryUp"
-    },
-    {
-      "key": "DownArrow",
       "command": "claude.modelMenu.selectNext",
       "when": "claude.modelMenuFocus"
     },
@@ -478,6 +688,36 @@
       "key": "Escape",
       "command": "claude.modelMenu.close",
       "when": "claude.modelMenuFocus"
+    },
+    {
+      "key": "LeftArrow",
+      "command": "claude.modelMenu.effortDown",
+      "when": "claude.modelMenuFocus"
+    },
+    {
+      "key": "RightArrow",
+      "command": "claude.modelMenu.effortUp",
+      "when": "claude.modelMenuFocus"
+    },
+    {
+      "key": "DownArrow",
+      "command": "claude.outputStyleMenu.selectNext",
+      "when": "claude.outputStyleMenuFocus"
+    },
+    {
+      "key": "UpArrow",
+      "command": "claude.outputStyleMenu.selectPrevious",
+      "when": "claude.outputStyleMenuFocus"
+    },
+    {
+      "key": "Enter",
+      "command": "claude.outputStyleMenu.accept",
+      "when": "claude.outputStyleMenuFocus"
+    },
+    {
+      "key": "Escape",
+      "command": "claude.outputStyleMenu.close",
+      "when": "claude.outputStyleMenuFocus"
     },
     {
       "key": "DownArrow",
@@ -545,6 +785,36 @@
       "when": "claude.usagePanelFocus"
     },
     {
+      "key": "Escape",
+      "command": "claude.feedbackDialog.close",
+      "when": "claude.feedbackDialogFocus"
+    },
+    {
+      "key": "Escape",
+      "command": "claude.exportDialog.close",
+      "when": "claude.exportDialogFocus"
+    },
+    {
+      "key": "Escape",
+      "command": "claude.hooksDialog.close",
+      "when": "claude.hooksDialogFocus"
+    },
+    {
+      "key": "Escape",
+      "command": "claude.mcpDialog.close",
+      "when": "claude.mcpDialogFocus"
+    },
+    {
+      "key": "Escape",
+      "command": "claude.contextDialog.close",
+      "when": "claude.contextDialogFocus"
+    },
+    {
+      "key": "Escape",
+      "command": "claude.statusPanel.close",
+      "when": "claude.statusPanelFocus"
+    },
+    {
       "key": "DownArrow",
       "command": "claude.permission.selectNext",
       "when": "claude.permissionFocus"
@@ -610,8 +880,63 @@
       "when": "claude.questionFocus"
     },
     {
+      "key": "DownArrow",
+      "command": "claude.promptHistory.down",
+      "when": "claude.promptHistoryDown"
+    },
+    {
+      "key": "UpArrow",
+      "command": "claude.promptHistory.up",
+      "when": "claude.promptHistoryUp"
+    },
+    {
       "key": "Space",
       "command": "claude.question.toggle",
+      "when": "claude.questionFocus"
+    },
+    {
+      "key": "1",
+      "command": "claude.question.choose1",
+      "when": "claude.questionFocus"
+    },
+    {
+      "key": "2",
+      "command": "claude.question.choose2",
+      "when": "claude.questionFocus"
+    },
+    {
+      "key": "3",
+      "command": "claude.question.choose3",
+      "when": "claude.questionFocus"
+    },
+    {
+      "key": "4",
+      "command": "claude.question.choose4",
+      "when": "claude.questionFocus"
+    },
+    {
+      "key": "5",
+      "command": "claude.question.choose5",
+      "when": "claude.questionFocus"
+    },
+    {
+      "key": "6",
+      "command": "claude.question.choose6",
+      "when": "claude.questionFocus"
+    },
+    {
+      "key": "7",
+      "command": "claude.question.choose7",
+      "when": "claude.questionFocus"
+    },
+    {
+      "key": "8",
+      "command": "claude.question.choose8",
+      "when": "claude.questionFocus"
+    },
+    {
+      "key": "9",
+      "command": "claude.question.choose9",
       "when": "claude.questionFocus"
     },
     {
@@ -627,7 +952,7 @@
     {
       "key": "Shift+Tab",
       "command": "claude.permissionMode.cycle",
-      "when": "claude.chatFocus"
+      "when": "claude.permissionModeCycle"
     },
     {
       "key": "Enter",
@@ -637,6 +962,11 @@
     {
       "key": "Ctrl+Enter",
       "command": "claude.submit",
+      "when": "claude.composerFocus"
+    },
+    {
+      "key": "Alt+Enter",
+      "command": "claude.insertLineBreak",
       "when": "claude.composerFocus"
     },
     {

@@ -1,8 +1,12 @@
 import { parseInput } from '../ParseInput/ParseInput.ts'
 
 export interface DiffLine {
+  // The line number in the file, when the position of the edit is known. A
+  // removed line has its number before the edit, an added line after it.
+  readonly lineNumber?: number
   readonly text: string
-  readonly type: 'added' | 'removed'
+  // A context line is unchanged and only shown with the numbered lines of an edit.
+  readonly type: 'added' | 'context' | 'removed'
 }
 
 // The changed lines of one edit. Context lines that both strings share are

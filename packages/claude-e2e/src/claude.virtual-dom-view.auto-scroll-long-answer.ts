@@ -6,7 +6,7 @@ export const name = 'claude.virtual-dom-view.auto-scroll-long-answer'
 
 export const test: Test = async ({ Command, expect, Locator }) => {
   const output = Locator('.ClaudeAssistantText')
-  const jump = Locator('.ClaudeJumpToLatest')
+  const jump = Locator('.ClaudeJumpToLatestVisible')
   const status = Locator('.ClaudeRunStatus')
 
   // Claude streams a 300 line answer, ten lines at a time, and is still
@@ -18,7 +18,7 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   })
   await submitPrompt(Command, 'Write a very long answer')
   await expect(output).toContainText('Paragraph 300 of the long answer.')
-  await expect(status).toHaveText('Running…')
+  await expect(status).toHaveClass('ClaudeRunStatusRunning')
 
   // The transcript followed the output to its last line.
   await checkTranscriptAtBottom(Command, Locator)

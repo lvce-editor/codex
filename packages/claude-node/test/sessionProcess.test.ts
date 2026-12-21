@@ -411,6 +411,9 @@ void test('reuses a session only for the same options', () => {
   assert.notEqual(getSessionConfig({ effort: 'high', environmentVariables: { A: '1', B: '2' }, prompt: 'Hi' }, '/repo'), config)
   // Ultracode is a CLI setting, so a changed switch starts a new CLI process.
   assert.notEqual(getSessionConfig({ environmentVariables: { A: '1', B: '2' }, prompt: 'Hi', ultracode: true }, '/repo'), config)
+  // Thinking is a CLI option too. On is the default, the same as no choice.
+  assert.notEqual(getSessionConfig({ environmentVariables: { A: '1', B: '2' }, prompt: 'Hi', thinking: false }, '/repo'), config)
+  assert.equal(getSessionConfig({ environmentVariables: { A: '1', B: '2' }, prompt: 'Hi', thinking: true }, '/repo'), config)
 })
 
 void test('uses the mock turn whose text the prompt contains', () => {
@@ -418,6 +421,19 @@ void test('uses the mock turn whose text the prompt contains', () => {
 
   assert.deepEqual(getMockTurnData(data, 'Please hang'), data)
   assert.deepEqual(getMockTurnData(data, 'Hang on'), { ...data, chunks: ['Hanging'], hang: true })
+})
+
+void test('names the thinking mode of the mock CLI only when the run sets one', () => {
+  const args = ['--input-format', 'stream-json']
+  const disabled = getMockRunOutput({}, [...args, '--thinking', 'disabled'], getPromptInput('Hi', 'prompt-1'))
+  const defaultThinking = getMockRunOutput({}, args, getPromptInput('Hi', 'prompt-1'))
+
+  assert.ok(disabled.lines.some(({ line }) => line.includes('"Thinking: disabled. Mock Claude received: Hi"')))
+  assert.ok(defaultThinking.lines.some(({ line }) => line.includes('"Mock Claude received: Hi"')))
+  assert.equal(
+    defaultThinking.lines.some(({ line }) => line.includes('Thinking:')),
+    false,
+  )
 })
 
 void test('labels follow-up prompts of the mock CLI with their session', () => {

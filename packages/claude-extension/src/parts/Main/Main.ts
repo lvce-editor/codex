@@ -11,8 +11,10 @@ import { addToClaude } from '../AddToClaude/AddToClaude.ts'
 import * as ClaudeView from '../ClaudeView/ClaudeView.ts'
 import { rememberExplorerResource } from '../ExplorerResources/ExplorerResources.ts'
 import { focusInput } from '../FocusInput/FocusInput.ts'
+import { focusLastMessage } from '../FocusLastMessage/FocusLastMessage.ts'
 import { addToClaudeCommandId, getExplorerMenuEntries } from '../GetExplorerMenuEntries/GetExplorerMenuEntries.ts'
 import { insertActiveFileMention } from '../InsertActiveFileMention/InsertActiveFileMention.ts'
+import { getOpenedWebPages } from '../WebPageOpener/WebPageOpener.ts'
 
 const state = { isActivated: false }
 
@@ -37,12 +39,21 @@ export const activate = async (): Promise<void> => {
     id: 'claude.focusInput',
   })
   registerCommand({
+    execute: focusLastMessage,
+    id: 'claude.focusLastMessage',
+  })
+  registerCommand({
     execute: insertActiveFileMention,
     id: 'claude.insertMention',
   })
   registerCommand({
     execute: addToClaude,
     id: addToClaudeCommandId,
+  })
+  // The web pages that the view opened with mock data, for tests.
+  registerCommand({
+    execute: getOpenedWebPages,
+    id: 'claude.getOpenedWebPages',
   })
   registerExplorerContextMenuProvider({
     id: 'claude.explorer',

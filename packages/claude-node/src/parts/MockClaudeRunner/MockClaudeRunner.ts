@@ -4,9 +4,14 @@ import type {
   AccountStatus,
   CommandList,
   ErrorKind,
+  ContextUsage,
+  HooksListing,
+  McpServerListing,
   LoginOptions,
   LoginResult,
+  LogoutResult,
   MockClaudeData,
+  PluginListing,
   PermissionDecision,
   PermissionRule,
   PlanDecision,
@@ -17,21 +22,32 @@ import type {
   SessionEntry,
   SessionSummary,
   StartRunOptions,
+  StatusReport,
   UsageReport,
 } from '../ClaudeTypes/ClaudeTypes.ts'
 import type { PermissionRequest, PlanRequest, QuestionRequest } from '../HandleControlRequest/HandleControlRequest.ts'
 import type { MockRunOutput } from '../MockClaudeOutput/MockClaudeOutput.ts'
 import type { StreamState } from '../StreamJsonParser/StreamJsonParser.ts'
+import { appendLog, appendLogLine } from '../AppendLog/AppendLog.ts'
 import { classifyRunError } from '../ClassifyRunError/ClassifyRunError.ts'
 import { getClaudeArgs, getRewindFilesArgs } from '../ClaudeArgs/ClaudeArgs.ts'
 import { createStreamState } from '../CreateStreamState/CreateStreamState.ts'
 import { getAllowedRules, isAllowResponse } from '../GetAllowedRules/GetAllowedRules.ts'
 import { getCommandsErrorList, getCommandsResponse } from '../GetCommandsResponse/GetCommandsResponse.ts'
+import { contextUsageRequestId, getContextUsageRequest } from '../GetContextUsageRequest/GetContextUsageRequest.ts'
+import { getContextUsageError, getContextUsageResponse } from '../GetContextUsageResponse/GetContextUsageResponse.ts'
 import { getControlResponse } from '../GetControlResponse/GetControlResponse.ts'
+import { getHooksListingRequest, hooksRequestId } from '../GetHooksListingRequest/GetHooksListingRequest.ts'
+import { getHooksErrorListing, getHooksResponse } from '../GetHooksResponse/GetHooksResponse.ts'
 import { commandsRequestId, getInitializeRequest } from '../GetInitializeRequest/GetInitializeRequest.ts'
+import { getMcpStatusRequest, mcpStatusRequestId } from '../GetMcpStatusRequest/GetMcpStatusRequest.ts'
+import { getMcpErrorListing, getMcpStatusResponse } from '../GetMcpStatusResponse/GetMcpStatusResponse.ts'
 import { getMockAuthStatus } from '../GetMockAuthStatus/GetMockAuthStatus.ts'
 import { getMockCommandsOutput } from '../GetMockCommandsOutput/GetMockCommandsOutput.ts'
+import { getMockContextUsageOutput } from '../GetMockContextUsageOutput/GetMockContextUsageOutput.ts'
 import { getMockControlResult } from '../GetMockControlResult/GetMockControlResult.ts'
+import { getMockHooksOutput } from '../GetMockHooksOutput/GetMockHooksOutput.ts'
+import { getMockMcpOutput } from '../GetMockMcpOutput/GetMockMcpOutput.ts'
 import { getMockRewindOutput, getMockRunOutput, getMockSessionId } from '../GetMockRunOutput/GetMockRunOutput.ts'
 import { getMockTranscript } from '../GetMockTranscript/GetMockTranscript.ts'
 import { getMockUsageOutput } from '../GetMockUsageOutput/GetMockUsageOutput.ts'
@@ -47,6 +63,8 @@ import { getRewindError } from '../GetRewindError/GetRewindError.ts'
 import { canReuseSession, getSessionConfig, maximumIdleSessions } from '../GetSessionConfig/GetSessionConfig.ts'
 import { getSessionEntries } from '../GetSessionEntries/GetSessionEntries.ts'
 import { getGeneratedSessionTitle, getSessionTitle } from '../GetSessionTitle/GetSessionTitle.ts'
+import { getStatusMcpRequest, statusInitializeRequestId, statusMcpRequestId } from '../GetStatusRequest/GetStatusRequest.ts'
+import { getControlResult, getStatusErrorReport, parseInitializeStatus, parseMcpStatus } from '../GetStatusResponse/GetStatusResponse.ts'
 import { getToolResultIds, hasOnlyToolResultsOf } from '../GetToolResultIds/GetToolResultIds.ts'
 import { handleClaudeEvent } from '../HandleClaudeEvent/HandleClaudeEvent.ts'
 import { handleControlRequest } from '../HandleControlRequest/HandleControlRequest.ts'
@@ -145,6 +163,9 @@ const delay = async (ms: number): Promise<void> => {
 
 export class MockClaudeRunner {
   private data: Readonly<MockClaudeData>
+  // The stderr of the mock CLI, for the Show Logs command.
+  private log = ''
+  private generatedTitleRequests = 0
   private newSessionCount = 0
   private nextRunId = 1
   // Sessions that received a prompt, which the CLI gives a title.
@@ -160,8 +181,10 @@ export class MockClaudeRunner {
 
   useMockData(data: Readonly<MockClaudeData> = {}): void {
     this.stopAll()
+    this.generatedTitleRequests = 0
     this.promptedSessionIds.clear()
     this.renamedSessions.clear()
+    this.log = ''
     this.data = data
   }
 
@@ -401,6 +424,10 @@ export class MockClaudeRunner {
   private exitSession(session: MockSession, output: Readonly<MockRunOutput>): void {
     session.closed = true
     this.sessions.delete(session)
+    this.log = appendLog(this.log, output.stderr)
+    if (output.exitCode) {
+      this.log = appendLogLine(this.log, `Claude Code process exited with code ${output.exitCode}.`)
+    }
     for (const turn of session.turns.splice(0)) {
       if (turn.status !== 'running') {
         continue
@@ -505,14 +532,14 @@ export class MockClaudeRunner {
     return this.snapshot(run)
   }
 
-  answerPermission(runId: string, requestId: string, decision: PermissionDecision, feedback = ''): RunSnapshot {
+  answerPermission(runId: string, requestId: string, decision: PermissionDecision, feedback = '', scope = ''): RunSnapshot {
     assertPermissionDecision(decision)
     const run = this.getRun(runId)
     const pending = run.permissions.find((item) => item.request.permission.requestId === requestId)
     if (!pending) {
       throw new Error('The permission was already answered.')
     }
-    const answer = assertPermissionAnswer(pending.request, decision, feedback)
+    const answer = assertPermissionAnswer(pending.request, decision, feedback, scope)
     run.permissions = run.permissions.filter((item) => item !== pending)
     pending.respond(getPermissionResponse(requestId, pending.request, answer))
     this.notify(run)
@@ -628,6 +655,34 @@ export class MockClaudeRunner {
     return { error: '', finished: true }
   }
 
+  /**
+  Logs out like `claude auth logout`. After a successful logout, the mock
+  account is logged out; a failed logout keeps it.
+  */
+  async logout(): Promise<LogoutResult> {
+    if (this.data.notInstalled) {
+      return { error: getNotInstalledMessage(mockExecutable) }
+    }
+    const logout = this.data.logout || {}
+    if (logout.delayMs) {
+      await delay(logout.delayMs)
+    }
+    this.log = appendLog(this.log, logout.stderr || '')
+    if (logout.exitCode) {
+      return { error: logout.stderr?.trim() || `"claude auth logout" exited with code ${logout.exitCode}.` }
+    }
+    this.data = {
+      ...this.data,
+      account: { ...this.data.account, authMethod: 'none', loggedIn: false },
+    }
+    return { error: '' }
+  }
+
+  // The stderr of the mock CLI so far, like getLogs of ClaudeRunner.
+  getLogs(): string {
+    return this.log
+  }
+
   async getUsage(): Promise<UsageReport> {
     if (this.data.notInstalled) {
       return getUsageErrorReport(getNotInstalledMessage(mockExecutable))
@@ -654,6 +709,108 @@ export class MockClaudeRunner {
       }
     }
     return getCommandsErrorList('The Claude CLI did not list its commands.')
+  }
+
+  // Like listPlugins of ClaudeRunner, the plugins come from the mock data
+  // instead of the plugin list of the CLI.
+  async listPlugins(): Promise<PluginListing> {
+    if (this.data.notInstalled) {
+      return { error: getNotInstalledMessage(mockExecutable), plugins: [] }
+    }
+    if (this.data.pluginsError) {
+      return { error: this.data.pluginsError, plugins: [] }
+    }
+    return { error: '', plugins: this.data.plugins ?? [] }
+  }
+
+  // Like getHooks of ClaudeRunner, the hooks are read from the control
+  // response of the mock CLI.
+  async getHooks(): Promise<HooksListing> {
+    if (this.data.notInstalled) {
+      return getHooksErrorListing(getNotInstalledMessage(mockExecutable))
+    }
+    const delayMs = this.data.delayMs ?? 0
+    if (delayMs) {
+      await delay(delayMs)
+    }
+    const output = getMockHooksOutput(this.data, getHooksListingRequest(hooksRequestId)) || ''
+    const events = new JsonLineDecoder().push(output)
+    for (const event of events) {
+      const listing = getHooksResponse(event, hooksRequestId)
+      if (listing) {
+        return listing
+      }
+    }
+    return getHooksErrorListing('The Claude CLI did not list its hooks.')
+  }
+
+  // Like getMcpStatus of ClaudeRunner, the MCP servers are read from the
+  // control response of the mock CLI.
+  async getMcpStatus(): Promise<McpServerListing> {
+    if (this.data.notInstalled) {
+      return getMcpErrorListing(getNotInstalledMessage(mockExecutable))
+    }
+    const delayMs = this.data.delayMs ?? 0
+    if (delayMs) {
+      await delay(delayMs)
+    }
+    const output = getMockMcpOutput(this.data, getMcpStatusRequest(mcpStatusRequestId)) || ''
+    const events = new JsonLineDecoder().push(output)
+    for (const event of events) {
+      const listing = getMcpStatusResponse(event, mcpStatusRequestId)
+      if (listing) {
+        return listing
+      }
+    }
+    return getMcpErrorListing('The Claude CLI did not list its MCP servers.')
+  }
+
+  // Like getContextUsage of ClaudeRunner, the context usage is read from the
+  // control response of the mock CLI.
+  async getContextUsage(): Promise<ContextUsage> {
+    if (this.data.notInstalled) {
+      return getContextUsageError(getNotInstalledMessage(mockExecutable))
+    }
+    const delayMs = this.data.delayMs ?? 0
+    if (delayMs) {
+      await delay(delayMs)
+    }
+    const output = getMockContextUsageOutput(this.data, getContextUsageRequest(contextUsageRequestId)) || ''
+    const events = new JsonLineDecoder().push(output)
+    for (const event of events) {
+      const usage = getContextUsageResponse(event, contextUsageRequestId)
+      if (usage) {
+        return usage
+      }
+    }
+    return getContextUsageError('The Claude CLI did not report its context usage.')
+  }
+
+  // Like getStatus of ClaudeRunner, the status is read from the control
+  // responses of the mock CLI.
+  async getStatus(): Promise<StatusReport> {
+    if (this.data.notInstalled) {
+      return getStatusErrorReport(getNotInstalledMessage(mockExecutable))
+    }
+    const decoder = new JsonLineDecoder()
+    const initializeOutput = getMockCommandsOutput(this.data, getInitializeRequest(statusInitializeRequestId)) || ''
+    const initializeResult = decoder
+      .push(initializeOutput)
+      .map((event) => getControlResult(event, statusInitializeRequestId))
+      .find((result) => result !== undefined)
+    if (!initializeResult || initializeResult.error) {
+      return getStatusErrorReport(initializeResult?.error || 'The Claude CLI did not report its status.')
+    }
+    const mcpOutput = getMockMcpOutput(this.data, getStatusMcpRequest(statusMcpRequestId)) || ''
+    const mcpResult = decoder
+      .push(mcpOutput)
+      .map((event) => getControlResult(event, statusMcpRequestId))
+      .find((result) => result !== undefined)
+    return {
+      error: '',
+      mcpServers: mcpResult ? parseMcpStatus(mcpResult.response).servers : [],
+      ...parseInitializeStatus(initializeResult.response),
+    }
   }
 
   async rewindFiles(options: Readonly<RewindFilesOptions>): Promise<void> {
@@ -699,6 +856,20 @@ export class MockClaudeRunner {
       return savedTitle
     }
     return this.promptedSessionIds.has(sessionId) ? this.data.aiTitle?.trim() || '' : ''
+  }
+
+  // Like the generate_session_title control request of the CLI, the next
+  // title of the mock data is given to the request. Requests after the last
+  // title get none, and generatedTitleError fails every request.
+  async generateSessionTitle(description: string): Promise<string> {
+    if (this.data.generatedTitleError) {
+      this.generatedTitleRequests++
+      throw new Error(this.data.generatedTitleError)
+    }
+    if (!description.trim()) {
+      return ''
+    }
+    return this.data.generatedTitles?.[this.generatedTitleRequests++]?.trim() || ''
   }
 
   async readSession(sessionId: string): Promise<readonly SessionEntry[]> {

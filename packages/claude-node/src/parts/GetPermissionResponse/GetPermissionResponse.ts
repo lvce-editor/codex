@@ -25,6 +25,13 @@ export const allowAllEditsMode = 'acceptEdits'
 
 const permissionDecisions: readonly unknown[] = ['allow', 'allowAll', 'allowAlways', 'deny']
 
+/**
+The destinations that "don't ask again" can save its rules to, in the order of
+the scope menu of the permission card: this project (just you), this project
+(shared) and all projects.
+*/
+export const permissionScopes: readonly string[] = ['localSettings', 'projectSettings', 'userSettings']
+
 export const assertPermissionDecision = (decision: unknown): PermissionDecision => {
   if (permissionDecisions.includes(decision)) {
     return decision as PermissionDecision
@@ -39,16 +46,27 @@ instead, which only a denied call can have.
 export interface PermissionAnswer {
   readonly decision: PermissionDecision
   readonly feedback: string
+  // The destination of the saved rules of "don't ask again", or an empty string
+  // to keep the destinations that the CLI suggested.
+  readonly scope: string
 }
 
 /**
 Checks the decision of the view against the tool call: allowing all edits is
 for edits only, and "don't ask again" needs the rules that the CLI suggested.
 */
-export const assertPermissionAnswer = (request: Readonly<PermissionRequest>, decision: unknown, feedback: unknown = ''): PermissionAnswer => {
+export const assertPermissionAnswer = (
+  request: Readonly<PermissionRequest>,
+  decision: unknown,
+  feedback: unknown = '',
+  scope: unknown = '',
+): PermissionAnswer => {
   const checked = assertPermissionDecision(decision)
   if (typeof feedback !== 'string' || (checked !== 'deny' && feedback.trim())) {
     throw new Error('Invalid permission feedback.')
+  }
+  if (typeof scope !== 'string' || (scope && (checked !== 'allowAlways' || !permissionScopes.includes(scope)))) {
+    throw new Error('Invalid permission scope.')
   }
   if (checked === 'allowAll' && !isEditTool(request.permission.toolName)) {
     throw new Error('Invalid permission decision.')
@@ -56,7 +74,7 @@ export const assertPermissionAnswer = (request: Readonly<PermissionRequest>, dec
   if (checked === 'allowAlways' && request.suggestions.length === 0) {
     throw new Error('The CLI suggested no permission rule.')
   }
-  return { decision: checked, feedback: feedback.trim() }
+  return { decision: checked, feedback: feedback.trim(), scope }
 }
 
 const getDeniedMessage = (toolName: string, feedback: string): string => {
@@ -70,8 +88,9 @@ const getDeniedMessage = (toolName: string, feedback: string): string => {
 The permission result of a tool that needs a permission, like the Claude Agent
 SDK. An allowed tool keeps its input. Allowing all edits also switches the
 permission mode of the session, and "don't ask again" sends the suggested
-permission updates back, so that the CLI saves them. A denied tool gets a
-message for Claude, with what the user wants instead if they said it.
+permission updates back, so that the CLI saves them, to the chosen scope when
+the user chose one. A denied tool gets a message for Claude, with what the user
+wants instead if they said it.
 */
 export const getPermissionResult = (request: Readonly<PermissionRequest>, answer: Readonly<PermissionAnswer>): JsonRecord => {
   const { input } = request
@@ -85,7 +104,11 @@ export const getPermissionResult = (request: Readonly<PermissionRequest>, answer
         updatedPermissions: [{ destination: 'session', mode: allowAllEditsMode, type: 'setMode' }],
       }
     case 'allowAlways':
-      return { behavior: 'allow', updatedInput: input, updatedPermissions: request.suggestions }
+      return {
+        behavior: 'allow',
+        updatedInput: input,
+        updatedPermissions: request.suggestions.map((suggestion) => (answer.scope ? { ...suggestion, destination: answer.scope } : suggestion)),
+      }
     default:
       return { behavior: 'deny', message: getDeniedMessage(request.permission.toolName, answer.feedback) }
   }

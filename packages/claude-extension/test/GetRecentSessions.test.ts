@@ -47,20 +47,20 @@ test('lists earlier chats and saved sessions newest first with relative times', 
   const saved = [savedSession('saved-1', 'Saved session', now - hourMs)]
 
   expect(getRecentSessions(history, emptyChat, now, saved)).toEqual([
-    { bookmarked: true, current: false, id: 'Newer chat', time: '5m', title: 'Newer chat' },
-    { bookmarked: false, current: false, id: 'session:saved-1', time: '1h', title: 'Saved session' },
-    { bookmarked: false, current: false, id: 'Older chat', time: '2h', title: 'Older chat' },
+    { bookmarked: true, current: false, id: 'Newer chat', running: false, time: '5m', title: 'Newer chat' },
+    { bookmarked: false, current: false, id: 'session:saved-1', running: false, time: '1h', title: 'Saved session' },
+    { bookmarked: false, current: false, id: 'Older chat', running: false, time: '2h', title: 'Older chat' },
   ])
 })
 
-test('lists at most the newest five sessions', () => {
-  const saved = Array.from({ length: 8 }, (_, index) => savedSession(`saved-${index}`, `Session ${index}`, now - index * minuteMs))
+test('lists at most the newest three sessions', () => {
+  const saved = Array.from({ length: 6 }, (_, index) => savedSession(`saved-${index}`, `Session ${index}`, now - index * minuteMs))
 
   const items = getRecentSessions([], emptyChat, now, saved)
 
-  expect(maximumRecentSessions).toBe(5)
-  expect(items.map((item) => item.title)).toEqual(['Session 0', 'Session 1', 'Session 2', 'Session 3', 'Session 4'])
-  expect(getRecentSessions([], emptyChat, now, saved, 3)).toHaveLength(3)
+  expect(maximumRecentSessions).toBe(3)
+  expect(items.map((item) => item.title)).toEqual(['Session 0', 'Session 1', 'Session 2'])
+  expect(getRecentSessions([], emptyChat, now, saved, 5)).toHaveLength(5)
 })
 
 test('lists a saved session once when a chat of the view continues it', () => {

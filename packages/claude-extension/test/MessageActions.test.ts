@@ -2,7 +2,8 @@ import { expect, test } from '@jest/globals'
 import type { ClaudeEntry } from '../src/parts/ClaudeTypes/ClaudeTypes.ts'
 import { getForkSource } from '../src/parts/GetForkSource/GetForkSource.ts'
 import { isMessageActionEnabled } from '../src/parts/IsMessageActionEnabled/IsMessageActionEnabled.ts'
-import { moveMessageMenuSelection } from '../src/parts/MoveMessageMenuSelection/MoveMessageMenuSelection.ts'
+import { closedMessageMenu, messageActions, messageActionsTitle } from '../src/parts/MessageActions/MessageActions.ts'
+import { getMessageMenuSelectedIndex, moveMessageMenuSelection } from '../src/parts/MoveMessageMenuSelection/MoveMessageMenuSelection.ts'
 
 const createTurn = (id: string, ids: Partial<Pick<ClaudeEntry, 'messageId' | 'promptId' | 'sessionId'>>): ClaudeEntry => ({
   blocks: [],
@@ -62,4 +63,23 @@ test('moves the highlighted message action in a loop', () => {
   expect(moveMessageMenuSelection(0, 1)).toBe(1)
   expect(moveMessageMenuSelection(2, 1)).toBe(0)
   expect(moveMessageMenuSelection(0, -1)).toBe(2)
+})
+
+test('highlights the first message action with Down and the last with Up when none is highlighted', () => {
+  expect(closedMessageMenu.selectedIndex).toBe(-1)
+  expect(moveMessageMenuSelection(closedMessageMenu.selectedIndex, 1)).toBe(0)
+  expect(moveMessageMenuSelection(closedMessageMenu.selectedIndex, -1)).toBe(2)
+})
+
+test('treats an out of range highlight as no highlight', () => {
+  expect(getMessageMenuSelectedIndex(-1)).toBe(-1)
+  expect(getMessageMenuSelectedIndex(3)).toBe(-1)
+  expect(getMessageMenuSelectedIndex(1.5)).toBe(-1)
+  expect(getMessageMenuSelectedIndex(1)).toBe(1)
+  expect(moveMessageMenuSelection(5, 1)).toBe(0)
+})
+
+test('puts a separator before the rewind action only', () => {
+  expect(messageActions.map((action) => Boolean(action.separatorBefore))).toEqual([false, true, false])
+  expect(messageActionsTitle).toBe('Fork or rewind')
 })
