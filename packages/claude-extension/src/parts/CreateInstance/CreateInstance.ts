@@ -30,6 +30,7 @@ import type {
 import { addAttachment } from '../AddAttachment/AddAttachment.ts'
 import { addAttachments } from '../AddAttachments/AddAttachments.ts'
 import { addChat } from '../AddChat/AddChat.ts'
+import { addClosedChatId } from '../AddClosedChatId/AddClosedChatId.ts'
 import { addPromptHistoryEntry } from '../AddPromptHistoryEntry/AddPromptHistoryEntry.ts'
 import { applyChatSnapshot } from '../ApplyChatSnapshot/ApplyChatSnapshot.ts'
 import { applyMentionCompletion } from '../ApplyMentionCompletion/ApplyMentionCompletion.ts'
@@ -75,9 +76,11 @@ import { formatFileReference } from '../FormatFileReference/FormatFileReference.
 import { getActiveContextFile } from '../GetActiveContextFile/GetActiveContextFile.ts'
 import { getActiveEditorSelections } from '../GetActiveEditorSelections/GetActiveEditorSelections.ts'
 import { getActiveEditorUri } from '../GetActiveEditorUri/GetActiveEditorUri.ts'
+import { getAdjacentChatId } from '../GetAdjacentChatId/GetAdjacentChatId.ts'
 import { getBashCopyText } from '../GetBashCopyText/GetBashCopyText.ts'
 import { getClaudeSettings } from '../GetClaudeSettings/GetClaudeSettings.ts'
 import { getCliResolvedModels } from '../GetCliResolvedModels/GetCliResolvedModels.ts'
+import { getClosedChatToReopen } from '../GetClosedChatToReopen/GetClosedChatToReopen.ts'
 import { codeBlockCopyPrefix } from '../GetCodeBlockCopyName/GetCodeBlockCopyName.ts'
 import { getCodeBlockCopyText } from '../GetCodeBlockCopyText/GetCodeBlockCopyText.ts'
 import { getDialogKeyContext } from '../GetDialogKeyContext/GetDialogKeyContext.ts'
@@ -373,6 +376,9 @@ export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
   readonly moveSlashEffort: (delta: number) => void
   readonly moveSlashSelection: (delta: number) => void
   readonly newChat: () => Promise<void>
+  // Next Session (1) and Previous Session (-1) open the next or previous chat
+  // of the session history.
+  readonly openAdjacentChat: (delta: number) => Promise<void>
   readonly openChat: (id: string) => Promise<void>
   // Writes the failure of an entry to the Claude output channel and shows it.
   readonly openErrorLogs: (entryId: string) => Promise<void>
@@ -388,6 +394,8 @@ export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
   readonly renderFocus: (oldContext: Readonly<Record<string, boolean>>, newContext: Readonly<Record<string, boolean>>) => string
   readonly renderScrollPosition: () => readonly [] | readonly [string, number]
   readonly renderSelections: () => readonly ViewSelection[]
+  // Reopen Closed Session opens the chat that another chat replaced last.
+  readonly reopenClosedChat: () => Promise<void>
   readonly reset: () => Promise<void>
   readonly retryEntry: (entryId: string) => Promise<void>
   readonly runMessageAction: (action: MessageActionId, entryId: string) => Promise<void>
@@ -759,6 +767,9 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
   // Incremented for each sign-in, so that only the latest one waits.
   let signInRequest = 0
   let newChatFocusToggle = false
+  // The ids of the chats that another chat replaced in the view, closed last
+  // at the end, for Reopen Closed Session.
+  let closedChatIds: readonly string[] = []
   // The text field of an Other option that gets the focus when it is chosen.
   let questionInputFocusToggle = false
   let questionInputSelector = ''
@@ -1888,12 +1899,15 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
   }
 
   // Moves the open chat into the session history and returns the history.
+  // Another chat replaces it in the view, so Reopen Closed Session can open
+  // it again. Empty chats are not kept.
   const archiveCurrentChat = (): ClaudeViewState['history'] => {
     const chat = getCurrentChat(state)
-    return addChat(state.history, {
-      ...chat,
-      id: chat.id || createChatId(state.history.map((item) => item.id)),
-    })
+    const id = chat.id || createChatId(state.history.map((item) => item.id))
+    if (chat.entries.length > 0) {
+      closedChatIds = addClosedChatId(closedChatIds, id)
+    }
+    return addChat(state.history, { ...chat, id })
   }
 
   // Like the Claude Code VS Code extension, the Claude CLI process of a chat
@@ -3887,6 +3901,12 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       // started outside of the view meanwhile.
       void loadSessions()
     },
+    async openAdjacentChat(delta: number): Promise<void> {
+      const id = getAdjacentChatId(state.history, getCurrentChat(state), delta)
+      if (id) {
+        await instance.openChat(id)
+      }
+    },
     async openChat(id: string): Promise<void> {
       if (id === currentChatId || id === state.chatId) {
         state.historyVisible = false
@@ -3902,6 +3922,8 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       if (!chat || state.starting) {
         return
       }
+      // The chat is open again, so Reopen Closed Session skips it.
+      closedChatIds = closedChatIds.filter((item) => item !== id)
       // A running turn of the open chat keeps running, see showChat. A
       // follow-up prompt resumes the Claude session of the chat.
       showChat(
@@ -4047,6 +4069,12 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       promptCaret = -1
       return [{ end: caret, name: promptFieldName, start: caret }]
     },
+    async reopenClosedChat(): Promise<void> {
+      const id = getClosedChatToReopen(closedChatIds, state.history, state.chatId)
+      if (id) {
+        await instance.openChat(id)
+      }
+    },
     // Forgets all chats, for example when tests use new mock data.
     async reset(): Promise<void> {
       followedRunId = ''
@@ -4065,6 +4093,8 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       pendingStart = undefined
       startingComposerPrompt = ''
       commandsLoad = 'idle'
+      // The history starts empty, so its chat ids are used again.
+      closedChatIds = []
       await loadSettings()
       // Starting a new chat keeps the chosen mode, like the Modes picker of
       // the Claude Code VS Code extension.
@@ -4230,6 +4260,8 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       requestRerender()
     },
     setComponentState(newState: Readonly<ClaudeViewState>): void {
+      // The ids of closed chats belong to the replaced history.
+      closedChatIds = []
       // A saved login state can be stale, so keep the current one and read it
       // again. Saved state from before the Modes picker lacks its fields.
       state = {
