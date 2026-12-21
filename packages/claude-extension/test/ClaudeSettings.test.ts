@@ -14,8 +14,10 @@ test('uses the defaults of the Claude Code VS Code extension', () => {
     initialPermissionMode: '',
     pinPrompt: true,
     respectGitIgnore: true,
+    scrollToBottomOnSend: true,
     showMessageTimestamps: true,
     spinnerVerbs: [],
+    transcriptWidth: 'wide',
     useCtrlEnterToSend: false,
   })
   expect(parseClaudeSettings({})).toEqual(defaultSettings)
@@ -39,7 +41,9 @@ test('reads valid values and ignores invalid ones', () => {
       initialPermissionMode: 'plan',
       pinPrompt: false,
       respectGitIgnore: false,
+      scrollToBottomOnSend: false,
       showMessageTimestamps: false,
+      transcriptWidth: 600,
       useCtrlEnterToSend: true,
     }),
   ).toEqual({
@@ -51,7 +55,9 @@ test('reads valid values and ignores invalid ones', () => {
     initialPermissionMode: 'plan',
     pinPrompt: false,
     respectGitIgnore: false,
+    scrollToBottomOnSend: false,
     showMessageTimestamps: false,
+    transcriptWidth: '600px',
     useCtrlEnterToSend: true,
   })
   expect(
@@ -59,6 +65,8 @@ test('reads valid values and ignores invalid ones', () => {
       escapeStopsClaude: 'false',
       initialPermissionMode: 'bypassPermissions',
       pinPrompt: 0,
+      scrollToBottomOnSend: 'false',
+      transcriptWidth: 'abc',
     }),
   ).toEqual(defaultSettings)
 })
