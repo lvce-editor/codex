@@ -128,6 +128,8 @@
     "onCommand:claude.mentionMenu.selectPrevious",
     "onCommand:claude.slashMenu.accept",
     "onCommand:claude.slashMenu.close",
+    "onCommand:claude.slashMenu.decreaseEffort",
+    "onCommand:claude.slashMenu.increaseEffort",
     "onCommand:claude.slashMenu.selectNext",
     "onCommand:claude.slashMenu.selectPrevious",
     "onCommand:claude.stop",
@@ -333,6 +335,14 @@
       "label": "Claude Code: Close Slash Commands"
     },
     {
+      "id": "claude.slashMenu.decreaseEffort",
+      "label": "Claude Code: Lower the Effort in the Slash Commands"
+    },
+    {
+      "id": "claude.slashMenu.increaseEffort",
+      "label": "Claude Code: Raise the Effort in the Slash Commands"
+    },
+    {
       "id": "claude.slashMenu.selectNext",
       "label": "Claude Code: Select Next Slash Command"
     },
@@ -484,6 +494,16 @@
       "key": "Escape",
       "command": "claude.mentionMenu.close",
       "when": "claude.mentionMenuFocus"
+    },
+    {
+      "key": "RightArrow",
+      "command": "claude.slashMenu.increaseEffort",
+      "when": "claude.slashMenuEffortFocus"
+    },
+    {
+      "key": "LeftArrow",
+      "command": "claude.slashMenu.decreaseEffort",
+      "when": "claude.slashMenuEffortFocus"
     },
     {
       "key": "DownArrow",
