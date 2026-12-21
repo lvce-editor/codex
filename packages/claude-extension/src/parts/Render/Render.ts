@@ -48,6 +48,7 @@ import { getActiveContextFile } from '../GetActiveContextFile/GetActiveContextFi
 import { getAddMenuItemId } from '../GetAddMenuItemId/GetAddMenuItemId.ts'
 import { getAddMenuSelectedIndex } from '../GetAddMenuSelectedIndex/GetAddMenuSelectedIndex.ts'
 import { getAnswerElementId } from '../GetAnswerElementId/GetAnswerElementId.ts'
+import { getBashCopyText } from '../GetBashCopyText/GetBashCopyText.ts'
 import { getChangedLines, getChangedLinesTitle, type ChangedLines } from '../GetChangedLines/GetChangedLines.ts'
 import { getFullChatTitle } from '../GetChatTitle/GetChatTitle.ts'
 import { getCodeBlockCopyName } from '../GetCodeBlockCopyName/GetCodeBlockCopyName.ts'
@@ -115,6 +116,7 @@ import { permissionMenuTitle, type PermissionMenuState } from '../PermissionMode
 import { renderAccount } from '../RenderAccount/RenderAccount.ts'
 import { renderActiveFileChip } from '../RenderActiveFileChip/RenderActiveFileChip.ts'
 import { renderAddMenuItem } from '../RenderAddMenuItem/RenderAddMenuItem.ts'
+import { renderBashCopyButton } from '../RenderBashCopyButton/RenderBashCopyButton.ts'
 import { renderCompactBoundary } from '../RenderCompactBoundary/RenderCompactBoundary.ts'
 import { renderComposerAttachments } from '../RenderComposerAttachments/RenderComposerAttachments.ts'
 import { renderContextPill } from '../RenderContextPill/RenderContextPill.ts'
@@ -880,10 +882,12 @@ export const renderToolCall = (
   if (webCard) {
     return webCard
   }
-  // A Bash call with a description shows its command below the header.
+  // A Bash call with a description shows its command below the header. A
+  // Bash call has a button that copies its whole command.
   const detail = getToolDetail(block.name, block.input)
+  const copyButton = getBashCopyText(block.name, block.input) ? [renderBashCopyButton(block.id)] : []
   return div(className, [
-    div('ClaudeToolHeader', [toolName, ...renderToolBadge(block, status), ...renderToolSummary(block, summary)]),
+    div('ClaudeToolHeader', [toolName, ...renderToolBadge(block, status), ...renderToolSummary(block, summary), ...copyButton]),
     ...(detail ? [div('ClaudeToolDetail', [textNode(detail)])] : []),
     ...renderToolResultOf(block, expandedTools),
   ])
