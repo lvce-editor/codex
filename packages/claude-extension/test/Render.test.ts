@@ -4,6 +4,7 @@ import { expect, test } from '@jest/globals'
 import { VirtualDomElements } from '@lvce-editor/virtual-dom-worker'
 import type { ClaudeEntry } from '../src/parts/ClaudeTypes/ClaudeTypes.ts'
 import type { ClaudeViewState } from '../src/parts/Render/Render.ts'
+import { openedAddMenu } from '../src/parts/Attachments/Attachments.ts'
 import { formatDateLabel } from '../src/parts/FormatDateLabel/FormatDateLabel.ts'
 import { createInitialState } from '../src/parts/InitialState/InitialState.ts'
 import { createPermissionCard } from '../src/parts/PermissionCard/PermissionCard.ts'
@@ -452,7 +453,8 @@ test('renders the Modes menu with the highlighted and checked items', () => {
 
   expect(findByClass(state, 'ClaudePermissionMenu')).toEqual([expect.objectContaining({ ariaLabel: 'Mode', role: 'menu' })])
   expect(findByClass(state, 'ClaudePermissionMenuTitle')).toHaveLength(1)
-  expect(getTexts(state)).toEqual(expect.arrayContaining(['Mode', '⇧', ' + ', 'tab', ' to switch', 'Manual', 'Accept edits', 'Plan', 'Auto']))
+  expect(getTexts(state)).toEqual(expect.arrayContaining(['Mode', 'Shift', 'Tab', 'to switch', 'Manual', 'Accept edits', 'Plan', 'Auto']))
+  expect(findByClass(state, 'ClaudePermissionMenuHint')).toEqual([expect.objectContaining({ ariaLabel: 'Shift+Tab to switch' })])
   expect(findByClass(state, 'ClaudeKey')).toEqual([
     expect.objectContaining({ type: VirtualDomElements.Kbd }),
     expect.objectContaining({ type: VirtualDomElements.Kbd }),
@@ -658,6 +660,9 @@ test('renders the add button, its menu and attached files', () => {
     expect.objectContaining({ name: 'addMenu:mentionFile', role: 'menuitem' }),
   ])
   expect(findByClass(open, 'ClaudeAddMenuItemSelected')).toEqual([expect.objectContaining({ name: 'addMenu:mentionFile' })])
+  // Each item has a secondary text that says where the file comes from.
+  expect(findByClass(open, 'ClaudeAddMenuItemDescription')).toHaveLength(2)
+  expect(getTexts(open)).toEqual(expect.arrayContaining(['Attach file', 'From your computer', 'Mention file', 'From this project']))
   expect(findByClass(open, 'ClaudeAddButton')[0]).toEqual(expect.objectContaining({ ariaExpanded: true }))
   expect(findByClass(open, 'ClaudeAttachmentLabel')).toEqual([
     expect.objectContaining({ title: 'src/main.ts' }),
@@ -674,6 +679,15 @@ test('renders the add button, its menu and attached files', () => {
     }),
   ])
   expect(getTexts(open)).toEqual(expect.arrayContaining(['Attach file', 'Mention file', 'main.ts']))
+})
+
+test('renders the opened add menu without a highlighted item', () => {
+  const state: ClaudeViewState = { ...createInitialState(), addMenu: openedAddMenu }
+  const menu = findByClass(state, 'ClaudeAddMenu')
+  expect(menu).toHaveLength(1)
+  expect(menu[0]).not.toHaveProperty('ariaActivedescendant')
+  expect(findByClass(state, 'ClaudeAddMenuItem')).toHaveLength(2)
+  expect(findByClass(state, 'ClaudeAddMenuItemSelected')).toHaveLength(0)
 })
 
 test('highlights the add button while its file picker is open', () => {
