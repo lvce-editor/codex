@@ -1608,6 +1608,29 @@ H4 (H4 to H6 are the size of body text) and are brighter than body text. */
   vertical-align: super;
 }
 
+/* A reference links to its note and the note links back to it; a click
+scrolls the transcript, it does not navigate. */
+.ClaudeFootnoteLink,
+.ClaudeFootnoteBackLink {
+  color: var(--TextLinkForeground, #3794ff);
+  cursor: pointer;
+}
+
+.ClaudeFootnoteLink:hover,
+.ClaudeFootnoteBackLink:hover {
+  text-decoration: underline;
+}
+
+.ClaudeFootnoteBackLink {
+  margin-left: 4px;
+}
+
+/* The reference and the note get the focus from a click, which shows no focus ring. */
+.ClaudeFootnoteLink:focus:not(:focus-visible),
+.ClaudeFootnotesList li:focus:not(:focus-visible) {
+  outline: none;
+}
+
 .ClaudeMarkdownLink {
   color: var(--TextLinkForeground, #3794ff);
   cursor: pointer;

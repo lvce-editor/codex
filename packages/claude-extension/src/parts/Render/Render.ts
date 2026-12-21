@@ -36,6 +36,7 @@ import { modelMenuTitle, type ModelMenuState, type ResolvedModels } from '../Cla
 import { div } from '../Div/Div.ts'
 import { element } from '../Element/Element.ts'
 import { flatten } from '../Flatten/Flatten.ts'
+import { getFootnoteIdPrefix } from '../FootnoteIds/FootnoteIds.ts'
 import { formatDuration } from '../FormatDuration/FormatDuration.ts'
 import { formatEntryTime } from '../FormatEntryTime/FormatEntryTime.ts'
 import { getAccountNotice } from '../GetAccountNotice/GetAccountNotice.ts'
@@ -806,6 +807,7 @@ export const renderAgentCard = (
   thinkingKeys: ThinkingKeys = noThinkingKeys,
   cwd = '',
   pendingToolIds: readonly string[] = [],
+  footnoteIds: BlockFootnoteIds = noFootnoteIds,
 ): TreeNode => {
   const status = getToolStatus(block, entryStatus)
   const expanded = expandedTools.includes(block.id)
@@ -840,7 +842,7 @@ export const renderAgentCard = (
               div(
                 'ClaudeAgentChildren',
                 children.map((child) =>
-                  renderTimelineNode(child, entryStatus, expandedTools, highlighter, copyNames, thinkingKeys, cwd, pendingToolIds),
+                  renderTimelineNode(child, entryStatus, expandedTools, highlighter, copyNames, thinkingKeys, cwd, pendingToolIds, footnoteIds),
                 ),
               ),
             ]
@@ -864,6 +866,12 @@ type BlockCopyNames = (block: Readonly<OutputBlock>) => CodeBlockCopyName | unde
 
 const noCopyNames: BlockCopyNames = () => undefined
 
+// The start of the element ids of the footnotes of a text block of the
+// response, see getFootnoteIdPrefix. Empty when its footnotes are not linked.
+type BlockFootnoteIds = (block: Readonly<OutputBlock>) => string
+
+const noFootnoteIds: BlockFootnoteIds = () => ''
+
 // The key that the expanded state of a thinking row or of the summary of a
 // compaction is saved under.
 type ThinkingKeys = (block: Readonly<OutputBlock>) => string
@@ -879,6 +887,7 @@ export const renderBlock = (
   thinkingKeys: ThinkingKeys = noThinkingKeys,
   cwd = '',
   pendingToolIds: readonly string[] = [],
+  footnoteIds: BlockFootnoteIds = noFootnoteIds,
 ): TreeNode => {
   if (block.type === 'tool') {
     return renderToolCall(block, entryStatus, expandedTools, cwd, pendingToolIds)
@@ -892,7 +901,7 @@ export const renderBlock = (
     return renderCompactBoundary(block, getToggleToolName(key), expandedTools.includes(key))
   }
   // Plain text has no bullet, unlike a tool call (see ClaudeTimelineItem).
-  return div('ClaudeAssistantText', renderMarkdown(block.text, highlighter, copyNames(block)))
+  return div('ClaudeAssistantText', renderMarkdown(block.text, highlighter, copyNames(block), footnoteIds(block)))
 }
 
 export const renderTimelineNode = (
@@ -904,11 +913,23 @@ export const renderTimelineNode = (
   thinkingKeys: ThinkingKeys = noThinkingKeys,
   cwd = '',
   pendingToolIds: readonly string[] = [],
+  footnoteIds: BlockFootnoteIds = noFootnoteIds,
 ): TreeNode => {
   if (node.block.type === 'tool' && isAgentCard(node)) {
-    return renderAgentCard(node.block, node.children, entryStatus, expandedTools, highlighter, copyNames, thinkingKeys, cwd, pendingToolIds)
+    return renderAgentCard(
+      node.block,
+      node.children,
+      entryStatus,
+      expandedTools,
+      highlighter,
+      copyNames,
+      thinkingKeys,
+      cwd,
+      pendingToolIds,
+      footnoteIds,
+    )
   }
-  return renderBlock(node.block, entryStatus, expandedTools, highlighter, copyNames, thinkingKeys, cwd, pendingToolIds)
+  return renderBlock(node.block, entryStatus, expandedTools, highlighter, copyNames, thinkingKeys, cwd, pendingToolIds, footnoteIds)
 }
 
 export const renderTimeline = (
@@ -932,13 +953,18 @@ export const renderTimeline = (
   }
   // A thinking row is keyed like the copy buttons, by its turn and position,
   // and so is a compaction.
+  // The footnotes of a text block are keyed the same way, so that the ids of
+  // two answers with a [^1] each differ.
+  const footnoteIds: BlockFootnoteIds = (block) => getFootnoteIdPrefix(entry.id, entry.blocks.indexOf(block))
   const thinkingKeys: ThinkingKeys = (block) =>
     block.type === 'compact' ? getCompactKey(entry.id, entry.blocks.indexOf(block)) : getThinkingKey(entry.id, entry.blocks.indexOf(block))
   const nodes = groupBlocks(blocks)
   return [
     div(
       'ClaudeTimeline',
-      nodes.map((node) => renderTimelineNode(node, entry.status, expandedTools, highlighter, copyNames, thinkingKeys, cwd, pendingToolIds)),
+      nodes.map((node) =>
+        renderTimelineNode(node, entry.status, expandedTools, highlighter, copyNames, thinkingKeys, cwd, pendingToolIds, footnoteIds),
+      ),
       // Focus Last Message focuses the answer, see getLastMessageSelector.
       id ? { id, tabIndex: -1 } : {},
     ),
