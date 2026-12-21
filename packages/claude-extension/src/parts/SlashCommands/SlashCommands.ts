@@ -222,6 +222,10 @@ export const reportProblemUrl = 'https://github.com/lvce-editor/codex/issues/new
 
 export const slashMenuTitle = 'Commands'
 
+// The single row of the / menu when no command matches the typed query, like
+// in the Claude Code VS Code extension.
+export const slashNoMatchText = 'No matching commands'
+
 /**
 The prefix of the ids of the commands of the Claude CLI in the / menu, such
 as `cli:compact`.

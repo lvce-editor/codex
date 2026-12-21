@@ -3267,6 +3267,22 @@ extension. */
   flex-shrink: 0;
 }
 
+/* Like in the Claude Code VS Code extension, the highlighted item shows its
+whole description over several lines; the other items truncate it. */
+.ClaudeSlashItemSelected .ClaudeSlashItemDescription {
+  overflow: visible;
+  overflow-wrap: anywhere;
+  text-overflow: clip;
+  white-space: normal;
+}
+
+/* The single row of the menu when no command matches the typed query. */
+.ClaudeSlashNoMatch {
+  cursor: default;
+  font-size: 12px;
+  padding: 5px 10px;
+}
+
 .ClaudeMentionMenu {
   background: var(--MenuBackground, #252526);
   border: 1px solid var(--InputBorder, #3c3c3c);

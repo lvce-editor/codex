@@ -2752,6 +2752,13 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       }
 
       const items = getSlashMenuItems(state)
+      // With the "No matching commands" row, Enter sends the typed text, such
+      // as /xyz, to the CLI.
+      if (items.length === 0) {
+        state.slashMenu = { ...closedSlashMenu, dismissedPrompt: state.prompt }
+        await instance.submit()
+        return
+      }
       const item = items[getSlashSelectedIndex(state.slashMenu.selectedIndex, items.length)]
       // Enter never runs a command that only matches the typed text with its
       // description, such as a skill that mentions "cost" for /cost: the
