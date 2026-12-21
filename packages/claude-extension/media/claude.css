@@ -1522,6 +1522,12 @@ prompt or an answer. */
   overflow-x: auto;
 }
 
+.ClaudeMarkdownRule {
+  border: 0;
+  border-top: 1px solid var(--BorderColor, rgba(255, 255, 255, 0.2));
+  margin: 8px 0;
+}
+
 .ClaudeMarkdownTable {
   background: var(--TextCodeBlockBackground, rgba(255, 255, 255, 0.05));
   border: 1px solid var(--ContrastBorder, transparent);
