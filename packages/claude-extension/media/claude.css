@@ -309,6 +309,10 @@ top and bottom edges. */
   white-space: nowrap;
 }
 
+.ClaudeHistoryItemMatch {
+  font-weight: 600;
+}
+
 .ClaudeHistoryItemBookmarked .ClaudeHistoryItemTitle::before {
   background: var(--ClaudeAccent, #c6613f);
   clip-path: path('M0 0H7V9L3.5 6.6L0 9Z');
