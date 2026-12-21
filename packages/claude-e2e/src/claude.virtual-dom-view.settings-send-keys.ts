@@ -35,6 +35,9 @@ export const test: Test = async ({ Command, expect, KeyBoard, Locator, Settings 
     await expect(input).toHaveValue('Not sent')
     // Had Enter sent the prompt above, it would be the second prompt.
     await setPrompt(Command, 'Second question')
+    // setPrompt is asynchronous: wait until the prompt has the new text, so that
+    // Control+Enter sends it and not the previous text.
+    await expect(input).toHaveValue('Second question')
     await KeyBoard.press('Control+Enter')
     await expect(secondStatus).toHaveText('')
     await expect(statuses).toHaveCount(2)

@@ -5,6 +5,8 @@ import type { ClaudeViewState } from '../src/parts/Render/Render.ts'
 import { getLoginMethod, getMcpServersSummary, getStatusModel, getStatusSections } from '../src/parts/GetStatusSections/GetStatusSections.ts'
 import { createInitialState } from '../src/parts/InitialState/InitialState.ts'
 import { render } from '../src/parts/Render/Render.ts'
+import { renderClosedDialog } from '../src/parts/RenderDialog/RenderDialog.ts'
+import { renderStatusPanel } from '../src/parts/RenderStatusPanel/RenderStatusPanel.ts'
 import { closedStatusPanel } from '../src/parts/StatusPanel/StatusPanel.ts'
 
 const account: AccountStatus = {
@@ -72,7 +74,7 @@ test('lists the session and environment like the Claude Code VS Code extension',
     {
       rows: [
         ['Model', 'claude-opus-5-5'],
-        ['Permission mode', 'Manual'],
+        ['Permission mode', 'Auto'],
         ['MCP servers', '2 connected'],
       ],
       title: 'Environment',
@@ -90,7 +92,7 @@ test('shows that the status of the CLI is loading until it arrives', () => {
   ])
   expect(sections[1].rows).toEqual([
     ['Model', 'Default'],
-    ['Permission mode', 'Manual'],
+    ['Permission mode', 'Auto'],
     ['MCP servers', 'Loading…'],
   ])
   // Without a report, the rows of the CLI are left out after a failure.
@@ -131,7 +133,7 @@ test('summarizes the MCP servers by status', () => {
 
 test('renders no Status panel while it is closed', () => {
   expect(findByClass(createInitialState(), 'ClaudeStatusPanel')).toHaveLength(0)
-  expect(findByClass(createInitialState(), 'ClaudeStatusOverlayHidden')).toHaveLength(1)
+  expect(renderStatusPanel({ ...input, panel: closedStatusPanel })).toEqual(renderClosedDialog())
 })
 
 test('renders the Status panel as a dialog', () => {

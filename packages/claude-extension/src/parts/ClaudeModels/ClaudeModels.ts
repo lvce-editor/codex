@@ -1,4 +1,4 @@
-// cspell:ignore xhigh
+// cspell:ignore xhigh ultracode
 
 /**
 The model choices of the Model menu. Each value is a model alias of the Claude
@@ -18,11 +18,12 @@ export interface ClaudeEffort {
   readonly value: string
 }
 
-export type ModelMenuGroup = 'effort' | 'model'
+export type ModelMenuGroup = 'effort' | 'model' | 'ultracode'
 
 export interface ModelMenuItem {
   readonly checked: boolean
-  // Shown below the label of a model, or an empty string for effort levels.
+  // Shown below the label of a model, or an empty string for effort levels and
+  // the Ultracode switch.
   readonly description: string
   readonly group: ModelMenuGroup
   readonly label: string
@@ -30,8 +31,9 @@ export interface ModelMenuItem {
 }
 
 /**
-The models that the init events of the Claude CLI reported, such as
-`claude-opus-5-5`, by the model choice that the prompt was sent with. The
+The models that the Claude CLI resolved the model choices to, such as
+`claude-opus-5-5`. A prompt reports the model of its choice in its init event,
+and the initialize response names the models before the first prompt. The
 empty key is the default model of the CLI.
 */
 export type ResolvedModels = Readonly<Partial<Record<string, string>>>
@@ -61,6 +63,10 @@ export const claudeEfforts: readonly ClaudeEffort[] = [
 ]
 
 export const modelMenuTitle = 'Model'
+
+// The Ultracode switch below the effort levels, like the switch of the Claude
+// Code VS Code extension. It is on for a prompt when the CLI setting is on.
+export const ultracodeLabel = 'Ultracode'
 
 export const closedModelMenu: ModelMenuState = {
   selectedIndex: 0,

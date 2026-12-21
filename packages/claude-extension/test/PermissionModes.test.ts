@@ -27,24 +27,24 @@ test('describes each mode like the Mode menu of the Claude Code extension', () =
   ])
 })
 
-test('falls back to Manual when no mode was chosen', () => {
-  expect(getCurrentPermissionModeId('')).toBe('manual')
-  expect(getPermissionLabel('')).toBe('Manual')
-  expect(getPermissionCliValue('')).toBeUndefined()
-  expect(getInitialPermissionIndex('')).toBe(0)
+test('falls back to Auto when no mode was chosen', () => {
+  expect(getCurrentPermissionModeId('')).toBe('auto')
+  expect(getPermissionLabel('')).toBe('Auto')
+  expect(getPermissionCliValue('')).toBe('auto')
+  expect(getPermissionCliValue('unknown')).toBe('auto')
+  expect(getInitialPermissionIndex('')).toBe(3)
 })
 
 test('sends the chosen mode to the CLI', () => {
   expect(getPermissionLabel('plan')).toBe('Plan')
   expect(getPermissionCliValue('plan')).toBe('plan')
   expect(getPermissionCliValue('manual')).toBe('default')
-  expect(getPermissionCliValue('unknown')).toBeUndefined()
 })
 
 test('checks the chosen mode in the menu', () => {
   const items = getPermissionMenuItems('auto')
   expect(items.filter((item) => item.checked).map((item) => item.id)).toEqual(['auto'])
-  expect(getPermissionMenuItems('')[0]?.checked).toBe(true)
+  expect(getPermissionMenuItems('')[3]?.checked).toBe(true)
 })
 
 test('opens the menu on the chosen mode', () => {
@@ -60,7 +60,7 @@ test('wraps the highlight around at both ends', () => {
 })
 
 test('cycles through the modes for Shift+Tab', () => {
-  expect(getNextPermissionModeId('')).toBe('acceptEdits')
+  expect(getNextPermissionModeId('')).toBe('manual')
   expect(getNextPermissionModeId('auto')).toBe('manual')
   expect(getNextPermissionModeId('plan')).toBe('auto')
 })

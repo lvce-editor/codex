@@ -5,8 +5,8 @@ import { spawn } from 'node:child_process'
 import { afterEach, test } from 'node:test'
 import type { ExecutableResolution, MockClaudeData } from '../src/parts/ClaudeTypes/ClaudeTypes.ts'
 import { ClaudeRunner } from '../src/claudeClient.ts'
-import { getMcpStatusRequest } from '../src/parts/GetMcpStatusRequest/GetMcpStatusRequest.ts'
-import { getMockControlRequestOutput } from '../src/parts/GetMockCommandsOutput/GetMockCommandsOutput.ts'
+import { getMockMcpOutput } from '../src/parts/GetMockMcpOutput/GetMockMcpOutput.ts'
+import { getStatusMcpRequest } from '../src/parts/GetStatusRequest/GetStatusRequest.ts'
 import { getControlResult, parseInitializeStatus, parseMcpStatus } from '../src/parts/GetStatusResponse/GetStatusResponse.ts'
 import { MockClaudeRunner } from '../src/parts/MockClaudeRunner/MockClaudeRunner.ts'
 
@@ -218,11 +218,11 @@ createInterface({ input: process.stdin }).on('line', (line) => {
 
 void test('the mock CLI answers the status requests like the Claude CLI', async () => {
   const data: MockClaudeData = {
-    defaultModel: 'claude-opus-5-5',
     mcpServers: [
       { name: 'github', status: 'connected' },
       { name: 'slack', status: 'failed' },
     ],
+    models: [{ resolvedModel: 'claude-opus-5-5', value: 'default' }],
     version: '2.1.353',
   }
   const expected = {
@@ -237,8 +237,8 @@ void test('the mock CLI answers the status requests like the Claude CLI', async 
   assert.deepEqual(await createProcessRunner(data).getStatus({ cwd: '' }), expected)
   assert.deepEqual(await new MockClaudeRunner(data).getStatus(), expected)
   assert.deepEqual(await createProcessRunner({}).getStatus({ cwd: '' }), { error: '', mcpServers: [], models: [], version: '' })
-  assert.equal(getMockControlRequestOutput(data, 'not json'), undefined)
-  assert.match(getMockControlRequestOutput(data, getMcpStatusRequest('a')) || '', slackRegex)
+  assert.equal(getMockMcpOutput(data, 'not json'), undefined)
+  assert.match(getMockMcpOutput(data, getStatusMcpRequest('a')) || '', slackRegex)
   const missingReport = await new MockClaudeRunner({ notInstalled: true }).getStatus()
   assert.match(missingReport.error, missingCliRegex)
 })

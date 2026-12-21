@@ -16,7 +16,7 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   const menu = Locator('.ClaudeSlashMenu')
   const items = Locator('.ClaudeSlashItem')
   const sections = Locator('.ClaudeSlashSection')
-  const lastSection = sections.nth(6)
+  const lastSection = sections.nth(7)
   const compact = Locator('[name="slash:cli:compact"]')
   const compactLabel = compact.locator('.ClaudeSlashItemLabel')
   const compactDescription = compact.locator('.ClaudeSlashItemDescription')
@@ -28,15 +28,15 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   await focusPrompt(Command)
   await setPrompt(Command, '/')
   await expect(menu).toBeVisible()
-  await expect(items).toHaveCount(19)
-  await expect(sections).toHaveCount(7)
+  await expect(items).toHaveCount(27)
+  await expect(sections).toHaveCount(8)
   await expect(lastSection).toHaveText('Slash commands')
   await expect(compactLabel).toHaveText('/compact')
   await expect(compactDescription).toHaveText('Free up context by summarizing the conversation so far')
   await expect(reviewDescription).toHaveText('Review a pull request')
 
-  // Typing filters the commands of the CLI too.
+  // Typing filters the commands of the CLI too, and the command comes first.
   await setPrompt(Command, '/ini')
-  await expect(items).toHaveCount(1)
+  await expect(items).toHaveCount(3)
   await expect(selected).toHaveText('/init')
 }

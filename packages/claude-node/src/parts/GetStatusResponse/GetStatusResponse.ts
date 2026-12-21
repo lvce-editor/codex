@@ -1,9 +1,8 @@
-import type { McpServerStatus, StatusModel, StatusReport } from '../ClaudeTypes/ClaudeTypes.ts'
+import type { McpServer, McpServerStatus, StatusModel, StatusReport } from '../ClaudeTypes/ClaudeTypes.ts'
 import type { JsonRecord } from '../StreamJsonParser/StreamJsonParser.ts'
 import { getString } from '../GetString/GetString.ts'
+import { parseMcpServers } from '../ParseMcpServers/ParseMcpServers.ts'
 import { isRecord } from '../StreamJsonParser/StreamJsonParser.ts'
-
-export const maximumMcpServers = 200
 
 export const maximumStatusModels = 50
 
@@ -64,26 +63,16 @@ export const parseInitializeStatus = (response: JsonRecord): Pick<StatusReport, 
   version: getString(response, 'claude_code_version'),
 })
 
-const toMcpServer = (server: unknown): McpServerStatus | undefined => {
-  if (!isRecord(server)) {
-    return undefined
-  }
-  const name = getString(server, 'name')
-  return name ? { name, status: getString(server, 'status') || 'unknown' } : undefined
-}
-
 /**
 Reads the MCP servers of the mcp_status control response, like
 `{ mcpServers: [{ name: 'github', status: 'connected' }], connectorsPending: true }`.
 */
 export const parseMcpStatus = (response: JsonRecord): McpStatus => {
-  const servers = Array.isArray(response.mcpServers)
-    ? response.mcpServers
-        .map(toMcpServer)
-        .filter((server) => server !== undefined)
-        .slice(0, maximumMcpServers)
-    : []
-  const pending = response.connectorsPending === true || servers.some((server) => server.status === 'pending')
+  const servers: readonly McpServerStatus[] = parseMcpServers(response.mcpServers).map((server: Readonly<McpServer>) => ({
+    name: server.name,
+    status: server.status || 'unknown',
+  }))
+  const pending = response.connectorsPending === true || servers.some((server: Readonly<McpServerStatus>) => server.status === 'pending')
   return { pending, servers }
 }
 

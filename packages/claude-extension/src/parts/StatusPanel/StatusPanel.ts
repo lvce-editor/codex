@@ -23,6 +23,8 @@ export const closedStatusPanel: StatusPanelState = {
 
 export const statusPanelTitle = 'Status'
 
+export const statusPanelCloseName = 'closeStatusPanel'
+
 export const statusPanelContextKey = 'claude.statusPanelFocus'
 
 export const statusPanelFocusSelector = '.ClaudeStatusPanel'

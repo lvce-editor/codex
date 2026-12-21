@@ -29,7 +29,7 @@ const getMenuIds = (prompt: string): readonly string[] => getSlashMenuItems({ ..
 
 test('groups the actions in the sections of the Claude Code VS Code extension', () => {
   const sections = [...new Set(slashCommands.map((command) => command.section))]
-  expect(sections).toEqual(['Context', 'Model', 'Mode', 'Customize', 'Settings', 'Support', 'Slash commands'])
+  expect(sections).toEqual(['Context', 'Session', 'Model', 'Customize', 'Settings', 'Account', 'Support', 'Slash commands'])
 })
 
 test('lists some actions only for a typed query', () => {
@@ -38,7 +38,13 @@ test('lists some actions only for a typed query', () => {
   expect(getMenuIds('/')).not.toContain('help')
   expect(getMenuIds('/new')).toEqual(['newChat'])
   expect(getMenuIds('/resume')).toEqual(['resumeSession'])
-  expect(getMenuIds('/help')).toEqual(['helpDocs', 'help'])
+  expect(getMenuIds('/help')).toEqual(['help', 'helpDocs'])
+})
+
+test('puts the action whose CLI command is the query first', () => {
+  expect(getMenuIds('/help')[0]).toBe('help')
+  expect(getMenuIds('/help')).toContain('helpDocs')
+  expect(getMenuIds('/docs')).toEqual(['helpDocs'])
 })
 
 test('runs an action for a prompt of a command of the CLI that it replaces', () => {
@@ -48,6 +54,9 @@ test('runs an action for a prompt of a command of the CLI that it replaces', () 
   expect(findPromptCommand('/export')?.id).toBe('exportSession')
   expect(findPromptCommand('/help')?.id).toBe('help')
   expect(findPromptCommand('/memory')?.id).toBe('instructions')
+  expect(findPromptCommand('/hooks')?.id).toBe('hooks')
+  expect(findPromptCommand('/mcp')?.id).toBe('mcpServers')
+  expect(findPromptCommand('/context')?.id).toBe('contextUsage')
   expect(findPromptCommand('/resume')?.id).toBe('resumeSession')
   expect(findPromptCommand('/compact')).toBeUndefined()
   expect(findPromptCommand('/copy')).toBeUndefined()
@@ -55,8 +64,32 @@ test('runs an action for a prompt of a command of the CLI that it replaces', () 
   expect(findPromptCommand('copy')).toBeUndefined()
 })
 
+test('runs an action for an alias of the command of the CLI that it replaces', () => {
+  const commands = [
+    { aliases: ['cost', 'stats'], argumentHint: '', description: '', name: 'usage', source: '' },
+    { aliases: ['reset', 'new'], argumentHint: '', description: '', name: 'clear', source: '' },
+    { aliases: ['summarize'], argumentHint: '', description: '', name: 'compact', source: '' },
+  ]
+  expect(findPromptCommand('/cost', commands)?.id).toBe('accountUsage')
+  expect(findPromptCommand('/stats', commands)?.id).toBe('accountUsage')
+  expect(findPromptCommand('/reset', commands)?.id).toBe('clear')
+  expect(findPromptCommand('/usage', commands)?.id).toBe('accountUsage')
+  // An alias of a command that no action replaces is sent to the CLI.
+  expect(findPromptCommand('/summarize', commands)).toBeUndefined()
+  expect(findPromptCommand('/cost now', commands)).toBeUndefined()
+  expect(findPromptCommand('cost', commands)).toBeUndefined()
+  // Without the commands of the CLI, its aliases are unknown.
+  expect(findPromptCommand('/cost')).toBeUndefined()
+})
+
 test('leaves out the commands of the CLI that an action replaces', () => {
-  const commands = ['export', 'help', 'memory', 'resume', 'compact'].map((name) => ({ argumentHint: '', description: '', name, source: '' }))
+  const commands = ['export', 'help', 'memory', 'resume', 'compact'].map((name) => ({
+    aliases: [],
+    argumentHint: '',
+    description: '',
+    name,
+    source: '',
+  }))
   expect(getCliMenuItems(commands, '').map((item) => item.id)).toEqual(['cli:compact'])
 })
 

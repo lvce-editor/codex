@@ -2,7 +2,7 @@ import { expect, test } from '@jest/globals'
 import { VirtualDomElements } from '@lvce-editor/virtual-dom-worker'
 import type { TreeNode } from '../src/parts/VirtualDom/VirtualDom.ts'
 import { flatten } from '../src/parts/Flatten/Flatten.ts'
-import { getTableAlignments, splitTableRow } from '../src/parts/Markdown/Markdown.ts'
+import { getHeadingClassName, getTableAlignments, splitTableRow } from '../src/parts/Markdown/Markdown.ts'
 import { renderMarkdown } from '../src/parts/RenderMarkdown/RenderMarkdown.ts'
 
 const nodes = (markdown: string): readonly Readonly<Record<string, unknown>>[] =>
@@ -133,6 +133,79 @@ test('keeps footnote syntax inside inline code raw', () => {
 test('numbers footnotes by definition order', () => {
   const markdown = ['First[^b] then[^a].', '[^a]: alpha', '[^b]: beta'].join('\n')
   expect(texts(markdown)).toEqual(['First', '2', ' then', '1', '.', 'Footnotes', 'alpha', 'beta'])
+})
+
+const linkedNodes = (markdown: string): readonly Readonly<Record<string, unknown>>[] =>
+  renderMarkdown(markdown, undefined, undefined, 'ClaudeFootnote-run-1-0').flatMap((node: Readonly<TreeNode>) => flatten(node))
+
+const withClass = (markdown: string, className: string): readonly Readonly<Record<string, unknown>>[] =>
+  linkedNodes(markdown).filter((node: Readonly<Record<string, unknown>>) => String(node.className).split(' ').includes(className))
+
+test('links a footnote reference to its note and the note back to the reference', () => {
+  const markdown = ['Text with a note[^1].', '', '[^1]: The footnote.'].join('\n')
+  const [reference] = withClass(markdown, 'ClaudeFootnoteRef')
+  expect(reference).toMatchObject({
+    className: 'ClaudeFootnoteRef ClaudeFootnoteLink',
+    id: 'ClaudeFootnote-run-1-0-ref-1',
+    name: 'footnote:ClaudeFootnote-run-1-0-note-1',
+    onClick: 'handleClick',
+    tabIndex: -1,
+  })
+  const note = linkedNodes(markdown).find((node: Readonly<Record<string, unknown>>) => node.type === VirtualDomElements.Li)
+  expect(note).toMatchObject({ id: 'ClaudeFootnote-run-1-0-note-1', tabIndex: -1 })
+  const [backLink] = withClass(markdown, 'ClaudeFootnoteBackLink')
+  expect(backLink).toMatchObject({
+    ariaLabel: 'Back to reference 1',
+    name: 'footnote:ClaudeFootnote-run-1-0-ref-1',
+    onClick: 'handleClick',
+  })
+  const textNodes = linkedNodes(markdown).filter((node: Readonly<Record<string, unknown>>) => node.type === VirtualDomElements.Text)
+  expect(textNodes.map((node: Readonly<Record<string, unknown>>) => node.text)).toEqual([
+    'Text with a note',
+    '1',
+    '.',
+    'Footnotes',
+    'The footnote.',
+    '↩',
+  ])
+})
+
+test('gives only the first reference to a note an id, so the back-link goes there', () => {
+  const markdown = ['One[^1] and two[^1].', '[^1]: note'].join('\n')
+  const references = withClass(markdown, 'ClaudeFootnoteRef')
+  expect(references).toHaveLength(2)
+  expect(references[0].id).toBe('ClaudeFootnote-run-1-0-ref-1')
+  expect(references[1].id).toBeUndefined()
+  expect(references[1].name).toBe('footnote:ClaudeFootnote-run-1-0-note-1')
+  expect(withClass(markdown, 'ClaudeFootnoteBackLink')).toHaveLength(1)
+})
+
+test('gives a note without a reference no back-link', () => {
+  const markdown = ['Only the second[^b].', '[^a]: alpha', '[^b]: beta'].join('\n')
+  const backLinks = withClass(markdown, 'ClaudeFootnoteBackLink')
+  expect(backLinks).toHaveLength(1)
+  expect(backLinks[0].name).toBe('footnote:ClaudeFootnote-run-1-0-ref-2')
+})
+
+test('keeps a linked reference without a definition as plain text', () => {
+  const markdown = ['Defined[^1] and missing[^2].', '[^1]: note'].join('\n')
+  const references = withClass(markdown, 'ClaudeFootnoteRef')
+  expect(references).toHaveLength(1)
+  const textNodes = linkedNodes(markdown).filter((node: Readonly<Record<string, unknown>>) => node.type === VirtualDomElements.Text)
+  expect(textNodes.map((node: Readonly<Record<string, unknown>>) => node.text)).toContain(' and missing[^2].')
+})
+
+test('links a reference inside a quote and a list item to the same note', () => {
+  const markdown = ['> Quoted[^1]', '', '- Item[^1]', '', '[^1]: note'].join('\n')
+  const references = withClass(markdown, 'ClaudeFootnoteRef')
+  expect(references.map((node: Readonly<Record<string, unknown>>) => node.id)).toEqual(['ClaudeFootnote-run-1-0-ref-1', undefined])
+})
+
+test('renders footnotes without links when there is no id prefix, such as in a plan', () => {
+  const markdown = ['Text[^1].', '[^1]: note'].join('\n')
+  const reference = nodes(markdown).find((node: Readonly<Record<string, unknown>>) => node.className === 'ClaudeFootnoteRef')
+  expect(reference).toEqual({ childCount: 1, className: 'ClaudeFootnoteRef', type: VirtualDomElements.Span })
+  expect(classNames(markdown)).not.toContain('ClaudeFootnoteBackLink')
 })
 
 const findLink = (markdown: string): Readonly<Record<string, unknown>> | undefined =>
@@ -372,6 +445,30 @@ test('renders inline code inside bold text without backticks', () => {
 test('renders inline code inside a heading', () => {
   expect(types('## Using `add`')).toEqual([VirtualDomElements.H3, VirtualDomElements.Code])
   expect(texts('## Using `add`')).toEqual(['Using ', 'add'])
+})
+
+test('gives each heading level its own size class', () => {
+  expect(getHeadingClassName(1)).toBe('ClaudeMarkdownHeading ClaudeMarkdownHeading1')
+  expect(getHeadingClassName(2)).toBe('ClaudeMarkdownHeading ClaudeMarkdownHeading2')
+  expect(getHeadingClassName(3)).toBe('ClaudeMarkdownHeading ClaudeMarkdownHeading3')
+  expect(getHeadingClassName(4)).toBe('ClaudeMarkdownHeading ClaudeMarkdownHeading4')
+})
+
+test('renders levels 5 and 6 with the smallest heading size', () => {
+  expect(getHeadingClassName(5)).toBe('ClaudeMarkdownHeading ClaudeMarkdownHeading4')
+  expect(getHeadingClassName(6)).toBe('ClaudeMarkdownHeading ClaudeMarkdownHeading4')
+})
+
+test('renders the heading level class on the heading element', () => {
+  const markdown = ['# One', '## Two', '### Three', '#### Four', '###### Six'].join('\n')
+  const headings = nodes(markdown).filter((node: Readonly<Record<string, unknown>>) => String(node.className).startsWith('ClaudeMarkdownHeading'))
+  expect(headings.map((node: Readonly<Record<string, unknown>>) => node.className)).toEqual([
+    'ClaudeMarkdownHeading ClaudeMarkdownHeading1',
+    'ClaudeMarkdownHeading ClaudeMarkdownHeading2',
+    'ClaudeMarkdownHeading ClaudeMarkdownHeading3',
+    'ClaudeMarkdownHeading ClaudeMarkdownHeading4',
+    'ClaudeMarkdownHeading ClaudeMarkdownHeading4',
+  ])
 })
 
 test('keeps an unclosed backtick as text and still renders bold after it', () => {

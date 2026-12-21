@@ -1,3 +1,5 @@
+// cspell:ignore ultracode
+
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types */
 // cspell:ignore CHECKPOINTING
 import type { ChildProcessWithoutNullStreams } from 'node:child_process'
@@ -67,6 +69,17 @@ void test('builds print mode arguments for the Claude CLI', () => {
   assert.deepEqual(getClaudeArgs({ sessionId: 'session-1' }).slice(-2), ['--resume', 'session-1'])
 })
 
+void test('turns on Ultracode with the settings of the Claude CLI only when it is chosen', () => {
+  assert.deepEqual(getClaudeArgs({ ultracode: true }).slice(-2), ['--settings', '{"ultracode":true}'])
+  assert.equal(getClaudeArgs({ ultracode: false }).includes('--settings'), false)
+})
+
+void test('turns off thinking only when the Thinking switch is off', () => {
+  assert.deepEqual(getClaudeArgs({ thinking: false }).slice(-2), ['--thinking', 'disabled'])
+  assert.equal(getClaudeArgs({ thinking: true }).includes('--thinking'), false)
+  assert.equal(getClaudeArgs({}).includes('--thinking'), false)
+})
+
 void test('passes the chosen model and effort to the Claude CLI', () => {
   assert.deepEqual(getClaudeArgs({ effort: 'medium', model: 'opus' }).slice(-4), ['--model', 'opus', '--effort', 'medium'])
   assert.deepEqual(getClaudeArgs({ model: 'sonnet', permissionMode: 'plan', sessionId: 'session-1' }).slice(-6), [
@@ -80,6 +93,7 @@ void test('passes the chosen model and effort to the Claude CLI', () => {
   assert.deepEqual(getClaudeArgs({ model: 'haiku' }).slice(-2), ['--model', 'haiku'])
   assert.equal(getClaudeArgs({}).includes('--model'), false)
   assert.equal(getClaudeArgs({}).includes('--effort'), false)
+  assert.equal(getClaudeArgs({}).includes('--settings'), false)
   assert.throws(() => getClaudeArgs({ model: 'claude-opus-5-5' }), {
     message: 'Unknown model: claude-opus-5-5',
   })
@@ -336,6 +350,26 @@ void test('rejects unknown runs', async () => {
 
 const spawnNode = (code: string): ChildProcessWithoutNullStreams => spawn(process.execPath, ['-e', code], { stdio: ['pipe', 'pipe', 'pipe'] })
 
+void test('resumes the session to read its context usage', async () => {
+  const calls: (readonly string[])[] = []
+  const runner = new ClaudeRunner({
+    resolveExecutable: (executable): ExecutableResolution => ({
+      command: executable,
+      directory: undefined,
+    }),
+    spawn: (_command, arguments_, _options): ChildProcessWithoutNullStreams => {
+      calls.push(arguments_)
+      return spawnNode('process.exit(0)')
+    },
+  })
+  runners.add(runner)
+  const usage = await runner.getContextUsage({ cwd: '', model: 'sonnet', sessionId: 'session-7' })
+
+  assert.equal(usage.error, 'The Claude CLI did not report its context usage.')
+  assert.equal(calls.length, 1)
+  assert.deepEqual(calls[0]?.slice(-5), ['--no-session-persistence', '--model', 'sonnet', '--resume', 'session-7'])
+})
+
 void test('spawns the resolved Claude executable with its directory on PATH', async () => {
   const calls: { command: string; path: string | undefined }[] = []
   const runner = new ClaudeRunner({
@@ -380,6 +414,54 @@ void test('checks the account with the resolved Claude executable', async () => 
   assert.deepEqual(commands, [`${nvmBinDirectory}/claude`])
   assert.equal(account.loggedIn, true)
   assert.equal(account.error, '')
+})
+
+void test('logs out with claude auth logout', async () => {
+  const calls: (readonly string[])[] = []
+  const runner = new ClaudeRunner({
+    resolveExecutable: (): ExecutableResolution => ({ command: 'claude', directory: undefined }),
+    spawn: (_command, args): ChildProcessWithoutNullStreams => {
+      calls.push(args)
+      return spawnNode('process.exit(0)')
+    },
+  })
+
+  assert.deepEqual(await runner.logout(), { error: '' })
+  assert.deepEqual(calls, [['auth', 'logout']])
+})
+
+void test('reports the stderr of a failed logout and keeps it in the logs', async () => {
+  const runner = new ClaudeRunner({
+    resolveExecutable: (): ExecutableResolution => ({ command: 'claude', directory: undefined }),
+    spawn: (): ChildProcessWithoutNullStreams => spawnNode('process.stderr.write("Failed to remove credentials\\n"); process.exitCode = 1'),
+  })
+
+  assert.deepEqual(await runner.logout(), { error: 'Failed to remove credentials' })
+  assert.equal(runner.getLogs(), 'Failed to remove credentials\n')
+})
+
+void test('reports a logout that does not respond', async () => {
+  const runner = new ClaudeRunner({
+    resolveExecutable: (): ExecutableResolution => ({ command: 'claude', directory: undefined }),
+    spawn: (): ChildProcessWithoutNullStreams => spawnNode('setTimeout(() => {}, 60_000)'),
+  })
+
+  assert.deepEqual(await runner.logout(50), { error: '"claude auth logout" did not respond.' })
+})
+
+void test('reports a missing Claude CLI when logging out', async () => {
+  const runner = createRunner({ notInstalled: true })
+  const result = await runner.logout()
+  assert.match(result.error, missingCliRegex)
+})
+
+void test('logs the stderr and the exit code of a session process that fails', async () => {
+  const runner = createRunner({ chunks: [], exitCode: 1, stderr: 'Invalid API key' })
+  assert.equal(runner.getLogs(), '')
+  const started = runner.start({ prompt: 'Hello' })
+  const snapshot = await waitForEnd(runner, started.id)
+  assert.equal(snapshot.status, 'failed')
+  assert.equal(runner.getLogs(), 'Invalid API key\nClaude Code process exited with code 1.\n')
 })
 
 void test('reports the not-installed notice when the resolver finds nothing', async () => {
@@ -433,8 +515,11 @@ process.stdin.on('end', () => {
   const list = await runner.listCommands({ cwd: '', environmentVariables: { CLAUDE_CONFIG_DIR: '/tmp/claude-config' } })
 
   assert.deepEqual(list, {
-    commands: [{ argumentHint: '', description: 'Initialize a new CLAUDE.md file', name: 'init', source: '' }],
+    commands: [{ aliases: [], argumentHint: '', description: 'Initialize a new CLAUDE.md file', name: 'init', source: '' }],
     error: '',
+    models: [],
+    outputStyle: '',
+    outputStyles: [],
   })
   assert.deepEqual(calls[0]?.args, ['-p', '--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose', '--no-session-persistence'])
   assert.equal(calls[0]?.env?.CLAUDE_CONFIG_DIR, '/tmp/claude-config')
@@ -451,15 +536,86 @@ void test('reports a Claude CLI that does not list its commands', async () => {
   })
   runners.add(runner)
 
-  assert.deepEqual(await runner.listCommands({ cwd: '' }), { commands: [], error: 'unknown request' })
+  assert.deepEqual(await runner.listCommands({ cwd: '' }), { commands: [], error: 'unknown request', models: [], outputStyle: '', outputStyles: [] })
 
   // A CLI that never answers is stopped.
   code = 'setInterval(() => {}, 1000)'
-  assert.deepEqual(await runner.listCommands({ cwd: '' }, 100), { commands: [], error: 'The Claude CLI did not list its commands.' })
+  assert.deepEqual(await runner.listCommands({ cwd: '' }, 100), {
+    commands: [],
+    error: 'The Claude CLI did not list its commands.',
+    models: [],
+    outputStyle: '',
+    outputStyles: [],
+  })
 
   const missing = createRunner({ notInstalled: true })
   const result = await missing.listCommands({ cwd: '' })
   assert.deepEqual(result.commands, [])
+  assert.match(result.error, missingCliRegex)
+})
+
+void test('lists the hooks of the Claude CLI with a get_hooks_listing control request', async () => {
+  const calls: { args: readonly string[]; env: NodeJS.ProcessEnv | undefined }[] = []
+  // Answers the get_hooks_listing request like Claude CLI 2.1.353.
+  const answer = `
+let input = ''
+process.stdin.on('data', (chunk) => { input += chunk })
+process.stdin.on('end', () => {
+  const request = JSON.parse(input)
+  if (request.type !== 'control_request' || request.request.subtype !== 'get_hooks_listing') process.exit(2)
+  process.stdout.write(JSON.stringify({ type: 'control_response', response: { subtype: 'success', request_id: request.request_id, response: {
+    events: [{ name: 'PreToolUse', summary: 'Before tool execution', supportsMatcher: true, hookCount: 1 }],
+    hooks: [{ event: 'PreToolUse', matcher: 'Bash', source: 'projectSettings', sourceLabel: 'Project settings (.claude/settings.json)', type: 'command', displayText: 'npm run lint' }],
+  } } }) + '\\n')
+})
+`
+  const runner = new ClaudeRunner({
+    resolveExecutable: (executable): ExecutableResolution => ({
+      command: executable,
+      directory: undefined,
+    }),
+    spawn: (_command, arguments_, options): ChildProcessWithoutNullStreams => {
+      calls.push({ args: arguments_, env: options.env })
+      return spawnNode(answer)
+    },
+  })
+  runners.add(runner)
+
+  const listing = await runner.getHooks({ cwd: '', environmentVariables: { CLAUDE_CONFIG_DIR: '/tmp/claude-config' } })
+
+  assert.deepEqual(listing, {
+    error: '',
+    events: [{ name: 'PreToolUse', summary: 'Before tool execution' }],
+    hooks: [{ event: 'PreToolUse', matcher: 'Bash', source: 'Project settings (.claude/settings.json)', text: 'npm run lint', type: 'command' }],
+  })
+  assert.deepEqual(calls[0]?.args, ['-p', '--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose', '--no-session-persistence'])
+  assert.equal(calls[0]?.env?.CLAUDE_CONFIG_DIR, '/tmp/claude-config')
+})
+
+void test('reports a Claude CLI that does not list its hooks', async () => {
+  let code = 'process.stdin.resume(); process.stdin.on("end", () => { process.stderr.write("unknown request\\n"); process.exit(1) })'
+  const runner = new ClaudeRunner({
+    resolveExecutable: (executable): ExecutableResolution => ({
+      command: executable,
+      directory: undefined,
+    }),
+    spawn: (): ChildProcessWithoutNullStreams => spawnNode(code),
+  })
+  runners.add(runner)
+
+  assert.deepEqual(await runner.getHooks({ cwd: '' }), { error: 'unknown request', events: [], hooks: [] })
+
+  // A CLI that never answers is stopped.
+  code = 'setInterval(() => {}, 1000)'
+  assert.deepEqual(await runner.getHooks({ cwd: '' }, 100), {
+    error: 'The Claude CLI did not list its hooks.',
+    events: [],
+    hooks: [],
+  })
+
+  const missing = createRunner({ notInstalled: true })
+  const result = await missing.getHooks({ cwd: '' })
+  assert.deepEqual(result.hooks, [])
   assert.match(result.error, missingCliRegex)
 })
 

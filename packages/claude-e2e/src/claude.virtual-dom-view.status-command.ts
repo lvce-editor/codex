@@ -1,17 +1,24 @@
 import type { Test } from '@lvce-editor/test-with-playwright'
 // eslint-disable-next-line e2e/no-imports
-import { clickButton, focusPrompt, setPrompt, submitPrompt, useMockDataAndShowClaude } from './_claude.virtual-dom-view.shared.ts'
+import {
+  clickButton,
+  focusPrompt,
+  mockInitializeModels,
+  setPrompt,
+  submitPrompt,
+  useMockDataAndShowClaude,
+} from './_claude.virtual-dom-view.shared.ts'
 
 export const name = 'claude.virtual-dom-view.status-command'
 
 export const test: Test = async ({ Command, expect, KeyBoard, Locator }) => {
   await useMockDataAndShowClaude(Command, {
     account: { email: 'someone@example.com', orgName: 'Example Organization', subscriptionType: 'max' },
-    defaultModel: 'claude-opus-5-5',
     mcpServers: [
       { name: 'github', status: 'connected' },
       { name: 'slack', status: 'failed' },
     ],
+    models: mockInitializeModels,
     sessionId: 'mock-status-session',
     version: '2.1.353',
   })

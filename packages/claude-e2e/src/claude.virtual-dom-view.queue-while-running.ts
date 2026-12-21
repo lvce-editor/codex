@@ -11,7 +11,7 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   const statuses = Locator('.ClaudeRunStatus')
   const firstStatus = statuses.nth(0)
   const secondStatus = statuses.nth(1)
-  await expect(firstStatus).toHaveText('Running…')
+  await expect(firstStatus).toHaveClass('ClaudeRunStatusRunning')
 
   // While the first turn runs, the prompt waits in the queue.
   await submitPrompt(Command, 'Second')

@@ -5,9 +5,12 @@ import type { ControlRequest } from '../ParseControlRequest/ParseControlRequest.
 import { decodeMockData } from '../DecodeMockData/DecodeMockData.ts'
 import { getAllowedRules, isAllowResponse } from '../GetAllowedRules/GetAllowedRules.ts'
 import { getMockAuthStatus } from '../GetMockAuthStatus/GetMockAuthStatus.ts'
-import { getMockControlRequestOutput } from '../GetMockCommandsOutput/GetMockCommandsOutput.ts'
+import { getMockCommandsOutput } from '../GetMockCommandsOutput/GetMockCommandsOutput.ts'
+import { getMockContextUsageOutput } from '../GetMockContextUsageOutput/GetMockContextUsageOutput.ts'
 import { getMockControlResult } from '../GetMockControlResult/GetMockControlResult.ts'
+import { getMockHooksOutput } from '../GetMockHooksOutput/GetMockHooksOutput.ts'
 import { getMockInterruptedEvents } from '../GetMockInterruptedEvents/GetMockInterruptedEvents.ts'
+import { getMockMcpOutput } from '../GetMockMcpOutput/GetMockMcpOutput.ts'
 import { getMockRewindOutput, getMockRunOutput, getMockSessionId } from '../GetMockRunOutput/GetMockRunOutput.ts'
 import { getMockUsageOutput } from '../GetMockUsageOutput/GetMockUsageOutput.ts'
 import { getToolResultIds, hasOnlyToolResultsOf } from '../GetToolResultIds/GetToolResultIds.ts'
@@ -19,6 +22,14 @@ import { MockCliInput } from '../MockCliInput/MockCliInput.ts'
 import { parseControlRequest } from '../ParseControlRequest/ParseControlRequest.ts'
 import { parseJsonLine } from '../ParseJsonLine/ParseJsonLine.ts'
 import { StdinLines } from '../StdinLines/StdinLines.ts'
+
+// The outputs of the control requests that the mock CLI answers without a
+// prompt: initialize lists the commands, get_hooks_listing the hooks,
+// mcp_status the MCP servers and get_context_usage the context usage.
+const controlOutputs = [getMockCommandsOutput, getMockHooksOutput, getMockMcpOutput, getMockContextUsageOutput]
+
+const getMockControlRequestOutput = (data: Readonly<MockClaudeData>, line: string): string =>
+  controlOutputs.map((getOutput) => getOutput(data, line) || '').join('')
 
 const writeOutput = (output: Readonly<MockAuthStatusOutput>): void => {
   process.stdout.write(output.stdout)
@@ -58,7 +69,7 @@ const readInput = async (stdin: StdinLines, data: Readonly<MockClaudeData>): Pro
     if (isPromptLine(line)) {
       break
     }
-    process.stdout.write(getMockControlRequestOutput(data, line) || '')
+    process.stdout.write(getMockControlRequestOutput(data, line))
     line = await stdin.next()
   }
   return input
