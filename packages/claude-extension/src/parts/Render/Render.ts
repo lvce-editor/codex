@@ -85,6 +85,8 @@ import { getToolSummary } from '../GetToolSummary/GetToolSummary.ts'
 import { getUnavailableNotice } from '../GetUnavailableNotice/GetUnavailableNotice.ts'
 import { getUsageBanner } from '../GetUsageBanner/GetUsageBanner.ts'
 import { getVisibleHistorySections } from '../GetVisibleHistorySections/GetVisibleHistorySections.ts'
+import { getWebFetchUrl } from '../GetWebFetchUrl/GetWebFetchUrl.ts'
+import { getWebSearchLinks } from '../GetWebSearchLinks/GetWebSearchLinks.ts'
 import { getWriteContent } from '../GetWriteContent/GetWriteContent.ts'
 import { groupBlocks } from '../GroupBlocks/GroupBlocks.ts'
 import { hasEntryErrorRow } from '../HasEntryErrorRow/HasEntryErrorRow.ts'
@@ -94,6 +96,7 @@ import { type CodeHighlighter, noHighlighter } from '../HighlightedCode/Highligh
 import { iconButton } from '../IconButton/IconButton.ts'
 import { isCurrentPrompt } from '../IsCurrentPrompt/IsCurrentPrompt.ts'
 import { isPromptBlank } from '../IsPromptBlank/IsPromptBlank.ts'
+import { isSafeLinkUrl } from '../IsSafeLinkUrl/IsSafeLinkUrl.ts'
 import { moveHistorySelection } from '../MoveHistorySelection/MoveHistorySelection.ts'
 import { moveModelMenuSelection } from '../MoveModelMenuSelection/MoveModelMenuSelection.ts'
 import { numberEditHunk } from '../NumberEditHunk/NumberEditHunk.ts'
@@ -493,6 +496,44 @@ export const multiEditToolName = 'MultiEdit'
 
 export const readToolName = 'Read'
 
+export const webFetchToolName = 'WebFetch'
+
+export const webSearchToolName = 'WebSearch'
+
+// The URL of a WebFetch or a WebSearch result link. Only web links are
+// clickable; any other URL is shown as text.
+const renderWebLink = (url: string, className: string): TreeNode => {
+  if (!isSafeLinkUrl(url)) {
+    return span(className, url)
+  }
+  return element(VirtualDomElements.Button, `${className} ClaudeToolFileLink`, [textNode(url)], {
+    ariaLabel: `Open ${url}`,
+    name: `link:${url}`,
+    onClick: 'handleClick',
+    title: url,
+  })
+}
+
+// The links of a WebSearch result, or a note when it has none. The raw result
+// text is not shown.
+const renderWebSearchResult = (result: string): TreeNode => {
+  const links = getWebSearchLinks(result)
+  if (links.length === 0) {
+    return div('ClaudeWebSearchResult', [span('ClaudeWebSearchEmpty', 'No results')])
+  }
+  return div(
+    'ClaudeWebSearchResult',
+    links.map((link) =>
+      element(VirtualDomElements.Button, 'ClaudeWebSearchLink ClaudeToolFileLink', [textNode(link.title)], {
+        ariaLabel: `Open ${link.title}`,
+        name: `link:${link.url}`,
+        onClick: 'handleClick',
+        title: link.url,
+      }),
+    ),
+  )
+}
+
 export const getToolFileLinkName = (id: string): string => `openToolFile:${id}`
 
 /**
@@ -610,6 +651,67 @@ export const getToggleToolName = (id: string): string => `toggleTool:${id}`
 const renderToolResultOf = (block: Readonly<ToolBlock>, expandedTools: readonly string[]): TreeNode[] =>
   block.result ? renderToolResult(block.result, getToggleToolResultName(block.id), expandedTools.includes(getToolResultKey(block.id))) : []
 
+// A WebFetch call shows its full URL as a link. A successful one says that it
+// was fetched and does not show the summary of the model, which is its result.
+// A failed one keeps its error text. Without a URL, the generic card is shown.
+const renderWebFetchCard = (
+  block: Readonly<ToolBlock>,
+  className: string,
+  toolName: TreeNode,
+  status: ToolBlock['status'],
+  expandedTools: readonly string[],
+): TreeNode | undefined => {
+  const url = getWebFetchUrl(block.input)
+  if (!url) {
+    return undefined
+  }
+  return div(className, [
+    div('ClaudeToolHeader', [
+      toolName,
+      ...renderToolBadge(block, status),
+      renderWebLink(url, 'ClaudeToolSummary'),
+      ...(status === 'done' ? [span('ClaudeToolFetched', 'Fetched')] : []),
+    ]),
+    ...(status === 'error' ? renderToolResultOf(block, expandedTools) : []),
+  ])
+}
+
+// A successful WebSearch shows its query and the links of its result, not the
+// raw result text. Other WebSearch states show the generic card.
+const renderWebSearchCard = (
+  block: Readonly<ToolBlock>,
+  className: string,
+  toolName: TreeNode,
+  summary: string,
+  status: ToolBlock['status'],
+): TreeNode | undefined => {
+  if (status !== 'done') {
+    return undefined
+  }
+  return div(className, [div('ClaudeToolHeader', [toolName, ...renderToolSummary(block, summary)]), renderWebSearchResult(block.result)])
+}
+
+const renderWebCard = (
+  block: Readonly<ToolBlock>,
+  className: string,
+  toolName: TreeNode,
+  summary: string,
+  status: ToolBlock['status'],
+  expandedTools: readonly string[],
+): TreeNode | undefined => {
+  switch (block.name) {
+    case webFetchToolName: {
+      return renderWebFetchCard(block, className, toolName, status, expandedTools)
+    }
+    case webSearchToolName: {
+      return renderWebSearchCard(block, className, toolName, summary, status)
+    }
+    default: {
+      return undefined
+    }
+  }
+}
+
 export const renderToolCall = (
   block: Readonly<ToolBlock>,
   entryStatus: RunStatus,
@@ -661,6 +763,10 @@ export const renderToolCall = (
         span('ClaudeToolLineCount', lineCount),
       ]),
     ])
+  }
+  const webCard = renderWebCard(block, className, toolName, summary, status, expandedTools)
+  if (webCard) {
+    return webCard
   }
   // A Bash call with a description shows its command below the header.
   const detail = getToolDetail(block.name, block.input)
