@@ -1,6 +1,7 @@
 import type { Test } from '@lvce-editor/test-with-playwright'
 // eslint-disable-next-line e2e/no-imports
 import {
+  clickButton,
   submitPrompt,
   subagentTextEvent,
   subagentToolUseEvent,
@@ -41,6 +42,7 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   await expect(agents).toHaveCount(0)
   await expect(items).toHaveCount(3)
   await expect(toolSummary).toHaveText('ls')
+  await clickButton(Command, 'toggleTool:bash-1')
   await expect(toolResult).toHaveText('README.md')
   await expect(subagentText).toHaveText('There is a README.')
   await expect(answer).toHaveText('Done looking.')

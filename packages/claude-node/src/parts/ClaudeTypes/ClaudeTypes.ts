@@ -160,6 +160,29 @@ export interface PromptCacheInfo {
 }
 
 /**
+How much of the context window the conversation uses, like the context usage
+indicator of the Claude Code VS Code extension.
+*/
+export interface ContextUsageInfo {
+  /**
+  The context window of the model in tokens, as the result of a turn reports
+  it, or 0 while it is unknown.
+  */
+  readonly contextWindow: number
+  /**
+  The maximum output tokens of the model, as the result of a turn reports it,
+  or 0 while it is unknown.
+  */
+  readonly maxOutputTokens: number
+  /**
+  The tokens of the latest request of the main agent: its input, cache and
+  output tokens. 0 after the conversation was compacted, or -1 while no
+  request of the run reported them.
+  */
+  readonly usedTokens: number
+}
+
+/**
 An option of a question of the AskUserQuestion tool.
 */
 export interface QuestionOption {
@@ -273,10 +296,27 @@ rules so that the CLI does not ask again, or deny it.
 export type PermissionDecision = 'allow' | 'allowAll' | 'allowAlways' | 'deny'
 
 export interface RunSnapshot {
+  /**
+  Ids of the Agent tool calls whose subagent works in the background, while
+  the run is running. Empty once the run has finished, so that the agents pill
+  cannot outlive a run that ended without a task notification.
+  */
+  readonly backgroundAgentIds: readonly string[]
   readonly blocks: readonly OutputBlock[]
+  /**
+  The context usage of the conversation, or null while the run reported none.
+  */
+  readonly contextUsage: ContextUsageInfo | null
   readonly error: string
   readonly errorDetail: string
   readonly errorKind: ErrorKind
+  /**
+  Whether the CLI answers in fast mode, as its init event reports it: "on",
+  "off", "cooldown" while it is paused after a rate limit, or an empty string
+  while it is unknown. It is "off" when fast mode was chosen for a model that
+  has none.
+  */
+  readonly fastModeState: string
   readonly id: string
   /**
   The uuid of the latest assistant message of the run, or an empty string.
@@ -625,6 +665,10 @@ export interface StartRunOptions {
   */
   readonly environmentVariables?: Readonly<Record<string, string>>
   /**
+  Turns on fast mode, the `fastMode` setting of the Claude CLI, for the run.
+  */
+  readonly fastMode?: boolean
+  /**
   Continue in a new session instead of adding to the resumed one.
   */
   readonly forkSession?: boolean
@@ -866,6 +910,11 @@ export interface MockClaudeData {
   other runs succeed, so that a queued prompt can run after a failure.
   */
   readonly failingPrompt?: string
+  /**
+  Whether the model of the mock CLI has no fast mode. With fast mode chosen in
+  the settings, its init event reports fast_mode_state "off" instead of "on".
+  */
+  readonly fastModeUnsupported?: boolean
   /**
   Workspace files offered by the Attach file and Mention file pickers.
   */

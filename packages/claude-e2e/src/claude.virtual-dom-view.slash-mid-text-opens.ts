@@ -17,13 +17,13 @@ export const test: Test = async ({ Command, expect, KeyBoard, Locator }) => {
   await focusPrompt(Command)
   await setPrompt(Command, 'hello /')
   await expect(menu).toBeVisible()
-  await expect(items).toHaveCount(24)
+  await expect(items).toHaveCount(25)
   await expect(selected).toHaveText('Attach file')
   await expect(input).toHaveValue('hello /')
 
   // Typing after the slash filters the commands.
   await setPrompt(Command, 'hello /mod')
-  await expect(items).toHaveCount(2)
+  await expect(items).toHaveCount(3)
   await expect(selected).toHaveText('Switch model')
 
   // A space after the query closes the menu.

@@ -52,6 +52,7 @@ import { getActiveContextFile } from '../GetActiveContextFile/GetActiveContextFi
 import { getAddMenuItemId } from '../GetAddMenuItemId/GetAddMenuItemId.ts'
 import { getAddMenuSelectedIndex } from '../GetAddMenuSelectedIndex/GetAddMenuSelectedIndex.ts'
 import { getAnswerElementId } from '../GetAnswerElementId/GetAnswerElementId.ts'
+import { getBackgroundAgentCount } from '../GetBackgroundAgentCount/GetBackgroundAgentCount.ts'
 import { getBashCopyText } from '../GetBashCopyText/GetBashCopyText.ts'
 import { getChangedLines, getChangedLinesTitle, type ChangedLines } from '../GetChangedLines/GetChangedLines.ts'
 import { getFullChatTitle } from '../GetChatTitle/GetChatTitle.ts'
@@ -73,6 +74,7 @@ import { getModelMenuItems } from '../GetModelMenuItems/GetModelMenuItems.ts'
 import { getMultiEditDiff, type DiffLine, type MultiEditDiff } from '../GetMultiEditDiff/GetMultiEditDiff.ts'
 import { getNotebookEdit } from '../GetNotebookEdit/GetNotebookEdit.ts'
 import { getNotebookEditSummary } from '../GetNotebookEditSummary/GetNotebookEditSummary.ts'
+import { getOpenAgentTranscriptName } from '../GetOpenAgentTranscriptName/GetOpenAgentTranscriptName.ts'
 import { getPartialInputString } from '../GetPartialInputString/GetPartialInputString.ts'
 import { getPendingToolIds } from '../GetPendingToolIds/GetPendingToolIds.ts'
 import { getPermissionButtonTitle } from '../GetPermissionButtonTitle/GetPermissionButtonTitle.ts'
@@ -94,6 +96,7 @@ import { getToolDetail } from '../GetToolDetail/GetToolDetail.ts'
 import { getToolDisplayName } from '../GetToolDisplayName/GetToolDisplayName.ts'
 import { getToolFileTarget } from '../GetToolFileTarget/GetToolFileTarget.ts'
 import { getToolPathSummary } from '../GetToolPathSummary/GetToolPathSummary.ts'
+import { getToolResultSummary } from '../GetToolResultSummary/GetToolResultSummary.ts'
 import { getToolResultTable } from '../GetToolResultTable/GetToolResultTable.ts'
 import { getToolSummary } from '../GetToolSummary/GetToolSummary.ts'
 import { getTranscriptWidthStyle } from '../GetTranscriptWidthStyle/GetTranscriptWidthStyle.ts'
@@ -125,10 +128,12 @@ import { permissionMenuTitle, type PermissionMenuState } from '../PermissionMode
 import { renderAccount } from '../RenderAccount/RenderAccount.ts'
 import { renderActiveFileChip } from '../RenderActiveFileChip/RenderActiveFileChip.ts'
 import { renderAddMenuItem } from '../RenderAddMenuItem/RenderAddMenuItem.ts'
+import { renderAgentsPill } from '../RenderAgentsPill/RenderAgentsPill.ts'
 import { renderBashCopyButton } from '../RenderBashCopyButton/RenderBashCopyButton.ts'
 import { renderCompactBoundary } from '../RenderCompactBoundary/RenderCompactBoundary.ts'
 import { renderComposerAttachments } from '../RenderComposerAttachments/RenderComposerAttachments.ts'
 import { renderContextPill } from '../RenderContextPill/RenderContextPill.ts'
+import { renderContextUsageIndicator } from '../RenderContextUsageIndicator/RenderContextUsageIndicator.ts'
 import { renderDateSeparator } from '../RenderDateSeparator/RenderDateSeparator.ts'
 import { renderDialogs } from '../RenderDialogs/RenderDialogs.ts'
 import { renderEffortControl } from '../RenderEffortControl/RenderEffortControl.ts'
@@ -314,6 +319,9 @@ export interface ClaudeViewState {
   savedSessions: readonly ClaudeChat[]
   // The effort level of new prompts, or an empty string for the CLI default.
   selectedEffort: string
+  // Whether new prompts turn on fast mode, the Toggle fast mode action of the
+  // / menu.
+  selectedFastMode: boolean
   // The model of new prompts, or an empty string for the CLI default.
   selectedModel: string
   // The output style that the prompts use, when the user chose one, such as "Explanatory", or an empty string.
@@ -939,6 +947,76 @@ const renderPlanRow = (
   ])
 }
 
+// The command of a Bash call with a description, below its header.
+const renderToolDetail = (detail: string): TreeNode[] => (detail ? [div('ClaudeToolDetail', [textNode(detail)])] : [])
+
+// A Bash call has a button that copies its whole command.
+const renderCopyButtonOf = (block: Readonly<ToolBlock>): TreeNode[] =>
+  getBashCopyText(block.name, block.input) ? [renderBashCopyButton(block.id)] : []
+
+/**
+A successful tool call with output as one row, like the Claude Code VS Code
+extension: its name, description and the number of output lines. Clicking the
+row, or pressing Enter on it, shows the command and the output. The Copy
+command button of a Bash call is next to the row, not inside it.
+*/
+const renderToolRow = (
+  block: Readonly<ToolBlock>,
+  className: string,
+  status: ToolBlock['status'],
+  summary: string,
+  resultSummary: string,
+  expandedTools: readonly string[],
+): TreeNode => {
+  const expanded = expandedTools.includes(block.id)
+  const subject = summary ? `${block.name} ${summary}` : block.name
+  const toggleLabel = `${expanded ? 'Hide' : 'Show'} the output of ${subject}`
+  const toolName = element(VirtualDomElements.Strong, 'ClaudeToolName', [textNode(getToolDisplayName(block.name))])
+  const row = element(
+    VirtualDomElements.Button,
+    'ClaudeToolRow',
+    [
+      toolName,
+      ...renderToolBadge(block, status),
+      ...renderToolSummary(block, summary),
+      element(VirtualDomElements.Span, 'ClaudeAgentHeaderSpacer', []),
+      span('ClaudeToolLineCount', resultSummary),
+      renderChevron(expanded),
+    ],
+    {
+      ariaExpanded: expanded,
+      ariaLabel: toggleLabel,
+      name: getToggleToolName(block.id),
+      onClick: 'handleClick',
+      title: toggleLabel,
+    },
+  )
+  const details = expanded ? [...renderToolDetail(getToolDetail(block.name, block.input)), ...renderToolResultOf(block, expandedTools)] : []
+  return div(className, [div('ClaudeToolHeader', [row, ...renderCopyButtonOf(block)]), ...details])
+}
+
+// A tool call without its own card. A successful call with output is a
+// collapsed row. A failed call keeps its error output visible, and a call
+// without output has nothing to expand.
+const renderGenericToolCard = (
+  block: Readonly<ToolBlock>,
+  className: string,
+  toolName: TreeNode,
+  summary: string,
+  status: ToolBlock['status'],
+  expandedTools: readonly string[],
+): TreeNode => {
+  const resultSummary = getToolResultSummary(block.result)
+  if (status !== 'error' && resultSummary && !getToolFileTarget(block.name, block.input)) {
+    return renderToolRow(block, className, status, summary, resultSummary, expandedTools)
+  }
+  return div(className, [
+    div('ClaudeToolHeader', [toolName, ...renderToolBadge(block, status), ...renderToolSummary(block, summary), ...renderCopyButtonOf(block)]),
+    ...renderToolDetail(getToolDetail(block.name, block.input)),
+    ...renderToolResultOf(block, expandedTools),
+  ])
+}
+
 export const renderToolCall = (
   block: Readonly<ToolBlock>,
   entryStatus: RunStatus,
@@ -986,15 +1064,7 @@ export const renderToolCall = (
   if (toolCard) {
     return toolCard
   }
-  // A Bash call with a description shows its command below the header. A
-  // Bash call has a button that copies its whole command.
-  const detail = getToolDetail(block.name, block.input)
-  const copyButton = getBashCopyText(block.name, block.input) ? [renderBashCopyButton(block.id)] : []
-  return div(className, [
-    div('ClaudeToolHeader', [toolName, ...renderToolBadge(block, status), ...renderToolSummary(block, summary), ...copyButton]),
-    ...(detail ? [div('ClaudeToolDetail', [textNode(detail)])] : []),
-    ...renderToolResultOf(block, expandedTools),
-  ])
+  return renderGenericToolCard(block, className, toolName, summary, status, expandedTools)
 }
 
 /**
@@ -1064,6 +1134,9 @@ export const renderAgentCard = (
         ...renderToolResultOf(block, expandedTools),
       ]
     : []
+  // The transcript button sits beside the header, not inside it, because the
+  // header is itself a button that toggles the activity.
+  const transcriptButton = iconButton(getOpenAgentTranscriptName(block.id), 'Open transcript', 'ClaudeIconButton ClaudeAgentTranscriptButton')
   return div(
     [
       'ClaudeTimelineItem ClaudeToolCall ClaudeAgentCall',
@@ -1071,7 +1144,7 @@ export const renderAgentCard = (
       getToolDotClass(block, status, pendingToolIds),
       ...(expanded ? ['ClaudeAgentCallExpanded'] : []),
     ].join(' '),
-    [header, ...details],
+    [div('ClaudeAgentHeaderRow', [header, transcriptButton]), ...details],
   )
 }
 
@@ -1588,6 +1661,7 @@ export const renderComposerPopup = (state: Readonly<ClaudeViewState>): TreeNode[
 
 export const renderComposer = (state: Readonly<ClaudeViewState>, now: number): TreeNode => {
   const busy = isBusy(state)
+  const backgroundAgentCount = getBackgroundAgentCount(state.entries)
   const stopLabel = state.stopping ? 'Stopping…' : 'Stop'
   const folder = getFolderName(state.cwd)
   const sendDisabled = isPromptBlank(state.prompt)
@@ -1636,6 +1710,8 @@ export const renderComposer = (state: Readonly<ClaudeViewState>, now: number): T
       ...(folder ? [renderContextPill(folder, state.cwd)] : []),
       ...renderActiveFileChip(activeFile, state.activeSelectionStart, state.activeSelectionEnd),
       ...renderPromptCache(state, now),
+      ...(backgroundAgentCount > 0 ? [renderAgentsPill(backgroundAgentCount)] : []),
+      ...renderContextUsageIndicator(state.entries, state.settings.contextUsageThreshold),
       div('ClaudeComposerFooterSpacer', []),
       // Like the Claude Code VS Code extension, the Mode button sits next to
       // the send button.

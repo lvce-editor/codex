@@ -83,6 +83,7 @@ export const createInitialState = (): ClaudeViewState => ({
   rewinding: false,
   savedSessions: [],
   selectedEffort: '',
+  selectedFastMode: false,
   selectedModel: '',
   selectedOutputStyle: '',
   selectedPermissionMode: '',

@@ -44,7 +44,8 @@ export const handleClaudeEvent = (state: StreamState, event: unknown, now: numbe
     case 'system':
       switch (getString(event, 'subtype')) {
         case 'compact_boundary':
-          return handleCompactBoundary(withSession, event)
+          // A compacted conversation starts with an empty context again.
+          return handleCompactBoundary({ ...withSession, contextTokens: 0 }, event)
         case 'init':
           return handleInitEvent(withSession, event)
         default:

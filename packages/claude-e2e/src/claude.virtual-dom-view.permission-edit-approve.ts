@@ -41,7 +41,7 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   await expect(title).toHaveText('Make this edit to math.js?')
   await expect(added).toHaveText('+1')
   await expect(addedLine).toContainText('export const multiply')
-  await expect(firstOption).toHaveText('1Yes')
+  await expect(firstOption).toHaveText('Yes')
 
   // Yes runs the tool, which shows its diff, and Claude answers.
   await clickButton(Command, 'permissionOption:allow')

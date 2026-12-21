@@ -68,6 +68,7 @@ export const test: Test = async ({ Command, expect, Locator }) => {
 
   // The answers are sent together.
   await expect(card).toHaveCount(0)
+  await clickButton(Command, 'toggleTool:tool-1')
   await expect(toolResult).toHaveText(answeredQuestionsText({ 'Which color?': 'Green', 'Which fruits?': 'Apple, Cherry' }))
   await expect(status).toHaveText('')
 }
