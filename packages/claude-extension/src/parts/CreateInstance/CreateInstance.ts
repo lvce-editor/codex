@@ -102,6 +102,7 @@ import { getMentionMenuItems } from '../GetMentionMenuItems/GetMentionMenuItems.
 import { getMentionQuery } from '../GetMentionQuery/GetMentionQuery.ts'
 import { getMentionSelectedIndex } from '../GetMentionSelectedIndex/GetMentionSelectedIndex.ts'
 import { getModelChoice } from '../GetModelChoice/GetModelChoice.ts'
+import { getModelCommandArgument } from '../GetModelCommandArgument/GetModelCommandArgument.ts'
 import { getModelMenuItems } from '../GetModelMenuItems/GetModelMenuItems.ts'
 import { getModelRunOptions } from '../GetModelRunOptions/GetModelRunOptions.ts'
 import { getNextEffort } from '../GetNextEffort/GetNextEffort.ts'
@@ -814,6 +815,9 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
   // The latest run started in the view, with the model choice it was started
   // with, so that the model its init event reports is shown for that choice.
   let modelChoiceRun = { choice: '', runId: '' }
+  // The latest run started with `/model <model>`, like `/model haiku`. Its
+  // model becomes the model choice once the CLI completes the run.
+  let modelCommandRun = { model: '', runId: '' }
   let sessionsRequest = 0
   let titleRequest = 0
   // The session whose title was asked from the Claude CLI after its first turn.
@@ -1012,8 +1016,23 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     }
   }
 
+  // Like the Claude Code VS Code extension, a `/model <model>` that the CLI
+  // completes without an error chooses that model for the next prompts, and
+  // the Model button shows it. A failed argument keeps the model choice.
+  const syncModelCommand = (snapshot: Readonly<RunSnapshot>): void => {
+    if (!modelCommandRun.model || modelCommandRun.runId !== snapshot.id || snapshot.status === 'running') {
+      return
+    }
+    const { model } = modelCommandRun
+    modelCommandRun = { model: '', runId: '' }
+    if (snapshot.status === 'completed' && !snapshot.error) {
+      state.selectedModel = model
+    }
+  }
+
   const applySnapshot = (snapshot: Readonly<RunSnapshot>): void => {
     syncResolvedModel(snapshot)
+    syncModelCommand(snapshot)
     updateEntry(snapshot.id, (entry) => applyRunSnapshot(entry, snapshot))
     if (snapshot.sessionId) {
       state.sessionId = snapshot.sessionId
@@ -2822,7 +2841,9 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     modelChoice: string,
   ): boolean => {
     modelChoiceRun = { choice: modelChoice, runId: snapshot.id }
+    modelCommandRun = { model: getModelCommandArgument(prompt), runId: snapshot.id }
     syncResolvedModel(snapshot)
+    syncModelCommand(snapshot)
     state.chatUpdatedAt = Date.now()
     state.entries = [
       ...state.entries,
@@ -4009,6 +4030,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     async reset(): Promise<void> {
       followedRunId = ''
       modelChoiceRun = { choice: '', runId: '' }
+      modelCommandRun = { model: '', runId: '' }
       answeredQuestions.clear()
       answeredPlans.clear()
       answeredPermissions.clear()
