@@ -1317,6 +1317,26 @@ export const getPromptNavigationScrollTop = async (Command: Command): Promise<nu
 }
 
 /**
+Waits until the view has read the position of the focused prompt. The prompt
+has the focus and is marked as the current one as soon as the view renders,
+but the view reads its position from the focus event, which reaches the view
+later, so the DOM cannot tell whether the view has read it.
+*/
+const waitForPromptNavigationScrollTop = async (Command: Command, turnIndex: number): Promise<number> => {
+  const deadline = Date.now() + 5000
+  // Each read of the state is a round trip to the view, so the loop waits
+  // without a timer.
+  // eslint-disable-next-line e2e/no-manual-retry -- the position that the view read is not observable in the DOM
+  do {
+    const scrollTop = await getPromptNavigationScrollTop(Command)
+    if (scrollTop >= 0) {
+      return scrollTop
+    }
+  } while (Date.now() < deadline)
+  throw new Error(`Expected the view to read the position of turn ${turnIndex}`)
+}
+
+/**
 Checks that Go to Previous Prompt or Go to Next Prompt focused the prompt of
 the turn at this index and scrolled the transcript so that the turn starts at
 its top: the scroll position of the transcript is the position of the turn in
@@ -1329,10 +1349,7 @@ export const expectTurnAtTop = async (Command: Command, expect: Expect, Locator:
   const transcript = Locator('.ClaudeTranscript')
   await expect(prompt).toBeFocused()
   await expect(prompt).toHaveAttribute('aria-current', 'true')
-  const scrollTop = await getPromptNavigationScrollTop(Command)
-  if (scrollTop < 0) {
-    throw new Error(`Expected the view to read the position of turn ${turnIndex}`)
-  }
+  const scrollTop = await waitForPromptNavigationScrollTop(Command, turnIndex)
   await expect(turn).toHaveJSProperty('offsetTop', scrollTop)
   await expect(transcript).toHaveJSProperty('scrollTop', scrollTop)
 }
