@@ -1986,6 +1986,32 @@ H4 (H4 to H6 are the size of body text) and are brighter than body text. */
   margin-left: auto;
 }
 
+.ClaudeToolFetched {
+  color: var(--ClaudeSecondaryForeground);
+  flex: 0 0 auto;
+  font-size: 12px;
+  margin-left: auto;
+}
+
+/* The links of a WebSearch result, one per line. */
+.ClaudeWebSearchResult {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 4px;
+}
+
+.ClaudeWebSearchLink {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ClaudeWebSearchEmpty {
+  color: var(--ClaudeSecondaryForeground);
+  font-size: 12px;
+}
+
 /* The status badge next to the tool name, like the Claude Code VS Code
    extension: red for a failed tool or exit code, yellow for a denied
    permission, muted for a cancelled tool. */
@@ -3245,6 +3271,22 @@ extension. */
 .ClaudeSlashItemSource {
   color: var(--ClaudeSecondaryForeground);
   flex-shrink: 0;
+}
+
+/* Like in the Claude Code VS Code extension, the highlighted item shows its
+whole description over several lines; the other items truncate it. */
+.ClaudeSlashItemSelected .ClaudeSlashItemDescription {
+  overflow: visible;
+  overflow-wrap: anywhere;
+  text-overflow: clip;
+  white-space: normal;
+}
+
+/* The single row of the menu when no command matches the typed query. */
+.ClaudeSlashNoMatch {
+  cursor: default;
+  font-size: 12px;
+  padding: 5px 10px;
 }
 
 .ClaudeMentionMenu {

@@ -8,10 +8,12 @@ import { getSlashQuery } from '../src/parts/GetSlashQuery/GetSlashQuery.ts'
 import { getSlashSelectedIndex } from '../src/parts/GetSlashSelectedIndex/GetSlashSelectedIndex.ts'
 import { createInitialState } from '../src/parts/InitialState/InitialState.ts'
 import { isSlashMenuOpen } from '../src/parts/IsSlashMenuOpen/IsSlashMenuOpen.ts'
+import { isSlashNoMatch } from '../src/parts/IsSlashNoMatch/IsSlashNoMatch.ts'
 import { isTypedSlashItem } from '../src/parts/IsTypedSlashItem/IsTypedSlashItem.ts'
 import { moveSlashSelection } from '../src/parts/MoveSlashSelection/MoveSlashSelection.ts'
 import { needsCommandArgument } from '../src/parts/NeedsCommandArgument/NeedsCommandArgument.ts'
 import { renderSlashItem } from '../src/parts/RenderSlashItem/RenderSlashItem.ts'
+import { renderSlashMenu } from '../src/parts/RenderSlashMenu/RenderSlashMenu.ts'
 import { replaceSlashQuery } from '../src/parts/ReplaceSlashQuery/ReplaceSlashQuery.ts'
 
 const withPrompt = (prompt: string, cliCommands: readonly CliCommand[] = []): ClaudeViewState => ({
@@ -119,6 +121,44 @@ test('stays closed for a dismissed prompt until the prompt changes', () => {
   expect(getSlashMenuItems(state)).toEqual([])
   expect(isSlashMenuOpen(state)).toBe(false)
   expect(isSlashMenuOpen({ ...state, prompt: '/mod' })).toBe(true)
+})
+
+test('shows No matching commands for a typed command without matches', () => {
+  expect(isSlashNoMatch(withPrompt('/zzz', cliCommands))).toBe(true)
+  expect(isSlashMenuOpen(withPrompt('/zzz', cliCommands))).toBe(true)
+  // A bare slash and a query with matches list the commands.
+  expect(isSlashNoMatch(withPrompt('/', cliCommands))).toBe(false)
+  expect(isSlashNoMatch(withPrompt('/mod', cliCommands))).toBe(false)
+  // A space after the query, or a slash in the middle of text, closes the menu.
+  expect(isSlashNoMatch(withPrompt('/zzz ', cliCommands))).toBe(false)
+  expect(isSlashMenuOpen(withPrompt('/zzz ', cliCommands))).toBe(false)
+  expect(isSlashNoMatch(withPrompt('hello /zzz', cliCommands))).toBe(false)
+  expect(isSlashMenuOpen(withPrompt('hello /zzz', cliCommands))).toBe(false)
+  expect(isSlashNoMatch(withPrompt(' /zzz', cliCommands))).toBe(false)
+  expect(isSlashNoMatch(withPrompt('src/zzz', cliCommands))).toBe(false)
+})
+
+test('closes No matching commands for a dismissed prompt and for other menus', () => {
+  const state = { ...withPrompt('/zzz'), slashMenu: { dismissedPrompt: '/zzz', openedByButton: false, selectedIndex: 0 } }
+  expect(isSlashNoMatch(state)).toBe(false)
+  expect(isSlashMenuOpen(state)).toBe(false)
+  expect(isSlashMenuOpen({ ...withPrompt('/zzz'), addMenu: { selectedIndex: 0, visible: true } })).toBe(false)
+  expect(isSlashMenuOpen({ ...withPrompt('/zzz'), historyVisible: true })).toBe(false)
+})
+
+test('renders a single No matching commands row', () => {
+  const nodes = renderSlashMenu(withPrompt('/zzz', cliCommands))
+  expect(nodes).toHaveLength(1)
+  const [menu] = nodes
+  expect(menu.node.className).toBe('ClaudeSlashMenu')
+  expect(menu.node.ariaActivedescendant).toBeUndefined()
+  expect(menu.children).toHaveLength(1)
+  const [row] = menu.children
+  expect(row.node.className).toBe('ClaudeSlashNoMatch')
+  expect(row.node.role).toBe('option')
+  expect(row.node.ariaDisabled).toBe(true)
+  expect(getText(row)).toBe('No matching commands')
+  expect(renderSlashMenu(withPrompt('hello /zzz', cliCommands))).toEqual([])
 })
 
 test('yields to the other menus of the view', () => {

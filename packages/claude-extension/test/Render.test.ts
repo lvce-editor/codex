@@ -1831,3 +1831,86 @@ test.each([
   expect(getComposerChildren(state)).toEqual(['ClaudeSlot', 'ClaudeInput', 'ClaudeComposerFooter', 'ClaudeComposerPopup'])
   expect(getChildClassNames(nodes, popupIndex)).toEqual([menuClass])
 })
+
+type ToolFixtureStatus = 'done' | 'error' | 'running'
+
+const renderTool = (name: string, input: string, status: ToolFixtureStatus, result = ''): ClaudeViewState => ({
+  ...createInitialState(),
+  entries: [
+    {
+      blocks: [{ id: 'tool-1', input, name, result, status, type: 'tool' }],
+      error: '',
+      errorDetail: '',
+      errorKind: '',
+      id: 'run-1',
+      output: '',
+      prompt: name,
+      rateLimit: null,
+      status: status === 'running' ? 'running' : 'completed',
+    },
+  ],
+})
+
+test('renders a successful WebFetch call with its full URL as a link and says that it was fetched, without the summary', () => {
+  const state = renderTool(
+    'WebFetch',
+    JSON.stringify({ prompt: 'Summarize', url: 'https://example.com/docs/getting-started' }),
+    'done',
+    'The page describes the getting started guide.',
+  )
+
+  expect(findByClass(state, 'ClaudeToolFileLink')).toHaveLength(1)
+  expect(findByClass(state, 'ClaudeToolFetched')).toHaveLength(1)
+  expect(findByClass(state, 'ClaudeToolResult')).toHaveLength(0)
+  expect(getTexts(state)).toEqual(expect.arrayContaining(['Web fetch', 'https://example.com/docs/getting-started', 'Fetched']))
+  expect(getTexts(state)).not.toContain('The page describes the getting started guide.')
+})
+
+test('renders a failed WebFetch call with the Failed badge and its error text', () => {
+  const state = renderTool('WebFetch', JSON.stringify({ url: 'https://example.com/missing' }), 'error', 'Request failed with status 404')
+
+  expect(findByClass(state, 'ClaudeToolBadge')).toHaveLength(1)
+  expect(findByClass(state, 'ClaudeToolFetched')).toHaveLength(0)
+  expect(getTexts(state)).toEqual(expect.arrayContaining(['Failed', 'https://example.com/missing', 'Request failed with status 404']))
+})
+
+test('renders a WebFetch call that is still running with its URL and without Fetched', () => {
+  const state = renderTool('WebFetch', JSON.stringify({ url: 'https://example.com/' }), 'running')
+
+  expect(findByClass(state, 'ClaudeToolFileLink')).toHaveLength(1)
+  expect(findByClass(state, 'ClaudeToolFetched')).toHaveLength(0)
+})
+
+test('renders a WebFetch URL that is not a web link as text', () => {
+  const state = renderTool('WebFetch', JSON.stringify({ url: 'javascript:alert(1)' }), 'done')
+
+  expect(findByClass(state, 'ClaudeToolFileLink')).toHaveLength(0)
+  expect(getTexts(state)).toContain('javascript:alert(1)')
+})
+
+test('renders a successful WebSearch call with its query and one link per result, without the raw result text', () => {
+  const result =
+    'Web search results for query: "lvce editor"\n\nLinks: [{"title":"Lvce","url":"https://lvce.example/"},{"title":"Docs","url":"https://lvce.example/docs"},{"title":"Blog","url":"https://lvce.example/blog"}]'
+  const state = renderTool('WebSearch', JSON.stringify({ query: 'lvce editor' }), 'done', result)
+
+  expect(findByClass(state, 'ClaudeWebSearchLink')).toHaveLength(3)
+  expect(findByClass(state, 'ClaudeWebSearchEmpty')).toHaveLength(0)
+  expect(findByClass(state, 'ClaudeToolResult')).toHaveLength(0)
+  expect(getTexts(state)).toEqual(expect.arrayContaining(['Web search', 'lvce editor', 'Lvce', 'Docs', 'Blog']))
+  expect(getTexts(state).some((text) => text.includes('Links:') || text.includes('Web search results for query'))).toBe(false)
+})
+
+test('renders a successful WebSearch call without results as No results', () => {
+  const state = renderTool('WebSearch', JSON.stringify({ query: 'nothing' }), 'done', 'Web search results for query: "nothing"\n\nNo links found.')
+
+  expect(findByClass(state, 'ClaudeWebSearchLink')).toHaveLength(0)
+  expect(findByClass(state, 'ClaudeWebSearchEmpty')).toHaveLength(1)
+  expect(getTexts(state)).toContain('No results')
+})
+
+test('keeps the error text of a failed WebSearch call', () => {
+  const state = renderTool('WebSearch', JSON.stringify({ query: 'broken' }), 'error', 'Search is unavailable')
+
+  expect(findByClass(state, 'ClaudeWebSearchResult')).toHaveLength(0)
+  expect(getTexts(state)).toEqual(expect.arrayContaining(['Failed', 'Search is unavailable']))
+})
