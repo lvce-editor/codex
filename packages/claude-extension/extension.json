@@ -406,6 +406,22 @@
       "label": "Claude Code: Highlight Previous Model Option"
     },
     {
+      "id": "claude.outputStyleMenu.accept",
+      "label": "Claude Code: Choose Highlighted Output Style"
+    },
+    {
+      "id": "claude.outputStyleMenu.close",
+      "label": "Claude Code: Close Output Style Menu"
+    },
+    {
+      "id": "claude.outputStyleMenu.selectNext",
+      "label": "Claude Code: Highlight Next Output Style"
+    },
+    {
+      "id": "claude.outputStyleMenu.selectPrevious",
+      "label": "Claude Code: Highlight Previous Output Style"
+    },
+    {
       "id": "claude.permissionMenu.accept",
       "label": "Claude Code: Choose Highlighted Mode"
     },
@@ -582,6 +598,26 @@
       "key": "RightArrow",
       "command": "claude.modelMenu.effortUp",
       "when": "claude.modelMenuFocus"
+    },
+    {
+      "key": "DownArrow",
+      "command": "claude.outputStyleMenu.selectNext",
+      "when": "claude.outputStyleMenuFocus"
+    },
+    {
+      "key": "UpArrow",
+      "command": "claude.outputStyleMenu.selectPrevious",
+      "when": "claude.outputStyleMenuFocus"
+    },
+    {
+      "key": "Enter",
+      "command": "claude.outputStyleMenu.accept",
+      "when": "claude.outputStyleMenuFocus"
+    },
+    {
+      "key": "Escape",
+      "command": "claude.outputStyleMenu.close",
+      "when": "claude.outputStyleMenuFocus"
     },
     {
       "key": "DownArrow",
