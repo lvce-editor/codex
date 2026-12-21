@@ -537,6 +537,10 @@ export interface MockClaudeData {
   // mock data. Off by default, so that the focus event of an opening view does
   // not race with the first steps of a test.
   readonly focusOnOpen?: boolean
+  // Why generate_session_title requests fail.
+  readonly generatedTitleError?: string
+  // The titles of the generate_session_title requests, in order.
+  readonly generatedTitles?: readonly string[]
   readonly hang?: boolean
   // The get_hooks_listing control response of the mock CLI.
   readonly hooks?: unknown
