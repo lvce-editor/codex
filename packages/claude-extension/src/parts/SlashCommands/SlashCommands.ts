@@ -12,6 +12,7 @@ export type SlashCommandId =
   | 'bugReport'
   | 'exportSession'
   | 'feedback'
+  | 'forkSession'
   | 'generalConfig'
   | 'help'
   | 'helpDocs'
@@ -23,6 +24,7 @@ export type SlashCommandId =
   | 'reportProblem'
   | 'resumeSession'
   | 'rewind'
+  | 'sideQuestion'
   | 'switchModel'
 
 export interface SlashCommand {
@@ -124,6 +126,26 @@ export const slashCommands: readonly SlashCommand[] = [
     filterOnly: true,
     id: 'resumeSession',
     label: 'Resume session',
+    section: 'Session',
+  },
+  // Like the /fork command of the Claude Code VS Code extension, a copy of the
+  // conversation opens in a new chat.
+  {
+    cliName: 'fork',
+    description: 'Copy to a new chat',
+    filterOnly: true,
+    id: 'forkSession',
+    label: 'Fork session',
+    section: 'Session',
+  },
+  // Like the /btw command of the Claude Code VS Code extension, a question is
+  // answered in a side card, without adding to the conversation.
+  {
+    cliName: 'btw',
+    description: 'Ask without adding to the chat',
+    filterOnly: true,
+    id: 'sideQuestion',
+    label: 'Side question',
     section: 'Session',
   },
   {

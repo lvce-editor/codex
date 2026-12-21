@@ -24,6 +24,7 @@ export interface ClaudeArgsOptions {
   readonly effort?: string
   readonly forkSession?: boolean
   readonly model?: string
+  readonly noSessionPersistence?: boolean
   readonly permissionMode?: string
   readonly resumeSessionAt?: string
   readonly sessionId?: string
@@ -71,7 +72,7 @@ does it offer the AskUserQuestion tool, whose answers come from the user.
 */
 export const getClaudeArgs = (options: Readonly<ClaudeArgsOptions> = {}): readonly string[] => {
   assertClaudeArgs(options)
-  const { effort, forkSession, model, permissionMode, resumeSessionAt, sessionId, ultracode } = options
+  const { effort, forkSession, model, noSessionPersistence, permissionMode, resumeSessionAt, sessionId, ultracode } = options
   return [
     '-p',
     '--input-format',
@@ -91,6 +92,9 @@ export const getClaudeArgs = (options: Readonly<ClaudeArgsOptions> = {}): readon
     ...(sessionId ? ['--resume', sessionId] : []),
     ...(resumeSessionAt ? ['--resume-session-at', resumeSessionAt] : []),
     ...(forkSession ? ['--fork-session'] : []),
+    // A side question of /btw is not saved, so it is not listed in the session
+    // history.
+    ...(noSessionPersistence ? ['--no-session-persistence'] : []),
   ]
 }
 

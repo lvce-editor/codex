@@ -4,8 +4,10 @@ import { getCliMenuItems } from '../GetCliMenuItems/GetCliMenuItems.ts'
 import { getSlashQuery } from '../GetSlashQuery/GetSlashQuery.ts'
 import { slashCommands } from '../SlashCommands/SlashCommands.ts'
 
+// An action also matches the start of the command of the CLI that it replaces,
+// such as "bt" for /btw, since that command is not listed itself.
 const matchesQuery = (command: Readonly<SlashCommand>, query: string): boolean =>
-  command.label.toLowerCase().includes(query) || command.id.toLowerCase().includes(query)
+  command.label.toLowerCase().includes(query) || command.id.toLowerCase().includes(query) || Boolean(command.cliName?.startsWith(query))
 
 // An action whose CLI command is exactly the query, such as /help for the
 // Slash commands action, comes before actions that only contain the query.

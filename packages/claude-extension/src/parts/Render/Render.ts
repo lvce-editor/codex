@@ -27,6 +27,7 @@ import type { PlanCardState } from '../PlanCard/PlanCard.ts'
 import type { PromptNavigation } from '../PromptNavigation/PromptNavigation.ts'
 import type { QuestionFormState } from '../QuestionForm/QuestionForm.ts'
 import type { QueuedPrompt } from '../QueuedPrompts/QueuedPrompts.ts'
+import type { SideQuestion } from '../SideQuestion/SideQuestion.ts'
 import type { SlashMenuState } from '../SlashCommands/SlashCommands.ts'
 import type { UsagePanelState } from '../UsagePanel/UsagePanel.ts'
 import type { TreeNode } from '../VirtualDom/VirtualDom.ts'
@@ -127,6 +128,7 @@ import { renderPlan } from '../RenderPlan/RenderPlan.ts'
 import { renderQuestion } from '../RenderQuestion/RenderQuestion.ts'
 import { renderResponseBookmarks } from '../RenderResponseBookmarks/RenderResponseBookmarks.ts'
 import { renderResponseFooter } from '../RenderResponseFooter/RenderResponseFooter.ts'
+import { renderSideQuestion } from '../RenderSideQuestion/RenderSideQuestion.ts'
 import { renderSlashButton } from '../RenderSlashButton/RenderSlashButton.ts'
 import { renderSlashMenu } from '../RenderSlashMenu/RenderSlashMenu.ts'
 import { renderThinkingBlock } from '../RenderThinkingBlock/RenderThinkingBlock.ts'
@@ -278,6 +280,8 @@ export interface ClaudeViewState {
   sessionId: string
   // The claude.* settings, read again before they are used.
   settings: ClaudeSettings
+  // The card of a /btw side question below the composer, see SideQuestion.
+  sideQuestion: SideQuestion | null
   // The sign-in of the not logged in notice.
   signIn: SignInState
   slashMenu: SlashMenuState
@@ -1228,6 +1232,7 @@ export const render = (
       ...renderQuestion(state.question),
       ...(pinnedTodoList ? [renderPinnedTodoList(pinnedTodoList, state.pinnedTodosCollapsed)] : []),
       renderComposer(state, now),
+      ...renderSideQuestion(state.sideQuestion, highlighter),
       renderUsagePanel(state.usagePanel, state.account),
       renderFeedbackDialog(state.feedbackDialog),
       renderExportDialog(state.exportDialog),

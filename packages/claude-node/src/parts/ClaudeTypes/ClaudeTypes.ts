@@ -491,6 +491,11 @@ export interface StartRunOptions {
   readonly forkSession?: boolean
   // A model alias of the Claude CLI, or absent for its default model.
   readonly model?: string
+  /**
+  Do not save the session, like `--no-session-persistence`, such as for a side
+  question of /btw that does not continue.
+  */
+  readonly noSessionPersistence?: boolean
   readonly permissionMode?: string
   readonly prompt: string
   /**
