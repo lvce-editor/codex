@@ -3320,6 +3320,77 @@ mode. */
   padding: 0 10px 6px;
 }
 
+/* The card of a /btw side question below the composer, like the Side question
+panel of the Claude Code VS Code extension. Its answer is not part of the
+chat. */
+.ClaudeSideQuestion {
+  border-top: 1px solid var(--ContrastBorder, var(--InputBorder, #3c3c3c));
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 40%;
+  overflow-y: auto;
+  padding: 6px 10px 10px;
+}
+
+.ClaudeSideQuestionHeader {
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+}
+
+.ClaudeSideQuestionTitle {
+  color: var(--ClaudeStrongForeground);
+  font-weight: 600;
+}
+
+.ClaudeSideQuestionDismiss {
+  background: transparent;
+  border: none;
+  border-radius: 4px;
+  color: var(--ClaudeSecondaryForeground);
+  cursor: pointer;
+  height: 22px;
+  padding: 0;
+  width: 22px;
+}
+
+.ClaudeSideQuestionDismiss:hover,
+.ClaudeSideQuestionDismiss:focus-visible {
+  background: var(--ToolbarHoverBackground, rgb(90 93 94 / 0.31));
+  color: var(--Foreground, #cccccc);
+}
+
+.ClaudeSideQuestionDismiss::before {
+  content: '×';
+  font-size: 16px;
+  line-height: 22px;
+}
+
+.ClaudeSideQuestionAnswer {
+  word-break: break-word;
+}
+
+.ClaudeSideQuestionPrompt {
+  color: var(--ClaudeSecondaryForeground);
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.ClaudeSideQuestionStatus {
+  color: var(--ClaudeSecondaryForeground);
+  font-style: italic;
+  margin: 0;
+}
+
+.ClaudeSideQuestionError {
+  color: var(--ErrorForeground, #f48771);
+  margin: 0;
+  white-space: pre-wrap;
+}
+
 .ClaudeComposerFooter {
   align-items: center;
   display: flex;
