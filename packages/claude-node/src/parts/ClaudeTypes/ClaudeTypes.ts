@@ -390,6 +390,8 @@ A command of the Claude CLI for the / menu, such as /compact, a skill or a
 custom command, from the commands that the CLI reports when it starts.
 */
 export interface CliCommand {
+  // Other names that run the command, such as "cost" for /usage.
+  readonly aliases: readonly string[]
   // How to pass arguments, such as "<model>", or an empty string.
   readonly argumentHint: string
   readonly description: string

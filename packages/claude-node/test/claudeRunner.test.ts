@@ -489,7 +489,7 @@ process.stdin.on('end', () => {
   const list = await runner.listCommands({ cwd: '', environmentVariables: { CLAUDE_CONFIG_DIR: '/tmp/claude-config' } })
 
   assert.deepEqual(list, {
-    commands: [{ argumentHint: '', description: 'Initialize a new CLAUDE.md file', name: 'init', source: '' }],
+    commands: [{ aliases: [], argumentHint: '', description: 'Initialize a new CLAUDE.md file', name: 'init', source: '' }],
     error: '',
     models: [],
   })

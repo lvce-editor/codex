@@ -178,12 +178,15 @@ export interface MockClaudeData {
 /**
 A command of the initialize control response of the Claude CLI, in the format
 of claude 2.1.352. Skills and custom commands end their description with
-where they come from, such as " (user)".
+where they come from, such as " (user)". Some commands have aliases, such as
+"cost" for /usage in claude 2.1.353.
 */
-export const cliCommand = (name: string, description: string, source = '', argumentHint = ''): unknown =>
-  source
+export const cliCommand = (name: string, description: string, source = '', argumentHint = '', aliases: readonly string[] = []): unknown => ({
+  ...(source
     ? { argumentHint, description: `${description} (${source})`, descriptionEnding: ` (${source})`, name, source }
-    : { argumentHint, builtin: true, description, name }
+    : { argumentHint, builtin: true, description, name }),
+  ...(aliases.length > 0 && { aliases }),
+})
 
 // The events below follow `claude -p --output-format stream-json --verbose
 // --include-partial-messages`. The not logged in events were captured from
