@@ -10,7 +10,7 @@ export const planFocusContextKey = 'claude.planFocus'
 // Enter chooses the highlighted choice, or sends the feedback from its field.
 export const planSubmitContextKey = 'claude.planSubmit'
 
-// Escape keeps planning.
+// Escape keeps planning, or drops the comment while its field has the focus.
 export const planCancelContextKey = 'claude.planCancel'
 
 /**
@@ -23,7 +23,7 @@ export const getPlanKeyContext = (state: Readonly<ClaudeViewState>): Readonly<Re
   const cardFocus = open && !state.composerFocused && !isMenuOpen(state)
   return {
     [planCancelContextKey]: open && !isMenuOpen(state) && !state.historyVisible,
-    [planFocusContextKey]: cardFocus && !plan?.feedbackFocused,
+    [planFocusContextKey]: cardFocus && !plan?.feedbackFocused && !plan?.commentFocused,
     [planOpenContextKey]: open,
     [planSubmitContextKey]: cardFocus,
   }
