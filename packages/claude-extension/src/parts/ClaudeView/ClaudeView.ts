@@ -32,6 +32,26 @@ export const view: InstanceView<ActiveClaudeViewInstance, Readonly<ClaudeViewSta
       instance.dismissComposerTooltip()
       return instance
     },
+    'claude.contextDialog.close': (instance) => {
+      instance.closeContextDialog()
+      return instance
+    },
+    'claude.dialog.focusNext': (instance) => {
+      instance.moveDialogFocus(1)
+      return instance
+    },
+    'claude.dialog.focusPrevious': (instance) => {
+      instance.moveDialogFocus(-1)
+      return instance
+    },
+    'claude.exportDialog.close': (instance) => {
+      instance.closeExportDialog()
+      return instance
+    },
+    'claude.feedbackDialog.close': (instance) => {
+      instance.closeFeedbackDialog()
+      return instance
+    },
     'claude.goToNextPrompt': (instance) => {
       instance.goToPrompt(1)
       return instance
@@ -54,6 +74,22 @@ export const view: InstanceView<ActiveClaudeViewInstance, Readonly<ClaudeViewSta
     },
     'claude.historyMenu.selectPrevious': (instance) => {
       instance.moveHistorySelection(-1)
+      return instance
+    },
+    'claude.hooksDialog.close': (instance) => {
+      instance.closeHooksDialog()
+      return instance
+    },
+    'claude.insertLineBreak': (instance) => {
+      instance.insertPromptLineBreak()
+      return instance
+    },
+    'claude.logout': async (instance) => {
+      await instance.logout()
+      return instance
+    },
+    'claude.mcpDialog.close': (instance) => {
+      instance.closeMcpDialog()
       return instance
     },
     'claude.mentionMenu.accept': (instance) => {
@@ -96,6 +132,14 @@ export const view: InstanceView<ActiveClaudeViewInstance, Readonly<ClaudeViewSta
       instance.closeModelMenu()
       return instance
     },
+    'claude.modelMenu.effortDown': (instance) => {
+      instance.stepModelMenuEffort(-1)
+      return instance
+    },
+    'claude.modelMenu.effortUp': (instance) => {
+      instance.stepModelMenuEffort(1)
+      return instance
+    },
     'claude.modelMenu.selectNext': (instance) => {
       instance.moveModelMenuSelection(1)
       return instance
@@ -106,6 +150,26 @@ export const view: InstanceView<ActiveClaudeViewInstance, Readonly<ClaudeViewSta
     },
     'claude.newChat': async (instance) => {
       await instance.newChat()
+      return instance
+    },
+    'claude.nextSession': async (instance) => {
+      await instance.openAdjacentChat(1)
+      return instance
+    },
+    'claude.outputStyleMenu.accept': (instance) => {
+      instance.acceptOutputStyle()
+      return instance
+    },
+    'claude.outputStyleMenu.close': (instance) => {
+      instance.closeOutputStyleMenu()
+      return instance
+    },
+    'claude.outputStyleMenu.selectNext': (instance) => {
+      instance.moveOutputStyleSelection(1)
+      return instance
+    },
+    'claude.outputStyleMenu.selectPrevious': (instance) => {
+      instance.moveOutputStyleSelection(-1)
       return instance
     },
     'claude.permission.cancel': async (instance) => {
@@ -172,6 +236,10 @@ export const view: InstanceView<ActiveClaudeViewInstance, Readonly<ClaudeViewSta
       await instance.submitPlan()
       return instance
     },
+    'claude.previousSession': async (instance) => {
+      await instance.openAdjacentChat(-1)
+      return instance
+    },
     'claude.promptHistory.down': (instance) => {
       instance.showNewerPrompt()
       return instance
@@ -182,6 +250,42 @@ export const view: InstanceView<ActiveClaudeViewInstance, Readonly<ClaudeViewSta
     },
     'claude.question.cancel': async (instance) => {
       await instance.cancelQuestion()
+      return instance
+    },
+    'claude.question.choose1': (instance) => {
+      instance.chooseQuestionNumber(1)
+      return instance
+    },
+    'claude.question.choose2': (instance) => {
+      instance.chooseQuestionNumber(2)
+      return instance
+    },
+    'claude.question.choose3': (instance) => {
+      instance.chooseQuestionNumber(3)
+      return instance
+    },
+    'claude.question.choose4': (instance) => {
+      instance.chooseQuestionNumber(4)
+      return instance
+    },
+    'claude.question.choose5': (instance) => {
+      instance.chooseQuestionNumber(5)
+      return instance
+    },
+    'claude.question.choose6': (instance) => {
+      instance.chooseQuestionNumber(6)
+      return instance
+    },
+    'claude.question.choose7': (instance) => {
+      instance.chooseQuestionNumber(7)
+      return instance
+    },
+    'claude.question.choose8': (instance) => {
+      instance.chooseQuestionNumber(8)
+      return instance
+    },
+    'claude.question.choose9': (instance) => {
+      instance.chooseQuestionNumber(9)
       return instance
     },
     'claude.question.selectNext': (instance) => {
@@ -204,6 +308,20 @@ export const view: InstanceView<ActiveClaudeViewInstance, Readonly<ClaudeViewSta
       await instance.refreshAccount()
       return instance
     },
+    'claude.reopenClosedSession': async (instance) => {
+      await instance.reopenClosedChat()
+      return instance
+    },
+    'claude.showLogs': async (instance) => {
+      await instance.showLogs()
+      return instance
+    },
+    'claude.showStatus': (instance) => {
+      // The status is read in the background, so do not hold up other
+      // commands of this view meanwhile.
+      void instance.showStatus()
+      return instance
+    },
     'claude.showUsage': (instance) => {
       // The usage is read in the background, so do not hold up other
       // commands of this view meanwhile.
@@ -220,12 +338,24 @@ export const view: InstanceView<ActiveClaudeViewInstance, Readonly<ClaudeViewSta
       instance.closeSlashMenu()
       return instance
     },
+    'claude.slashMenu.decreaseEffort': (instance) => {
+      instance.moveSlashEffort(-1)
+      return instance
+    },
+    'claude.slashMenu.increaseEffort': (instance) => {
+      instance.moveSlashEffort(1)
+      return instance
+    },
     'claude.slashMenu.selectNext': (instance) => {
       instance.moveSlashSelection(1)
       return instance
     },
     'claude.slashMenu.selectPrevious': (instance) => {
       instance.moveSlashSelection(-1)
+      return instance
+    },
+    'claude.statusPanel.close': (instance) => {
+      instance.closeStatusPanel()
       return instance
     },
     'claude.stop': async (instance) => {
@@ -253,10 +383,40 @@ export const view: InstanceView<ActiveClaudeViewInstance, Readonly<ClaudeViewSta
   displayName: 'Claude Code',
   eventListeners: [
     {
+      // A press on a step of an effort slider starts a drag. The step keeps the
+      // pointer until it is released, so the slider follows the pointer even
+      // outside of it. The neighbors of the step give the distance between
+      // steps, see EffortDrag.
+      name: 'handleEffortPointerDown',
+      params: [
+        'handleEffortPointerDown',
+        'event.target.name',
+        'event.clientX',
+        'event.target.offsetLeft',
+        'event.target.previousElementSibling.offsetLeft',
+        'event.target.nextElementSibling.offsetLeft',
+      ],
+      trackPointerEvents: ['handleEffortPointerMove', 'handleEffortPointerUp'],
+    },
+    {
+      name: 'handleEffortPointerMove',
+      params: ['handleEffortPointerMove', 'event.clientX'],
+    },
+    {
+      name: 'handleEffortPointerUp',
+      params: ['handleEffortPointerUp', 'event.clientX'],
+    },
+    {
       // Where the turn of a focused prompt is: the prompt is in its sticky row,
       // the first child of the turn. See handlePromptFocus.
       name: 'handlePromptFocus',
       params: ['handlePromptFocus', 'event.target.id', 'event.target.parentNode.parentNode.offsetTop'],
+    },
+    {
+      // The caret or selected text of the prompt field after a key or a click,
+      // see handlePromptSelectionChange.
+      name: 'handlePromptSelectionChange',
+      params: ['handlePromptSelectionChange', 'event.target.value', 'event.target.selectionStart', 'event.target.selectionEnd'],
     },
     {
       // Whether the transcript shows its last line; see handleTranscriptScroll.

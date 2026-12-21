@@ -19,11 +19,12 @@ const getToggleLabel = (expanded: boolean, hidden: number): string => {
 /**
 The content of a file written by the Write tool as added lines with line
 numbers, like the Claude Code VS Code extension shows it. Long files show their
-first lines and a button to show the rest.
+first lines and a button to show the rest. Without lines, emptyText is shown,
+such as Empty file.
 */
-export const renderWritePreview = (lines: readonly string[], toggleName: string, expanded: boolean): TreeNode => {
+export const renderWritePreview = (lines: readonly string[], toggleName: string, expanded: boolean, emptyText = 'Empty file'): TreeNode => {
   if (lines.length === 0) {
-    return div('ClaudeWritePreview ClaudeWritePreviewEmpty', [span('ClaudeWritePreviewEmptyText', 'Empty file')])
+    return div('ClaudeWritePreview ClaudeWritePreviewEmpty', [span('ClaudeWritePreviewEmptyText', emptyText)])
   }
   const hidden = lines.length - maximumResultLines
   const visible = !expanded && hidden > 0 ? lines.slice(0, maximumResultLines) : lines

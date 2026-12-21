@@ -17,7 +17,7 @@ export const test: Test = async ({ Command, expect, KeyBoard, Locator }) => {
   await focusPrompt(Command)
   await setPrompt(Command, '@zzz')
   await expect(menu).toBeVisible()
-  await expect(empty).toHaveText('No files')
+  await expect(empty).toHaveText('No files found')
   await expect(items).toHaveCount(0)
 
   // Enter does not send the prompt while no file matches.

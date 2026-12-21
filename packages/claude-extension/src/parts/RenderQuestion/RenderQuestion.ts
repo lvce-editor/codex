@@ -9,7 +9,7 @@ import { getItemAt } from '../GetItemAt/GetItemAt.ts'
 import { getQuestionFocusItems } from '../GetQuestionFocusItems/GetQuestionFocusItems.ts'
 import { getQuestionOptionId } from '../GetQuestionOptionId/GetQuestionOptionId.ts'
 import { iconButton } from '../IconButton/IconButton.ts'
-import { getOtherInputName, otherOptionLabel } from '../QuestionForm/QuestionForm.ts'
+import { getOtherInputName, getQuestionCollapseLabel, otherOptionLabel, toggleQuestionCollapsedName } from '../QuestionForm/QuestionForm.ts'
 import { renderQuestionOption } from '../RenderQuestionOption/RenderQuestionOption.ts'
 import { span } from '../Span/Span.ts'
 import { textNode } from '../TextNode/TextNode.ts'
@@ -20,9 +20,16 @@ export const submitQuestionLabel = 'Submit answer'
 
 export const cancelQuestionHint = 'Esc to cancel'
 
+export const submitQuestionHint = 'Enter to submit · Esc to cancel'
+
 export const otherPlaceholder = 'Type your answer…'
 
 const renderQuestionItem = (form: Readonly<QuestionFormState>, question: Readonly<Question>, questionIndex: number, focusedId: string): TreeNode => {
+  const header = question.header ? [span('ClaudeQuestionHeader', question.header)] : []
+  const title = div('ClaudeQuestionTitle', [textNode(question.question)])
+  if (form.collapsed) {
+    return div('ClaudeQuestionItem', [...header, title])
+  }
   const selected = getItemAt(form.selected, questionIndex) || []
   const otherIndex = question.options.length
   const options = [...question.options, { description: '', label: otherOptionLabel }].map((option, optionIndex) =>
@@ -50,8 +57,8 @@ const renderQuestionItem = (form: Readonly<QuestionFormState>, question: Readonl
       ]
     : []
   return div('ClaudeQuestionItem', [
-    ...(question.header ? [span('ClaudeQuestionHeader', question.header)] : []),
-    div('ClaudeQuestionTitle', [textNode(question.question)]),
+    ...header,
+    title,
     div('ClaudeQuestionOptions', [...options, ...otherInput], {
       ariaLabel: question.question,
       role: question.multiSelect ? 'group' : 'radiogroup',
@@ -59,10 +66,29 @@ const renderQuestionItem = (form: Readonly<QuestionFormState>, question: Readonl
   ])
 }
 
+// The chevron that collapses the card to its questions. It points down while
+// the options are shown.
+const renderCollapseButton = (collapsed: boolean): TreeNode => {
+  const label = getQuestionCollapseLabel(collapsed)
+  return element(
+    VirtualDomElements.Button,
+    collapsed ? 'ClaudeQuestionCollapse ClaudeQuestionCollapseCollapsed' : 'ClaudeQuestionCollapse',
+    [span('ClaudeQuestionCollapseChevron', '⌄')],
+    {
+      ariaExpanded: !collapsed,
+      ariaLabel: label,
+      name: toggleQuestionCollapsedName,
+      onClick: 'handleClick',
+      title: label,
+    },
+  )
+}
+
 /**
 The question card of the AskUserQuestion tool above the composer, like the
 Claude Code VS Code extension: each question with its options and Other,
-Submit answer and Escape to cancel.
+Submit answer and Escape to cancel. The title row has buttons to collapse the
+card to its questions and to cancel them.
 */
 export const renderQuestion = (form: Readonly<QuestionFormState> | null): TreeNode[] => {
   if (!form) {
@@ -77,11 +103,13 @@ export const renderQuestion = (form: Readonly<QuestionFormState> | null): TreeNo
     'ClaudeQuestionItems',
     questions.map((question, index) => renderQuestionItem(form, question, index, focusedId)),
   )
-  return [
-    div(
-      'ClaudeQuestion',
-      [
-        div('ClaudeQuestionTop', [items, iconButton('cancelQuestion', 'Cancel', 'ClaudeQuestionClose')]),
+  const top = div('ClaudeQuestionTop', [
+    items,
+    div('ClaudeQuestionActions', [renderCollapseButton(form.collapsed), iconButton('cancelQuestion', 'Cancel', 'ClaudeQuestionClose')]),
+  ])
+  const footer = form.collapsed
+    ? []
+    : [
         element(VirtualDomElements.Button, 'ClaudeQuestionSubmit', [textNode(form.submitting ? 'Submitting…' : submitQuestionLabel)], {
           ariaDisabled: !enabled,
           disabled: !enabled,
@@ -89,14 +117,14 @@ export const renderQuestion = (form: Readonly<QuestionFormState> | null): TreeNo
           onClick: 'handleClick',
           title: submitQuestionLabel,
         }),
-        span('ClaudeQuestionHint', cancelQuestionHint),
-      ],
-      {
-        ariaActivedescendant: focusedId,
-        ariaLabel: questionCardLabel,
-        role: 'group',
-        tabIndex: 0,
-      },
-    ),
+        span('ClaudeQuestionHint', enabled ? submitQuestionHint : cancelQuestionHint),
+      ]
+  return [
+    div(form.collapsed ? 'ClaudeQuestion ClaudeQuestionCollapsed' : 'ClaudeQuestion', [top, ...footer], {
+      ariaActivedescendant: focusedId,
+      ariaLabel: questionCardLabel,
+      role: 'group',
+      tabIndex: 0,
+    }),
   ]
 }
