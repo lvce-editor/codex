@@ -848,11 +848,6 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       requestFocus(inputSelector)
     }
   }
-  // The view focuses the prompt when it opens, see renderFocus. The focus event
-  // of that focus can arrive after a command, such as one that opens the
-  // session history: it is not a click into the prompt, so it does not close
-  // the session history.
-  let openFocusPending = clientState.focusOnOpen
   // The prompts sent in this view. The instance keeps them across New chat
   // and the switches between chats, which replace the state.
   let promptHistory: PromptHistory = emptyPromptHistory
@@ -2426,10 +2421,14 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     }
   }
 
-  // Clicks on footnotes, such as `footnote:ClaudeFootnote-run-1-0-note-1`, on
-  // the Copy command button of a Bash card, such as `copyCommand:tool-1`, and
-  // on items of lists.
+  // Clicks on the prompt, on footnotes, such as
+  // `footnote:ClaudeFootnote-run-1-0-note-1`, on the Copy command button of a
+  // Bash card, such as `copyCommand:tool-1`, and on items of lists.
   const handleFootnoteOrPrefixedClick = async (name: string): Promise<void> => {
+    if (name === 'prompt') {
+      closeHistoryForPromptClick()
+      return
+    }
     if (name.startsWith(footnoteClickPrefix)) {
       focusFootnote(name.slice(footnoteClickPrefix.length))
       return
@@ -2511,14 +2510,6 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     const historyKeysBefore = JSON.stringify(getPromptHistoryKeyContext(state, promptHistory))
     const cycleKeysBefore = JSON.stringify(getPermissionModeCycleKeyContext(state))
     state.composerFocused = focused
-    const openFocus = openFocusPending
-    openFocusPending = false
-    // Typing goes to the prompt once it has the focus, so a session history
-    // that covers the prompt closes.
-    const closesHistory = focused && state.historyVisible && !openFocus
-    if (closesHistory) {
-      state.historyVisible = false
-    }
     if (focused) {
       // For example whether Enter sends the prompt.
       await loadSettings()
@@ -2528,9 +2519,21 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     const keysChanged =
       historyKeysBefore !== JSON.stringify(getPromptHistoryKeyContext(state, promptHistory)) ||
       cycleKeysBefore !== JSON.stringify(getPermissionModeCycleKeyContext(state))
-    if (closesHistory || keysChanged) {
+    if (keysChanged) {
       requestRerender()
     }
+  }
+
+  // A click on the prompt closes a session history that covers it, so typed text
+  // does not go to the hidden prompt. Focus does not count: the view also focuses
+  // the prompt itself, such as after sending, and that focus can arrive after the
+  // history has opened.
+  const closeHistoryForPromptClick = (): void => {
+    if (!state.historyVisible) {
+      return
+    }
+    state.historyVisible = false
+    requestRerender()
   }
 
   // The @ picker reads the workspace files once per @ that is typed. A read that
