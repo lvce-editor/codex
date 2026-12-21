@@ -2343,6 +2343,37 @@ Removed". */
   outline-offset: 2px;
 }
 
+/* The header and the Open transcript button share the row of the Agent call. */
+.ClaudeAgentHeaderRow {
+  align-items: baseline;
+  display: flex;
+  gap: 4px;
+}
+
+.ClaudeAgentHeaderRow > .ClaudeAgentHeader {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: auto;
+}
+
+.ClaudeAgentTranscriptButton {
+  align-self: center;
+  background: none;
+  color: var(--ClaudeSecondaryForeground);
+  height: 22px;
+  width: 22px;
+}
+
+.ClaudeAgentTranscriptButton:hover {
+  color: inherit;
+  filter: none;
+}
+
+.ClaudeAgentTranscriptButton::before {
+  content: '↗';
+  font-size: 14px;
+}
+
 .ClaudeAgentHeaderSpacer {
   flex: 1 1 auto;
 }
@@ -3460,6 +3491,21 @@ chat. */
   content: '</> ';
 }
 
+/* Shown while subagents work in the background, like the Agents pill of the
+   Claude Code VS Code extension. */
+.ClaudeAgentsPill {
+  color: var(--ClaudeSecondaryForeground);
+  cursor: default;
+  flex: 0 0 auto;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.ClaudeAgentsPill::before {
+  color: var(--ClaudeAgentsPillDot, #3fb950);
+  content: '● ';
+}
+
 .ClaudePromptCache {
   align-items: center;
   color: var(--ClaudeSecondaryForeground);
@@ -3478,6 +3524,30 @@ chat. */
     linear-gradient(currentColor, currentColor) 4px 4px / 3.5px 1.5px no-repeat;
   border: 1.5px solid currentColor;
   border-radius: 50%;
+  box-sizing: border-box;
+  content: '';
+  flex: 0 0 auto;
+  height: 12px;
+  width: 12px;
+}
+
+.ClaudeContextUsage {
+  align-items: center;
+  color: var(--ClaudeSecondaryForeground);
+  cursor: default;
+  display: flex;
+  flex: 0 0 auto;
+  font-size: 12px;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+/* A small ring, like the context gauge of the Claude Code VS Code extension. */
+.ClaudeContextUsage::before {
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  border-right-color: var(--ClaudeAccent, #c6613f);
+  border-top-color: var(--ClaudeAccent, #c6613f);
   box-sizing: border-box;
   content: '';
   flex: 0 0 auto;

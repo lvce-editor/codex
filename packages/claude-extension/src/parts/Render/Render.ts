@@ -52,6 +52,7 @@ import { getActiveContextFile } from '../GetActiveContextFile/GetActiveContextFi
 import { getAddMenuItemId } from '../GetAddMenuItemId/GetAddMenuItemId.ts'
 import { getAddMenuSelectedIndex } from '../GetAddMenuSelectedIndex/GetAddMenuSelectedIndex.ts'
 import { getAnswerElementId } from '../GetAnswerElementId/GetAnswerElementId.ts'
+import { getBackgroundAgentCount } from '../GetBackgroundAgentCount/GetBackgroundAgentCount.ts'
 import { getBashCommand } from '../GetBashCommand/GetBashCommand.ts'
 import { getBashCopyText } from '../GetBashCopyText/GetBashCopyText.ts'
 import { getChangedLines, getChangedLinesTitle, type ChangedLines } from '../GetChangedLines/GetChangedLines.ts'
@@ -74,6 +75,7 @@ import { getModelMenuItems } from '../GetModelMenuItems/GetModelMenuItems.ts'
 import { getMultiEditDiff, type DiffLine, type MultiEditDiff } from '../GetMultiEditDiff/GetMultiEditDiff.ts'
 import { getNotebookEdit } from '../GetNotebookEdit/GetNotebookEdit.ts'
 import { getNotebookEditSummary } from '../GetNotebookEditSummary/GetNotebookEditSummary.ts'
+import { getOpenAgentTranscriptName } from '../GetOpenAgentTranscriptName/GetOpenAgentTranscriptName.ts'
 import { getPartialInputString } from '../GetPartialInputString/GetPartialInputString.ts'
 import { getPendingToolIds } from '../GetPendingToolIds/GetPendingToolIds.ts'
 import { getPermissionButtonTitle } from '../GetPermissionButtonTitle/GetPermissionButtonTitle.ts'
@@ -126,11 +128,13 @@ import { permissionMenuTitle, type PermissionMenuState } from '../PermissionMode
 import { renderAccount } from '../RenderAccount/RenderAccount.ts'
 import { renderActiveFileChip } from '../RenderActiveFileChip/RenderActiveFileChip.ts'
 import { renderAddMenuItem } from '../RenderAddMenuItem/RenderAddMenuItem.ts'
+import { renderAgentsPill } from '../RenderAgentsPill/RenderAgentsPill.ts'
 import { renderBashBlock } from '../RenderBashBlock/RenderBashBlock.ts'
 import { renderBashCopyButton } from '../RenderBashCopyButton/RenderBashCopyButton.ts'
 import { renderCompactBoundary } from '../RenderCompactBoundary/RenderCompactBoundary.ts'
 import { renderComposerAttachments } from '../RenderComposerAttachments/RenderComposerAttachments.ts'
 import { renderContextPill } from '../RenderContextPill/RenderContextPill.ts'
+import { renderContextUsageIndicator } from '../RenderContextUsageIndicator/RenderContextUsageIndicator.ts'
 import { renderDateSeparator } from '../RenderDateSeparator/RenderDateSeparator.ts'
 import { renderDialogs } from '../RenderDialogs/RenderDialogs.ts'
 import { renderEffortControl } from '../RenderEffortControl/RenderEffortControl.ts'
@@ -316,6 +320,9 @@ export interface ClaudeViewState {
   savedSessions: readonly ClaudeChat[]
   // The effort level of new prompts, or an empty string for the CLI default.
   selectedEffort: string
+  // Whether new prompts turn on fast mode, the Toggle fast mode action of the
+  // / menu.
+  selectedFastMode: boolean
   // The model of new prompts, or an empty string for the CLI default.
   selectedModel: string
   // The output style that the prompts use, when the user chose one, such as "Explanatory", or an empty string.
@@ -1142,6 +1149,9 @@ export const renderAgentCard = (
         ...renderToolResultOf(block, expandedTools),
       ]
     : []
+  // The transcript button sits beside the header, not inside it, because the
+  // header is itself a button that toggles the activity.
+  const transcriptButton = iconButton(getOpenAgentTranscriptName(block.id), 'Open transcript', 'ClaudeIconButton ClaudeAgentTranscriptButton')
   return div(
     [
       'ClaudeTimelineItem ClaudeToolCall ClaudeAgentCall',
@@ -1149,7 +1159,7 @@ export const renderAgentCard = (
       getToolDotClass(block, status, pendingToolIds),
       ...(expanded ? ['ClaudeAgentCallExpanded'] : []),
     ].join(' '),
-    [header, ...details],
+    [div('ClaudeAgentHeaderRow', [header, transcriptButton]), ...details],
   )
 }
 
@@ -1666,6 +1676,7 @@ export const renderComposerPopup = (state: Readonly<ClaudeViewState>): TreeNode[
 
 export const renderComposer = (state: Readonly<ClaudeViewState>, now: number): TreeNode => {
   const busy = isBusy(state)
+  const backgroundAgentCount = getBackgroundAgentCount(state.entries)
   const stopLabel = state.stopping ? 'Stopping…' : 'Stop'
   const folder = getFolderName(state.cwd)
   const sendDisabled = isPromptBlank(state.prompt)
@@ -1714,6 +1725,8 @@ export const renderComposer = (state: Readonly<ClaudeViewState>, now: number): T
       ...(folder ? [renderContextPill(folder, state.cwd)] : []),
       ...renderActiveFileChip(activeFile, state.activeSelectionStart, state.activeSelectionEnd),
       ...renderPromptCache(state, now),
+      ...(backgroundAgentCount > 0 ? [renderAgentsPill(backgroundAgentCount)] : []),
+      ...renderContextUsageIndicator(state.entries, state.settings.contextUsageThreshold),
       div('ClaudeComposerFooterSpacer', []),
       // Like the Claude Code VS Code extension, the Mode button sits next to
       // the send button.

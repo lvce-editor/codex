@@ -22,7 +22,7 @@ export const test: Test = async ({ Command, expect, KeyBoard, Locator, QuickPick
   await focusPrompt(Command)
   await setPrompt(Command, '/')
   await expect(menu).toBeVisible()
-  await expect(items).toHaveCount(24)
+  await expect(items).toHaveCount(25)
   await expect(selected).toHaveText('Attach file')
 
   // Arrow keys move the highlight and wrap around.
@@ -40,7 +40,7 @@ export const test: Test = async ({ Command, expect, KeyBoard, Locator, QuickPick
   // Typing again filters the commands and reopens the menu.
   await setPrompt(Command, '/mod')
   await expect(menu).toBeVisible()
-  await expect(items).toHaveCount(2)
+  await expect(items).toHaveCount(3)
   await expect(selected).toHaveText('Switch model')
   await setPrompt(Command, '/modes')
   await expect(items).toHaveCount(1)

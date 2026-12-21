@@ -8,6 +8,7 @@ test('uses the defaults of the Claude Code VS Code extension', () => {
   expect(parseClaudeSettings({})).toEqual({
     archiveInactiveSessions: true,
     attachOpenFile: true,
+    contextUsageThreshold: 50,
     disableLoginPrompt: false,
     enableReopenClosedSessionShortcut: false,
     environmentVariables: {},
@@ -73,6 +74,16 @@ test('reads valid values and ignores invalid ones', () => {
       transcriptWidth: 'abc',
     }),
   ).toEqual(defaultSettings)
+})
+
+test('reads the context usage threshold as a percentage', () => {
+  expect(parseClaudeSettings({ contextUsageThreshold: 80 }).contextUsageThreshold).toBe(80)
+  expect(parseClaudeSettings({ contextUsageThreshold: 0 }).contextUsageThreshold).toBe(0)
+  expect(parseClaudeSettings({ contextUsageThreshold: 100 }).contextUsageThreshold).toBe(100)
+  expect(parseClaudeSettings({ contextUsageThreshold: 12.5 }).contextUsageThreshold).toBe(12.5)
+  for (const value of [-1, 101, NaN, '80', null]) {
+    expect(parseClaudeSettings({ contextUsageThreshold: value }).contextUsageThreshold).toBe(50)
+  }
 })
 
 test('reads environment variables from name and value pairs', () => {

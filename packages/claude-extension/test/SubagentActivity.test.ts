@@ -148,7 +148,8 @@ test('renders an Agent tool call collapsed with its description and duration', (
   const topLevel = timeline.filter((node) => hasClass(node, 'ClaudeTimelineItem') || hasClass(node, 'ClaudeAssistantText'))
   expect(topLevel).toHaveLength(2)
   const card = getDescendants(nodes, 'ClaudeAgentCall')
-  expect(getText(card)).toBe('Agent|Count lines in math.js|9s')
+  // The Open transcript button has a visually hidden label.
+  expect(getText(card)).toBe('Agent|Count lines in math.js|9s|Open transcript')
   expect(nodes.find((node) => hasClass(node, 'ClaudeAgentHeader'))).toEqual(
     expect.objectContaining({ ariaExpanded: false, name: 'toggleTool:agent-1', onClick: 'handleClick' }),
   )
