@@ -13,7 +13,7 @@ text of subagents. The text parts around tool calls are separated by a blank
 line. A turn without blocks, such as one saved by an older version, uses its
 output.
 */
-export const getResponseText = (entry: Readonly<ClaudeEntry>): string => {
+export const getResponseText = (entry: Readonly<Pick<ClaudeEntry, 'blocks' | 'output'>>): string => {
   if (entry.blocks.length === 0) {
     return trimBlockText(entry.output)
   }
