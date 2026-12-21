@@ -68,6 +68,7 @@ import {
 import { findPermissionMode } from '../FindPermissionMode/FindPermissionMode.ts'
 import { findPromptCommand } from '../FindPromptCommand/FindPromptCommand.ts'
 import { initialFocusRequest, markFocusRequestReported, requestFocusFor } from '../FocusRequest/FocusRequest.ts'
+import { footnoteClickPrefix, isFootnoteElementId } from '../FootnoteIds/FootnoteIds.ts'
 import { getActiveContextFile } from '../GetActiveContextFile/GetActiveContextFile.ts'
 import { getActiveEditorSelections } from '../GetActiveEditorSelections/GetActiveEditorSelections.ts'
 import { getActiveEditorUri } from '../GetActiveEditorUri/GetActiveEditorUri.ts'
@@ -1987,6 +1988,18 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     return false
   }
 
+  // A click on a footnote reference or on the back-link of a note. The view
+  // focuses the other element, which scrolls it into view inside the
+  // transcript; nothing navigates. The id is checked, so a crafted name cannot
+  // form another selector.
+  const focusFootnote = (id: string): void => {
+    if (!isFootnoteElementId(id)) {
+      return
+    }
+    requestFocus(`#${id}`)
+    requestRerender()
+  }
+
   // A row of the Model menu, such as `modelChoice:model:opus`, or a step of
   // the effort slider of the / menu, such as `slashChoice:effort:high`.
   const selectMenuChoice = (name: string): void => {
@@ -2035,6 +2048,16 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         await instance.runMessageAction(action, rest.slice(separator + 1))
       }
     }
+  }
+
+  // Clicks on footnotes, such as `footnote:ClaudeFootnote-run-1-0-note-1`, and
+  // on items of lists.
+  const handleFootnoteOrPrefixedClick = async (name: string): Promise<void> => {
+    if (name.startsWith(footnoteClickPrefix)) {
+      focusFootnote(name.slice(footnoteClickPrefix.length))
+      return
+    }
+    await handlePrefixedClick(name)
   }
 
   // Clicks on the header of an Agent tool call or on Show more of a Write
@@ -2098,7 +2121,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       }
       return
     }
-    await handlePrefixedClick(name)
+    await handleFootnoteOrPrefixedClick(name)
   }
 
   // The prompt has the focus or lost it. Focus keeps the keys of the composer
