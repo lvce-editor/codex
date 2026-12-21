@@ -187,7 +187,13 @@ import {
   type PlanOption,
 } from '../PlanCard/PlanCard.ts'
 import { emptyPromptHistory, type PromptHistory } from '../PromptHistory/PromptHistory.ts'
-import { createQuestionForm, getOtherInputSelector, isOtherOption, questionCardSelector } from '../QuestionForm/QuestionForm.ts'
+import {
+  createQuestionForm,
+  getOtherInputSelector,
+  isOtherOption,
+  questionCardSelector,
+  toggleQuestionCollapsedName,
+} from '../QuestionForm/QuestionForm.ts'
 import { enqueuePrompt, getReturnedComposerState, shouldRunQueueAfter, withoutQueuedPromptAt } from '../QueuedPrompts/QueuedPrompts.ts'
 import { recallPromptHistoryDown } from '../RecallPromptHistoryDown/RecallPromptHistoryDown.ts'
 import { recallPromptHistoryUp, type RecalledPrompt } from '../RecallPromptHistoryUp/RecallPromptHistoryUp.ts'
@@ -366,6 +372,8 @@ export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
   readonly togglePermissionScope: () => void
   // Collapses or expands the pinned todos above the composer.
   readonly togglePinnedTodos: () => void
+  // Collapses the question card to its questions, or shows its options again.
+  readonly toggleQuestionCollapsed: () => void
   // Adds the answer of a turn to the Bookmarks list of the chat, or removes it.
   readonly toggleResponseBookmark: (entryId: string) => void
   // Opens or closes the Bookmarks list of the bookmarked answers.
@@ -2651,6 +2659,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     ['closeFeedbackDialog', (): void => instance.closeFeedbackDialog()],
     ['sendFeedback', sendFeedback],
     ['toggleSlashMenu', (): void => instance.toggleSlashMenu()],
+    [toggleQuestionCollapsedName, (): void => instance.toggleQuestionCollapsed()],
   ])
 
   const instance: ActiveClaudeViewInstance = {
@@ -3919,6 +3928,13 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     },
     togglePinnedTodos(): void {
       state.pinnedTodosCollapsed = !state.pinnedTodosCollapsed
+      requestRerender()
+    },
+    toggleQuestionCollapsed(): void {
+      if (!state.question) {
+        return
+      }
+      state.question = { ...state.question, collapsed: !state.question.collapsed }
       requestRerender()
     },
     toggleResponseBookmark(entryId: string): void {
