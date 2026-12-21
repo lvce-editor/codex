@@ -3582,6 +3582,52 @@ the check mark. */
   flex: 0 0 auto;
 }
 
+/* The Output style menu, like the Mode menu: the chosen style has the check mark. */
+.ClaudeOutputStyleMenu {
+  background: var(--MenuBackground, #252526);
+  border: 1px solid var(--MenuBorder, #454545);
+  border-radius: 6px;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.45);
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  outline: none;
+  padding: 4px;
+}
+
+.ClaudeOutputStyleMenuHeader {
+  color: var(--ClaudeSecondaryForeground);
+  font-size: 11px;
+  padding: 6px 8px 4px;
+}
+
+.ClaudeOutputStyleItem {
+  align-items: center;
+  background: transparent;
+  border: none;
+  border-radius: 4px;
+  color: inherit;
+  cursor: pointer;
+  display: flex;
+  gap: 10px;
+  justify-content: space-between;
+  padding: 5px 8px;
+  text-align: left;
+  transition: background-color 0.15s;
+  width: 100%;
+}
+
+.ClaudeOutputStyleItem:hover,
+.ClaudeOutputStyleItemSelected {
+  background: var(--ListInactiveSelectionBackground, #37373d);
+}
+
+.ClaudeOutputStyleCheck {
+  color: inherit;
+  flex: 0 0 auto;
+}
+
 /* Outline icons, drawn in the current text color. */
 .ClaudePermissionIcon {
   background: currentColor;

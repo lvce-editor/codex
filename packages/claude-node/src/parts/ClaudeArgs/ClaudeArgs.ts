@@ -24,6 +24,7 @@ export interface ClaudeArgsOptions {
   readonly effort?: string
   readonly forkSession?: boolean
   readonly model?: string
+  readonly outputStyle?: string
   readonly permissionMode?: string
   readonly resumeSessionAt?: string
   readonly sessionId?: string
@@ -62,6 +63,24 @@ const assertClaudeArgs = ({ effort, forkSession, model, permissionMode, resumeSe
 }
 
 /**
+The `--settings` option of the CLI with the settings that a run changes, or no
+arguments when it changes none.
+*/
+const getSettingsArgs = ({
+  outputStyle,
+  ultracode,
+}: {
+  readonly outputStyle?: string | undefined
+  readonly ultracode?: boolean | undefined
+}): readonly string[] => {
+  const settings = {
+    ...(ultracode && { ultracode: true }),
+    ...(outputStyle && { outputStyle }),
+  }
+  return Object.keys(settings).length > 0 ? ['--settings', JSON.stringify(settings)] : []
+}
+
+/**
 The prompt is written as a stream-json user message, so the extension knows
 its uuid in the session. Rewinding code to the prompt needs that uuid.
 
@@ -71,7 +90,7 @@ does it offer the AskUserQuestion tool, whose answers come from the user.
 */
 export const getClaudeArgs = (options: Readonly<ClaudeArgsOptions> = {}): readonly string[] => {
   assertClaudeArgs(options)
-  const { effort, forkSession, model, permissionMode, resumeSessionAt, sessionId, ultracode } = options
+  const { effort, forkSession, model, outputStyle, permissionMode, resumeSessionAt, sessionId, ultracode } = options
   return [
     '-p',
     '--input-format',
@@ -85,9 +104,10 @@ export const getClaudeArgs = (options: Readonly<ClaudeArgsOptions> = {}): readon
     ...(permissionMode ? ['--permission-mode', permissionMode] : []),
     ...(model ? ['--model', model] : []),
     ...(effort ? ['--effort', effort] : []),
-    // Ultracode is a setting of the CLI. Like the Claude Code VS Code extension,
-    // it is on only when set, and the CLI reports whether it can take effect.
-    ...(ultracode ? ['--settings', JSON.stringify({ ultracode: true })] : []),
+    // Ultracode and the output style are settings of the CLI. Like the Claude
+    // Code VS Code extension, Ultracode is on only when set, and the CLI reports
+    // whether it can take effect.
+    ...getSettingsArgs({ outputStyle, ultracode }),
     ...(sessionId ? ['--resume', sessionId] : []),
     ...(resumeSessionAt ? ['--resume-session-at', resumeSessionAt] : []),
     ...(forkSession ? ['--fork-session'] : []),

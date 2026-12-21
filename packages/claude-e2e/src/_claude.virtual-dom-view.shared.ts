@@ -146,6 +146,12 @@ export interface MockClaudeData {
   */
   readonly openWebPageError?: string
   /**
+  The output style and the output styles of the initialize control response of
+  the mock CLI, such as mockOutputStyles. Without them, the response has none.
+  */
+  readonly outputStyle?: string
+  readonly outputStyles?: readonly string[]
+  /**
   Stream-json events of the nth prompt of a CLI process, instead of events. The
   prompts after the list use events, so a retry of a failed prompt can succeed.
   */
@@ -896,6 +902,12 @@ export const mockInitializeModels: readonly unknown[] = [
   { description: 'Most efficient for simpler tasks', displayName: 'Sonnet 5.5', resolvedModel: 'claude-sonnet-5-5', value: 'sonnet' },
   { description: 'Fastest for quick answers', displayName: 'Haiku 5.5', resolvedModel: 'claude-haiku-5-5', value: 'haiku' },
 ]
+
+/**
+The output styles that the initialize response of Claude CLI 2.1.353 lists,
+with the default style that it uses.
+*/
+export const mockOutputStyles: readonly string[] = ['default', 'Proactive', 'Concise', 'Explanatory', 'Learning']
 
 export const useMockDataAndShowClaude = async (Command: Command, data: Readonly<MockClaudeData> = {}): Promise<void> => {
   await Command.executeExtensionCommand('claude.show', data)
