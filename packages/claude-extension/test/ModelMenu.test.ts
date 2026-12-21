@@ -196,9 +196,17 @@ test('describes the Mode button tooltip with the mode and the switch hint', () =
 })
 
 test('sends fast mode to the CLI only when it is on', () => {
-  expect(getModelRunOptions('', '', false, false)).toEqual({})
-  expect(getModelRunOptions('', '', false, true)).toEqual({ fastMode: true })
-  expect(getModelRunOptions('haiku', '', true, true)).toEqual({ fastMode: true, model: 'haiku', ultracode: true })
+  expect(getModelRunOptions('', '', false, '', true, false)).toEqual({})
+  expect(getModelRunOptions('', '', false, '', true, true)).toEqual({ fastMode: true })
+  expect(getModelRunOptions('haiku', '', true, '', true, true)).toEqual({ fastMode: true, model: 'haiku', ultracode: true })
+  // Fast mode is sent with the other model options.
+  expect(getModelRunOptions('haiku', 'low', false, 'Explanatory', false, true)).toEqual({
+    effort: 'low',
+    fastMode: true,
+    model: 'haiku',
+    outputStyle: 'Explanatory',
+    thinking: false,
+  })
 })
 
 const initializeModels = [
