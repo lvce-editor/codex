@@ -12,7 +12,7 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   await submitPrompt(Command, 'Long task')
 
   const status = Locator('.ClaudeRunStatus')
-  await expect(status).toHaveText('Running…')
+  await expect(status).toHaveClass('ClaudeRunStatusRunning')
 
   await Command.executeExtensionCommand('claude.stop')
   await expect(status).toHaveText('Stopped')

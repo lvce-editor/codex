@@ -85,7 +85,7 @@ void test('returns no models for an error response or an empty list', () => {
     { response: { error: 'boom', request_id: 'list-commands', subtype: 'error' }, type: 'control_response' },
     'list-commands',
   )
-  assert.deepEqual(error, { commands: [], error: 'boom', models: [] })
+  assert.deepEqual(error, { commands: [], error: 'boom', models: [], outputStyle: '', outputStyles: [] })
 })
 
 void test('the mock CLI writes the models only when the mock data has them', () => {

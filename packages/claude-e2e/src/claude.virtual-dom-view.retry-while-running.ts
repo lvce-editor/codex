@@ -20,7 +20,7 @@ export const test: Test = async ({ Command, expect, Locator }) => {
 
   // Another turn runs, so Try again is disabled.
   await submitPrompt(Command, 'Slow down')
-  await expect(runningStatus).toHaveText('Running…')
+  await expect(runningStatus).toHaveClass('ClaudeRunStatusRunning')
   await expect(retry).toHaveJSProperty('disabled', true)
 
   // A click on the disabled button does not start a second turn.

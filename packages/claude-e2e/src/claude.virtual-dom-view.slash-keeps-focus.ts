@@ -11,6 +11,7 @@ export const test: Test = async ({ Command, expect, KeyBoard, Locator }) => {
 
   const input = Locator('.ClaudeInput')
   const menu = Locator('.ClaudeSlashMenu')
+  const noMatch = Locator('.ClaudeSlashMenu .ClaudeSlashNoMatch')
   const items = Locator('.ClaudeSlashItem')
   const selected = Locator('.ClaudeSlashItemSelected .ClaudeSlashItemLabel')
 
@@ -27,7 +28,7 @@ export const test: Test = async ({ Command, expect, KeyBoard, Locator }) => {
   // Typing on filters the menu, and the prompt keeps the focus.
   await setPrompt(Command, '/model')
   await expect(items).toHaveCount(2)
-  await expect(selected).toHaveText('Switch model')
+  await expect(selected).toHaveText('/model')
   await expect(input).toBeFocused()
   await expect(input).toHaveValue('/model')
 
@@ -44,9 +45,9 @@ export const test: Test = async ({ Command, expect, KeyBoard, Locator }) => {
   await expect(input).toBeFocused()
   await expect(input).toHaveValue('/')
 
-  // A query that matches no command closes the menu, and the prompt keeps the focus.
+  // A query that matches no command shows No matching commands, and the prompt keeps the focus.
   await setPrompt(Command, '/xyz')
-  await expect(menu).toHaveCount(0)
+  await expect(noMatch).toHaveText('No matching commands')
   await expect(input).toBeFocused()
   await expect(input).toHaveValue('/xyz')
 }
