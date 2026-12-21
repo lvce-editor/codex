@@ -21,7 +21,7 @@ export const test: Test = async ({ Command, expect, KeyBoard, Locator }) => {
 
   // The line break goes where the caret is, also in the middle of the prompt.
   // Setting the prompt puts the caret at its end; wait for that, then move the
-  // caret between a and b, as the selectionchange event of the field reports it.
+  // caret between a and b, as a key or a click in the field reports it.
   await setPrompt(Command, 'ab')
   await expect(input).toHaveValue('ab')
   await expect(input).toHaveJSProperty('selectionStart', 2)

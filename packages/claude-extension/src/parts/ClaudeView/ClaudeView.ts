@@ -311,8 +311,8 @@ export const view: InstanceView<ActiveClaudeViewInstance, Readonly<ClaudeViewSta
       params: ['handlePromptFocus', 'event.target.id', 'event.target.parentNode.parentNode.offsetTop'],
     },
     {
-      // The caret or selected text of the prompt field, see
-      // handlePromptSelectionChange.
+      // The caret or selected text of the prompt field after a key or a click,
+      // see handlePromptSelectionChange.
       name: 'handlePromptSelectionChange',
       params: ['handlePromptSelectionChange', 'event.target.value', 'event.target.selectionStart', 'event.target.selectionEnd'],
     },

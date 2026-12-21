@@ -723,8 +723,8 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
   // The text field of an Other option that gets the focus when it is chosen.
   let questionInputFocusToggle = false
   let questionInputSelector = ''
-  // The caret or selected text of the prompt field, as its selectionchange
-  // event reports it. Alt+Enter inserts its line break there.
+  // The caret or selected text of the prompt field, as its keyup and mouseup
+  // events report it. Alt+Enter inserts its line break there.
   let promptSelection: PromptSelection | undefined
   // Where the next render puts the caret of the prompt field, or -1. Setting
   // the value of the field moves its caret to the end.
@@ -3266,6 +3266,13 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       return state
     },
     getContext(): Readonly<Record<string, boolean>> {
+      // A disposed view has no context. An event that arrives while the view is
+      // disposed, such as a key up in the prompt, still renders the view, and
+      // its context would be set again after the view cleared it. Its
+      // keybindings, such as Enter to send, would then stay active.
+      if (disposed) {
+        return {}
+      }
       const { toggle: requestedFocusToggle } = focusRequest
       // The view reports its context on each render, see FocusRequest.
       focusRequest = markFocusRequestReported(focusRequest)
