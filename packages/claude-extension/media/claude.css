@@ -2052,6 +2052,32 @@ scrolls the transcript, it does not navigate. */
   margin-left: auto;
 }
 
+/* The collapsed Write of the plan file in plan mode: "Write plan +7 ›". The
+   count and the chevron expand the content. */
+.ClaudePlanWriteToggle {
+  align-items: baseline;
+  background: none;
+  border: 0;
+  color: inherit;
+  cursor: pointer;
+  display: flex;
+  flex: 0 0 auto;
+  font: inherit;
+  gap: 4px;
+  margin: 0 0 0 auto;
+  padding: 0;
+}
+
+.ClaudePlanWriteToggle:focus-visible {
+  outline: 1px solid var(--FocusBorder, #007fd4);
+  outline-offset: 2px;
+}
+
+/* The title of the plan in the "Claude's plan" row, which opens the plan. */
+.ClaudePlanRowTitle {
+  color: var(--TextLinkForeground, #3794ff);
+}
+
 .ClaudeToolLineCount {
   color: var(--ClaudeSecondaryForeground);
   flex: 0 0 auto;
