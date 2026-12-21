@@ -28,7 +28,7 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   await focusPrompt(Command)
   await setPrompt(Command, '/')
   await expect(menu).toBeVisible()
-  await expect(items).toHaveCount(21)
+  await expect(items).toHaveCount(22)
   await expect(sections).toHaveCount(8)
   await expect(lastSection).toHaveText('Slash commands')
   await expect(compactLabel).toHaveText('/compact')

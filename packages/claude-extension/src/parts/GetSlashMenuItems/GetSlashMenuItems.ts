@@ -4,8 +4,10 @@ import { getCliMenuItems } from '../GetCliMenuItems/GetCliMenuItems.ts'
 import { getSlashQuery } from '../GetSlashQuery/GetSlashQuery.ts'
 import { slashCommands } from '../SlashCommands/SlashCommands.ts'
 
+// An action also matches the exact CLI command that it replaces, such as
+// /output-style for the Output style action, whose label has a space.
 const matchesQuery = (command: Readonly<SlashCommand>, query: string): boolean =>
-  command.label.toLowerCase().includes(query) || command.id.toLowerCase().includes(query)
+  command.label.toLowerCase().includes(query) || command.id.toLowerCase().includes(query) || command.cliName === query
 
 // An action whose CLI command is exactly the query, such as /help for the
 // Slash commands action, comes before actions that only contain the query.

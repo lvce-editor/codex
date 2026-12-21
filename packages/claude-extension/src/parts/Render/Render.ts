@@ -22,6 +22,7 @@ import type { CodeBlockCopyName } from '../Markdown/Markdown.ts'
 import type { MentionMenuState } from '../MentionMenu/MentionMenu.ts'
 import type { ForkSource, MessageMenuState } from '../MessageActions/MessageActions.ts'
 import type { Notice } from '../Notices/Notices.ts'
+import type { OutputStyleMenuState } from '../OutputStyles/OutputStyles.ts'
 import type { PermissionCardState } from '../PermissionCard/PermissionCard.ts'
 import type { PlanCardState } from '../PlanCard/PlanCard.ts'
 import type { PromptNavigation } from '../PromptNavigation/PromptNavigation.ts'
@@ -125,6 +126,7 @@ import { renderMentionMenu } from '../RenderMentionMenu/RenderMentionMenu.ts'
 import { renderMenuBackdrop } from '../RenderMenuBackdrop/RenderMenuBackdrop.ts'
 import { renderModelItem } from '../RenderModelItem/RenderModelItem.ts'
 import { renderNotice } from '../RenderNotice/RenderNotice.ts'
+import { renderOutputStyleMenu } from '../RenderOutputStyleMenu/RenderOutputStyleMenu.ts'
 import { renderPermission } from '../RenderPermission/RenderPermission.ts'
 import { renderPermissionIcon } from '../RenderPermissionIcon/RenderPermissionIcon.ts'
 import { renderPermissionItem } from '../RenderPermissionItem/RenderPermissionItem.ts'
@@ -183,6 +185,8 @@ export interface ClaudeViewState {
   // The commands, skills and custom commands of the Claude CLI for the / menu.
   // They are read when the menu opens.
   cliCommands: readonly CliCommand[]
+  // The output style that the Claude CLI reported, such as "default", or an empty string before it reports one.
+  cliOutputStyle: string
   // Whether the prompt has the focus. The keys of the / menu only work then.
   composerFocused: boolean
   cwd: string
@@ -230,6 +234,10 @@ export interface ClaudeViewState {
   messageMenu: MessageMenuState
   // The Model menu, which lists the models, the effort levels and Ultracode.
   modelMenu: ModelMenuState
+  // The Output style menu of the / menu.
+  outputStyleMenu: OutputStyleMenuState
+  // The output styles that the Claude CLI reported, such as "Explanatory".
+  outputStyles: readonly string[]
   // The tool call that Claude waits for the permission of, such as an Edit.
   permission: PermissionCardState | null
   permissionMenu: PermissionMenuState
@@ -279,6 +287,8 @@ export interface ClaudeViewState {
   selectedEffort: string
   // The model of new prompts, or an empty string for the CLI default.
   selectedModel: string
+  // The output style that the prompts use, when the user chose one, such as "Explanatory", or an empty string.
+  selectedOutputStyle: string
   // The mode chosen in the Modes picker, or an empty string for the CLI default.
   selectedPermissionMode: string
   // Whether new prompts turn on Ultracode, the switch of the Model menu.
@@ -1341,6 +1351,7 @@ export const renderComposerPopup = (state: Readonly<ClaudeViewState>): TreeNode[
     ...renderMentionMenu(state),
     ...renderAddMenu(state),
     ...renderPermissionMenu(state),
+    ...renderOutputStyleMenu(state),
     ...renderModelMenu(state),
   ]
   if (menus.length === 0) {

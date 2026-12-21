@@ -11,6 +11,7 @@ import { closedHooksDialog } from '../HooksDialog/HooksDialog.ts'
 import { closedMentionMenu } from '../MentionMenu/MentionMenu.ts'
 import { closedMessageMenu } from '../MessageActions/MessageActions.ts'
 import { idleSignIn } from '../Notices/Notices.ts'
+import { closedOutputStyleMenu } from '../OutputStyles/OutputStyles.ts'
 import { closedSlashMenu } from '../SlashCommands/SlashCommands.ts'
 import { closedUsagePanel } from '../UsagePanel/UsagePanel.ts'
 
@@ -29,6 +30,7 @@ export const createInitialState = (): ClaudeViewState => ({
   chatId: '',
   chatUpdatedAt: 0,
   cliCommands: [],
+  cliOutputStyle: '',
   composerFocused: false,
   cwd: '',
   dismissedErrors: [],
@@ -52,6 +54,8 @@ export const createInitialState = (): ClaudeViewState => ({
   mentionMenu: closedMentionMenu,
   messageMenu: closedMessageMenu,
   modelMenu: closedModelMenu,
+  outputStyleMenu: closedOutputStyleMenu,
+  outputStyles: [],
   permission: null,
   permissionMenu: { selectedIndex: 0, visible: false },
   pickingFile: false,
@@ -72,6 +76,7 @@ export const createInitialState = (): ClaudeViewState => ({
   savedSessions: [],
   selectedEffort: '',
   selectedModel: '',
+  selectedOutputStyle: '',
   selectedPermissionMode: '',
   selectedUltracode: false,
   sessionId: '',

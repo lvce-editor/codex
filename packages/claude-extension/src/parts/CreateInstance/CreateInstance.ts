@@ -99,6 +99,7 @@ import { getModelChoice } from '../GetModelChoice/GetModelChoice.ts'
 import { getModelMenuItems } from '../GetModelMenuItems/GetModelMenuItems.ts'
 import { getModelRunOptions } from '../GetModelRunOptions/GetModelRunOptions.ts'
 import { getNextEffort } from '../GetNextEffort/GetNextEffort.ts'
+import { getOutputStyleMenuItems } from '../GetOutputStyleMenuItems/GetOutputStyleMenuItems.ts'
 import { getPermissionCliValue } from '../GetPermissionCliValue/GetPermissionCliValue.ts'
 import { getPermissionEditPosition } from '../GetPermissionEditPosition/GetPermissionEditPosition.ts'
 import { getPermissionKeyContext, permissionOpenContextKey } from '../GetPermissionKeyContext/GetPermissionKeyContext.ts'
@@ -168,6 +169,12 @@ import { getFirstShownEntry, getInitialFirstShownEntry, getOlderFirstShownEntry,
 import { openFileReference } from '../OpenFileReference/OpenFileReference.ts'
 import { openToolFile } from '../OpenToolFile/OpenToolFile.ts'
 import { getOpenWebPageErrorMessage } from '../OpenWebPage/OpenWebPage.ts'
+import {
+  closedOutputStyleMenu,
+  outputStyleItemPrefix,
+  outputStyleMenuContextKey,
+  outputStyleMenuFocusSelector,
+} from '../OutputStyles/OutputStyles.ts'
 import { parseCodeBlockCopyName } from '../ParseCodeBlockCopyName/ParseCodeBlockCopyName.ts'
 import { parseFileReference } from '../ParseFileReference/ParseFileReference.ts'
 import {
@@ -242,6 +249,7 @@ export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
   readonly acceptMentionMenu: () => void
   readonly acceptMessageMenu: () => Promise<void>
   readonly acceptModelMenu: () => void
+  readonly acceptOutputStyle: () => void
   readonly acceptPermissionMode: () => void
   readonly acceptSlashMenu: () => Promise<void>
   // Attaches files and folders to the prompt, such as from Add to Claude in
@@ -271,6 +279,7 @@ export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
   readonly closeMenus: () => void
   readonly closeMessageMenu: () => void
   readonly closeModelMenu: () => void
+  readonly closeOutputStyleMenu: () => void
   readonly closePermissionMenu: () => void
   readonly closeSlashMenu: () => void
   readonly closeUsagePanel: () => void
@@ -313,6 +322,7 @@ export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
   readonly moveMentionSelection: (delta: number) => void
   readonly moveMessageMenuSelection: (delta: number) => void
   readonly moveModelMenuSelection: (delta: number) => void
+  readonly moveOutputStyleSelection: (delta: number) => void
   readonly movePermissionFocus: (delta: number) => void
   readonly movePermissionSelection: (delta: number) => void
   readonly movePlanFocus: (delta: number) => void
@@ -326,6 +336,7 @@ export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
   // Opens the file of a file reference in a reply, such as src/a.ts:12:5.
   readonly openFileLink: (target: string) => Promise<void>
   readonly openModelMenu: (group?: ModelMenuGroup) => void
+  readonly openOutputStyleMenu: () => void
   readonly openPermissionMenu: () => void
   readonly openToolCallFile: (blockId: string) => Promise<void>
   readonly refreshAccount: () => Promise<void>
@@ -339,6 +350,7 @@ export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
   readonly selectAddMenuItem: (id: AddMenuItemId) => Promise<void>
   readonly selectMentionFile: (path: string) => void
   readonly selectModelOption: (group: ModelMenuGroup, value: string) => void
+  readonly selectOutputStyle: (name: string) => void
   readonly selectPermissionMode: (id: string) => void
   readonly selectQuestionOption: (questionIndex: number, optionIndex: number) => void
   readonly selectSlashCommand: (id: string) => Promise<void>
@@ -482,6 +494,13 @@ export const focusTargets: readonly FocusTarget[] = [
     contextKey: modelMenuContextKey,
     menuSelector: modelMenuFocusSelector,
     triggerSelector: modelMenuTriggerSelector,
+  },
+  // The Output style menu returns the focus to the prompt, like the other menus
+  // that were opened from the / menu.
+  {
+    contextKey: outputStyleMenuContextKey,
+    menuSelector: outputStyleMenuFocusSelector,
+    triggerSelector: inputSelector,
   },
   // The Account & Usage panel opens from the / menu of the prompt, so focus
   // returns to the prompt when it closes.
@@ -1544,13 +1563,21 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     const request = ++commandsRequest
     let commands: ClaudeViewState['cliCommands'] | undefined
     let models: readonly CliModel[] = []
+    let outputStyleList: { readonly outputStyle: string; readonly outputStyles: readonly string[] } | undefined
     try {
       const client = await getClient()
       await loadSettings()
-      const { commands: listed, error, models: listedModels } = await client.listCommands({ cwd: state.cwd, ...getEnvironmentOption(state) })
+      const {
+        commands: listed,
+        error,
+        models: listedModels,
+        outputStyle: listedOutputStyle = '',
+        outputStyles: listedOutputStyles = [],
+      } = await client.listCommands({ cwd: state.cwd, ...getEnvironmentOption(state) })
       if (!error) {
         commands = listed
         models = listedModels
+        outputStyleList = { outputStyle: listedOutputStyle, outputStyles: listedOutputStyles }
       }
     } catch {
       // The node process cannot start, or is from a version without the
@@ -1570,6 +1597,14 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     }
     if (JSON.stringify(resolvedModels) !== JSON.stringify(state.resolvedModels)) {
       state.resolvedModels = resolvedModels
+      changed = true
+    }
+    if (
+      outputStyleList &&
+      (outputStyleList.outputStyle !== state.cliOutputStyle || JSON.stringify(outputStyleList.outputStyles) !== JSON.stringify(state.outputStyles))
+    ) {
+      state.cliOutputStyle = outputStyleList.outputStyle
+      state.outputStyles = outputStyleList.outputStyles
       changed = true
     }
     if (changed) {
@@ -2032,6 +2067,8 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       selectMenuChoice(name)
     } else if (name.startsWith('permission:')) {
       instance.selectPermissionMode(name.slice('permission:'.length))
+    } else if (name.startsWith(outputStyleItemPrefix)) {
+      instance.selectOutputStyle(name.slice(outputStyleItemPrefix.length))
     } else if (name.startsWith('removeAttachment:')) {
       instance.removeAttachment(Number(name.slice('removeAttachment:'.length)))
     } else if (openChatClickRegex.test(name)) {
@@ -2471,6 +2508,10 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         instance.openPermissionMenu()
         return
       }
+      case 'outputStyle': {
+        instance.openOutputStyleMenu()
+        return
+      }
       case 'reportProblem': {
         await openExternalUrl(reportProblemUrl)
         return
@@ -2668,7 +2709,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         ...getEnvironmentOption(state),
         ...(fork && { forkSession: true, resumeSessionAt: fork.messageId }),
         ...(permissionMode && { permissionMode }),
-        ...getModelRunOptions(modelChoice, state.selectedEffort, state.selectedUltracode),
+        ...getModelRunOptions(modelChoice, state.selectedEffort, state.selectedUltracode, state.selectedOutputStyle),
       })
       const snapshot = await waitForStart(client, runPromise, cancelled.promise)
       if (snapshot && request === startRequest) {
@@ -2828,6 +2869,14 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       const item = items[moveModelMenuSelection(state.modelMenu.selectedIndex, 0, items.length)]
       instance.selectModelOption(item.group, item.value)
     },
+    acceptOutputStyle(): void {
+      if (!state.outputStyleMenu.visible) {
+        return
+      }
+      const items = getOutputStyleMenuItems(state.outputStyles, state.selectedOutputStyle, state.cliOutputStyle)
+      const item = items[Math.min(Math.max(0, state.outputStyleMenu.selectedIndex), items.length - 1)]
+      instance.selectOutputStyle(item.name)
+    },
     acceptPermissionMode(): void {
       if (state.permissionMenu.visible) {
         instance.selectPermissionMode(getSelectedPermissionModeId(state.permissionMenu.selectedIndex))
@@ -2969,6 +3018,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       state.addMenu = closedAddMenu
       state.messageMenu = closedMessageMenu
       state.modelMenu = closedModelMenu
+      state.outputStyleMenu = closedOutputStyleMenu
       state.permissionMenu = closedPermissionMenu
       if (slashMenuOpen) {
         state.slashMenu = { ...state.slashMenu, dismissedPrompt: state.prompt, openedByButton: false }
@@ -2981,6 +3031,10 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     },
     closeModelMenu(): void {
       state.modelMenu = closedModelMenu
+      instance.focusInput()
+    },
+    closeOutputStyleMenu(): void {
+      state.outputStyleMenu = closedOutputStyleMenu
       instance.focusInput()
     },
     closePermissionMenu(): void {
@@ -3122,6 +3176,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         [messageMenuContextKey]: Boolean(state.messageMenu.entryId),
         [modelMenuContextKey]: state.modelMenu.visible,
         [newChatFocusContextKey]: newChatFocusToggle,
+        [outputStyleMenuContextKey]: state.outputStyleMenu.visible,
         [permissionMenuContextKey]: state.permissionMenu.visible,
         [questionInputFocusContextKey]: questionInputFocusToggle,
         [requestedFocusContextKey]: requestedFocusToggle,
@@ -3415,6 +3470,17 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       }
       requestRerender()
     },
+    moveOutputStyleSelection(delta: number): void {
+      if (!state.outputStyleMenu.visible) {
+        return
+      }
+      const count = getOutputStyleMenuItems(state.outputStyles, state.selectedOutputStyle, state.cliOutputStyle).length
+      state.outputStyleMenu = {
+        ...state.outputStyleMenu,
+        selectedIndex: (((state.outputStyleMenu.selectedIndex + delta) % count) + count) % count,
+      }
+      requestRerender()
+    },
     movePermissionFocus(delta: number): void {
       if (!state.permission) {
         return
@@ -3567,6 +3633,23 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         selectedIndex: Math.max(
           0,
           items.findIndex((item) => item.checked && item.group === group),
+        ),
+        visible: true,
+      }
+      requestRerender()
+    },
+    // Opens the Output style menu, which lists the output styles of the CLI.
+    openOutputStyleMenu(): void {
+      state.addMenu = closedAddMenu
+      state.historyVisible = false
+      state.messageMenu = closedMessageMenu
+      state.modelMenu = closedModelMenu
+      state.permissionMenu = closedPermissionMenu
+      const items = getOutputStyleMenuItems(state.outputStyles, state.selectedOutputStyle, state.cliOutputStyle)
+      state.outputStyleMenu = {
+        selectedIndex: Math.max(
+          0,
+          items.findIndex((item) => item.checked),
         ),
         visible: true,
       }
@@ -3737,6 +3820,17 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         state.selectedUltracode = !state.selectedUltracode
       }
       state.modelMenu = closedModelMenu
+      // Like Escape, choosing an option returns the focus to the prompt.
+      instance.focusInput()
+    },
+    // Chooses an output style of the Output style menu. The next prompts use it.
+    selectOutputStyle(name: string): void {
+      const items = getOutputStyleMenuItems(state.outputStyles, state.selectedOutputStyle, state.cliOutputStyle)
+      if (items.some((item) => item.name === name)) {
+        state.selectedOutputStyle = name
+      }
+      state.outputStyleMenu = closedOutputStyleMenu
+      requestRerender()
       // Like Escape, choosing an option returns the focus to the prompt.
       instance.focusInput()
     },

@@ -128,6 +128,22 @@ export const view: InstanceView<ActiveClaudeViewInstance, Readonly<ClaudeViewSta
       await instance.newChat()
       return instance
     },
+    'claude.outputStyleMenu.accept': (instance) => {
+      instance.acceptOutputStyle()
+      return instance
+    },
+    'claude.outputStyleMenu.close': (instance) => {
+      instance.closeOutputStyleMenu()
+      return instance
+    },
+    'claude.outputStyleMenu.selectNext': (instance) => {
+      instance.moveOutputStyleSelection(1)
+      return instance
+    },
+    'claude.outputStyleMenu.selectPrevious': (instance) => {
+      instance.moveOutputStyleSelection(-1)
+      return instance
+    },
     'claude.permission.cancel': async (instance) => {
       await instance.cancelPermission()
       return instance
