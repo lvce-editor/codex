@@ -17,11 +17,12 @@ test('renders nothing until the files were read', () => {
   expect(renderMentionMenu(createOpenState('@', undefined))).toEqual([])
 })
 
-test('says that no file matches', () => {
+test('says that no file was found', () => {
   const [menu] = renderMentionMenu(createOpenState('@zzz', ['math.js']))
   expect(menu.node).toMatchObject({ role: 'listbox' })
   expect(menu.children).toHaveLength(1)
   expect(menu.children[0].node).toMatchObject({ className: 'ClaudeMentionEmpty' })
+  expect(menu.children[0].children[0].node).toMatchObject({ text: 'No files found' })
 })
 
 test('lists the matching files and highlights the matched part', () => {

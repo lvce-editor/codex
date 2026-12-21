@@ -215,3 +215,11 @@ test('fades the top and bottom edges of the transcript only while more content i
   // With content on both edges, both fades apply.
   expect(getRuleBody(css, '.ClaudeTranscriptMoreAbove.ClaudeTranscriptMoreBelow')).toContain('#000 24px, #000 calc(100% - 24px), transparent);')
 })
+
+test('draws a focus ring on the selected mention row, but not on hover', async () => {
+  const stylesheetUrl = new URL('../media/claude.css', import.meta.url)
+  const css = await readFile(stylesheetUrl, 'utf8')
+  expect(getRuleBody(css, '.ClaudeMentionItemSelected')).toContain('outline: 1px solid var(--FocusBorder')
+  expect(getRuleBody(css, '.ClaudeMentionItemSelected')).toContain('outline-offset: -1px;')
+  expect(getRuleBody(css, '.ClaudeMentionItem:hover')).not.toContain('outline')
+})
