@@ -353,7 +353,8 @@ export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
   // account once it is logged in.
   readonly signIn: (method: LoginMethod) => Promise<void>
   readonly stop: () => Promise<void>
-  readonly submit: () => Promise<void>
+  // fromButton: the Send or Queue button was clicked, see submit.
+  readonly submit: (fromButton?: boolean) => Promise<void>
   // Chooses the highlighted option of the permission card, or sends the
   // feedback from its field.
   readonly submitPermission: () => Promise<void>
@@ -525,21 +526,26 @@ export const focusTargets: readonly FocusTarget[] = [
   },
 ]
 
-// Returns the selector to focus after a context change. A new chat always
-// focuses the prompt, even when the state it produces is unchanged. The first
-// context report has no old value, so it does not steal focus.
 // Whether a toggle context key flipped. The first context report has no old
 // value, so it does not count.
 const hasFlipped = (oldContext: Readonly<Record<string, boolean>>, newContext: Readonly<Record<string, boolean>>, key: string): boolean =>
   key in oldContext && oldContext[key] !== newContext[key]
 
+// Returns the selector to focus after a context change. A new chat always
+// focuses the prompt, even when the state it produces is unchanged. The first
+// context report, when the view opens, has no old value: it focuses
+// openSelector, if any.
 export const getFocusSelector = (
   oldContext: Readonly<Record<string, boolean>>,
   newContext: Readonly<Record<string, boolean>>,
   messageMenuReturnSelector: string,
   questionInputSelector = '',
   requestedFocusSelector = '',
+  openSelector = '',
 ): string => {
+  if (Object.keys(oldContext).length === 0) {
+    return openSelector
+  }
   // A toggle flips each time that its element should get the focus.
   const toggles: readonly (readonly [string, string])[] = [
     [newChatFocusContextKey, inputSelector],
@@ -583,12 +589,15 @@ export const startTimeoutMessage = 'Claude did not respond. Press Enter to send 
 export const clientState: {
   // Creates the client; mock data replaces it, see UseMockData.
   create: (workspaceUri: string) => Promise<ClaudeClient>
+  // Whether a view that opens focuses its prompt; mock data can turn it off.
+  focusOnOpen: boolean
   generation: number
   promise: Promise<ClaudeClient> | undefined
   // How long the view waits for the node process to start a run.
   startTimeout: number
 } = {
   create: (workspaceUri) => createClaudeClient({ workspaceUri }),
+  focusOnOpen: true,
   generation: 0,
   promise: undefined,
   startTimeout: defaultStartTimeout,
@@ -678,6 +687,20 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
   const requestFocus = (selector: string): void => {
     focusRequest = requestFocusFor(focusRequest, selector)
   }
+  // Like the Claude Code VS Code extension, the prompt has the focus after a
+  // click on the Send button, which the Queue and Stop buttons replace, so that
+  // the next prompt needs no click. After Enter, the prompt keeps its focus,
+  // see RenderSlot.
+  const focusPromptAfterButton = (fromButton: boolean): void => {
+    if (fromButton) {
+      requestFocus(inputSelector)
+    }
+  }
+  // The view focuses the prompt when it opens, see renderFocus. The focus event
+  // of that focus can arrive after a command, such as one that opens the
+  // session history: it is not a click into the prompt, so it does not close
+  // the session history.
+  let openFocusPending = clientState.focusOnOpen
   // The prompts sent in this view. The instance keeps them across New chat
   // and the switches between chats, which replace the state.
   let promptHistory: PromptHistory = emptyPromptHistory
@@ -1078,6 +1101,11 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       }
     } else if (event.type === 'focus' || event.type === 'blur') {
       state.permission = { ...state.permission, feedbackFocused: event.type === 'focus' }
+      if (event.type === 'focus') {
+        // The field has the focus in place of the prompt, so Enter sends the
+        // feedback instead of the prompt.
+        state.composerFocused = false
+      }
     }
   }
 
@@ -2057,9 +2085,11 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     const historyKeysBefore = JSON.stringify(getPromptHistoryKeyContext(state, promptHistory))
     const cycleKeysBefore = JSON.stringify(getPermissionModeCycleKeyContext(state))
     state.composerFocused = focused
+    const openFocus = openFocusPending
+    openFocusPending = false
     // Typing goes to the prompt once it has the focus, so a session history
     // that covers the prompt closes.
-    const closesHistory = focused && state.historyVisible
+    const closesHistory = focused && state.historyVisible && !openFocus
     if (closesHistory) {
       state.historyVisible = false
     }
@@ -3187,7 +3217,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
           await instance.stop()
           return
         case 'submit':
-          await instance.submit()
+          await instance.submit(true)
           return
         case 'submitQuestion':
           await instance.submitQuestion()
@@ -3529,7 +3559,16 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       return render(state, Date.now(), codeHighlighter.highlight)
     },
     renderFocus(oldContext: Readonly<Record<string, boolean>>, newContext: Readonly<Record<string, boolean>>): string {
-      return getFocusSelector(oldContext, newContext, messageMenuReturnFocus, questionInputSelector, focusRequest.selector)
+      // Like the Claude Code VS Code extension, opening the view, such as from
+      // the activity bar, focuses the prompt.
+      return getFocusSelector(
+        oldContext,
+        newContext,
+        messageMenuReturnFocus,
+        questionInputSelector,
+        focusRequest.selector,
+        clientState.focusOnOpen ? inputSelector : '',
+      )
     },
     renderScrollPosition(): readonly [] | readonly [string, number] {
       return transcriptScroller.renderScrollPosition(state.transcriptScrolledUp)
@@ -3823,6 +3862,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     async stop(): Promise<void> {
       const runId = state.activeRunId
       if (!runId && state.starting) {
+        requestFocus(inputSelector)
         cancelStart()
         return
       }
@@ -3830,6 +3870,9 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         return
       }
       state.stopping = true
+      // Like the Claude Code VS Code extension, the prompt has the focus after
+      // Stop or Escape, for example in place of the removed Stop button.
+      requestFocus(inputSelector)
       requestRerender()
       try {
         const client = await getClient()
@@ -3840,7 +3883,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       }
       requestRerender()
     },
-    async submit(): Promise<void> {
+    async submit(fromButton = false): Promise<void> {
       const prompt = state.prompt.trim()
       // Like the Claude Code VS Code extension, commands such as /usage and
       // /clear run their action instead of asking Claude, also while Claude
@@ -3860,6 +3903,8 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       if (isBusy(state)) {
         // The prompt that is starting is not queued a second time.
         if (prompt && prompt !== startingComposerPrompt) {
+          // The prompt has the focus after the Queue button too.
+          focusPromptAfterButton(fromButton)
           queueComposerPrompt(prompt)
         }
         return
@@ -3881,6 +3926,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
           return
         }
       }
+      focusPromptAfterButton(fromButton)
       // The file of the chip that the user sees is sent, also when the active
       // editor changed since the last poll.
       await startPrompt(prompt, addAttachment(state.attachments, getActiveContextFile(state)), true)
@@ -3953,6 +3999,10 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         state.messageMenu = closedMessageMenu
         state.permissionMenu = closedPermissionMenu
         state.modelMenu = closedModelMenu
+        // Opening moves the focus from the prompt to the search field, see
+        // getFocusSelector, so the keys of the session history work at once,
+        // before the focus event of the field arrives.
+        state.composerFocused = false
         // Sessions can be started outside of the view at any time.
         void loadSessions()
       }

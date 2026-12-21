@@ -104,6 +104,12 @@ export interface MockClaudeData {
   */
   readonly files?: readonly string[]
   /**
+  Whether a Claude view that opens focuses its prompt, as it does without mock
+  data. Off by default, so that the focus event of an opening view does not
+  race with the first steps of a test.
+  */
+  readonly focusOnOpen?: boolean
+  /**
   Why generate_session_title requests fail, as an error control response.
   */
   readonly generatedTitleError?: string
