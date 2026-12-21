@@ -12,6 +12,14 @@
   --ClaudeForeground: var(--WorkbenchForeground, #cccccc);
   --ClaudeStrongForeground: var(--TabActiveForeground, #e9e9e9);
   --ClaudeSecondaryForeground: rgb(from var(--ClaudeForeground) r g b / 70%);
+  /* claude.transcriptWidth: how wide the messages, and the composer with the
+  cards above it, can get. The view sets both widths, see
+  getTranscriptWidthStyle. The insets center them in a wider view and keep at
+  least 10px to its edges; 100cqw is the width of the view. */
+  --ClaudeTranscriptWidth: 1280px;
+  --ClaudeComposerWidth: 1280px;
+  --ClaudeTranscriptInset: max(10px, calc((100cqw - var(--ClaudeTranscriptWidth)) / 2));
+  --ClaudeComposerInset: max(10px, calc((100cqw - var(--ClaudeComposerWidth)) / 2));
   box-sizing: border-box;
   /* Lets the prompt grow up to a part of the view height, see .ClaudeInput. */
   container-type: size;
@@ -476,7 +484,7 @@ own, so its part is laid out as if the slot was not there. */
   line-height: 18px;
   /* Reaches behind the composer's rounded top corners, so that the banner
   and the composer below it look like one attached box. */
-  margin: 0 10px -10px;
+  margin: 0 var(--ClaudeComposerInset) -10px;
   min-width: 0;
   padding: 6px 8px 16px 12px;
 }
@@ -544,8 +552,9 @@ own, so its part is laid out as if the slot was not there. */
   margin-top: 4px;
   min-height: 0;
   overflow: auto;
-  /* The bottom padding is in .ClaudeTranscriptEnd. */
-  padding: 0 10px;
+  /* The bottom padding is in .ClaudeTranscriptEnd. The side padding centers
+  the messages, see --ClaudeTranscriptInset. */
+  padding: 0 var(--ClaudeTranscriptInset);
   /* The offsetTop of a turn is its position in the transcript, so that Go to
   Previous Prompt can scroll the turn to the top; see handlePromptFocus. */
   position: relative;
@@ -2453,7 +2462,7 @@ Claude Code VS Code extension. */
   flex: 0 1 auto;
   flex-direction: column;
   gap: 10px;
-  margin: 0 10px 8px;
+  margin: 0 var(--ClaudeComposerInset) 8px;
   max-height: 60vh;
   outline: none;
   overflow: auto;
@@ -2697,7 +2706,7 @@ like the Claude Code VS Code extension. */
   flex: 0 1 auto;
   flex-direction: column;
   gap: 8px;
-  margin: 0 10px 8px;
+  margin: 0 var(--ClaudeComposerInset) 8px;
   max-height: 60vh;
   min-height: 0;
   outline: none;
@@ -2838,7 +2847,7 @@ like the Claude Code VS Code extension. */
   border-bottom: none;
   border-radius: 10px 10px 0 0;
   flex: 0 0 auto;
-  margin: 0 10px;
+  margin: 0 var(--ClaudeComposerInset);
   max-height: 30vh;
   overflow: auto;
   padding: 6px 10px;
@@ -2891,7 +2900,7 @@ under the composer and the message actions menu, see RenderMenuBackdrop. */
   display: flex;
   flex: 0 0 auto;
   flex-direction: column;
-  margin: 0 10px 10px;
+  margin: 0 var(--ClaudeComposerInset) 10px;
   /* Positions the layer of the menus above it, which is not clipped by the
   composer. The relative position also keeps the composer above an attached
   usage warning. */
@@ -4190,7 +4199,7 @@ extension. */
   flex: 0 1 auto;
   flex-direction: column;
   gap: 8px;
-  margin: 0 10px 8px;
+  margin: 0 var(--ClaudeComposerInset) 8px;
   max-height: 60vh;
   min-height: 0;
   outline: none;

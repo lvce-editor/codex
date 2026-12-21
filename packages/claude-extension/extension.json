@@ -32,6 +32,16 @@
       "default": true,
       "description": "Keep your prompt at the top while you scroll through Claude's reply."
     },
+    "claude.scrollToBottomOnSend": {
+      "type": "boolean",
+      "default": true,
+      "description": "Scroll to the bottom when you send a message. When off, the transcript stays where you scrolled to."
+    },
+    "claude.transcriptWidth": {
+      "type": ["string", "number"],
+      "default": "wide",
+      "description": "How wide messages, plans and the message box can get: narrow (up to 768 pixels), medium (up to 960 pixels), wide (up to 1280 pixels), full (as wide as the view, with the message box up to 680 pixels) or a number of pixels. Invalid values use wide."
+    },
     "claude.showMessageTimestamps": {
       "type": "boolean",
       "default": true,
