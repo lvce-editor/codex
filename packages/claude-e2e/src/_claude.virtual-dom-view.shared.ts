@@ -1,4 +1,4 @@
-// cspell:ignore backgrounded Sidechain
+// cspell:ignore backgrounded Sidechain autocompact
 
 import type { TestApi } from '@lvce-editor/test-with-playwright'
 
@@ -7,6 +7,8 @@ type Command = TestApi['Command']
 type Locator = TestApi['Locator']
 
 type Expect = TestApi['expect']
+
+type KeyBoard = TestApi['KeyBoard']
 
 interface ComponentInfo {
   readonly moduleId: string
@@ -60,6 +62,15 @@ export interface MockLogin {
   readonly stderr?: string
 }
 
+// A plugin of the mock CLI, as `claude plugin list --json` prints it.
+export interface MockPlugin {
+  readonly displayName: string
+  readonly enabled: boolean
+  readonly id: string
+  readonly scope: string
+  readonly summary: string
+}
+
 export interface MockClaudeData {
   /**
   Reported by the mock `claude auth status --json`. Defaults to Pro.
@@ -80,6 +91,16 @@ export interface MockClaudeData {
   Why the mock CLI cannot list its commands.
   */
   readonly commandsError?: string
+  /**
+  The get_context_usage control response of the mock CLI, such as
+  mockContextUsage. Without it, the CLI reports an empty context window.
+  */
+  readonly contextUsage?: unknown
+  /**
+  Why the mock CLI cannot report its context usage, as an error control
+  response.
+  */
+  readonly contextUsageError?: string
   /**
   The model that the init event of the mock CLI reports when no model is
   chosen, such as `claude-opus-5-5`. A chosen alias such as `haiku` reports
@@ -103,15 +124,72 @@ export interface MockClaudeData {
   Workspace files offered by the Attach file and Mention file pickers.
   */
   readonly files?: readonly string[]
+  /**
+  Whether a Claude view that opens focuses its prompt, as it does without mock
+  data. Off by default, so that the focus event of an opening view does not
+  race with the first steps of a test.
+  */
+  readonly focusOnOpen?: boolean
+  /**
+  Why generate_session_title requests fail, as an error control response.
+  */
+  readonly generatedTitleError?: string
+  /**
+  The titles that the mock CLI gives to generate_session_title requests, in
+  order. A request after the last title gets none.
+  */
+  readonly generatedTitles?: readonly string[]
   readonly hang?: boolean
+  /**
+  The get_hooks_listing control response of the mock CLI, such as
+  `{ events: [{ name: 'PreToolUse', summary: 'Before tool execution' }], hooks: [{ event: 'PreToolUse', matcher: 'Bash', displayText: 'npm run lint' }] }`.
+  Without it, the CLI lists no hooks.
+  */
+  readonly hooks?: unknown
+  /**
+  Why the mock CLI cannot list its hooks.
+  */
+  readonly hooksError?: string
   readonly isError?: boolean
   readonly login?: MockLogin
+  // How `claude auth logout` ends, see MockLogin. Without an exitCode it succeeds.
+  readonly logout?: MockLogin
+  /**
+  The MCP servers of the mcp_status control response of the mock CLI, such as
+  `[{ name: 'github', status: 'connected', tools: [{ name: 'create_issue' }] }]`.
+  Without them, the CLI lists no MCP servers.
+  */
+  readonly mcpServers?: unknown
+  /**
+  Why the mock CLI cannot list its MCP servers, as an error control response.
+  */
+  readonly mcpStatusError?: string
   /**
   The models of the initialize control response of the mock CLI, such as
   mockInitializeModels. Without them, the response has no models.
   */
   readonly models?: readonly unknown[]
   readonly notInstalled?: boolean
+  /**
+  Why opening a web page fails, such as the help documentation. With mock data,
+  the view records the pages that it opens instead of opening the browser, see
+  expectOpenedWebPages.
+  */
+  readonly openWebPageError?: string
+  /**
+  The output style and the output styles of the initialize control response of
+  the mock CLI, such as mockOutputStyles. Without them, the response has none.
+  */
+  readonly outputStyle?: string
+  readonly outputStyles?: readonly string[]
+  /**
+  The installed plugins that the mock CLI lists for `claude plugin list`.
+  */
+  readonly plugins?: readonly MockPlugin[]
+  /**
+  Why the mock CLI cannot list its plugins.
+  */
+  readonly pluginsError?: string
   /**
   Stream-json events of the nth prompt of a CLI process, instead of events. The
   prompts after the list use events, so a retry of a failed prompt can succeed.
@@ -161,17 +239,24 @@ export interface MockClaudeData {
   The output of the mock /usage command.
   */
   readonly usageText?: string
+  /**
+  The version of the Claude CLI of the mock /status command.
+  */
+  readonly version?: string
 }
 
 /**
 A command of the initialize control response of the Claude CLI, in the format
 of claude 2.1.352. Skills and custom commands end their description with
-where they come from, such as " (user)".
+where they come from, such as " (user)". Some commands have aliases, such as
+"cost" for /usage in claude 2.1.353.
 */
-export const cliCommand = (name: string, description: string, source = '', argumentHint = ''): unknown =>
-  source
+export const cliCommand = (name: string, description: string, source = '', argumentHint = '', aliases: readonly string[] = []): unknown => ({
+  ...(source
     ? { argumentHint, description: `${description} (${source})`, descriptionEnding: ` (${source})`, name, source }
-    : { argumentHint, builtin: true, description, name }
+    : { argumentHint, builtin: true, description, name }),
+  ...(aliases.length > 0 && { aliases }),
+})
 
 // The events below follow `claude -p --output-format stream-json --verbose
 // --include-partial-messages`. The not logged in events were captured from
@@ -408,15 +493,19 @@ export const answeredQuestionsText = (answers: Readonly<Record<string, string>>)
 }
 
 /**
-Claude calls the ExitPlanMode tool with its plan, and the CLI asks for the
-approval with a can_use_tool control request, like `claude -p
---permission-prompt-tool stdio --permission-mode plan` 2.1.353. The mock CLI
-then waits for the decision.
+Claude calls the ExitPlanMode tool, with the inputs of claude 2.1.353, which writes the
+plan to a file in ~/.claude/plans first: the tool call of the model can have an
+empty input, and the CLI adds the plan and the planFilePath to the input of its
+can_use_tool control request.
 */
-export const exitPlanModeEvents = (id: string, plan: string, requestId = 'mock-plan-request-1'): readonly unknown[] => {
-  const input = { plan }
+export const exitPlanModeFileEvents = (
+  id: string,
+  toolInput: Readonly<Record<string, unknown>>,
+  input: Readonly<Record<string, unknown>>,
+  requestId = 'mock-plan-request-1',
+): readonly unknown[] => {
   return [
-    ...toolUseEvents(id, 'ExitPlanMode', input),
+    ...toolUseEvents(id, 'ExitPlanMode', toolInput),
     {
       request: {
         display_name: 'ExitPlanMode',
@@ -430,6 +519,15 @@ export const exitPlanModeEvents = (id: string, plan: string, requestId = 'mock-p
     },
   ]
 }
+
+/**
+Claude calls the ExitPlanMode tool with its plan, and the CLI asks for the
+approval with a can_use_tool control request, like `claude -p
+--permission-prompt-tool stdio --permission-mode plan` 2.1.353. The mock CLI
+then waits for the decision.
+*/
+export const exitPlanModeEvents = (id: string, plan: string, requestId = 'mock-plan-request-1'): readonly unknown[] =>
+  exitPlanModeFileEvents(id, { plan }, { plan }, requestId)
 
 // The tool result of an edit that the user denied; see permissionRequestEvents.
 export const permissionDeniedText = 'The user declined to allow this edit.'
@@ -639,6 +737,28 @@ export const taskNotificationEvent = (toolUseId: string, status: string, summary
   usage: { duration_ms: durationMs, tool_uses: 1, total_tokens: 100 },
 })
 
+/**
+Written by the Claude CLI after it compacted the conversation, after /compact
+(`manual`) or when the context window filled up (`auto`).
+*/
+export const compactBoundaryEvent = (trigger: string, preTokens: number): unknown => ({
+  compact_metadata: { pre_tokens: preTokens, trigger },
+  subtype: 'compact_boundary',
+  type: 'system',
+  uuid: 'mock-compact-boundary-1',
+})
+
+/**
+The user message with the summary that replaced the compacted conversation.
+*/
+export const compactSummaryEvent = (summary: string): unknown => ({
+  isCompactSummary: true,
+  message: { content: summary, role: 'user' },
+  parent_tool_use_id: null,
+  type: 'user',
+  uuid: 'mock-compact-summary-1',
+})
+
 export const successResult = (text: string): unknown => ({
   is_error: false,
   result: text,
@@ -719,6 +839,13 @@ Types into "Tell Claude what to do instead" of the permission card.
 */
 export const setPermissionFeedback = async (Command: Command, value: string): Promise<void> => {
   await Command.execute('Viewlet.executeViewletCommand', await getViewUid(Command), 'handleInput', 'permissionFeedback', value)
+}
+
+/**
+Types into the text field of the Feedback dialog of /feedback and /bug.
+*/
+export const setFeedbackDialogText = async (Command: Command, value: string): Promise<void> => {
+  await Command.execute('Viewlet.executeViewletCommand', await getViewUid(Command), 'handleInput', 'feedbackDialogText', value)
 }
 
 /**
@@ -832,6 +959,35 @@ export const mockInitializeModels: readonly unknown[] = [
   { description: 'Fastest for quick answers', displayName: 'Haiku 5.5', resolvedModel: 'claude-haiku-5-5', value: 'haiku' },
 ]
 
+/**
+The output styles that the initialize response of Claude CLI 2.1.353 lists,
+with the default style that it uses.
+*/
+export const mockOutputStyles: readonly string[] = ['default', 'Proactive', 'Concise', 'Explanatory', 'Learning']
+
+/**
+A get_context_usage control response like that of Claude CLI 2.1.353, with the
+token counts of the Context usage dialog of the Claude Code VS Code extension
+screenshot: Opus 5.5 with 36.1k of 400k tokens. The grid of the terminal view
+is left out.
+*/
+export const mockContextUsage = {
+  categories: [
+    { color: 'promptBorder', id: 'system_prompt', kind: 'used', name: 'System prompt', tokens: 3400 },
+    { color: 'inactive', id: 'system_tools', kind: 'used', name: 'System tools', tokens: 12_700 },
+    { color: 'inactive', id: 'system_tools_deferred', isDeferred: true, kind: 'deferred', name: 'System tools (deferred)', tokens: 13_602 },
+    { color: 'cyan_FOR_SUBAGENTS_ONLY', id: 'mcp_tools', kind: 'used', name: 'MCP tools', tokens: 6600 },
+    { color: 'warning', id: 'skills', kind: 'used', name: 'Skills', tokens: 7600 },
+    { color: 'purple_FOR_SUBAGENTS_ONLY', id: 'messages', kind: 'used', name: 'Messages', tokens: 4100 },
+    { color: 'inactive', id: 'autocompact_buffer', kind: 'buffer', name: 'Autocompact buffer', tokens: 33_000 },
+    { color: 'promptBorder', id: 'free_space', kind: 'free', name: 'Free space', tokens: 330_900 },
+  ],
+  maxTokens: 400_000,
+  model: 'claude-opus-5-5',
+  percentage: 9,
+  totalTokens: 36_100,
+}
+
 export const useMockDataAndShowClaude = async (Command: Command, data: Readonly<MockClaudeData> = {}): Promise<void> => {
   await Command.executeExtensionCommand('claude.show', data)
 }
@@ -841,8 +997,95 @@ export const submitPrompt = async (Command: Command, value: string): Promise<voi
   await Command.executeExtensionCommand('claude.submit')
 }
 
+/**
+Checks that the view opened exactly these web pages in the browser since its
+mock data was set. The view records a page before it renders the change that
+opening it makes, so check an expectation for that change first, such as the
+closed / menu or the error message.
+*/
+export const expectOpenedWebPages = async (Command: Command, expected: readonly string[]): Promise<void> => {
+  const expectedText = JSON.stringify(expected)
+  const actualText = JSON.stringify(await Command.executeExtensionCommand('claude.getOpenedWebPages'))
+  if (actualText !== expectedText) {
+    throw new Error(`Expected the opened web pages ${expectedText}, got ${actualText}`)
+  }
+}
+
 export const focusPrompt = async (Command: Command): Promise<void> => {
   await Command.execute('Viewlet.executeViewletCommand', await getViewUid(Command), 'handleFocus', 'prompt')
+}
+
+/**
+Waits until the view has this text in its prompt. Lvce Editor sends the input
+events of the prompt and the keys of the keybindings on different paths, so a
+key such as Enter can arrive before the text typed just before it.
+*/
+const waitForPromptState = async (Command: Command, value: string): Promise<void> => {
+  const uid = await getViewUid(Command)
+  const deadline = Date.now() + 5000
+  let prompt: unknown
+  // The view renders only when the text changes what it shows, such as the /
+  // menu, so the DOM cannot tell whether it got the last key. Each read of its
+  // state is a round trip to the view, so the loop waits without a timer.
+  // eslint-disable-next-line e2e/no-manual-retry -- the prompt state of the view is not observable in the DOM
+  do {
+    // eslint-disable-next-line e2e/prefer-typed-api -- pinned @lvce-editor/test-with-playwright does not type this fixture call
+    const state = (await Command.execute('ComponentState.getState', uid)) as { readonly prompt: unknown }
+    ;({ prompt } = state)
+    if (prompt === value) {
+      return
+    }
+  } while (Date.now() < deadline)
+  throw new Error(`Expected the prompt of the view to be ${JSON.stringify(value)}, got ${JSON.stringify(prompt)}`)
+}
+
+/**
+Types text into the prompt with the keyboard, one key at a time, like a user:
+each character is pressed on the element that has the focus and then typed into
+that element, and the view gets it before the next key. Unlike setPrompt, which
+sets the prompt with a command, a key typed after the prompt lost the focus
+finds no focused field and fails. typedBefore is the text that the prompt
+already holds.
+*/
+export const typeKeys = async (Command: Command, KeyBoard: KeyBoard, Locator: Locator, text: string, typedBefore = ''): Promise<void> => {
+  const focused = Locator(':focus')
+  let typed = typedBefore
+  for (const key of text) {
+    await KeyBoard.press(key)
+    typed += key
+    try {
+      // eslint-disable-next-line @typescript-eslint/no-deprecated -- there is no command that types into the focused element
+      await focused.type(typed)
+    } catch (error) {
+      throw new Error(`No element had the focus for the key ${JSON.stringify(key)} of ${JSON.stringify(text)}: ${String(error)}`)
+    }
+    await waitForPromptState(Command, typed)
+  }
+}
+
+/**
+Reports a blur of the prompt to the view, as when a click on a button of the
+composer takes the focus from the prompt.
+*/
+export const blurPrompt = async (Command: Command): Promise<void> => {
+  await Command.execute('Viewlet.executeViewletCommand', await getViewUid(Command), 'handleBlur', 'prompt')
+}
+
+/**
+Reports the caret or selected text of the prompt field to the view, as its
+keyup or mouseup event would, for example after the user moved the caret.
+The field itself does not change.
+*/
+export const reportPromptSelection = async (Command: Command, value: string, start: number, end: number): Promise<void> => {
+  await Command.execute(
+    'Viewlet.executeViewletCommand',
+    await getViewUid(Command),
+    'handleViewCommand',
+    'handlePromptSelectionChange',
+    value,
+    start,
+    end,
+  )
 }
 
 /**
@@ -987,6 +1230,15 @@ export const scrollTranscript = async (Command: Command, scrollTop: number): Pro
 }
 
 /**
+Scrolls the output of the first tool call in the transcript, like the user
+would with the mouse wheel over it. The browser stops at the end of the output.
+*/
+export const scrollToolResult = async (Command: Command, scrollTop: number): Promise<void> => {
+  const uid = await getViewUid(Command)
+  await Command.execute('Viewlet.applyCommands', [['Viewlet.setProperty', uid, '.ClaudeToolResult', 'scrollTop', scrollTop]])
+}
+
+/**
 An answer in several messages, with this many paragraphs each. Each message
 takes three events, so with a delayMs of a few hundred milliseconds, the
 transcript can be scrolled while Claude waits between them, and each message
@@ -999,6 +1251,18 @@ export const longAnswerMessages = (messages: number, paragraphs: number): readon
       `mock-message-${index + 1}`,
     ),
   ).flat()
+
+/**
+The output of a Bash call with this many lines, in a transcript with long text
+before and after it, so that the transcript scrolls well beyond one screen.
+*/
+export const longToolOutputEvents = (lineCount: number): readonly unknown[] => [
+  ...longAnswerMessages(1, 30),
+  ...toolUseEvents('tool-1', 'Bash', { command: `seq ${lineCount}` }),
+  toolResultEvent('tool-1', Array.from({ length: lineCount }, (_, index) => `line ${index + 1}`).join('\n')),
+  ...textEvents(Array.from({ length: 30 }, (_, paragraph) => `Paragraph ${paragraph + 1} after the output.`).join('\n\n'), 'mock-message-2'),
+  successResult('Done.'),
+]
 
 /**
 Finds out whether the transcript is at its last line: reports a scroll up,
