@@ -7,6 +7,9 @@ history, like the past conversations of the Claude Code VS Code extension.
 */
 export interface ClaudeChat {
   readonly bookmarked: boolean
+  // The ids of the bookmarked answers of the chat. Missing in chats saved
+  // before response bookmarks, which have none.
+  readonly bookmarkedResponses?: readonly string[]
   readonly entries: readonly ClaudeEntry[]
   // Where a forked chat continues until it has a session of its own.
   readonly forkSource?: ForkSource

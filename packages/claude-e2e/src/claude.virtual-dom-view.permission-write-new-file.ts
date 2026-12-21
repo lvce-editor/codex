@@ -29,6 +29,9 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   await expect(added).toHaveText('+2')
   await expect(removed).toHaveText('-0')
   await expect(addedLines).toHaveCount(2)
+  // A new file has no unchanged line above the change, so there is no context.
+  const contextLines = Locator('.ClaudePermissionLineContext')
+  await expect(contextLines).toHaveCount(0)
   const secondLine = addedLines.nth(1)
   await expect(secondLine).toContainText('export const add')
 
