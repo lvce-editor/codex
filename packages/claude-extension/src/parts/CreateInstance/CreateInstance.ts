@@ -2509,7 +2509,15 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
   const setComposerFocused = async (focused: boolean): Promise<void> => {
     const historyKeysBefore = JSON.stringify(getPromptHistoryKeyContext(state, promptHistory))
     const cycleKeysBefore = JSON.stringify(getPermissionModeCycleKeyContext(state))
+    const focusChanged = state.composerFocused !== focused
     state.composerFocused = focused
+    // The keys of the composer and of its menus depend on the focus. Rerender
+    // at once, so that the keybinding context is updated now and not only after
+    // the settings below have loaded: a key pressed in between, for example
+    // Enter on a / command, would otherwise use the old context and do nothing.
+    if (focusChanged) {
+      requestRerender()
+    }
     if (focused) {
       // For example whether Enter sends the prompt.
       await loadSettings()
