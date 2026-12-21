@@ -2,7 +2,7 @@
 
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import type { ToolBlock } from '../src/parts/ClaudeTypes/ClaudeTypes.ts'
+import type { OutputBlock, ToolBlock } from '../src/parts/ClaudeTypes/ClaudeTypes.ts'
 import type { StreamState } from '../src/parts/StreamJsonParser/StreamJsonParser.ts'
 import { createStreamState } from '../src/parts/CreateStreamState/CreateStreamState.ts'
 import { handleClaudeEvent } from '../src/parts/HandleClaudeEvent/HandleClaudeEvent.ts'
@@ -50,6 +50,14 @@ const toolResult = (id: string, content: string, parent: string | null, isError 
 
 const agentUse = (id: string, description: string): unknown =>
   assistant([{ id, input: { description, prompt: 'Count lines', subagent_type: 'general-purpose' }, name: 'Agent', type: 'tool_use' }], null)
+
+// The name and input of a tool call, or the text of another block.
+const describeBlock = (block: OutputBlock): string => {
+  if (block.type === 'tool') {
+    return `${block.name} ${block.input}`
+  }
+  return block.type === 'compact' ? block.summary : block.text
+}
 
 void test('keeps the tool calls and text of a subagent under its Agent tool call', () => {
   const state = apply([
@@ -178,7 +186,7 @@ void test('groups interleaved partial messages of parallel subagents under the r
   ])
 
   assert.deepEqual(
-    state.blocks.map((block) => [block.parentToolUseId, block.type === 'tool' ? `${block.name} ${block.input}` : block.text]),
+    state.blocks.map((block) => [block.parentToolUseId, describeBlock(block)]),
     [
       [undefined, 'Agent {"description":"First","prompt":"Count lines","subagent_type":"general-purpose"}'],
       [undefined, 'Agent {"description":"Second","prompt":"Count lines","subagent_type":"general-purpose"}'],

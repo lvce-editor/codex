@@ -16,7 +16,7 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   const status = Locator('.ClaudeRunStatus')
   const thinking = Locator('.ClaudeThinking')
   const label = Locator('.ClaudeThinkingLabel')
-  await expect(status).toHaveText('Running…')
+  await expect(status).toHaveClass('ClaudeRunStatusRunning')
   await expect(label).toHaveText('Thinking…')
 
   // Stopping keeps the thinking row, without a duration, and ends the turn.

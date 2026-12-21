@@ -11,8 +11,9 @@ export const test: Test = async ({ Command, expect, Locator, Settings }) => {
   const itemTitles = Locator('.ClaudeHistoryItemTitle')
   const sectionTitles = Locator('.ClaudeHistorySectionTitle')
   const recentTitle = sectionTitles.nth(0)
-  const recentItemTitle = itemTitles.nth(0)
-  const archivedItemTitle = itemTitles.nth(1)
+  // The open chat is listed first, before its first prompt.
+  const recentItemTitle = itemTitles.nth(1)
+  const archivedItemTitle = itemTitles.nth(2)
   const archivedToggle = Locator('.ClaudeHistorySectionToggle')
 
   await Settings.update({ 'claude.archiveInactiveSessions': false })
@@ -25,7 +26,7 @@ export const test: Test = async ({ Command, expect, Locator, Settings }) => {
     await expect(sectionTitles).toHaveCount(1)
     await expect(recentTitle).toHaveText('Recent')
     await expect(archivedToggle).toHaveCount(0)
-    await expect(historyItems).toHaveCount(2)
+    await expect(historyItems).toHaveCount(3)
     await expect(recentItemTitle).toHaveText('Recent session')
     await expect(archivedItemTitle).toHaveText('Old session')
   } finally {
