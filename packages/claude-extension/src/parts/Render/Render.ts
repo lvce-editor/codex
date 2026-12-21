@@ -115,14 +115,12 @@ import { renderCompactBoundary } from '../RenderCompactBoundary/RenderCompactBou
 import { renderComposerAttachments } from '../RenderComposerAttachments/RenderComposerAttachments.ts'
 import { renderContextPill } from '../RenderContextPill/RenderContextPill.ts'
 import { renderDateSeparator } from '../RenderDateSeparator/RenderDateSeparator.ts'
+import { renderDialogs } from '../RenderDialogs/RenderDialogs.ts'
 import { renderEffortControl } from '../RenderEffortControl/RenderEffortControl.ts'
 import { renderEmpty } from '../RenderEmpty/RenderEmpty.ts'
 import { renderEntryAttachments } from '../RenderEntryAttachments/RenderEntryAttachments.ts'
 import { renderEntryError } from '../RenderEntryError/RenderEntryError.ts'
-import { renderExportDialog } from '../RenderExportDialog/RenderExportDialog.ts'
-import { renderFeedbackDialog } from '../RenderFeedbackDialog/RenderFeedbackDialog.ts'
 import { renderHistorySection } from '../RenderHistorySection/RenderHistorySection.ts'
-import { renderHooksDialog } from '../RenderHooksDialog/RenderHooksDialog.ts'
 import { renderMarkdown } from '../RenderMarkdown/RenderMarkdown.ts'
 import { renderMentionMenu } from '../RenderMentionMenu/RenderMentionMenu.ts'
 import { renderMenuBackdrop } from '../RenderMenuBackdrop/RenderMenuBackdrop.ts'
@@ -148,7 +146,6 @@ import { renderToolResult, getToggleToolResultName, getToolResultKey } from '../
 import { renderUltracodeItem } from '../RenderUltracodeItem/RenderUltracodeItem.ts'
 import { renderUnavailable } from '../RenderUnavailable/RenderUnavailable.ts'
 import { renderUsageBanner } from '../RenderUsageBanner/RenderUsageBanner.ts'
-import { renderUsagePanel } from '../RenderUsagePanel/RenderUsagePanel.ts'
 import { renderUserMessage } from '../RenderUserMessage/RenderUserMessage.ts'
 import { renderWritePreview } from '../RenderWritePreview/RenderWritePreview.ts'
 import { shouldShowJumpToLatest, shouldShowJumpToLatestDot } from '../ShouldShowJumpToLatest/ShouldShowJumpToLatest.ts'
@@ -296,6 +293,9 @@ export interface ClaudeViewState {
   selectedOutputStyle: string
   // The mode chosen in the Modes picker, or an empty string for the CLI default.
   selectedPermissionMode: string
+  // Whether new prompts use extended thinking, the Thinking switch of the / menu.
+  // On by default, like in the Claude Code VS Code extension.
+  selectedThinking: boolean
   // Whether new prompts turn on Ultracode, the switch of the Model menu.
   selectedUltracode: boolean
   sessionId: string
@@ -447,7 +447,7 @@ export const renderHistory = (state: Readonly<ClaudeViewState>, now: number): Tr
   const emptyText = getHistoryEmptyText(state)
   return [
     div(
-      'ClaudeHistory',
+      'ClaudeMenu ClaudeHistory',
       [
         div('ClaudeHistoryHeader', [span('ClaudeHistoryTitle', 'Session history')]),
         element(VirtualDomElements.Input, 'ClaudeHistorySearch', [], {
@@ -1221,7 +1221,7 @@ export const renderPermissionMenu = (state: Readonly<ClaudeViewState>): TreeNode
   const items = getPermissionMenuItems(state.selectedPermissionMode)
   return [
     div(
-      'ClaudePermissionMenu',
+      'ClaudeMenu ClaudePermissionMenu',
       [
         div('ClaudePermissionMenuHeader', [span('ClaudePermissionMenuTitle', permissionMenuTitle), renderPermissionMenuHint()]),
         ...items.map((item, index) => renderPermissionItem(item, index === selectedIndex)),
@@ -1296,7 +1296,7 @@ export const renderModelMenu = (state: Readonly<ClaudeViewState>): TreeNode[] =>
   const ultracodeIndex = items.findIndex((item) => item.group === 'ultracode')
   const ultracodeRow = renderUltracodeItem(items[ultracodeIndex], selectedIndex === ultracodeIndex)
   return [
-    div('ClaudeModelMenu', [span('ClaudeModelMenuSection', modelMenuTitle), ...modelRows, effortControl, ultracodeRow], {
+    div('ClaudeMenu ClaudeModelMenu', [span('ClaudeModelMenuSection', modelMenuTitle), ...modelRows, effortControl, ultracodeRow], {
       ariaActivedescendant: getModelItemId(getModelItemKey(items[selectedIndex])),
       ariaLabel: modelMenuTitle,
       role: 'menu',
@@ -1318,7 +1318,7 @@ export const renderAddMenu = (state: Readonly<ClaudeViewState>): TreeNode[] => {
   const selectedIndex = getAddMenuSelectedIndex(state.addMenu.selectedIndex)
   return [
     div(
-      'ClaudeAddMenu',
+      'ClaudeMenu ClaudeAddMenu',
       addMenuItems.map((item, index) => renderAddMenuItem(item, index === selectedIndex)),
       {
         ...(selectedIndex !== -1 && { ariaActivedescendant: getAddMenuItemId(addMenuItems[selectedIndex].id) }),
@@ -1461,10 +1461,7 @@ export const render = (
         renderTranscript(state, now, highlighter),
         ...composerParts,
         renderComposer(state, now),
-        renderUsagePanel(state.usagePanel, state.account),
-        renderFeedbackDialog(state.feedbackDialog),
-        renderExportDialog(state.exportDialog),
-        renderHooksDialog(state.hooksDialog),
+        ...renderDialogs(state),
         // Last, so that opening a menu does not shift the nodes before it. The
         // view is diffed by position, and a shifted prompt would be replaced,
         // losing its focus.

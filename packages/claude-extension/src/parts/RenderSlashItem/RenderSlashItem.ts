@@ -21,7 +21,7 @@ const getTitle = (command: Readonly<SlashMenuItem>): string => {
 export const renderSlashItem = (command: Readonly<SlashMenuItem>, selected: boolean, extras: Readonly<SlashItemExtras> = {}): TreeNode =>
   element(
     VirtualDomElements.Button,
-    selected ? 'ClaudeSlashItem ClaudeSlashItemSelected' : 'ClaudeSlashItem',
+    selected ? 'ClaudeMenuItem ClaudeSlashItem ClaudeMenuItemSelected ClaudeSlashItemSelected' : 'ClaudeMenuItem ClaudeSlashItem',
     [
       span('ClaudeSlashItemLabel', command.label),
       ...(command.description ? [span('ClaudeSlashItemDescription', command.description)] : []),

@@ -22,15 +22,16 @@ export const renderOutputStyleMenu = (state: Readonly<ClaudeViewState>): TreeNod
   const selectedIndex = Math.min(Math.max(0, state.outputStyleMenu.selectedIndex), items.length - 1)
   return [
     div(
-      'ClaudeOutputStyleMenu',
+      'ClaudeMenu ClaudeOutputStyleMenu',
       [
         div('ClaudeOutputStyleMenuHeader', [span('ClaudeOutputStyleMenuTitle', outputStyleMenuTitle)]),
         ...items.map((item, index) =>
           element(
             VirtualDomElements.Button,
             [
+              'ClaudeMenuItem',
               'ClaudeOutputStyleItem',
-              ...(index === selectedIndex ? ['ClaudeOutputStyleItemSelected'] : []),
+              ...(index === selectedIndex ? ['ClaudeMenuItemSelected', 'ClaudeOutputStyleItemSelected'] : []),
               ...(item.checked ? ['ClaudeOutputStyleItemChecked'] : []),
             ].join(' '),
             [span('ClaudeOutputStyleItemLabel', item.label), ...(item.checked ? [span('ClaudeOutputStyleCheck', '✓')] : [])],

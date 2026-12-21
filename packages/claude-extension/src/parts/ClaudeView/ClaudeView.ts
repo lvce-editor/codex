@@ -28,6 +28,14 @@ export const view: InstanceView<ActiveClaudeViewInstance, Readonly<ClaudeViewSta
       void instance.attachFile()
       return instance
     },
+    'claude.dialog.focusNext': (instance) => {
+      instance.moveDialogFocus(1)
+      return instance
+    },
+    'claude.dialog.focusPrevious': (instance) => {
+      instance.moveDialogFocus(-1)
+      return instance
+    },
     'claude.exportDialog.close': (instance) => {
       instance.closeExportDialog()
       return instance

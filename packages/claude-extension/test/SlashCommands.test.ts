@@ -98,6 +98,7 @@ test('lists every command for a bare slash and filters by the query', () => {
     'openInTerminal',
     'switchModel',
     'effort',
+    'thinking',
     'ultracode',
     'modes',
     'hooks',
@@ -156,7 +157,7 @@ test('renders a single No matching commands row', () => {
   const nodes = renderSlashMenu(withPrompt('/zzz', cliCommands))
   expect(nodes).toHaveLength(1)
   const [menu] = nodes
-  expect(menu.node.className).toBe('ClaudeSlashMenu')
+  expect(menu.node.className).toBe('ClaudeMenu ClaudeSlashMenu')
   expect(menu.node.ariaActivedescendant).toBeUndefined()
   expect(menu.children).toHaveLength(1)
   const [row] = menu.children
@@ -204,6 +205,7 @@ test('lists the commands of the Claude CLI after the actions of the extension', 
     'Open Claude in Terminal',
     'Switch model',
     'Effort',
+    'Thinking',
     'Ultracode',
     'Modes',
     'Hooks',
@@ -265,6 +267,7 @@ test('shows only the actions of the extension without commands of the CLI', () =
     'openInTerminal',
     'switchModel',
     'effort',
+    'thinking',
     'ultracode',
     'modes',
     'hooks',

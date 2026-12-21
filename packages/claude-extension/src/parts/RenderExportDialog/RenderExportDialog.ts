@@ -3,14 +3,20 @@ import type { ExportDialogState } from '../ExportDialog/ExportDialog.ts'
 import type { TreeNode } from '../VirtualDom/VirtualDom.ts'
 import { div } from '../Div/Div.ts'
 import { element } from '../Element/Element.ts'
-import { canExport, exportCloseLabel, exportCopyLabel, exportDialogTitle, exportSaveLabel } from '../ExportDialog/ExportDialog.ts'
-import { iconButton } from '../IconButton/IconButton.ts'
+import { canExport, exportCloseLabel, exportCopyLabel, exportDialogTitle, exportDoneName, exportSaveLabel } from '../ExportDialog/ExportDialog.ts'
+import { renderClosedDialog, renderDialog, type DialogOptions } from '../RenderDialog/RenderDialog.ts'
 import { span } from '../Span/Span.ts'
 import { textNode } from '../TextNode/TextNode.ts'
 
-const renderExportHeader = (): TreeNode => {
-  const title = element(VirtualDomElements.H2, 'ClaudeExportTitle', [textNode(exportDialogTitle)])
-  return div('ClaudeExportHeader', [title, iconButton('closeExportDialog', 'Close', 'ClaudeExportClose')])
+const exportDialogOptions: DialogOptions = {
+  classNames: {
+    close: 'ClaudeExportClose',
+    dialog: 'ClaudeExportDialog',
+    header: 'ClaudeExportHeader',
+    title: 'ClaudeExportTitle',
+  },
+  closeName: 'closeExportDialog',
+  title: exportDialogTitle,
 }
 
 const renderExportMessage = (dialog: Readonly<ExportDialogState>): readonly TreeNode[] => {
@@ -35,24 +41,16 @@ const renderExportActions = (dialog: Readonly<ExportDialogState>): TreeNode => {
   return div('ClaudeExportActions', [
     renderExportButton('ClaudeExportButton ClaudeExportCopy', exportCopyLabel, 'copyExport', disabled),
     renderExportButton('ClaudeExportButton ClaudeExportSave', exportSaveLabel, 'saveExport', disabled),
-    renderExportButton('ClaudeExportButton ClaudeExportDone', exportCloseLabel, 'closeExportDialog', false),
+    renderExportButton('ClaudeExportButton ClaudeExportDone', exportCloseLabel, exportDoneName, false),
   ])
 }
 
 /**
-The Export session dialog. The overlay element always exists, hidden while the
-dialog is closed, so that the nodes after it keep their positions in the view,
-like the Feedback dialog.
+The Export session dialog, see RenderDialog.
 */
 export const renderExportDialog = (dialog: Readonly<ExportDialogState>): TreeNode => {
   if (!dialog.visible) {
-    return div('ClaudeExportOverlay ClaudeExportOverlayHidden', [])
+    return renderClosedDialog()
   }
-  const panel = div('ClaudeExportDialog', [renderExportHeader(), ...renderExportMessage(dialog), renderExportActions(dialog)], {
-    ariaLabel: exportDialogTitle,
-    ariaModal: true,
-    role: 'dialog',
-    tabIndex: 0,
-  })
-  return div('ClaudeExportOverlay', [panel])
+  return renderDialog(exportDialogOptions, [...renderExportMessage(dialog), renderExportActions(dialog)])
 }

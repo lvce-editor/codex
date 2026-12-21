@@ -19,7 +19,7 @@ on/off switch. Like the other rows, a click or Enter toggles it.
 */
 export const renderUltracodeItem = (item: Readonly<ModelMenuItem>, selected: boolean): TreeNode => {
   const key = getModelItemKey(item)
-  const className = ['ClaudeModelUltracode', ...(selected ? ['ClaudeModelUltracodeSelected'] : [])]
+  const className = ['ClaudeMenuItem', 'ClaudeModelUltracode', ...(selected ? ['ClaudeMenuItemSelected', 'ClaudeModelUltracodeSelected'] : [])]
   return element(VirtualDomElements.Button, className.join(' '), [span('ClaudeModelUltracodeLabel', item.label), renderModelSwitch(item.checked)], {
     ariaChecked: item.checked,
     id: getModelItemId(key),

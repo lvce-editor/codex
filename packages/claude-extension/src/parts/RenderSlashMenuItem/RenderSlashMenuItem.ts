@@ -12,8 +12,8 @@ import { span } from '../Span/Span.ts'
 /**
 One row of the / menu. Like in the Claude Code VS Code extension, the rows of
 the Model section show their current values: Switch model the chosen model,
-Effort the effort slider and Ultracode its switch, with the same values as
-the Model menu.
+Effort the effort slider, Thinking and Ultracode their switches, with the same
+values as the Model menu.
 */
 export const renderSlashMenuItem = (state: Readonly<ClaudeViewState>, item: Readonly<SlashMenuItem>, selected: boolean): TreeNode => {
   switch (item.id) {
@@ -31,6 +31,8 @@ export const renderSlashMenuItem = (state: Readonly<ClaudeViewState>, item: Read
       )
       return renderSlashItem(item, selected, { trailing: model ? [span('ClaudeSlashItemValue', model.label)] : [] })
     }
+    case 'thinking':
+      return renderSlashItem(item, selected, { checked: state.selectedThinking, trailing: [renderModelSwitch(state.selectedThinking)] })
     case 'ultracode':
       return renderSlashItem(item, selected, { checked: state.selectedUltracode, trailing: [renderModelSwitch(state.selectedUltracode)] })
     default:
