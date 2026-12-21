@@ -5,6 +5,7 @@ import {
   answerAfterRenderText,
   defaultSideBarWidth,
   resizeSideBar,
+  sideBarSelector,
   submitPrompt,
   useMockDataAndShowClaude,
 } from './_claude.virtual-dom-view.shared.ts'
@@ -16,7 +17,7 @@ export const name = 'claude.virtual-dom-view.long-prompt-fits'
 const prompt = 'what should we do in this project now? any new features? any bug fixes? with what should we continue?'
 
 export const test: Test = async ({ Command, expect, Locator }) => {
-  const sideBar = Locator('.SideBar')
+  const sideBar = Locator(sideBarSelector)
   try {
     await resizeSideBar(Command, 600)
     await expect(sideBar).toHaveCSS('width', '600px')
@@ -37,8 +38,8 @@ export const test: Test = async ({ Command, expect, Locator }) => {
     // In a narrow side bar the prompt wraps past its three lines, so its toggle
     // is shown. The answer of a short second prompt arrives after the resized
     // side bar has been rendered.
-    await resizeSideBar(Command, 200)
-    await expect(sideBar).toHaveCSS('width', '200px')
+    await resizeSideBar(Command, defaultSideBarWidth)
+    await expect(sideBar).toHaveCSS('width', '220px')
     await submitPrompt(Command, 'Continue')
     await expect(toggle).toHaveCSS('visibility', 'visible')
     await expect(toggle).toHaveCSS('position', 'static')

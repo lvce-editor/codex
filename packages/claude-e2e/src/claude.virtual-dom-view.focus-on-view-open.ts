@@ -15,9 +15,12 @@ export const test: Test = async ({ Command, expect, FileSystem, Locator, Main, S
   const input = Locator('.ClaudeInput')
   const editorInput = Locator('.EditorInput textarea')
 
-  // The Explorer replaces the Claude view in the side bar, and an editor has
-  // the focus.
+  // The Claude view is in the secondary side bar, next to the Explorer.
+  // Closing the secondary side bar closes the view, and an editor has the
+  // focus.
   await SideBar.open('Explorer')
+  // eslint-disable-next-line e2e/prefer-typed-api -- pinned @lvce-editor/test-with-playwright does not type this fixture call
+  await Command.execute('Layout.hideSecondarySideBar')
   await expect(input).toHaveCount(0)
   await Main.openUri(`${tmpDir}/math.js`)
   await expect(editorInput).toBeFocused()
@@ -29,7 +32,8 @@ export const test: Test = async ({ Command, expect, FileSystem, Locator, Main, S
   await expect(input).toBeFocused()
 
   // So does opening it with Claude Code: Show.
-  await SideBar.open('Explorer')
+  // eslint-disable-next-line e2e/prefer-typed-api -- pinned @lvce-editor/test-with-playwright does not type this fixture call
+  await Command.execute('Layout.hideSecondarySideBar')
   await expect(input).toHaveCount(0)
   await Main.openUri(`${tmpDir}/math.js`)
   await expect(editorInput).toBeFocused()

@@ -1,11 +1,11 @@
 import type { Test } from '@lvce-editor/test-with-playwright'
 // eslint-disable-next-line e2e/no-imports
-import { defaultSideBarWidth, resizeSideBar, setPrompt, useMockDataAndShowClaude } from './_claude.virtual-dom-view.shared.ts'
+import { defaultSideBarWidth, resizeSideBar, setPrompt, sideBarSelector, useMockDataAndShowClaude } from './_claude.virtual-dom-view.shared.ts'
 
 export const name = 'claude.virtual-dom-view.popup-narrow-sidebar'
 
 export const test: Test = async ({ Command, expect, Locator }) => {
-  const sideBar = Locator('.SideBar')
+  const sideBar = Locator(sideBarSelector)
   const root = Locator('.ClaudeRoot')
   const composer = Locator('.ClaudeComposer')
   const popup = Locator('.ClaudeComposerPopup')

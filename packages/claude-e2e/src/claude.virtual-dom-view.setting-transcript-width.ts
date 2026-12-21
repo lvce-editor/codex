@@ -3,6 +3,7 @@ import type { Test } from '@lvce-editor/test-with-playwright'
 import {
   defaultSideBarWidth,
   resizeSideBar,
+  sideBarSelector,
   submitPrompt,
   successResult,
   textEvents,
@@ -14,7 +15,7 @@ export const name = 'claude.virtual-dom-view.setting-transcript-width'
 const shortAnswer = { events: [...textEvents('A short answer.'), successResult('A short answer.')] }
 
 export const test: Test = async ({ Command, expect, Locator, Settings }) => {
-  const sideBar = Locator('.SideBar')
+  const sideBar = Locator(sideBarSelector)
   const transcript = Locator('.ClaudeTranscript')
   const entry = Locator('.ClaudeEntry')
   const composer = Locator('.ClaudeComposer')
