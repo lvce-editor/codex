@@ -308,6 +308,43 @@ void test('lists the same hooks as the mock CLI', async () => {
   })
 })
 
+const mockMcpServers = [
+  { name: 'github', scope: 'user', status: 'connected', tools: [{ description: 'Create an issue', name: 'create_issue' }] },
+  { error: 'Connection closed', name: 'broken', scope: 'project', status: 'failed' },
+]
+
+void test('lists the same MCP servers as the mock CLI', async () => {
+  const cases: readonly MockClaudeData[] = [{}, { mcpServers: mockMcpServers }, { mcpStatusError: 'Not logged in' }]
+  for (const data of cases) {
+    const expected = await createProcessRunner(data).getMcpStatus({ cwd: '' })
+    const actual = await createMemoryRunner(data).getMcpStatus()
+    assert.deepEqual(actual, expected)
+  }
+  assert.deepEqual(await createProcessRunner({ mcpServers: mockMcpServers }).getMcpStatus({ cwd: '' }), {
+    error: '',
+    servers: [
+      {
+        error: '',
+        name: 'github',
+        scope: 'user',
+        status: 'connected',
+        tools: [{ description: 'Create an issue', name: 'create_issue' }],
+        version: '',
+      },
+      { error: 'Connection closed', name: 'broken', scope: 'project', status: 'failed', tools: [], version: '' },
+    ],
+  })
+  // Without MCP servers in the mock data, the CLI lists none.
+  assert.deepEqual(await createProcessRunner({}).getMcpStatus({ cwd: '' }), { error: '', servers: [] })
+  assert.deepEqual(await createProcessRunner({ mcpStatusError: 'Not logged in' }).getMcpStatus({ cwd: '' }), {
+    error: 'Not logged in',
+    servers: [],
+  })
+  // The commands of the mock CLI are still listed on their own.
+  const commands = await createProcessRunner({ mcpServers: mockMcpServers }).listCommands({ cwd: '' })
+  assert.equal(commands.error, '')
+})
+
 void test('lists the same commands as the mock CLI', async () => {
   const cases: readonly MockClaudeData[] = [{}, { commands: mockCommands }, { commandsError: 'Not logged in' }]
   for (const data of cases) {

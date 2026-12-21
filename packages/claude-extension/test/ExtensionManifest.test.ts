@@ -48,6 +48,8 @@ test('declares an isolated Claude view and node cli rpc', async () => {
     { command: 'claude.question.toggle', key: 'Space', when: 'claude.questionFocus' },
     { command: 'claude.question.submit', key: 'Enter', when: 'claude.questionSubmit' },
     { command: 'claude.question.cancel', key: 'Escape', when: 'claude.questionCancel' },
+    { command: 'claude.question.choose1', key: '1', when: 'claude.questionFocus' },
+    { command: 'claude.question.choose9', key: '9', when: 'claude.questionFocus' },
     { command: 'claude.plan.selectNext', key: 'DownArrow', when: 'claude.planFocus' },
     { command: 'claude.plan.selectPrevious', key: 'UpArrow', when: 'claude.planFocus' },
     { command: 'claude.plan.submit', key: 'Enter', when: 'claude.planSubmit' },

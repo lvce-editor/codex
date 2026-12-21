@@ -5,6 +5,7 @@ import type {
   CommandList,
   ErrorKind,
   HooksListing,
+  McpServerListing,
   LoginOptions,
   LoginResult,
   LogoutResult,
@@ -35,10 +36,13 @@ import { getControlResponse } from '../GetControlResponse/GetControlResponse.ts'
 import { getHooksListingRequest, hooksRequestId } from '../GetHooksListingRequest/GetHooksListingRequest.ts'
 import { getHooksErrorListing, getHooksResponse } from '../GetHooksResponse/GetHooksResponse.ts'
 import { commandsRequestId, getInitializeRequest } from '../GetInitializeRequest/GetInitializeRequest.ts'
+import { getMcpStatusRequest, mcpStatusRequestId } from '../GetMcpStatusRequest/GetMcpStatusRequest.ts'
+import { getMcpErrorListing, getMcpStatusResponse } from '../GetMcpStatusResponse/GetMcpStatusResponse.ts'
 import { getMockAuthStatus } from '../GetMockAuthStatus/GetMockAuthStatus.ts'
 import { getMockCommandsOutput } from '../GetMockCommandsOutput/GetMockCommandsOutput.ts'
 import { getMockControlResult } from '../GetMockControlResult/GetMockControlResult.ts'
 import { getMockHooksOutput } from '../GetMockHooksOutput/GetMockHooksOutput.ts'
+import { getMockMcpOutput } from '../GetMockMcpOutput/GetMockMcpOutput.ts'
 import { getMockRewindOutput, getMockRunOutput, getMockSessionId } from '../GetMockRunOutput/GetMockRunOutput.ts'
 import { getMockTranscript } from '../GetMockTranscript/GetMockTranscript.ts'
 import { getMockUsageOutput } from '../GetMockUsageOutput/GetMockUsageOutput.ts'
@@ -731,6 +735,27 @@ export class MockClaudeRunner {
       }
     }
     return getHooksErrorListing('The Claude CLI did not list its hooks.')
+  }
+
+  // Like getMcpStatus of ClaudeRunner, the MCP servers are read from the
+  // control response of the mock CLI.
+  async getMcpStatus(): Promise<McpServerListing> {
+    if (this.data.notInstalled) {
+      return getMcpErrorListing(getNotInstalledMessage(mockExecutable))
+    }
+    const delayMs = this.data.delayMs ?? 0
+    if (delayMs) {
+      await delay(delayMs)
+    }
+    const output = getMockMcpOutput(this.data, getMcpStatusRequest(mcpStatusRequestId)) || ''
+    const events = new JsonLineDecoder().push(output)
+    for (const event of events) {
+      const listing = getMcpStatusResponse(event, mcpStatusRequestId)
+      if (listing) {
+        return listing
+      }
+    }
+    return getMcpErrorListing('The Claude CLI did not list its MCP servers.')
   }
 
   async rewindFiles(options: Readonly<RewindFilesOptions>): Promise<void> {

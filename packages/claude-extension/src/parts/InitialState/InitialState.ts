@@ -8,6 +8,7 @@ import { closedExportDialog } from '../ExportDialog/ExportDialog.ts'
 import { closedFeedbackDialog } from '../FeedbackDialog/FeedbackDialog.ts'
 import { noTranscriptEdgeFade } from '../GetTranscriptEdgeFade/GetTranscriptEdgeFade.ts'
 import { closedHooksDialog } from '../HooksDialog/HooksDialog.ts'
+import { closedMcpDialog } from '../McpDialog/McpDialog.ts'
 import { closedMentionMenu } from '../MentionMenu/MentionMenu.ts'
 import { closedMessageMenu } from '../MessageActions/MessageActions.ts'
 import { idleSignIn } from '../Notices/Notices.ts'
@@ -50,6 +51,7 @@ export const createInitialState = (): ClaudeViewState => ({
   hooksDialog: closedHooksDialog,
   info: '',
   loadingSessions: false,
+  mcpDialog: closedMcpDialog,
   mentionFiles: undefined,
   mentionMenu: closedMentionMenu,
   messageMenu: closedMessageMenu,

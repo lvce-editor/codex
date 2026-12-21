@@ -122,8 +122,10 @@ import { getPromptHistoryTitle } from '../GetPromptHistoryTitle/GetPromptHistory
 import { getPromptNavigationTarget } from '../GetPromptNavigationTarget/GetPromptNavigationTarget.ts'
 import { getPromptWithAttachments } from '../GetPromptWithAttachments/GetPromptWithAttachments.ts'
 import { getQuestionAnswers } from '../GetQuestionAnswers/GetQuestionAnswers.ts'
+import { getQuestionEnterPick } from '../GetQuestionEnterPick/GetQuestionEnterPick.ts'
 import { getQuestionFocusItems } from '../GetQuestionFocusItems/GetQuestionFocusItems.ts'
 import { getQuestionKeyContext, questionOpenContextKey } from '../GetQuestionKeyContext/GetQuestionKeyContext.ts'
+import { getQuestionNumberPick } from '../GetQuestionNumberPick/GetQuestionNumberPick.ts'
 import { getResponseText } from '../GetResponseText/GetResponseText.ts'
 import { getRewindItems } from '../GetRewindItems/GetRewindItems.ts'
 import { getRunningEntryId } from '../GetRunningEntryId/GetRunningEntryId.ts'
@@ -158,6 +160,15 @@ import { isSignInRequired } from '../IsSignInRequired/IsSignInRequired.ts'
 import { isSlashEffortSelected } from '../IsSlashEffortSelected/IsSlashEffortSelected.ts'
 import { isSlashMenuOpen } from '../IsSlashMenuOpen/IsSlashMenuOpen.ts'
 import { isTypedSlashItem } from '../IsTypedSlashItem/IsTypedSlashItem.ts'
+import {
+  closedMcpDialog,
+  mcpDialogCloseName,
+  mcpDialogContextKey,
+  mcpDialogFocusSelector,
+  mcpDocsName,
+  mcpDocsUrl,
+  mcpRetryName,
+} from '../McpDialog/McpDialog.ts'
 import { closedMentionMenu, mentionMenuContextKey } from '../MentionMenu/MentionMenu.ts'
 import {
   closedMessageMenu,
@@ -285,6 +296,8 @@ export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
   readonly choosePermissionScope: (id: string) => void
   // Chooses a choice of the "Accept this plan?" card.
   readonly choosePlanOption: (id: string) => Promise<void>
+  // Chooses the option with the number of a digit key, 1 to 9.
+  readonly chooseQuestionNumber: (digit: number) => void
   readonly closeAddMenu: () => void
   // Closes the Feedback dialog without sending anything.
   // Closes the Export session dialog without copying or saving.
@@ -292,6 +305,7 @@ export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
   readonly closeFeedbackDialog: () => void
   readonly closeHistory: () => void
   readonly closeHooksDialog: () => void
+  readonly closeMcpDialog: () => void
   readonly closeMentionMenu: () => void
   // Closes the open menus of the view, see isMenuOpen.
   readonly closeMenus: () => void
@@ -388,6 +402,9 @@ export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
   // Writes the stderr of the Claude CLI processes to the Claude output channel
   // and shows it.
   readonly showLogs: () => Promise<void>
+  // Opens the MCP servers dialog of the /mcp command and reads the servers
+  // again.
+  readonly showMcpServers: () => Promise<void>
   // Arrow Down in the composer, see the prompt history.
   readonly showNewerPrompt: () => void
   // Shows the turns of the open chat before the shown ones, see OlderMessages.
@@ -554,6 +571,12 @@ export const focusTargets: readonly FocusTarget[] = [
   {
     contextKey: hooksDialogContextKey,
     menuSelector: hooksDialogFocusSelector,
+    triggerSelector: inputSelector,
+  },
+  // The MCP servers dialog opens from the / menu in the same way.
+  {
+    contextKey: mcpDialogContextKey,
+    menuSelector: mcpDialogFocusSelector,
     triggerSelector: inputSelector,
   },
   // Like the Claude Code VS Code extension, the question card takes the focus
@@ -806,6 +829,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
   let commandsLoad: 'idle' | 'loaded' | 'loading' = 'idle'
   let usageRequest = 0
   let hooksRequest = 0
+  let mcpRequest = 0
   // Where focus goes when the message actions menu closes: back to its button,
   // or to the prompt input after a fork.
   let messageMenuReturnFocus = ''
@@ -1613,6 +1637,51 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
   }
 
   /**
+  Reads the MCP servers of the Claude CLI with their status and tools for the
+  MCP servers dialog with its mcp_status control request. The previous
+  servers stay visible meanwhile.
+  */
+  const loadMcpStatus = async (): Promise<void> => {
+    const request = ++mcpRequest
+    try {
+      const client = await getClient()
+      await loadSettings()
+      const listing = await client.getMcpStatus({ cwd: state.cwd, ...getEnvironmentOption(state) })
+      if (disposed || request !== mcpRequest) {
+        return
+      }
+      state.mcpDialog = { ...state.mcpDialog, error: listing.error, listing, loading: false }
+    } catch (error) {
+      if (disposed || request !== mcpRequest) {
+        return
+      }
+      // The node process cannot start, or is from a version without MCP
+      // status.
+      state.mcpDialog = { ...state.mcpDialog, error: getErrorMessage(error), loading: false }
+    }
+    requestRerender()
+  }
+
+  // Hides the MCP servers dialog. A request that is still running is ignored
+  // when it ends.
+  const hideMcpDialog = (): void => {
+    mcpRequest++
+    state.mcpDialog = { ...state.mcpDialog, loading: false, visible: false }
+  }
+
+  // Try again in the error of the MCP servers dialog reads the servers again.
+  // The button goes away meanwhile, so the dialog keeps the focus.
+  const retryMcpStatus = async (): Promise<void> => {
+    if (!state.mcpDialog.visible) {
+      return
+    }
+    state.mcpDialog = { ...state.mcpDialog, error: '', listing: null, loading: true }
+    requestFocus(mcpDialogFocusSelector)
+    requestRerender()
+    await loadMcpStatus()
+  }
+
+  /**
   Reads the commands, skills and custom commands of the Claude CLI for the /
   menu. The menu shows the actions of the extension meanwhile, and keeps the
   previous commands when they cannot be read.
@@ -2380,7 +2449,8 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     }
   }
 
-  // The buttons of the Account & Usage panel and the Hooks dialog.
+  // The buttons of the Account & Usage panel and the Hooks and MCP servers
+  // dialogs.
   const handleDialogClick = async (name: string): Promise<void> => {
     switch (name) {
       case 'closeHooksDialog':
@@ -2388,6 +2458,15 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         return
       case 'closeUsagePanel':
         instance.closeUsagePanel()
+        return
+      case mcpDialogCloseName:
+        instance.closeMcpDialog()
+        return
+      case mcpDocsName:
+        await openExternalUrl(mcpDocsUrl)
+        return
+      case mcpRetryName:
+        await retryMcpStatus()
         return
       case 'openHooksDocs':
         await openExternalUrl(hooksDocsUrl)
@@ -2626,6 +2705,10 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       }
       case 'managePlugins': {
         await managePlugins()
+        return
+      }
+      case 'mcpServers': {
+        await instance.showMcpServers()
         return
       }
       case 'mentionFile': {
@@ -3116,6 +3199,13 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         await choosePlan(option)
       }
     },
+    chooseQuestionNumber(digit: number): void {
+      const form = state.question
+      const pick = form ? getQuestionNumberPick(form, digit) : undefined
+      if (pick) {
+        instance.selectQuestionOption(pick.questionIndex, pick.optionIndex)
+      }
+    },
     // Like Escape in the Claude Code VS Code extension, closing a popup returns
     // the focus to the prompt instead of leaving it on the button that opened it.
     closeAddMenu(): void {
@@ -3161,6 +3251,15 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       }
       hooksRequest++
       state.hooksDialog = { ...state.hooksDialog, loading: false, visible: false }
+      requestRerender()
+    },
+    // The servers stay for the next time the dialog opens, while it reads them
+    // again.
+    closeMcpDialog(): void {
+      if (!state.mcpDialog.visible) {
+        return
+      }
+      hideMcpDialog()
       requestRerender()
     },
     // Keeps the typed text, but hides the picker until the prompt changes.
@@ -3337,6 +3436,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         [exportDialogContextKey]: state.exportDialog.visible,
         [feedbackDialogContextKey]: state.feedbackDialog.visible,
         [hooksDialogContextKey]: state.hooksDialog.visible,
+        [mcpDialogContextKey]: state.mcpDialog.visible,
         // The keys of the @ picker work while the prompt has the focus.
         [mentionMenuContextKey]: isMentionMenuOpen(state) && state.composerFocused,
         [messageMenuContextKey]: Boolean(state.messageMenu.entryId),
@@ -3435,6 +3535,9 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
           return
         case 'closeHooksDialog':
         case 'closeUsagePanel':
+        case mcpDialogCloseName:
+        case mcpDocsName:
+        case mcpRetryName:
         case 'openHooksDocs':
           await handleDialogClick(name)
           return
@@ -4132,6 +4235,9 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         hooksDialog: closedHooksDialog,
         info: '',
         loadingSessions: false,
+        // The MCP servers can be outdated, so the dialog reads them again when
+        // it opens.
+        mcpDialog: closedMcpDialog,
         messageMenu: closedMessageMenu,
         modelMenu: closedModelMenu,
         // The run reports its questions again when it is followed.
@@ -4190,12 +4296,38 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         usageRequest++
         state.usagePanel = { ...state.usagePanel, loading: false, visible: false }
       }
+      if (state.mcpDialog.visible) {
+        hideMcpDialog()
+      }
       state.hooksDialog = { ...state.hooksDialog, error: '', loading: true, visible: true }
       requestRerender()
       await loadHooks()
     },
     async showLogs(): Promise<void> {
       await showLogs()
+    },
+    // Opens the MCP servers dialog, like the /mcp command of the Claude Code VS
+    // Code extension, and reads the MCP servers of the Claude CLI again.
+    async showMcpServers(): Promise<void> {
+      state.addMenu = closedAddMenu
+      state.historyVisible = false
+      state.messageMenu = closedMessageMenu
+      state.modelMenu = closedModelMenu
+      state.permissionMenu = closedPermissionMenu
+      if (state.usagePanel.visible) {
+        usageRequest++
+        state.usagePanel = { ...state.usagePanel, loading: false, visible: false }
+      }
+      if (state.hooksDialog.visible) {
+        hooksRequest++
+        state.hooksDialog = { ...state.hooksDialog, loading: false, visible: false }
+      }
+      // Servers that were read stay visible while they are read again, but an
+      // earlier error is not shown again.
+      const listing = state.mcpDialog.listing?.error ? null : state.mcpDialog.listing
+      state.mcpDialog = { ...state.mcpDialog, error: '', listing, loading: true, visible: true }
+      requestRerender()
+      await loadMcpStatus()
     },
     showNewerPrompt(): void {
       showRecalledPrompt(recallPromptHistoryDown(promptHistory))
@@ -4226,6 +4358,9 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       if (state.hooksDialog.visible) {
         hooksRequest++
         state.hooksDialog = { ...state.hooksDialog, loading: false, visible: false }
+      }
+      if (state.mcpDialog.visible) {
+        hideMcpDialog()
       }
       state.usagePanel = { ...state.usagePanel, error: '', loading: true, visible: true }
       requestRerender()
@@ -4349,7 +4484,15 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         await choosePlan(option)
       }
     },
+    // Enter chooses the highlighted option while no answer can be submitted
+    // yet, and submits the answers once they can be.
     async submitQuestion(): Promise<void> {
+      const form = state.question
+      const pick = form && !canSubmitQuestion(form) ? getQuestionEnterPick(form) : undefined
+      if (pick) {
+        instance.selectQuestionOption(pick.questionIndex, pick.optionIndex)
+        return
+      }
       await answerQuestion(false)
     },
     toggleAddMenu(): void {

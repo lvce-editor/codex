@@ -20,6 +20,8 @@ export const submitQuestionLabel = 'Submit answer'
 
 export const cancelQuestionHint = 'Esc to cancel'
 
+export const submitQuestionHint = 'Enter to submit · Esc to cancel'
+
 export const otherPlaceholder = 'Type your answer…'
 
 const renderQuestionItem = (form: Readonly<QuestionFormState>, question: Readonly<Question>, questionIndex: number, focusedId: string): TreeNode => {
@@ -115,7 +117,7 @@ export const renderQuestion = (form: Readonly<QuestionFormState> | null): TreeNo
           onClick: 'handleClick',
           title: submitQuestionLabel,
         }),
-        span('ClaudeQuestionHint', cancelQuestionHint),
+        span('ClaudeQuestionHint', enabled ? submitQuestionHint : cancelQuestionHint),
       ]
   return [
     div(form.collapsed ? 'ClaudeQuestion ClaudeQuestionCollapsed' : 'ClaudeQuestion', [top, ...footer], {

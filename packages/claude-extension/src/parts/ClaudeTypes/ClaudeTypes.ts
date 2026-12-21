@@ -407,6 +407,39 @@ export interface HooksListing {
   readonly hooks: readonly HookEntry[]
 }
 
+// A tool of an MCP server; see the node package.
+export interface McpTool {
+  readonly description: string
+  readonly name: string
+}
+
+// An MCP server of the Claude CLI with its status and tools; see the node
+// package.
+export interface McpServer {
+  // Why the server failed, or an empty string.
+  readonly error: string
+  readonly name: string
+  // Where the server is configured, such as "user" or "project".
+  readonly scope: string
+  // Such as "connected", "failed", "needs-auth", "pending" or "disabled".
+  readonly status: string
+  readonly tools: readonly McpTool[]
+  readonly version: string
+}
+
+// The MCP servers of the mcp_status control request of the Claude CLI.
+export interface McpServerListing {
+  // Why the MCP servers could not be listed, or an empty string.
+  readonly error: string
+  readonly servers: readonly McpServer[]
+}
+
+export interface McpStatusOptions {
+  readonly cwd: string
+  // Environment variables of the Claude CLI, such as CLAUDE_CONFIG_DIR.
+  readonly environmentVariables?: Readonly<Record<string, string>>
+}
+
 export interface HooksOptions {
   readonly cwd: string
   // Environment variables of the Claude CLI, such as CLAUDE_CONFIG_DIR.
@@ -589,6 +622,10 @@ export interface MockClaudeData {
   readonly login?: MockLogin
   // How `claude auth logout` ends, see MockLogin.
   readonly logout?: MockLogin
+  // The MCP servers of the mcp_status control response of the mock CLI.
+  readonly mcpServers?: unknown
+  // Why the mock CLI cannot list its MCP servers.
+  readonly mcpStatusError?: string
   // The models of the initialize control response of the CLI.
   readonly models?: readonly unknown[]
   readonly notInstalled?: boolean

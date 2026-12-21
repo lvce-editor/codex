@@ -20,6 +20,7 @@ export type SlashCommandId =
   | 'hooks'
   | 'instructions'
   | 'managePlugins'
+  | 'mcpServers'
   | 'mentionFile'
   | 'modes'
   | 'newChat'
@@ -77,7 +78,7 @@ export const cliCommandSection = 'Slash commands'
 // descriptions of the / menu of the Claude Code VS Code extension: Context,
 // Session, Model, Customize, Settings, Account, Support and Slash commands.
 // Actions that need a dialog of that extension that is not implemented yet,
-// such as MCP servers, are left out. The menu shows a section only when it
+// such as Agents, are left out. The menu shows a section only when it
 // has matching actions.
 export const slashCommands: readonly SlashCommand[] = [
   {
@@ -172,6 +173,15 @@ export const slashCommands: readonly SlashCommand[] = [
     id: 'modes',
     label: 'Modes',
     section: 'Model',
+  },
+  // Like in the Claude Code VS Code extension, the /mcp command of the CLI
+  // opens the MCP servers dialog instead of asking Claude.
+  {
+    cliName: 'mcp',
+    description: 'Connected tools',
+    id: 'mcpServers',
+    label: 'MCP servers',
+    section: 'Customize',
   },
   {
     cliName: 'hooks',
