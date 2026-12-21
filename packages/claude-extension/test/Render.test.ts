@@ -1914,3 +1914,26 @@ test('keeps the error text of a failed WebSearch call', () => {
   expect(findByClass(state, 'ClaudeWebSearchResult')).toHaveLength(0)
   expect(getTexts(state)).toEqual(expect.arrayContaining(['Failed', 'Search is unavailable']))
 })
+
+const footnoteTurn = (id: string): ClaudeEntry => ({
+  ...createTurn(id, 'Why?'),
+  blocks: [{ text: ['Because[^1].', '', '[^1]: The reason.'].join('\n'), type: 'text' }],
+})
+
+test('gives the footnotes of each answer their own ids, so that two [^1] notes do not clash', () => {
+  const state: ClaudeViewState = {
+    ...createInitialState(),
+    entries: [footnoteTurn('turn-1'), footnoteTurn('turn-2')],
+  }
+
+  const references = findByClass(state, 'ClaudeFootnoteLink')
+  expect(references.map((node: Readonly<Record<string, unknown>>) => [node.id, node.name])).toEqual([
+    ['ClaudeFootnote-turn-1-0-ref-1', 'footnote:ClaudeFootnote-turn-1-0-note-1'],
+    ['ClaudeFootnote-turn-2-0-ref-1', 'footnote:ClaudeFootnote-turn-2-0-note-1'],
+  ])
+  const backLinks = findByClass(state, 'ClaudeFootnoteBackLink')
+  expect(backLinks.map((node: Readonly<Record<string, unknown>>) => node.name)).toEqual([
+    'footnote:ClaudeFootnote-turn-1-0-ref-1',
+    'footnote:ClaudeFootnote-turn-2-0-ref-1',
+  ])
+})
