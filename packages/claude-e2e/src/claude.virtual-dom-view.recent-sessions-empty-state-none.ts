@@ -2,7 +2,7 @@ import type { Test } from '@lvce-editor/test-with-playwright'
 // eslint-disable-next-line e2e/no-imports
 import { useMockDataAndShowClaude } from './_claude.virtual-dom-view.shared.ts'
 
-export const name = 'claude.virtual-dom-view.recent-sessions-none'
+export const name = 'claude.virtual-dom-view.recent-sessions-empty-state-none'
 
 // Without saved sessions or earlier chats, the empty state has no recent
 // sessions section.
