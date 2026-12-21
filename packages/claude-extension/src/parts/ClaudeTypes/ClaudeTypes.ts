@@ -315,6 +315,8 @@ export interface UsageReport {
 // A command of the Claude CLI for the / menu, such as /compact, a skill or a
 // custom command; see the node package.
 export interface CliCommand {
+  // Other names that run the command, such as "cost" for /usage.
+  readonly aliases: readonly string[]
   readonly argumentHint: string
   readonly description: string
   readonly name: string

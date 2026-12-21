@@ -141,6 +141,7 @@ import { isSafeLinkUrl } from '../IsSafeLinkUrl/IsSafeLinkUrl.ts'
 import { isScrolledToBottom } from '../IsScrolledToBottom/IsScrolledToBottom.ts'
 import { isSignInRequired } from '../IsSignInRequired/IsSignInRequired.ts'
 import { isSlashMenuOpen } from '../IsSlashMenuOpen/IsSlashMenuOpen.ts'
+import { isTypedSlashItem } from '../IsTypedSlashItem/IsTypedSlashItem.ts'
 import { closedMentionMenu, mentionMenuContextKey } from '../MentionMenu/MentionMenu.ts'
 import {
   closedMessageMenu,
@@ -2712,8 +2713,16 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       }
 
       const items = getSlashMenuItems(state)
-      const index = getSlashSelectedIndex(state.slashMenu.selectedIndex, items.length)
-      await instance.selectSlashCommand(items[index].id)
+      const item = items[getSlashSelectedIndex(state.slashMenu.selectedIndex, items.length)]
+      // Enter never runs a command that only matches the typed text with its
+      // description, such as a skill that mentions "cost" for /cost: the
+      // prompt is sent instead, like in the Claude Code VS Code extension.
+      if (!isTypedSlashItem(item, state.cliCommands, getSlashQuery(state.prompt) ?? '')) {
+        state.slashMenu = { ...closedSlashMenu, dismissedPrompt: state.prompt }
+        await instance.submit()
+        return
+      }
+      await instance.selectSlashCommand(item.id)
     },
     addAttachments(paths: readonly string[]): void {
       state.attachments = addAttachments(state.attachments, paths)
@@ -3778,7 +3787,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       // /clear run their action instead of asking Claude, also while Claude
       // works. /clear starts a new session; the previous chat stays in the
       // session history.
-      const promptCommand = findPromptCommand(prompt)
+      const promptCommand = findPromptCommand(prompt, state.cliCommands)
       if (promptCommand) {
         state.prompt = ''
         state.slashMenu = closedSlashMenu

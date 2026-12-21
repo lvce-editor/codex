@@ -318,12 +318,13 @@ void test('lists the same commands as the mock CLI', async () => {
   assert.deepEqual(await createProcessRunner({ commands: mockCommands }).listCommands({ cwd: '' }), {
     commands: [
       {
+        aliases: [],
         argumentHint: '<optional custom summarization instructions>',
         description: 'Free up context by summarizing the conversation so far',
         name: 'compact',
         source: '',
       },
-      { argumentHint: '', description: 'Render the morning brief', name: 'morning', source: 'user' },
+      { aliases: [], argumentHint: '', description: 'Render the morning brief', name: 'morning', source: 'user' },
     ],
     error: '',
     models: [],

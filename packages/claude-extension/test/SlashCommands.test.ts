@@ -8,6 +8,7 @@ import { getSlashQuery } from '../src/parts/GetSlashQuery/GetSlashQuery.ts'
 import { getSlashSelectedIndex } from '../src/parts/GetSlashSelectedIndex/GetSlashSelectedIndex.ts'
 import { createInitialState } from '../src/parts/InitialState/InitialState.ts'
 import { isSlashMenuOpen } from '../src/parts/IsSlashMenuOpen/IsSlashMenuOpen.ts'
+import { isTypedSlashItem } from '../src/parts/IsTypedSlashItem/IsTypedSlashItem.ts'
 import { moveSlashSelection } from '../src/parts/MoveSlashSelection/MoveSlashSelection.ts'
 import { needsCommandArgument } from '../src/parts/NeedsCommandArgument/NeedsCommandArgument.ts'
 import { renderSlashItem } from '../src/parts/RenderSlashItem/RenderSlashItem.ts'
@@ -19,7 +20,8 @@ const withPrompt = (prompt: string, cliCommands: readonly CliCommand[] = []): Cl
   prompt,
 })
 
-const command = (name: string, description = '', source = '', argumentHint = ''): CliCommand => ({
+const command = (name: string, description = '', source = '', argumentHint = '', aliases: readonly string[] = []): CliCommand => ({
+  aliases,
   argumentHint,
   description,
   name,
@@ -250,4 +252,52 @@ test('shows the section of an exact match once, before the other sections', () =
     ['cli:help-me', 'Slash commands'],
     ['helpDocs', 'Support'],
   ])
+})
+
+const aliasCommands: readonly CliCommand[] = [
+  command('usage', 'Show session cost and plan usage', '', '', ['cost', 'stats']),
+  command('status', 'Show Claude Code status'),
+  command('skill-doctor', 'Audit skills'),
+  command('doctor', 'Find unused skills versus their context cost', '', '', ['checkup']),
+  command('feedback', 'Submit feedback', '', '', ['bug']),
+  command('docx', 'Edit Word documents', 'claude.ai sync', '', ['anthropic-skills:docx']),
+]
+
+const getLabels = (prompt: string): readonly string[] => getSlashMenuItems(withPrompt(prompt, aliasCommands)).map((item) => item.label)
+
+test('lists a command for an alias that starts with the query, with the alias', () => {
+  expect(getLabels('/cost')).toEqual(['/usage (cost)', '/doctor'])
+  expect(getLabels('/check')).toEqual(['/doctor (checkup)'])
+  expect(getLabels('/anthropic-skills:d')).toEqual(['/docx (anthropic-skills:docx)'])
+  // A name that starts with the query comes before an alias.
+  expect(getLabels('/stat')).toEqual(['/status', '/usage (stats)'])
+  // An alias only matches from its start.
+  expect(getLabels('/heck')).toEqual([])
+})
+
+test('lists a command that an action replaces only for an alias', () => {
+  expect(getSlashMenuItems(withPrompt('/usage', aliasCommands)).map((item) => item.id)).toEqual(['accountUsage'])
+  expect(getSlashMenuItems(withPrompt('/cost', aliasCommands)).map((item) => item.id)).toEqual(['cli:usage', 'cli:doctor'])
+  // /bug is an action of its own, so /feedback is not listed for it.
+  expect(getSlashMenuItems(withPrompt('/bug', aliasCommands)).map((item) => item.id)).toEqual(['bugReport'])
+})
+
+test('runs on Enter only an item whose name or alias matches the query', () => {
+  const isTyped = (prompt: string, id: string): boolean => {
+    const item = getSlashMenuItems(withPrompt(prompt, aliasCommands)).find((candidate) => candidate.id === id)
+    if (!item) {
+      throw new Error(`${id} is not listed for ${prompt}`)
+    }
+    return isTypedSlashItem(item, aliasCommands, getSlashQuery(prompt) ?? '')
+  }
+  expect(isTyped('/cost', 'cli:usage')).toBe(true)
+  expect(isTyped('/stat', 'cli:status')).toBe(true)
+  expect(isTyped('/doctor', 'cli:skill-doctor')).toBe(true)
+  expect(isTyped('/attach', 'attachFile')).toBe(true)
+  // /doctor only mentions "cost" in its description.
+  expect(isTyped('/cost', 'cli:doctor')).toBe(false)
+  // A command that the CLI no longer lists is not run.
+  expect(isTypedSlashItem({ description: '', id: 'cli:gone', label: '/gone', section: 'Slash commands', source: '' }, aliasCommands, 'gone')).toBe(
+    false,
+  )
 })
