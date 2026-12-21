@@ -19,7 +19,7 @@ export const renderMentionMenu = (state: Readonly<ClaudeViewState>): TreeNode[] 
   }
   const items = getMentionMenuItems(state)
   if (items.length === 0) {
-    return [div('ClaudeMentionMenu', [span('ClaudeMentionEmpty', 'No files')], { ariaLabel: mentionMenuTitle, role: 'listbox' })]
+    return [div('ClaudeMentionMenu', [span('ClaudeMentionEmpty', 'No files found')], { ariaLabel: mentionMenuTitle, role: 'listbox' })]
   }
   const query = getMentionQuery(state.prompt) ?? ''
   const selectedIndex = getMentionSelectedIndex(state.mentionMenu.selectedIndex, items.length)
