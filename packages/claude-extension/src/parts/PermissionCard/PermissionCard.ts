@@ -7,7 +7,8 @@ A choice of the card that asks for the permission of a tool call.
 */
 export interface PermissionOption {
   readonly decision: PermissionDecision
-  // The key that chooses it, such as 1.
+  // The hint shown at the right of the option, like the Esc hint of No, or
+  // empty. The keys 1, 2 and 3 choose the options without showing a hint.
   readonly hint: string
   readonly id: PermissionOptionId
   readonly label: string
@@ -26,9 +27,9 @@ The choices of the "Make this edit?" card of the Claude Code VS Code extension.
 Escape chooses No.
 */
 export const permissionOptions: readonly PermissionOption[] = [
-  { decision: 'allow', hint: '1', id: 'allow', label: 'Yes' },
-  { decision: 'allowAll', hint: '2', id: 'allowAll', label: 'Yes, allow all edits this session' },
-  { decision: 'deny', hint: '3', id: 'deny', label: 'No' },
+  { decision: 'allow', hint: '', id: 'allow', label: 'Yes' },
+  { decision: 'allowAll', hint: '', id: 'allowAll', label: 'Yes, allow all edits and deletes this session' },
+  { decision: 'deny', hint: 'Esc', id: 'deny', label: 'No' },
 ]
 
 /**
@@ -107,11 +108,11 @@ export const getPermissionOptions = (pending: Readonly<PendingPermission>): read
     return permissionOptions
   }
   const allowAlwaysLabel = getAllowAlwaysLabel(pending.suggestions)
-  const options: PermissionOption[] = [{ decision: 'allow', hint: '1', id: 'allow', label: 'Yes' }]
+  const options: PermissionOption[] = [{ decision: 'allow', hint: '', id: 'allow', label: 'Yes' }]
   if (allowAlwaysLabel) {
-    options.push({ decision: 'allowAlways', hint: '2', id: 'allowAlways', label: allowAlwaysLabel })
+    options.push({ decision: 'allowAlways', hint: '', id: 'allowAlways', label: allowAlwaysLabel })
   }
-  options.push({ decision: 'deny', hint: String(options.length + 1), id: 'deny', label: 'No' })
+  options.push({ decision: 'deny', hint: 'Esc', id: 'deny', label: 'No' })
   return options
 }
 
