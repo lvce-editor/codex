@@ -14,6 +14,9 @@ export interface ClaudeSettings {
   readonly attachOpenFile: boolean
   // Hide the notice that asks to log in, for example with a cloud provider.
   readonly disableLoginPrompt: boolean
+  // Whether Ctrl+Shift+T reopens the chat closed last, see Reopen Closed
+  // Session. Off by default, so the key keeps its meaning in the editor.
+  readonly enableReopenClosedSessionShortcut: boolean
   // Extra environment variables of the Claude CLI.
   readonly environmentVariables: Readonly<Record<string, string>>
   // Whether Escape stops Claude while it works.
@@ -46,6 +49,7 @@ export const defaultSettings: ClaudeSettings = {
   archiveInactiveSessions: true,
   attachOpenFile: true,
   disableLoginPrompt: false,
+  enableReopenClosedSessionShortcut: false,
   environmentVariables: {},
   escapeStopsClaude: true,
   initialPermissionMode: '',

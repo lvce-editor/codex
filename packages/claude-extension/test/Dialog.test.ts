@@ -147,6 +147,7 @@ test('Escape closes an open dialog instead of stopping Claude, and the prompt ke
     'claude.composerFocus': false,
     'claude.enterSends': false,
     'claude.escapeStops': false,
+    'claude.reopenClosedSessionShortcut': false,
   })
   expect(getSettingsKeyContext({ ...running, usagePanel: closedUsagePanel })['claude.escapeStops']).toBe(true)
 })
