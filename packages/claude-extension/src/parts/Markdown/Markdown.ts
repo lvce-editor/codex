@@ -798,7 +798,7 @@ export class MarkdownRenderer {
     if (this.paragraphLines.length > 0 && isHeadingUnderline(line)) {
       const text = this.paragraphLines.map((paragraphLine) => paragraphLine.trim()).join(' ')
       this.paragraphLines = []
-      this.nodes.push(renderHeading({ level: 2, text }, this.footnoteDefinitions))
+      this.nodes.push(renderHeading({ level: 2, text }, this.footnotes))
       return true
     }
     if (isThematicBreak(line)) {
