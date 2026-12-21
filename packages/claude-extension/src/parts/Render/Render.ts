@@ -1560,6 +1560,7 @@ export const renderComposer = (state: Readonly<ClaudeViewState>, now: number): T
     ariaLabel: 'Prompt for Claude',
     name: 'prompt',
     onBlur: 'handleBlur',
+    onClick: 'handleClick',
     onFocus: 'handleFocus',
     onInput: 'handleInput',
     // Alt+Enter inserts its line break at the caret, see insertPromptLineBreak.
