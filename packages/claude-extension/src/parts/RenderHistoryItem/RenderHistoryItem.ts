@@ -21,12 +21,13 @@ export const renderHistoryItem = (item: Readonly<ChatHistoryItem>, selected = fa
   return element(
     VirtualDomElements.Button,
     [
+      'ClaudeMenuItem',
       'ClaudeHistoryItem',
       ...(item.current ? ['ClaudeHistoryItemCurrent'] : []),
       ...(item.bookmarked ? ['ClaudeHistoryItemBookmarked'] : []),
       ...(item.running ? ['ClaudeHistoryItemRunning'] : []),
       // The item that Enter resumes.
-      ...(selected ? ['ClaudeHistoryItemSelected'] : []),
+      ...(selected ? ['ClaudeMenuItemSelected', 'ClaudeHistoryItemSelected'] : []),
     ].join(' '),
     [
       span('ClaudeHistoryItemTitle', item.title),

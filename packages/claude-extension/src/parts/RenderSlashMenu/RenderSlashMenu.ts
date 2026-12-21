@@ -28,7 +28,7 @@ export const renderSlashMenu = (state: Readonly<ClaudeViewState>): TreeNode[] =>
   if (items.length === 0) {
     return [
       div(
-        'ClaudeSlashMenu',
+        'ClaudeMenu ClaudeSlashMenu',
         [div('ClaudeSlashNoMatch', [span('ClaudeSlashNoMatchText', slashNoMatchText)], { ariaDisabled: true, role: 'option' })],
         {
           ariaLabel: slashMenuTitle,
@@ -40,7 +40,7 @@ export const renderSlashMenu = (state: Readonly<ClaudeViewState>): TreeNode[] =>
   const selectedIndex = getSlashSelectedIndex(state.slashMenu.selectedIndex, items.length)
   return [
     div(
-      'ClaudeSlashMenu',
+      'ClaudeMenu ClaudeSlashMenu',
       items.flatMap((item, index) => {
         const rendered = renderSlashMenuItem(state, item, index === selectedIndex)
         return index === 0 || items[index - 1].section !== item.section ? [...renderSectionStart(item.section, index === 0), rendered] : [rendered]

@@ -21,7 +21,7 @@ const renderName = (path: string, query: string): TreeNode[] => {
 export const renderMentionItem = (path: string, query: string, selected: boolean, index: number): TreeNode =>
   element(
     VirtualDomElements.Button,
-    selected ? 'ClaudeMentionItem ClaudeMentionItemSelected' : 'ClaudeMentionItem',
+    selected ? 'ClaudeMenuItem ClaudeMentionItem ClaudeMenuItemSelected ClaudeMentionItemSelected' : 'ClaudeMenuItem ClaudeMentionItem',
     [
       element(VirtualDomElements.Span, 'ClaudeMentionItemIcon', []),
       element(VirtualDomElements.Span, 'ClaudeMentionItemName', renderName(path, query)),

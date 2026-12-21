@@ -157,7 +157,7 @@ test('renders a single No matching commands row', () => {
   const nodes = renderSlashMenu(withPrompt('/zzz', cliCommands))
   expect(nodes).toHaveLength(1)
   const [menu] = nodes
-  expect(menu.node.className).toBe('ClaudeSlashMenu')
+  expect(menu.node.className).toBe('ClaudeMenu ClaudeSlashMenu')
   expect(menu.node.ariaActivedescendant).toBeUndefined()
   expect(menu.children).toHaveLength(1)
   const [row] = menu.children

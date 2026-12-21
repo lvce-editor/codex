@@ -450,7 +450,7 @@ export const renderHistory = (state: Readonly<ClaudeViewState>, now: number): Tr
   const emptyText = getHistoryEmptyText(state)
   return [
     div(
-      'ClaudeHistory',
+      'ClaudeMenu ClaudeHistory',
       [
         div('ClaudeHistoryHeader', [span('ClaudeHistoryTitle', 'Session history')]),
         element(VirtualDomElements.Input, 'ClaudeHistorySearch', [], {
@@ -1224,7 +1224,7 @@ export const renderPermissionMenu = (state: Readonly<ClaudeViewState>): TreeNode
   const items = getPermissionMenuItems(state.selectedPermissionMode)
   return [
     div(
-      'ClaudePermissionMenu',
+      'ClaudeMenu ClaudePermissionMenu',
       [
         div('ClaudePermissionMenuHeader', [span('ClaudePermissionMenuTitle', permissionMenuTitle), renderPermissionMenuHint()]),
         ...items.map((item, index) => renderPermissionItem(item, index === selectedIndex)),
@@ -1299,7 +1299,7 @@ export const renderModelMenu = (state: Readonly<ClaudeViewState>): TreeNode[] =>
   const ultracodeIndex = items.findIndex((item) => item.group === 'ultracode')
   const ultracodeRow = renderUltracodeItem(items[ultracodeIndex], selectedIndex === ultracodeIndex)
   return [
-    div('ClaudeModelMenu', [span('ClaudeModelMenuSection', modelMenuTitle), ...modelRows, effortControl, ultracodeRow], {
+    div('ClaudeMenu ClaudeModelMenu', [span('ClaudeModelMenuSection', modelMenuTitle), ...modelRows, effortControl, ultracodeRow], {
       ariaActivedescendant: getModelItemId(getModelItemKey(items[selectedIndex])),
       ariaLabel: modelMenuTitle,
       role: 'menu',
@@ -1321,7 +1321,7 @@ export const renderAddMenu = (state: Readonly<ClaudeViewState>): TreeNode[] => {
   const selectedIndex = getAddMenuSelectedIndex(state.addMenu.selectedIndex)
   return [
     div(
-      'ClaudeAddMenu',
+      'ClaudeMenu ClaudeAddMenu',
       addMenuItems.map((item, index) => renderAddMenuItem(item, index === selectedIndex)),
       {
         ...(selectedIndex !== -1 && { ariaActivedescendant: getAddMenuItemId(addMenuItems[selectedIndex].id) }),
