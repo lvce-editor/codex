@@ -383,6 +383,13 @@ export const view: InstanceView<ActiveClaudeViewInstance, Readonly<ClaudeViewSta
   displayName: 'Claude Code',
   eventListeners: [
     {
+      // A click in the plan of the "Accept this plan?" card selects the block
+      // that was clicked; see handlePlanLineClick. It has its own handler, so
+      // that a link in the plan is not clicked twice.
+      name: 'handlePlanLineClick',
+      params: ['handlePlanLineClick', 'event.target.name'],
+    },
+    {
       // A press on a step of an effort slider starts a drag. The step keeps the
       // pointer until it is released, so the slider follows the pointer even
       // outside of it. The neighbors of the step give the distance between
