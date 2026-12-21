@@ -73,9 +73,23 @@ export interface ToolBlock {
   tool calls of the main agent.
   */
   readonly parentToolUseId?: string
+  /**
+  The title and file of the plan of an ExitPlanMode call, which its "Claude's
+  plan" row shows. Set only on the blocks that are rendered; see withPlanRows.
+  */
+  readonly planRow?: PlanRow
   readonly result: string
   readonly status: ToolStatus
   readonly type: 'tool'
+}
+
+/**
+What the "Claude's plan" row of an ExitPlanMode tool call shows: the title of
+the plan and the plan file that a click opens. Either can be empty.
+*/
+export interface PlanRow {
+  readonly path: string
+  readonly title: string
 }
 
 /**
