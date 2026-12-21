@@ -74,6 +74,12 @@ void test('turns on Ultracode with the settings of the Claude CLI only when it i
   assert.equal(getClaudeArgs({ ultracode: false }).includes('--settings'), false)
 })
 
+void test('turns off thinking only when the Thinking switch is off', () => {
+  assert.deepEqual(getClaudeArgs({ thinking: false }).slice(-2), ['--thinking', 'disabled'])
+  assert.equal(getClaudeArgs({ thinking: true }).includes('--thinking'), false)
+  assert.equal(getClaudeArgs({}).includes('--thinking'), false)
+})
+
 void test('passes the chosen model and effort to the Claude CLI', () => {
   assert.deepEqual(getClaudeArgs({ effort: 'medium', model: 'opus' }).slice(-4), ['--model', 'opus', '--effort', 'medium'])
   assert.deepEqual(getClaudeArgs({ model: 'sonnet', permissionMode: 'plan', sessionId: 'session-1' }).slice(-6), [

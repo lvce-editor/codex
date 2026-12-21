@@ -1897,6 +1897,9 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       rateLimit: state.rateLimit,
       savedSessions: state.savedSessions,
       selectedPermissionMode: state.selectedPermissionMode,
+      // Like the Thinking switch of the Claude Code VS Code extension, the
+      // switch is not part of a chat, so new and opened chats keep it.
+      selectedThinking: state.selectedThinking,
       settings: state.settings,
       unavailable: state.unavailable,
     }
@@ -2606,6 +2609,13 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         instance.openModelMenu()
         return
       }
+      case 'thinking': {
+        // Like the Thinking switch of the Claude Code VS Code extension, it
+        // applies to the next prompt.
+        state.selectedThinking = !state.selectedThinking
+        requestRerender()
+        return
+      }
       case 'ultracode': {
         // The same switch as the Ultracode row of the Model menu.
         state.selectedUltracode = !state.selectedUltracode
@@ -2794,7 +2804,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         ...getEnvironmentOption(state),
         ...(fork && { forkSession: true, resumeSessionAt: fork.messageId }),
         ...(permissionMode && { permissionMode }),
-        ...getModelRunOptions(modelChoice, state.selectedEffort, state.selectedUltracode, state.selectedOutputStyle),
+        ...getModelRunOptions(modelChoice, state.selectedEffort, state.selectedUltracode, state.selectedOutputStyle, state.selectedThinking),
       })
       const snapshot = await waitForStart(client, runPromise, cancelled.promise)
       if (snapshot && request === startRequest) {
@@ -3841,6 +3851,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         selectedEffort: state.selectedEffort,
         selectedModel: state.selectedModel,
         selectedPermissionMode: state.selectedPermissionMode,
+        selectedThinking: state.selectedThinking,
         selectedUltracode: state.selectedUltracode,
         settings: state.settings,
       }

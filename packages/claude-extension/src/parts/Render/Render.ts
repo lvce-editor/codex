@@ -300,6 +300,9 @@ export interface ClaudeViewState {
   selectedOutputStyle: string
   // The mode chosen in the Modes picker, or an empty string for the CLI default.
   selectedPermissionMode: string
+  // Whether new prompts use extended thinking, the Thinking switch of the / menu.
+  // On by default, like in the Claude Code VS Code extension.
+  selectedThinking: boolean
   // Whether new prompts turn on Ultracode, the switch of the Model menu.
   selectedUltracode: boolean
   sessionId: string
