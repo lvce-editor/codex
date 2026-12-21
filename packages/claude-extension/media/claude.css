@@ -176,6 +176,7 @@ have 4px corners and a 13px font. The pointer tints a row with 8% of the
 foreground. The selected row, which the arrow keys move and Enter chooses, has
 the list active selection colors of the color theme and a focus ring. */
 .ClaudeMenu {
+  animation: ClaudePopupIn 150ms ease-out;
   background: var(--MenuBackground, var(--WidgetBackground, #252526));
   border: 1px solid var(--MenuBorder, var(--InputBorder, #454545));
   border-radius: 8px;
@@ -1388,6 +1389,7 @@ prompt or an answer. */
 }
 
 .ClaudeMessageActionsMenu {
+  animation: ClaudeContextMenuIn 100ms ease-out;
   min-width: 200px;
   position: absolute;
   right: 6px;
@@ -5225,6 +5227,7 @@ wraps below them. */
 }
 
 .ClaudePermissionScopeMenu {
+  animation: ClaudeContextMenuIn 100ms ease-out;
   display: flex;
   flex: 0 0 100%;
   flex-direction: column;
@@ -5432,4 +5435,37 @@ VS Code extension. */
   color: var(--ClaudeSecondaryForeground);
   font-size: 11px;
   margin: 0;
+}
+
+/* Popups fade in and rise 10px over 150ms; context menus scale in from 95% over 100ms. */
+@keyframes ClaudePopupIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes ClaudeContextMenuIn {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ClaudeMenu,
+  .ClaudeMessageActionsMenu,
+  .ClaudePermissionScopeMenu {
+    animation: none;
+  }
 }
