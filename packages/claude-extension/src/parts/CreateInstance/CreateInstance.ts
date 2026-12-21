@@ -99,6 +99,7 @@ import { getMentionSelectedIndex } from '../GetMentionSelectedIndex/GetMentionSe
 import { getModelChoice } from '../GetModelChoice/GetModelChoice.ts'
 import { getModelMenuItems } from '../GetModelMenuItems/GetModelMenuItems.ts'
 import { getModelRunOptions } from '../GetModelRunOptions/GetModelRunOptions.ts'
+import { getNextEffort } from '../GetNextEffort/GetNextEffort.ts'
 import { getPermissionCliValue } from '../GetPermissionCliValue/GetPermissionCliValue.ts'
 import { getPermissionEditPosition } from '../GetPermissionEditPosition/GetPermissionEditPosition.ts'
 import { getPermissionKeyContext, permissionOpenContextKey } from '../GetPermissionKeyContext/GetPermissionKeyContext.ts'
@@ -141,6 +142,7 @@ import { isPromptBlank } from '../IsPromptBlank/IsPromptBlank.ts'
 import { isSafeLinkUrl } from '../IsSafeLinkUrl/IsSafeLinkUrl.ts'
 import { isScrolledToBottom } from '../IsScrolledToBottom/IsScrolledToBottom.ts'
 import { isSignInRequired } from '../IsSignInRequired/IsSignInRequired.ts'
+import { isSlashEffortSelected } from '../IsSlashEffortSelected/IsSlashEffortSelected.ts'
 import { isSlashMenuOpen } from '../IsSlashMenuOpen/IsSlashMenuOpen.ts'
 import { isTypedSlashItem } from '../IsTypedSlashItem/IsTypedSlashItem.ts'
 import { closedMentionMenu, mentionMenuContextKey } from '../MentionMenu/MentionMenu.ts'
@@ -219,6 +221,7 @@ import {
   reportProblemUrl,
   slashCommands,
   slashMenuContextKey,
+  slashMenuEffortContextKey,
   type SlashCommandId,
 } from '../SlashCommands/SlashCommands.ts'
 import { toggleQuestionOption } from '../ToggleQuestionOption/ToggleQuestionOption.ts'
@@ -312,6 +315,7 @@ export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
   readonly movePermissionSelection: (delta: number) => void
   readonly movePlanFocus: (delta: number) => void
   readonly moveQuestionFocus: (delta: number) => void
+  readonly moveSlashEffort: (delta: number) => void
   readonly moveSlashSelection: (delta: number) => void
   readonly newChat: () => Promise<void>
   readonly openChat: (id: string) => Promise<void>
@@ -336,6 +340,7 @@ export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
   readonly selectPermissionMode: (id: string) => void
   readonly selectQuestionOption: (questionIndex: number, optionIndex: number) => void
   readonly selectSlashCommand: (id: string) => Promise<void>
+  readonly selectSlashEffort: (value: string) => void
   readonly selectUsagePeriod: (period: UsagePeriodId) => void
   readonly setComponentState: (state: Readonly<ClaudeViewState>) => void
   // Opens the Hooks dialog of the /hooks command and reads the hooks again.
@@ -1990,6 +1995,21 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     requestRerender()
   }
 
+  // A row of the Model menu, such as `modelChoice:model:opus`, or a step of
+  // the effort slider of the / menu, such as `slashChoice:effort:high`.
+  const selectMenuChoice = (name: string): void => {
+    const separator = name.indexOf(':')
+    const choice = getModelChoice(name.slice(separator + 1))
+    if (!choice) {
+      return
+    }
+    if (name.startsWith('modelChoice:')) {
+      instance.selectModelOption(choice.group, choice.value)
+    } else if (choice.group === 'effort') {
+      instance.selectSlashEffort(choice.value)
+    }
+  }
+
   // Clicks on items of lists, such as `permission:plan`.
   const handlePrefixedClick = async (name: string): Promise<void> => {
     if (name.startsWith('addMenu:')) {
@@ -2003,11 +2023,8 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       // Like the file picker, a command can wait for the user, so do not hold
       // up other events of this view meanwhile.
       void instance.selectSlashCommand(name.slice('slash:'.length))
-    } else if (name.startsWith('modelChoice:')) {
-      const choice = getModelChoice(name.slice('modelChoice:'.length))
-      if (choice) {
-        instance.selectModelOption(choice.group, choice.value)
-      }
+    } else if (name.startsWith('modelChoice:') || name.startsWith('slashChoice:')) {
+      selectMenuChoice(name)
     } else if (name.startsWith('permission:')) {
       instance.selectPermissionMode(name.slice('permission:'.length))
     } else if (name.startsWith('removeAttachment:')) {
@@ -2464,6 +2481,12 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       }
       case 'switchModel': {
         instance.openModelMenu()
+        return
+      }
+      case 'ultracode': {
+        // The same switch as the Ultracode row of the Model menu.
+        state.selectedUltracode = !state.selectedUltracode
+        requestRerender()
         return
       }
     }
@@ -3098,6 +3121,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         [requestedFocusContextKey]: requestedFocusToggle,
         // The keys of the / menu work while the prompt has the focus.
         [slashMenuContextKey]: isSlashMenuOpen(state) && state.composerFocused,
+        [slashMenuEffortContextKey]: isSlashEffortSelected(state) && state.composerFocused,
         [usagePanelContextKey]: state.usagePanel.visible,
         ...getHistoryKeyContext(state),
         ...getSettingsKeyContext(state),
@@ -3419,6 +3443,16 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       }
       const count = getQuestionFocusItems(state.question.pending.questions).length
       state.question = { ...state.question, focusIndex: moveQuestionFocus(state.question.focusIndex, delta, count) }
+      requestRerender()
+    },
+    // Moves the effort slider of the highlighted Effort row of the / menu one
+    // level up or down. The menu stays open, like in the Claude Code VS Code
+    // extension.
+    moveSlashEffort(delta: number): void {
+      if (!isSlashEffortSelected(state)) {
+        return
+      }
+      state.selectedEffort = getNextEffort(state.selectedEffort, delta)
       requestRerender()
     },
     moveSlashSelection(delta: number): void {
@@ -3743,6 +3777,15 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       state.slashMenu = closedSlashMenu
       requestRerender()
       await runSlashAction(command.id)
+    },
+    // A click on a step of the effort slider of the / menu chooses its level.
+    // The menu stays open and the prompt keeps the focus, so the keys of the
+    // menu keep working.
+    selectSlashEffort(value: string): void {
+      if (value === '' || findClaudeEffort(value)) {
+        state.selectedEffort = value
+      }
+      instance.focusInput()
     },
     selectUsagePeriod(period: UsagePeriodId): void {
       state.usagePanel = { ...state.usagePanel, period }
