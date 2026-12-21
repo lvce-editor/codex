@@ -16,6 +16,7 @@ export const useMockData = async (data: Readonly<MockClaudeData>): Promise<void>
   // mock data.
   clientState.create = async (): Promise<ClaudeClient> => client
   clientState.startTimeout = data.startTimeoutMs ?? defaultStartTimeout
+  clientState.focusOnOpen = data.focusOnOpen ?? false
   try {
     const previousClient = await previous
     await previousClient?.dispose()
