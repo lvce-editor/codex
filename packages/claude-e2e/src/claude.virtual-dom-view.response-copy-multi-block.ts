@@ -30,6 +30,7 @@ export const test: Test = async ({ ClipBoard, Command, expect, Locator }) => {
   const toolResult = Locator('.ClaudeToolCall .ClaudeToolResult')
   const copyButton = Locator('.ClaudeCopyResponseButton')
   await expect(status).toHaveText('')
+  await clickButton(Command, 'toggleTool:tool-1')
   await expect(toolResult).toContainText('tool-output-that-is-not-copied.txt')
   await expect(copyButton).toHaveCount(1)
 

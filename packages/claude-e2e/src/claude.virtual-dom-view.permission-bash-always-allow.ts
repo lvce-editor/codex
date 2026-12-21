@@ -45,6 +45,8 @@ export const test: Test = async ({ Command, expect, Locator }) => {
 
   // The response carries the suggested rule, so the second npm init command
   // of the turn runs without a card.
+  await clickButton(Command, 'toggleTool:tool-1')
+  await clickButton(Command, 'toggleTool:tool-2')
   await expect(firstResult).toHaveText('Wrote @first/package.json')
   await expect(secondResult).toHaveText('Wrote @second/package.json')
   await expect(transcript).toContainText('Both commands ran.')

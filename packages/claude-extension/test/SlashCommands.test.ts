@@ -42,6 +42,7 @@ const cliCommands: readonly CliCommand[] = [
   command('fast', 'Toggle fast mode'),
   command('clear', 'Start a new session with empty context'),
   command('usage', 'Show session cost and plan usage'),
+  command('effort', 'Set effort level for model usage', '', '[low|medium|high|max|auto]'),
 ]
 
 // The text of a node and of its children, such as the highlighted parts of a label.
@@ -333,6 +334,8 @@ test('shows a command once when the extension or the CLI lists it twice', () => 
   expect(getSlashMenuItems(withPrompt('/clear', cliCommands)).map((item) => item.id)).toEqual(['clear'])
   expect(getSlashMenuItems(withPrompt('/usage', cliCommands)).map((item) => item.id)).toEqual(['accountUsage', 'contextUsage'])
   expect(getSlashMenuItems(withPrompt('/fast', cliCommands)).map((item) => item.id)).toEqual(['fastMode'])
+  // Selecting /effort opens the effort picker, not the /effort command of the CLI.
+  expect(getSlashMenuItems(withPrompt('/effort', cliCommands)).map((item) => item.id)).toEqual(['effort'])
 })
 
 test('shows only the actions of the extension without commands of the CLI', () => {

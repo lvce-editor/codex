@@ -36,6 +36,7 @@ export const test: Test = async ({ Command, expect, KeyBoard, Locator }) => {
   // Enter on an empty field sends nothing, and the card stays open.
   await KeyBoard.press('Enter')
   await expect(card).toBeVisible()
+  await clickButton(Command, 'toggleTool:tool-1')
   await expect(result).toHaveCount(0)
 
   // Whitespace only is empty too.

@@ -54,5 +54,6 @@ export const test: Test = async ({ Command, expect, Locator }) => {
 
   await clickButton(Command, 'permissionOption:allow')
   await expect(card).toHaveCount(0)
+  await clickButton(Command, 'toggleTool:tool-1')
   await expect(result).toHaveText('All steps ran')
 }
