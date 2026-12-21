@@ -5,8 +5,10 @@ import type { ClaudeViewState } from '../src/parts/Render/Render.ts'
 import { canSubmitQuestion } from '../src/parts/CanSubmitQuestion/CanSubmitQuestion.ts'
 import { getFocusSelector, inputSelector, questionInputFocusContextKey } from '../src/parts/CreateInstance/CreateInstance.ts'
 import { getQuestionAnswers } from '../src/parts/GetQuestionAnswers/GetQuestionAnswers.ts'
+import { getQuestionEnterPick } from '../src/parts/GetQuestionEnterPick/GetQuestionEnterPick.ts'
 import { getQuestionFocusItems } from '../src/parts/GetQuestionFocusItems/GetQuestionFocusItems.ts'
 import { getQuestionKeyContext } from '../src/parts/GetQuestionKeyContext/GetQuestionKeyContext.ts'
+import { getQuestionNumberPick } from '../src/parts/GetQuestionNumberPick/GetQuestionNumberPick.ts'
 import { getSettingsKeyContext } from '../src/parts/GetSettingsKeyContext/GetSettingsKeyContext.ts'
 import { createInitialState } from '../src/parts/InitialState/InitialState.ts'
 import { moveQuestionFocus } from '../src/parts/MoveQuestionFocus/MoveQuestionFocus.ts'
@@ -148,6 +150,46 @@ test('renders the questions as a card above the composer', () => {
   expect(findByClass(state, 'ClaudeQuestionSubmit')[0]).toEqual(expect.objectContaining({ disabled: true, name: 'submitQuestion' }))
   expect(findByClass(state, 'ClaudeQuestionClose')[0]).toEqual(expect.objectContaining({ name: 'cancelQuestion' }))
   expect(findByClass(state, 'ClaudeQuestionOtherInput')).toHaveLength(0)
+})
+
+test('Enter picks the highlighted option of a single-select question without an answer', () => {
+  const form = { ...createQuestionForm('run-1', pending), focusIndex: 1 }
+  expect(getQuestionEnterPick(form)).toEqual({ optionIndex: 1, questionIndex: 0 })
+})
+
+test('Enter picks nothing once the question has an answer, or for a multiSelect question', () => {
+  const chosen = toggleQuestionOption(createQuestionForm('run-1', pending), 0, 0)
+  expect(getQuestionEnterPick({ ...chosen, focusIndex: 1 })).toBeUndefined()
+  // Index 3 is the first option of the multiSelect question, which Enter only submits.
+  expect(getQuestionEnterPick({ ...createQuestionForm('run-1', pending), focusIndex: 3 })).toBeUndefined()
+  expect(getQuestionEnterPick({ ...createQuestionForm('run-1', pending), focusIndex: 99 })).toBeUndefined()
+})
+
+test('a number key chooses an option of the question with the highlight, Other included', () => {
+  // Index 4 is the second option of the multiSelect question.
+  const form = { ...createQuestionForm('run-1', pending), focusIndex: 4 }
+  expect(getQuestionNumberPick(form, 3)).toEqual({ optionIndex: 2, questionIndex: 1 })
+  expect(getQuestionNumberPick(form, 4)).toEqual({ optionIndex: 3, questionIndex: 1 })
+  expect(getQuestionNumberPick(form, 0)).toBeUndefined()
+  expect(getQuestionNumberPick(form, 5)).toBeUndefined()
+  expect(getQuestionNumberPick(form, 9)).toBeUndefined()
+  // Index 0 is the first question, which has two options and Other.
+  expect(getQuestionNumberPick({ ...form, focusIndex: 0 }, 3)).toEqual({ optionIndex: 2, questionIndex: 0 })
+  expect(getQuestionNumberPick({ ...form, focusIndex: 0 }, 4)).toBeUndefined()
+})
+
+test('numbers the options and shows the submit hint once an answer can be submitted', () => {
+  const unanswered = { ...createInitialState(), question: createQuestionForm('run-1', pending) }
+  // The numbers of the options of both questions, Other included, in order.
+  expect(getTexts(unanswered).filter((text) => text.length === 1 && text >= '1' && text <= '9')).toEqual(['1', '2', '3', '1', '2', '3', '4'])
+  expect(getTexts(unanswered)).toContain('Esc to cancel')
+  expect(getTexts(unanswered)).not.toContain('Enter to submit · Esc to cancel')
+
+  let answered = toggleQuestionOption(createQuestionForm('run-1', pending), 0, 0)
+  answered = toggleQuestionOption(answered, 1, 0)
+  const state: ClaudeViewState = { ...createInitialState(), question: answered }
+  expect(getTexts(state)).toContain('Enter to submit · Esc to cancel')
+  expect(getTexts(state)).not.toContain('Esc to cancel')
 })
 
 test('shows a text field for a chosen Other option', () => {

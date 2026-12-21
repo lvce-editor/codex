@@ -121,8 +121,10 @@ import { getPromptHistoryTitle } from '../GetPromptHistoryTitle/GetPromptHistory
 import { getPromptNavigationTarget } from '../GetPromptNavigationTarget/GetPromptNavigationTarget.ts'
 import { getPromptWithAttachments } from '../GetPromptWithAttachments/GetPromptWithAttachments.ts'
 import { getQuestionAnswers } from '../GetQuestionAnswers/GetQuestionAnswers.ts'
+import { getQuestionEnterPick } from '../GetQuestionEnterPick/GetQuestionEnterPick.ts'
 import { getQuestionFocusItems } from '../GetQuestionFocusItems/GetQuestionFocusItems.ts'
 import { getQuestionKeyContext, questionOpenContextKey } from '../GetQuestionKeyContext/GetQuestionKeyContext.ts'
+import { getQuestionNumberPick } from '../GetQuestionNumberPick/GetQuestionNumberPick.ts'
 import { getResponseText } from '../GetResponseText/GetResponseText.ts'
 import { getRewindItems } from '../GetRewindItems/GetRewindItems.ts'
 import { getRunningEntryId } from '../GetRunningEntryId/GetRunningEntryId.ts'
@@ -284,6 +286,8 @@ export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
   readonly choosePermissionScope: (id: string) => void
   // Chooses a choice of the "Accept this plan?" card.
   readonly choosePlanOption: (id: string) => Promise<void>
+  // Chooses the option with the number of a digit key, 1 to 9.
+  readonly chooseQuestionNumber: (digit: number) => void
   readonly closeAddMenu: () => void
   // Closes the Feedback dialog without sending anything.
   // Closes the Export session dialog without copying or saving.
@@ -3095,6 +3099,13 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         await choosePlan(option)
       }
     },
+    chooseQuestionNumber(digit: number): void {
+      const form = state.question
+      const pick = form ? getQuestionNumberPick(form, digit) : undefined
+      if (pick) {
+        instance.selectQuestionOption(pick.questionIndex, pick.optionIndex)
+      }
+    },
     // Like Escape in the Claude Code VS Code extension, closing a popup returns
     // the focus to the prompt instead of leaving it on the button that opened it.
     closeAddMenu(): void {
@@ -4327,7 +4338,15 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         await choosePlan(option)
       }
     },
+    // Enter chooses the highlighted option while no answer can be submitted
+    // yet, and submits the answers once they can be.
     async submitQuestion(): Promise<void> {
+      const form = state.question
+      const pick = form && !canSubmitQuestion(form) ? getQuestionEnterPick(form) : undefined
+      if (pick) {
+        instance.selectQuestionOption(pick.questionIndex, pick.optionIndex)
+        return
+      }
       await answerQuestion(false)
     },
     toggleAddMenu(): void {
