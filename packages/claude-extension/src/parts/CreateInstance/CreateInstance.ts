@@ -2,7 +2,6 @@
 
 import type { VirtualDomNode } from '@lvce-editor/virtual-dom-worker'
 import {
-  executeCommand,
   exists,
   getWorkspaceFolder,
   getWorkspaceUri,
@@ -167,7 +166,7 @@ import { idleSignIn, providerDocsUrl, signInRequiredMessage, upgradeUrl, usageUr
 import { getFirstShownEntry, getInitialFirstShownEntry, getOlderFirstShownEntry, showOlderMessagesName } from '../OlderMessages/OlderMessages.ts'
 import { openFileReference } from '../OpenFileReference/OpenFileReference.ts'
 import { openToolFile } from '../OpenToolFile/OpenToolFile.ts'
-import { openWebPage } from '../OpenWebPage/OpenWebPage.ts'
+import { getOpenWebPageErrorMessage } from '../OpenWebPage/OpenWebPage.ts'
 import { parseCodeBlockCopyName } from '../ParseCodeBlockCopyName/ParseCodeBlockCopyName.ts'
 import { parseFileReference } from '../ParseFileReference/ParseFileReference.ts'
 import {
@@ -231,6 +230,7 @@ import { toSavedSession } from '../ToSavedSession/ToSavedSession.ts'
 import { truncate } from '../Truncate/Truncate.ts'
 import { closedUsagePanel, usagePanelContextKey, usagePanelFocusSelector, type UsagePeriodId } from '../UsagePanel/UsagePanel.ts'
 import { waitForLogin } from '../WaitForLogin/WaitForLogin.ts'
+import { webPageOpener } from '../WebPageOpener/WebPageOpener.ts'
 import { TimeoutError, withTimeout } from '../WithTimeout/WithTimeout.ts'
 import { writeClipboardText } from '../WriteClipboardText/WriteClipboardText.ts'
 
@@ -2242,12 +2242,13 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     requestRerender()
   }
 
-  // Opens a web page outside of the editor, such as the help documentation.
+  // Opens a web page in the browser, such as the help documentation or a link
+  // in an answer. A failure is shown below the prompt, which stays usable.
   const openExternalUrl = async (url: string): Promise<void> => {
     try {
-      await openWebPage(url, executeCommand)
+      await webPageOpener.open(url)
     } catch (error) {
-      showError(error)
+      showError(getOpenWebPageErrorMessage(url, error))
     }
   }
 
