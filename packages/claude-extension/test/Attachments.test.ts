@@ -1,5 +1,6 @@
 import { expect, test } from '@jest/globals'
 import { addAttachment } from '../src/parts/AddAttachment/AddAttachment.ts'
+import { addMenuItems, openedAddMenu } from '../src/parts/Attachments/Attachments.ts'
 import { formatFileReference } from '../src/parts/FormatFileReference/FormatFileReference.ts'
 import { getFileName } from '../src/parts/GetFileName/GetFileName.ts'
 import { getPromptWithAttachments } from '../src/parts/GetPromptWithAttachments/GetPromptWithAttachments.ts'
@@ -42,6 +43,23 @@ test('moves the add menu selection with wrap around', () => {
   expect(moveAddMenuSelection(0, -1)).toBe(1)
   expect(isAddMenuItemId('attachFile')).toBe(true)
   expect(isAddMenuItemId('browseWeb')).toBe(false)
+})
+
+test('opens the add menu without a highlighted item until an arrow key is pressed', () => {
+  expect(openedAddMenu.selectedIndex).toBe(-1)
+  expect(getSelectedAddMenuItemId(-1)).toBeUndefined()
+  expect(moveAddMenuSelection(-1, 0)).toBe(-1)
+  // ArrowDown highlights the first item, ArrowUp the last one.
+  expect(moveAddMenuSelection(-1, 1)).toBe(0)
+  expect(moveAddMenuSelection(-1, -1)).toBe(1)
+  expect(getSelectedAddMenuItemId(5)).toBe('mentionFile')
+})
+
+test('describes where the files of the add menu come from', () => {
+  expect(addMenuItems.map((item) => [item.label, item.description])).toEqual([
+    ['Attach file', 'From your computer'],
+    ['Mention file', 'From this project'],
+  ])
 })
 
 test('gets the file name of a path', () => {

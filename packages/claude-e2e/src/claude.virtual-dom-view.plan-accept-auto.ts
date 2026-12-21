@@ -52,7 +52,7 @@ export const test: Test = async ({ Command, expect, KeyBoard, Locator }) => {
     await expect(options).toHaveCount(3)
     await expect(firstOption).toHaveText('Yes, and use auto mode')
     await expect(firstOption).toHaveClass('ClaudePlanOptionFocused')
-    await expect(status).toHaveText('Running…')
+    await expect(status).toHaveCount(0)
 
     // Enter accepts the highlighted choice.
     await KeyBoard.press('Enter')

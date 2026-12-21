@@ -18,7 +18,7 @@ export const test: Test = async ({ Command, expect, Locator }) => {
 
   await submitPrompt(Command, 'Long task')
   await expect(firstOutput).toHaveText('Working on it')
-  await expect(firstStatus).toHaveText('Running…')
+  await expect(firstStatus).toHaveClass('ClaudeRunStatusRunning')
 
   // Stop interrupts the turn; the CLI process of the chat keeps running.
   await Command.executeExtensionCommand('claude.stop')

@@ -35,12 +35,13 @@ export const renderMessageActionsMenu = (entries: readonly ClaudeEntry[], index:
   const selected = getMessageMenuSelectedIndex(selectedIndex)
   const entryId = entries[index]?.id || ''
   return div(
-    'ClaudeMessageActionsMenu',
+    'ClaudeMenu ClaudeMessageActionsMenu',
     messageActions.flatMap((action, actionIndex) => {
       const enabled = isMessageActionEnabled(action.id, entries, index, busy)
       const className = [
+        'ClaudeMenuItem',
         'ClaudeMessageActionsItem',
-        ...(actionIndex === selected ? ['ClaudeMessageActionsItemSelected'] : []),
+        ...(actionIndex === selected ? ['ClaudeMenuItemSelected', 'ClaudeMessageActionsItemSelected'] : []),
         ...(enabled ? [] : ['ClaudeMessageActionsItemDisabled']),
       ].join(' ')
       const item = element(VirtualDomElements.Button, className, [span('ClaudeMessageActionsItemLabel', action.label)], {

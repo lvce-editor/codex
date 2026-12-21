@@ -50,11 +50,8 @@ export const test: Test = async ({ Command, expect, KeyBoard, Locator }) => {
   await expect(focused).toHaveText('New file')
   await expect(card).toHaveAttribute('aria-activedescendant', 'ClaudeQuestionOption-0-1')
 
-  // Enter does nothing while no option is chosen.
-  await KeyBoard.press('Enter')
-  await expect(card).toBeVisible()
-
-  // Space chooses the highlighted option.
+  // Space chooses the highlighted option. Enter chooses it too, see
+  // claude.virtual-dom-view.question-enter-picks.
   await KeyBoard.press('Space')
   await expect(second).toHaveAttribute('aria-checked', 'true')
   await expect(first).toHaveAttribute('aria-checked', 'false')

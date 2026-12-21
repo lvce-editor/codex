@@ -22,8 +22,8 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   await expect(separatorBeforeSession).toHaveText('Session')
   await expect(leadingSeparator).toHaveCount(0)
 
-  // A menu with a single section has no separator.
+  // While a query is typed, the menu is one list: no section headers and no separators.
   await setPrompt(Command, '/rewind')
-  await expect(sections).toHaveCount(1)
+  await expect(sections).toHaveCount(0)
   await expect(separators).toHaveCount(0)
 }

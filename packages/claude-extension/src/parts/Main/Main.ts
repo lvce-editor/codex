@@ -14,6 +14,7 @@ import { focusInput } from '../FocusInput/FocusInput.ts'
 import { focusLastMessage } from '../FocusLastMessage/FocusLastMessage.ts'
 import { addToClaudeCommandId, getExplorerMenuEntries } from '../GetExplorerMenuEntries/GetExplorerMenuEntries.ts'
 import { insertActiveFileMention } from '../InsertActiveFileMention/InsertActiveFileMention.ts'
+import { getOpenedWebPages } from '../WebPageOpener/WebPageOpener.ts'
 
 const state = { isActivated: false }
 
@@ -48,6 +49,11 @@ export const activate = async (): Promise<void> => {
   registerCommand({
     execute: addToClaude,
     id: addToClaudeCommandId,
+  })
+  // The web pages that the view opened with mock data, for tests.
+  registerCommand({
+    execute: getOpenedWebPages,
+    id: 'claude.getOpenedWebPages',
   })
   registerExplorerContextMenuProvider({
     id: 'claude.explorer',

@@ -40,7 +40,7 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   await expect(card).toBeVisible()
   await clickButton(Command, 'toggleTool:tool-1')
   await expect(toolResult).toHaveCount(0)
-  await expect(status).toHaveText('Running…')
+  await expect(status).toHaveCount(0)
 
   // Other needs text before the answer can be sent.
   await clickButton(Command, 'questionOption:0:2')
