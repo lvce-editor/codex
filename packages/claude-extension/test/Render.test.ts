@@ -1842,22 +1842,29 @@ test('renders no layer of the menus while no menu is open', () => {
   expect(getComposerChildren(createInitialState())).toEqual(['ClaudeSlot', 'ClaudeInputBox', 'ClaudeComposerFooter'])
 })
 
-test.each([
-  ['/ menu', { prompt: '/' }, 'ClaudeMenu ClaudeSlashMenu'],
-  ['@ picker', { mentionFiles: ['src/a.ts'], prompt: '@' }, 'ClaudeMenu ClaudeMentionMenu'],
-  ['+ menu', { addMenu: { selectedIndex: 0, visible: true } }, 'ClaudeMenu ClaudeAddMenu'],
-  ['Mode menu', { permissionMenu: { selectedIndex: 0, visible: true } }, 'ClaudeMenu ClaudePermissionMenu'],
-  ['Model menu', { modelMenu: { selectedIndex: 0, visible: true } }, 'ClaudeMenu ClaudeModelMenu'],
-] as const)('renders the %s in the layer of the menus after the footer, so that the prompt keeps its position', (_label, change, menuClass) => {
-  const state: ClaudeViewState = { ...createInitialState(), ...(change as Partial<ClaudeViewState>) }
-  const nodes = render(state)
-  const popupIndex = nodes.findIndex((node) => node.className === 'ClaudeComposerPopup')
+// The open menus hide the tooltips of the composer buttons, see
+// ClaudeComposerFooterTooltipsHidden. The @ picker is no such menu.
+const footerWithHiddenTooltips = 'ClaudeComposerFooter ClaudeComposerFooterTooltipsHidden'
 
-  // The prompt and the footer keep their positions in the composer, after the
-  // slot of its attachments; the layer follows them.
-  expect(getComposerChildren(state)).toEqual(['ClaudeSlot', 'ClaudeInputBox', 'ClaudeComposerFooter', 'ClaudeComposerPopup'])
-  expect(getChildClassNames(nodes, popupIndex)).toEqual([menuClass])
-})
+test.each([
+  ['/ menu', { prompt: '/' }, 'ClaudeMenu ClaudeSlashMenu', footerWithHiddenTooltips],
+  ['@ picker', { mentionFiles: ['src/a.ts'], prompt: '@' }, 'ClaudeMenu ClaudeMentionMenu', 'ClaudeComposerFooter'],
+  ['+ menu', { addMenu: { selectedIndex: 0, visible: true } }, 'ClaudeMenu ClaudeAddMenu', footerWithHiddenTooltips],
+  ['Mode menu', { permissionMenu: { selectedIndex: 0, visible: true } }, 'ClaudeMenu ClaudePermissionMenu', footerWithHiddenTooltips],
+  ['Model menu', { modelMenu: { selectedIndex: 0, visible: true } }, 'ClaudeMenu ClaudeModelMenu', footerWithHiddenTooltips],
+] as const)(
+  'renders the %s in the layer of the menus after the footer, so that the prompt keeps its position',
+  (_label, change, menuClass, footerClass) => {
+    const state: ClaudeViewState = { ...createInitialState(), ...(change as Partial<ClaudeViewState>) }
+    const nodes = render(state)
+    const popupIndex = nodes.findIndex((node) => node.className === 'ClaudeComposerPopup')
+
+    // The prompt and the footer keep their positions in the composer, after the
+    // slot of its attachments; the layer follows them.
+    expect(getComposerChildren(state)).toEqual(['ClaudeSlot', 'ClaudeInputBox', footerClass, 'ClaudeComposerPopup'])
+    expect(getChildClassNames(nodes, popupIndex)).toEqual([menuClass])
+  },
+)
 
 type ToolFixtureStatus = 'done' | 'error' | 'running'
 
