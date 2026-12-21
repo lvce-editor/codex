@@ -56,7 +56,7 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   await expect(title).toHaveText('Allow this fetch?')
   await expect(detail).toHaveText('https://example.com')
   await expect(description).toHaveCount(0)
-  await expect(allowDomain).toHaveText('2Yes, allow domain:example.com for')
+  await expect(allowDomain).toHaveText('Yes, allow domain:example.com for')
   await expect(scope).toHaveText('this project (just you)⌄')
 
   // No denies the fetch, and the turn continues.

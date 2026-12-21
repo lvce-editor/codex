@@ -2,6 +2,7 @@ import { expect, test } from '@jest/globals'
 import { VirtualDomElements } from '@lvce-editor/virtual-dom-worker'
 import type { TreeNode } from '../src/parts/VirtualDom/VirtualDom.ts'
 import { flatten } from '../src/parts/Flatten/Flatten.ts'
+import { noHighlighter } from '../src/parts/HighlightedCode/HighlightedCode.ts'
 import { getHeadingClassName, getTableAlignments, splitTableRow } from '../src/parts/Markdown/Markdown.ts'
 import { renderMarkdown } from '../src/parts/RenderMarkdown/RenderMarkdown.ts'
 
@@ -632,4 +633,80 @@ test('splits table rows with optional outer pipes and escaped pipes', () => {
   expect(splitTableRow('| a | b |')).toEqual(['a', 'b'])
   expect(splitTableRow('a | b')).toEqual(['a', 'b'])
   expect(splitTableRow('| a \\| b | c |')).toEqual(['a | b', 'c'])
+})
+
+test('a thematic break after a table is a rule, not text', () => {
+  const markdown = ['| a | b |', '|---|---|', '| 1 | 2 |', '', '---', '', 'after'].join('\n')
+  expect(types(markdown)).toEqual([
+    VirtualDomElements.Div,
+    VirtualDomElements.Table,
+    VirtualDomElements.THead,
+    VirtualDomElements.Tr,
+    VirtualDomElements.Th,
+    VirtualDomElements.Th,
+    VirtualDomElements.TBody,
+    VirtualDomElements.Tr,
+    VirtualDomElements.Td,
+    VirtualDomElements.Td,
+    VirtualDomElements.Hr,
+    VirtualDomElements.P,
+  ])
+  expect(texts(markdown)).not.toContain('---')
+})
+
+test('a thematic break between paragraphs renders a rule', () => {
+  expect(types(['a', '', '---', '', 'b'].join('\n'))).toEqual([VirtualDomElements.P, VirtualDomElements.Hr, VirtualDomElements.P])
+  expect(classNamesOf(['a', '', '---', '', 'b'].join('\n'), VirtualDomElements.Hr)).toEqual(['ClaudeMarkdownRule'])
+})
+
+test('a dash underline under a paragraph line is a level 2 heading and not a rule', () => {
+  const markdown = ['Title', '---'].join('\n')
+  expect(types(markdown)).toEqual([VirtualDomElements.H3])
+  expect(classNamesOf(markdown, VirtualDomElements.H3)).toEqual(['ClaudeMarkdownHeading ClaudeMarkdownHeading2'])
+  expect(texts(markdown)).toEqual(['Title'])
+})
+
+test('a underline heading takes every line of its paragraph', () => {
+  expect(texts(['first line', 'second line', '---'].join('\n'))).toEqual(['first line second line'])
+})
+
+test('thematic breaks use asterisks and underscores, and spaced dashes are not list items', () => {
+  expect(types('***')).toEqual([VirtualDomElements.Hr])
+  expect(types('___')).toEqual([VirtualDomElements.Hr])
+  expect(types('- - -')).toEqual([VirtualDomElements.Hr])
+  expect(types('* * *')).toEqual([VirtualDomElements.Hr])
+})
+
+test('a thematic break ends a list', () => {
+  expect(types(['- one', '- two', '---'].join('\n'))).toEqual([
+    VirtualDomElements.Ul,
+    VirtualDomElements.Li,
+    VirtualDomElements.Li,
+    VirtualDomElements.Hr,
+  ])
+})
+
+test('a delimiter row with pipes still starts a table after a paragraph', () => {
+  expect(types(['| a | b |', '|---|---|', '| 1 | 2 |'].join('\n'))).toContain(VirtualDomElements.Table)
+})
+
+test('two dashes under a paragraph line stay paragraph text', () => {
+  expect(types(['Title', '--'].join('\n'))).toEqual([VirtualDomElements.P])
+})
+
+test('gives a dash-underlined heading the lines of its paragraph and underline, and a rule its own line', () => {
+  const blocks: (readonly [unknown, number, number])[] = []
+  const marker = (node: Readonly<TreeNode>, firstLine: number, lastLine: number): TreeNode => {
+    blocks.push([node.node.type, firstLine, lastLine])
+    return node
+  }
+
+  renderMarkdown('Title\ncontinued\n---\n\nafter\n\n***\n\nlast', noHighlighter, undefined, '', marker)
+
+  expect(blocks).toEqual([
+    [VirtualDomElements.H3, 0, 2],
+    [VirtualDomElements.P, 4, 4],
+    [VirtualDomElements.Hr, 6, 6],
+    [VirtualDomElements.P, 8, 8],
+  ])
 })

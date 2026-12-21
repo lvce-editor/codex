@@ -7,6 +7,7 @@ export const createStreamState = (): StreamState => ({
   contextTokens: -1,
   contextWindow: 0,
   error: '',
+  fastModeState: '',
   hasResult: false,
   isError: false,
   lastMessageId: '',

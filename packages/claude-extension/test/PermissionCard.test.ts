@@ -69,10 +69,10 @@ const webFetchPermission: PendingPermission = {
 }
 
 test('offers yes, yes for all edits of the session, and no', () => {
-  expect(permissionOptions.map((option) => [option.id, option.decision, option.hint])).toEqual([
-    ['allow', 'allow', '1'],
-    ['allowAll', 'allowAll', '2'],
-    ['deny', 'deny', '3'],
+  expect(permissionOptions.map((option) => [option.id, option.decision, option.hint, option.label])).toEqual([
+    ['allow', 'allow', '', 'Yes'],
+    ['allowAll', 'allowAll', '', 'Yes, allow all edits and deletes this session'],
+    ['deny', 'deny', 'Esc', 'No'],
   ])
   expect(getPermissionOptions(editPermission({ file_path: '/a.js' }))).toBe(permissionOptions)
   expect(findPermissionOption(editPermission({ file_path: '/a.js' }), 'deny')?.decision).toBe('deny')
@@ -82,17 +82,17 @@ test('offers yes, yes for all edits of the session, and no', () => {
 
 test('offers to save the suggested rule of a Bash command', () => {
   expect(getPermissionOptions(bashPermission()).map((option) => [option.id, option.decision, option.hint, option.label])).toEqual([
-    ['allow', 'allow', '1', 'Yes'],
-    ['allowAlways', 'allowAlways', '2', 'Yes, allow npm init * for'],
-    ['deny', 'deny', '3', 'No'],
+    ['allow', 'allow', '', 'Yes'],
+    ['allowAlways', 'allowAlways', '', 'Yes, allow npm init * for'],
+    ['deny', 'deny', 'Esc', 'No'],
   ])
   expect(findPermissionOption(bashPermission(), 'allowAll')).toBeUndefined()
 })
 
 test('offers only yes and no without suggestions', () => {
   expect(getPermissionOptions(bashPermission([])).map((option) => [option.id, option.hint, option.label])).toEqual([
-    ['allow', '1', 'Yes'],
-    ['deny', '2', 'No'],
+    ['allow', '', 'Yes'],
+    ['deny', 'Esc', 'No'],
   ])
   expect(findPermissionOption(bashPermission([]), 'allowAlways')).toBeUndefined()
 })
@@ -247,7 +247,7 @@ test('renders the file, the counts and the choices of the card', () => {
   const html = JSON.stringify(render(state))
   expect(html).toContain('Make this edit to math.js?')
   expect(html).toContain('ClaudePermissionOption')
-  expect(html).toContain('Yes, allow all edits this session')
+  expect(html).toContain('Yes, allow all edits and deletes this session')
   expect(html).toContain('permissionOption:allowAll')
   expect(html).toContain('Tell Claude what to do instead')
 })

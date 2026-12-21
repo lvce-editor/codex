@@ -1,6 +1,7 @@
 import type { Test } from '@lvce-editor/test-with-playwright'
 // eslint-disable-next-line e2e/no-imports
 import {
+  clickButton,
   submitPrompt,
   successResult,
   textEvents,
@@ -39,6 +40,7 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   await expect(toolName).toHaveText('Bash')
   await expect(toolSummary).toHaveText('List files')
   const toolDetail = tool.locator('.ClaudeToolDetail')
+  await clickButton(Command, 'toggleTool:tool-1')
   await expect(toolDetail).toHaveText('ls')
   await expect(toolResult).toHaveText('README.md\npackage.json')
   await expect(tool).toHaveClass('ClaudeDotSuccess')

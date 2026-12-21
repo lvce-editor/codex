@@ -16,6 +16,7 @@ export type SlashCommandId =
   | 'effort'
   | 'bugReport'
   | 'exportSession'
+  | 'fastMode'
   | 'feedback'
   | 'forkSession'
   | 'generalConfig'
@@ -57,6 +58,9 @@ An item of the / menu: an action of the extension, or a command of the Claude
 CLI with an id that starts with cliCommandPrefix.
 */
 export interface SlashMenuItem {
+  // Whether the switch of an action that turns a mode on or off, such as fast
+  // mode, is on. Absent for the other items, which have no switch.
+  readonly checked?: boolean
   readonly description: string
   readonly id: string
   readonly label: string
@@ -215,6 +219,10 @@ export const slashCommands: readonly SlashCommand[] = [
     section: 'Model',
   },
   {
+    // Like in the Claude Code VS Code extension, /effort without a level opens
+    // the effort picker instead of asking the CLI. /effort with a level is
+    // still sent to the CLI.
+    cliName: 'effort',
     description: 'How hard it thinks',
     id: 'effort',
     label: 'Effort',
@@ -234,6 +242,15 @@ export const slashCommands: readonly SlashCommand[] = [
     description: 'Run workflows',
     id: 'ultracode',
     label: 'Ultracode',
+    section: 'Model',
+  },
+  // Like /fast of the Claude CLI, the row toggles fast mode for the next
+  // prompts, and shows its switch.
+  {
+    cliName: 'fast',
+    description: '',
+    id: 'fastMode',
+    label: 'Toggle fast mode',
     section: 'Model',
   },
   {

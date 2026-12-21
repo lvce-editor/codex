@@ -49,6 +49,7 @@ export const test: Test = async ({ Command, expect, Locator }) => {
 
   // The typed text is sent as the answer.
   await expect(card).toHaveCount(0)
+  await clickButton(Command, 'toggleTool:tool-1')
   await expect(toolResult).toHaveText(answeredQuestionsText({ 'Where should the multiply function live?': 'In utils.js' }))
   await expect(answer).toHaveText('I will put multiply in utils.js.')
 }

@@ -23,6 +23,8 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   const transcript = Locator('.ClaudeTranscript')
   const toolResult = Locator('.ClaudeToolCall .ClaudeToolResult')
   const toggle = Locator('.ClaudeToolResultToggle')
+  // A successful tool call is a collapsed row until it is expanded.
+  await clickButton(Command, 'toggleTool:tool-1')
   await expect(toolResult).toContainText('line 8')
   await expect(toggle).toHaveText('Show more')
 

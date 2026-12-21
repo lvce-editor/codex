@@ -261,6 +261,12 @@ export interface RunSnapshot {
   readonly error: string
   readonly errorDetail: string
   readonly errorKind: ErrorKind
+  /**
+  Whether the CLI answers in fast mode, as its init event reports it, such as
+  "on", or "off" for a model without fast mode. Empty while it is unknown, and
+  missing from a node process older than fast mode.
+  */
+  readonly fastModeState?: string
   readonly id: string
   /**
   The uuid of the latest assistant message of the run. Missing from a node
@@ -545,6 +551,8 @@ export interface StartRunOptions {
   readonly effort?: string
   // Environment variables of the Claude CLI.
   readonly environmentVariables?: Readonly<Record<string, string>>
+  // Whether the prompt turns on fast mode, the fastMode setting of the CLI.
+  readonly fastMode?: boolean
   readonly forkSession?: boolean
   // A model alias of the Claude CLI, or absent for its default model.
   readonly model?: string

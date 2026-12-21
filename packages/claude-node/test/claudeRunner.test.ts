@@ -74,6 +74,13 @@ void test('turns on Ultracode with the settings of the Claude CLI only when it i
   assert.equal(getClaudeArgs({ ultracode: false }).includes('--settings'), false)
 })
 
+void test('turns on fast mode with the settings of the Claude CLI only when it is chosen', () => {
+  assert.deepEqual(getClaudeArgs({ fastMode: true }).slice(-2), ['--settings', '{"fastMode":true}'])
+  assert.equal(getClaudeArgs({ fastMode: false }).includes('--settings'), false)
+  // Both settings are passed together, since the CLI reads one --settings.
+  assert.deepEqual(getClaudeArgs({ fastMode: true, ultracode: true }).slice(-2), ['--settings', '{"ultracode":true,"fastMode":true}'])
+})
+
 void test('turns off thinking only when the Thinking switch is off', () => {
   assert.deepEqual(getClaudeArgs({ thinking: false }).slice(-2), ['--thinking', 'disabled'])
   assert.equal(getClaudeArgs({ thinking: true }).includes('--thinking'), false)

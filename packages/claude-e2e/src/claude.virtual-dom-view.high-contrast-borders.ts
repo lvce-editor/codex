@@ -1,6 +1,7 @@
 import type { Test } from '@lvce-editor/test-with-playwright'
 // eslint-disable-next-line e2e/no-imports
 import {
+  clickButton,
   submitPrompt,
   successResult,
   textEvents,
@@ -31,6 +32,7 @@ export const test: Test = async ({ ColorTheme, Command, expect, Locator }) => {
   const codeBlock = Locator('.ClaudeCodeBlock').nth(0)
   const composer = Locator('.ClaudeComposer')
 
+  await clickButton(Command, 'toggleTool:tool-1')
   await expect(toolResult).toHaveCSS('border-left-style', 'solid')
   await expect(toolResult).toHaveCSS('border-left-color', contrastBorder)
   await expect(codeBlock).toHaveCSS('border-left-style', 'solid')

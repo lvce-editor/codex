@@ -1,6 +1,7 @@
 import type { Test } from '@lvce-editor/test-with-playwright'
 // eslint-disable-next-line e2e/no-imports
 import {
+  clickButton,
   submitPrompt,
   successResult,
   textEvents,
@@ -31,5 +32,6 @@ export const test: Test = async ({ Command, expect, FileSystem, Locator, Workspa
   const toolSummary = tool.locator('.ClaudeToolSummary')
   await expect(toolSummary).toHaveText('Count commits')
   const toolDetail = tool.locator('.ClaudeToolDetail')
+  await clickButton(Command, 'toggleTool:tool-1')
   await expect(toolDetail).toHaveText('git log -5')
 }

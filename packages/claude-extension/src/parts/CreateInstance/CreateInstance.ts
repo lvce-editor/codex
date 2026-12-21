@@ -101,6 +101,7 @@ import { getEntryErrorCopyText } from '../GetEntryErrorCopyText/GetEntryErrorCop
 import { getErrorMessage } from '../GetErrorMessage/GetErrorMessage.ts'
 import { getExecutable } from '../GetExecutable/GetExecutable.ts'
 import { getExportFileName } from '../GetExportFileName/GetExportFileName.ts'
+import { getFastModeNotice } from '../GetFastModeNotice/GetFastModeNotice.ts'
 import { getForkSource } from '../GetForkSource/GetForkSource.ts'
 import { getHistoryItemIds } from '../GetHistoryItemIds/GetHistoryItemIds.ts'
 import {
@@ -890,6 +891,9 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
   // The latest run started in the view, with the model choice it was started
   // with, so that the model its init event reports is shown for that choice.
   let modelChoiceRun = { choice: '', runId: '' }
+  // The run of the latest prompt that chose fast mode, so that a model without
+  // fast mode is noticed once for it.
+  let fastModeRun = { noticed: false, runId: '' }
   // The drag on an effort slider since the pointer went down on one of its
   // steps, see EffortDrag. It stays after the release until the click that
   // follows it, so that click does not choose the pressed step again.
@@ -1100,6 +1104,27 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     }
   }
 
+  // Like the Claude Code VS Code extension, a prompt in fast mode with a model
+  // that has none tells so in short, without an error.
+  const syncFastModeNotice = (snapshot: Readonly<RunSnapshot>): void => {
+    if (fastModeRun.noticed || fastModeRun.runId !== snapshot.id) {
+      return
+    }
+    const notice = getFastModeNotice(snapshot.fastModeState || '', snapshot.model || '')
+    if (!notice) {
+      return
+    }
+    fastModeRun = { ...fastModeRun, noticed: true }
+    state.error = ''
+    state.info = notice
+  }
+
+  // Remembers the run of a prompt in fast mode, for the notice of a model that
+  // has none.
+  const followFastModeRun = (runId: string, fastMode: boolean): void => {
+    fastModeRun = { noticed: false, runId: fastMode ? runId : '' }
+  }
+
   // Like the Claude Code VS Code extension, a `/model <model>` that the CLI
   // completes without an error chooses that model for the next prompts, and
   // the Model button shows it. A failed argument keeps the model choice.
@@ -1116,6 +1141,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
 
   const applySnapshot = (snapshot: Readonly<RunSnapshot>): void => {
     syncResolvedModel(snapshot)
+    syncFastModeNotice(snapshot)
     syncModelCommand(snapshot)
     updateEntry(snapshot.id, (entry) => applyRunSnapshot(entry, snapshot))
     if (snapshot.sessionId) {
@@ -3132,6 +3158,13 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         openExportDialog()
         return
       }
+      case 'fastMode': {
+        // Like /fast of the Claude CLI, the action toggles fast mode for the
+        // next prompts of the session. The / menu shows its switch.
+        state.selectedFastMode = !state.selectedFastMode
+        showInfo(state.selectedFastMode ? 'Fast mode is on.' : 'Fast mode is off.')
+        return
+      }
       case 'forkSession': {
         forkConversation()
         return
@@ -3306,6 +3339,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     modelChoiceRun = { choice: modelChoice, runId: snapshot.id }
     modelCommandRun = { model: getModelCommandArgument(prompt), runId: snapshot.id }
     syncResolvedModel(snapshot)
+    syncFastModeNotice(snapshot)
     syncModelCommand(snapshot)
     state.chatUpdatedAt = Date.now()
     state.entries = [
@@ -3398,6 +3432,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       // forked from, in a new session.
       const fork = state.sessionId ? null : state.forkSource
       const modelChoice = state.selectedModel
+      const fastMode = state.selectedFastMode
       const runPromise = client.startRun({
         cwd: state.cwd,
         prompt: getPromptWithAttachments(prompt, attachments),
@@ -3405,10 +3440,18 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         ...getEnvironmentOption(state),
         ...(fork && { forkSession: true, resumeSessionAt: fork.messageId }),
         ...(permissionMode && { permissionMode }),
-        ...getModelRunOptions(modelChoice, state.selectedEffort, state.selectedUltracode, state.selectedOutputStyle, state.selectedThinking),
+        ...getModelRunOptions(
+          modelChoice,
+          state.selectedEffort,
+          state.selectedUltracode,
+          state.selectedOutputStyle,
+          state.selectedThinking,
+          fastMode,
+        ),
       })
       const snapshot = await waitForStart(client, runPromise, cancelled.promise)
       if (snapshot && request === startRequest) {
+        followFastModeRun(snapshot.id, fastMode)
         runEnded = showStartedRun(snapshot, prompt, attachments, fromComposer, modelChoice)
       }
     } catch (error) {
@@ -4628,6 +4671,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         cwd: state.cwd,
         prompt: returned.prompt,
         selectedEffort: state.selectedEffort,
+        selectedFastMode: state.selectedFastMode,
         selectedModel: state.selectedModel,
         selectedPermissionMode: state.selectedPermissionMode,
         selectedThinking: state.selectedThinking,

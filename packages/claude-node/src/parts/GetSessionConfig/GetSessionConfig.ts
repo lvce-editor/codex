@@ -16,6 +16,7 @@ export const getSessionConfig = (options: Readonly<StartRunOptions>, cwd: string
     cwd,
     effort: options.effort || '',
     environmentVariables,
+    fastMode: Boolean(options.fastMode),
     model: options.model || '',
     outputStyle: options.outputStyle || '',
     permissionMode: options.permissionMode || '',

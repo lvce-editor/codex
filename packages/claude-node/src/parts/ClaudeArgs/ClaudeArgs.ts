@@ -22,6 +22,7 @@ export const efforts: readonly string[] = ['low', 'medium', 'high', 'xhigh', 'ma
 
 export interface ClaudeArgsOptions {
   readonly effort?: string
+  readonly fastMode?: boolean
   readonly forkSession?: boolean
   readonly model?: string
   readonly noSessionPersistence?: boolean
@@ -70,15 +71,18 @@ The `--settings` option of the CLI with the settings that a run changes, or no
 arguments when it changes none.
 */
 const getSettingsArgs = ({
+  fastMode,
   outputStyle,
   ultracode,
 }: {
+  readonly fastMode?: boolean | undefined
   readonly outputStyle?: string | undefined
   readonly ultracode?: boolean | undefined
 }): readonly string[] => {
   const settings = {
     ...(ultracode && { ultracode: true }),
     ...(outputStyle && { outputStyle }),
+    ...(fastMode && { fastMode: true }),
   }
   return Object.keys(settings).length > 0 ? ['--settings', JSON.stringify(settings)] : []
 }
@@ -93,7 +97,8 @@ does it offer the AskUserQuestion tool, whose answers come from the user.
 */
 export const getClaudeArgs = (options: Readonly<ClaudeArgsOptions> = {}): readonly string[] => {
   assertClaudeArgs(options)
-  const { effort, forkSession, model, noSessionPersistence, outputStyle, permissionMode, resumeSessionAt, sessionId, thinking, ultracode } = options
+  const { effort, fastMode, forkSession, model, noSessionPersistence, outputStyle, permissionMode, resumeSessionAt, sessionId, thinking, ultracode } =
+    options
   return [
     '-p',
     '--input-format',
@@ -111,10 +116,11 @@ export const getClaudeArgs = (options: Readonly<ClaudeArgsOptions> = {}): readon
     // on by default. Only turning it off adds an option, so the CLI keeps its
     // default thinking, and older versions of the CLI still start.
     ...(thinking === false ? ['--thinking', 'disabled'] : []),
-    // Ultracode and the output style are settings of the CLI. Like the Claude
-    // Code VS Code extension, Ultracode is on only when set, and the CLI reports
-    // whether it can take effect.
-    ...getSettingsArgs({ outputStyle, ultracode }),
+    // Ultracode, the output style and fast mode are settings of the CLI. Like
+    // the Claude Code VS Code extension, Ultracode and fast mode are on only when
+    // set, and the CLI reports whether they can take effect, such as fast mode
+    // for a model that has none.
+    ...getSettingsArgs({ fastMode, outputStyle, ultracode }),
     ...(sessionId ? ['--resume', sessionId] : []),
     ...(resumeSessionAt ? ['--resume-session-at', resumeSessionAt] : []),
     ...(forkSession ? ['--fork-session'] : []),
