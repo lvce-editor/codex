@@ -20,6 +20,7 @@ import type { TranscriptEdgeFade } from '../GetTranscriptEdgeFade/GetTranscriptE
 import type { TimelineNode } from '../GroupBlocks/GroupBlocks.ts'
 import type { HooksDialogState } from '../HooksDialog/HooksDialog.ts'
 import type { CodeBlockCopyName } from '../Markdown/Markdown.ts'
+import type { McpDialogState } from '../McpDialog/McpDialog.ts'
 import type { MentionMenuState } from '../MentionMenu/MentionMenu.ts'
 import type { ForkSource, MessageMenuState } from '../MessageActions/MessageActions.ts'
 import type { Notice } from '../Notices/Notices.ts'
@@ -231,6 +232,8 @@ export interface ClaudeViewState {
   info: string
   // Whether the saved sessions of the Claude CLI are being read.
   loadingSessions: boolean
+  // The MCP servers dialog of the /mcp command.
+  mcpDialog: McpDialogState
   // The workspace files for the @ mention picker, read when an @ is typed.
   // Undefined until they are read.
   mentionFiles: readonly string[] | undefined

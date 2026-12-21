@@ -145,6 +145,16 @@ export interface MockClaudeData {
   // How `claude auth logout` ends, see MockLogin. Without an exitCode it succeeds.
   readonly logout?: MockLogin
   /**
+  The MCP servers of the mcp_status control response of the mock CLI, such as
+  `[{ name: 'github', status: 'connected', tools: [{ name: 'create_issue' }] }]`.
+  Without them, the CLI lists no MCP servers.
+  */
+  readonly mcpServers?: unknown
+  /**
+  Why the mock CLI cannot list its MCP servers, as an error control response.
+  */
+  readonly mcpStatusError?: string
+  /**
   The models of the initialize control response of the mock CLI, such as
   mockInitializeModels. Without them, the response has no models.
   */

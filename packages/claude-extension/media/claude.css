@@ -3346,6 +3346,12 @@ extension. */
   flex-shrink: 0;
 }
 
+/* The characters of a label that match the typed query, like in the Claude
+Code VS Code extension. */
+.ClaudeSlashItemLabelMatch {
+  font-weight: bold;
+}
+
 .ClaudeSlashItemDescription {
   color: var(--ClaudeSecondaryForeground);
   flex: 1;
@@ -3907,15 +3913,18 @@ extension. */
   color: inherit;
 }
 
-/* The Account & Usage panel of the /usage command and the Hooks dialog of the
-/hooks command scroll their body below the header. */
+/* The Account & Usage panel of the /usage command, the Hooks dialog of the
+/hooks command and the MCP servers dialog of the /mcp command scroll their
+body below the header. */
 .ClaudeUsagePanelHeader,
-.ClaudeHooksDialogHeader {
+.ClaudeHooksDialogHeader,
+.ClaudeMcpDialogHeader {
   padding: 12px 12px 4px 16px;
 }
 
 .ClaudeUsagePanelBody,
-.ClaudeHooksDialogBody {
+.ClaudeHooksDialogBody,
+.ClaudeMcpDialogBody {
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -4000,7 +4009,8 @@ extension. */
 }
 
 .ClaudeUsageLink,
-.ClaudeHooksLink {
+.ClaudeHooksLink,
+.ClaudeMcpLink {
   align-self: flex-start;
   background: transparent;
   border: none;
@@ -4143,11 +4153,145 @@ extension. */
   color: var(--ErrorForeground, #f48771);
 }
 
-.ClaudeHooksDialogFooter {
+.ClaudeHooksDialogFooter,
+.ClaudeMcpDialogFooter {
   border-top: 1px solid var(--MenuBorder, #454545);
   flex: 0 0 auto;
   margin: 0 16px;
   padding: 12px 0;
+}
+
+/* The MCP servers of the MCP servers dialog, each with its status and tools. */
+.ClaudeMcpServers {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ClaudeMcpServer {
+  border: 1px solid var(--MenuBorder, #454545);
+  border-radius: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px;
+}
+
+.ClaudeMcpServerHeader {
+  align-items: baseline;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ClaudeMcpServerName {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.ClaudeMcpServerStatus {
+  border: 1px solid var(--MenuBorder, #454545);
+  border-radius: 3px;
+  color: var(--ClaudeSecondaryForeground);
+  font-size: 11px;
+  padding: 0 6px;
+}
+
+.ClaudeMcpServerStatusConnected {
+  border-color: var(--TestingIconPassed, #73c991);
+  color: var(--TestingIconPassed, #73c991);
+}
+
+.ClaudeMcpServerStatusFailed {
+  border-color: var(--ErrorForeground, #f48771);
+  color: var(--ErrorForeground, #f48771);
+}
+
+.ClaudeMcpServerStatusNeedsAuth {
+  border-color: var(--EditorWarningForeground, #cca700);
+  color: var(--EditorWarningForeground, #cca700);
+}
+
+.ClaudeMcpServerScope,
+.ClaudeMcpServerVersion,
+.ClaudeMcpToolDescription,
+.ClaudeMcpLoading,
+.ClaudeMcpEmptyText {
+  color: var(--ClaudeSecondaryForeground);
+  font-size: 11px;
+}
+
+.ClaudeMcpServerError {
+  color: var(--ErrorForeground, #f48771);
+  font-size: 12px;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.ClaudeMcpTools {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ClaudeMcpTool {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 8px;
+}
+
+.ClaudeMcpToolName {
+  font-family: var(--MonospaceFontFamily, monospace);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.ClaudeMcpEmpty {
+  align-items: center;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px 8px;
+  text-align: center;
+}
+
+.ClaudeMcpEmptyTitle {
+  font-size: 13px;
+  margin: 0;
+}
+
+.ClaudeMcpEmptyText,
+.ClaudeMcpLoading {
+  margin: 0;
+}
+
+/* Like the Claude Code VS Code extension, the error of the dialog has a red
+border and a Try again button. */
+.ClaudeMcpError {
+  align-items: center;
+  border: 1px solid var(--ErrorForeground, #f48771);
+  border-radius: 6px;
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  padding: 8px 10px;
+}
+
+.ClaudeMcpErrorText {
+  color: var(--ErrorForeground, #f48771);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.ClaudeMcpRetry {
+  background: var(--ButtonSecondaryBackground, #3a3d41);
+  border: 1px solid var(--MenuBorder, #454545);
+  border-radius: 4px;
+  color: var(--ButtonSecondaryForeground, inherit);
+  cursor: pointer;
+  flex: 0 0 auto;
+  font-size: 12px;
+  padding: 2px 8px;
 }
 
 /* The "Make this edit?" card above the composer, like the plan card. */

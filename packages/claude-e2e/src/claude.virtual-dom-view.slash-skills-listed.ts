@@ -23,7 +23,7 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   // A user skill shows where it comes from next to its description.
   await focusPrompt(Command)
   await setPrompt(Command, '/')
-  await expect(items).toHaveCount(25)
+  await expect(items).toHaveCount(26)
   await expect(skillDescription).toHaveText('Review a pull request of this repository')
   await expect(skillSource).toHaveText('(user)')
   await expect(syncedSource).toHaveText('(claude.ai sync)')

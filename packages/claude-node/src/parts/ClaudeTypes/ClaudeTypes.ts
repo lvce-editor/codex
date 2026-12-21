@@ -469,6 +469,46 @@ export interface HooksListing {
   readonly hooks: readonly HookEntry[]
 }
 
+// A tool of an MCP server, as the mcp_status control response lists it.
+export interface McpTool {
+  // What the tool does, or an empty string.
+  readonly description: string
+  readonly name: string
+}
+
+/**
+An MCP server of the Claude CLI, as its mcp_status control response lists it,
+such as a GitHub server that connected and has tools.
+*/
+export interface McpServer {
+  // Why the server failed, or an empty string.
+  readonly error: string
+  readonly name: string
+  // Where the server is configured, such as "user" or "project", or an empty
+  // string.
+  readonly scope: string
+  // The status of the connection, such as "connected", "failed",
+  // "needs-auth", "pending" or "disabled".
+  readonly status: string
+  // The tools of the server, which the CLI lists once it connected.
+  readonly tools: readonly McpTool[]
+  // The version that the server reports, or an empty string.
+  readonly version: string
+}
+
+export interface McpServerListing {
+  // Why the MCP servers could not be listed, or an empty string.
+  readonly error: string
+  readonly servers: readonly McpServer[]
+}
+
+export interface McpStatusOptions {
+  // The workspace folder, whose project settings can configure MCP servers.
+  readonly cwd: string
+  // Environment variables of the Claude CLI, such as CLAUDE_CONFIG_DIR.
+  readonly environmentVariables?: Readonly<Record<string, string>>
+}
+
 // A plugin that the Claude CLI has installed, from `claude plugin list --json`.
 export interface PluginEntry {
   readonly displayName: string
@@ -768,6 +808,17 @@ export interface MockClaudeData {
   and the mock account is logged out from then on.
   */
   readonly logout?: MockLogin
+  /**
+  The MCP servers of the mcp_status control response of the CLI, such as
+  `[{ name: 'github', status: 'connected', tools: [{ name: 'create_issue' }] }]`.
+  Without them, the CLI lists no MCP servers.
+  */
+  readonly mcpServers?: unknown
+  /**
+  Why the CLI cannot list its MCP servers, written as an error control
+  response.
+  */
+  readonly mcpStatusError?: string
   /**
   The models of the initialize control response of the mock CLI, such as
   `{ value: 'opus', displayName: 'Opus 5.5', description: '…', resolvedModel: 'claude-opus-5-5' }`.
