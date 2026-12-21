@@ -1306,7 +1306,10 @@ export const renderModelMenu = (state: Readonly<ClaudeViewState>): TreeNode[] =>
 }
 
 /**
-The menu of the + button. Arrow keys move the highlight and Enter chooses it.
+The menu of the + button. Like in the Claude Code VS Code extension, it is
+small and opens above the composer on the left, and no item is highlighted
+until an arrow key is pressed. Arrow keys move the highlight and Enter chooses
+it.
 */
 export const renderAddMenu = (state: Readonly<ClaudeViewState>): TreeNode[] => {
   if (!state.addMenu.visible) {
@@ -1318,7 +1321,7 @@ export const renderAddMenu = (state: Readonly<ClaudeViewState>): TreeNode[] => {
       'ClaudeAddMenu',
       addMenuItems.map((item, index) => renderAddMenuItem(item, index === selectedIndex)),
       {
-        ariaActivedescendant: getAddMenuItemId(addMenuItems[selectedIndex].id),
+        ...(selectedIndex !== -1 && { ariaActivedescendant: getAddMenuItemId(addMenuItems[selectedIndex].id) }),
         ariaLabel: addMenuTitle,
         role: 'menu',
         tabIndex: 0,

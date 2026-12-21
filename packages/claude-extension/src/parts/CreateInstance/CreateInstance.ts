@@ -2930,9 +2930,15 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
   ])
 
   const instance: ActiveClaudeViewInstance = {
+    // Enter chooses the highlighted item. It does nothing while no item is
+    // highlighted.
     async acceptAddMenu(): Promise<void> {
-      if (state.addMenu.visible) {
-        await instance.selectAddMenuItem(getSelectedAddMenuItemId(state.addMenu.selectedIndex))
+      if (!state.addMenu.visible) {
+        return
+      }
+      const id = getSelectedAddMenuItemId(state.addMenu.selectedIndex)
+      if (id) {
+        await instance.selectAddMenuItem(id)
       }
     },
     // Enter resumes the highlighted session, like clicking it.
