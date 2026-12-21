@@ -318,6 +318,42 @@
       "label": "Claude Code: Choose Highlighted Answer"
     },
     {
+      "id": "claude.question.choose1",
+      "label": "Claude Code: Choose Answer 1"
+    },
+    {
+      "id": "claude.question.choose2",
+      "label": "Claude Code: Choose Answer 2"
+    },
+    {
+      "id": "claude.question.choose3",
+      "label": "Claude Code: Choose Answer 3"
+    },
+    {
+      "id": "claude.question.choose4",
+      "label": "Claude Code: Choose Answer 4"
+    },
+    {
+      "id": "claude.question.choose5",
+      "label": "Claude Code: Choose Answer 5"
+    },
+    {
+      "id": "claude.question.choose6",
+      "label": "Claude Code: Choose Answer 6"
+    },
+    {
+      "id": "claude.question.choose7",
+      "label": "Claude Code: Choose Answer 7"
+    },
+    {
+      "id": "claude.question.choose8",
+      "label": "Claude Code: Choose Answer 8"
+    },
+    {
+      "id": "claude.question.choose9",
+      "label": "Claude Code: Choose Answer 9"
+    },
+    {
       "id": "claude.question.submit",
       "label": "Claude Code: Submit Answer"
     },
@@ -795,6 +831,51 @@
     {
       "key": "Space",
       "command": "claude.question.toggle",
+      "when": "claude.questionFocus"
+    },
+    {
+      "key": "1",
+      "command": "claude.question.choose1",
+      "when": "claude.questionFocus"
+    },
+    {
+      "key": "2",
+      "command": "claude.question.choose2",
+      "when": "claude.questionFocus"
+    },
+    {
+      "key": "3",
+      "command": "claude.question.choose3",
+      "when": "claude.questionFocus"
+    },
+    {
+      "key": "4",
+      "command": "claude.question.choose4",
+      "when": "claude.questionFocus"
+    },
+    {
+      "key": "5",
+      "command": "claude.question.choose5",
+      "when": "claude.questionFocus"
+    },
+    {
+      "key": "6",
+      "command": "claude.question.choose6",
+      "when": "claude.questionFocus"
+    },
+    {
+      "key": "7",
+      "command": "claude.question.choose7",
+      "when": "claude.questionFocus"
+    },
+    {
+      "key": "8",
+      "command": "claude.question.choose8",
+      "when": "claude.questionFocus"
+    },
+    {
+      "key": "9",
+      "command": "claude.question.choose9",
       "when": "claude.questionFocus"
     },
     {
