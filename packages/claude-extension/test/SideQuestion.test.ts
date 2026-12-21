@@ -122,7 +122,7 @@ test('lists /fork and /btw in the menu only for a typed query', () => {
 test('runs /fork and /btw as actions instead of sending them to the CLI', () => {
   expect(findPromptCommand('/fork')?.id).toBe('forkSession')
   expect(findPromptCommand('/btw')?.id).toBe('sideQuestion')
-  const commands = ['fork', 'btw', 'compact'].map((name) => ({ argumentHint: '', description: '', name, source: '' }))
+  const commands = ['fork', 'btw', 'compact'].map((name) => ({ aliases: [], argumentHint: '', description: '', name, source: '' }))
   expect(getCliMenuItems(commands, '').map((item) => item.id)).toEqual(['cli:compact'])
 })
 
