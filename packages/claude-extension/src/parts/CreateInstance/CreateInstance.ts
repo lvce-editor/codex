@@ -75,6 +75,7 @@ import { formatFileReference } from '../FormatFileReference/FormatFileReference.
 import { getActiveContextFile } from '../GetActiveContextFile/GetActiveContextFile.ts'
 import { getActiveEditorSelections } from '../GetActiveEditorSelections/GetActiveEditorSelections.ts'
 import { getActiveEditorUri } from '../GetActiveEditorUri/GetActiveEditorUri.ts'
+import { getBashCopyText } from '../GetBashCopyText/GetBashCopyText.ts'
 import { getClaudeSettings } from '../GetClaudeSettings/GetClaudeSettings.ts'
 import { getCliResolvedModels } from '../GetCliResolvedModels/GetCliResolvedModels.ts'
 import { codeBlockCopyPrefix } from '../GetCodeBlockCopyName/GetCodeBlockCopyName.ts'
@@ -237,6 +238,7 @@ import { recallPromptHistoryUp, type RecalledPrompt } from '../RecallPromptHisto
 import { removeAttachment } from '../RemoveAttachment/RemoveAttachment.ts'
 import { removeChat } from '../RemoveChat/RemoveChat.ts'
 import { getCurrentChat, isBusy, isMessageActionBusy, render, type ClaudeViewState } from '../Render/Render.ts'
+import { copyCommandPrefix } from '../RenderBashCopyButton/RenderBashCopyButton.ts'
 import { getDialogControlSelector } from '../RenderDialog/RenderDialog.ts'
 import { getDialogFocusableNames } from '../RenderDialogs/RenderDialogs.ts'
 import { copyErrorPrefix } from '../RenderErrorCopyButton/RenderErrorCopyButton.ts'
@@ -317,6 +319,8 @@ export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
   readonly closeUsagePanel: () => void
   // Copies the code of one code block of an answer, named by its copy button.
   readonly copyCodeBlock: (name: string) => Promise<void>
+  // Copies the whole command of a Bash tool call, see getBashCopyText.
+  readonly copyCommand: (toolId: string) => Promise<void>
   // Copies the error text of a failed entry, see getEntryErrorCopyText.
   readonly copyError: (entryId: string) => Promise<void>
   // Copies the Markdown source of the answer of a finished entry.
@@ -2222,11 +2226,16 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     }
   }
 
-  // Clicks on footnotes, such as `footnote:ClaudeFootnote-run-1-0-note-1`, and
+  // Clicks on footnotes, such as `footnote:ClaudeFootnote-run-1-0-note-1`, on
+  // the Copy command button of a Bash card, such as `copyCommand:tool-1`, and
   // on items of lists.
   const handleFootnoteOrPrefixedClick = async (name: string): Promise<void> => {
     if (name.startsWith(footnoteClickPrefix)) {
       focusFootnote(name.slice(footnoteClickPrefix.length))
+      return
+    }
+    if (name.startsWith(copyCommandPrefix)) {
+      await instance.copyCommand(name.slice(copyCommandPrefix.length))
       return
     }
     await handlePrefixedClick(name)
@@ -3331,6 +3340,18 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       }
       try {
         await writeClipboardText(getCodeBlockCopyText(code.lines))
+      } catch (error) {
+        showError(error)
+      }
+    },
+    async copyCommand(toolId: string): Promise<void> {
+      const block = state.entries.flatMap((entry) => entry.blocks).find((item): item is ToolBlock => item.type === 'tool' && item.id === toolId)
+      const command = block ? getBashCopyText(block.name, block.input) : ''
+      if (!command) {
+        return
+      }
+      try {
+        await writeClipboardText(command)
       } catch (error) {
         showError(error)
       }
