@@ -1877,6 +1877,29 @@ card does not show the buttons of the Bash cards of its subagent. */
   color: var(--ErrorForeground, #f48771);
 }
 
+/* The properties of an MCP result that is a flat JSON object: a muted key
+   column and a value column that wraps. */
+.ClaudeToolResultTable {
+  border-collapse: collapse;
+  font-size: 12px;
+  line-height: 18px;
+  margin: 4px 0 6px;
+  table-layout: fixed;
+  width: 100%;
+}
+
+.ClaudeToolResultKey,
+.ClaudeToolResultValue {
+  overflow-wrap: anywhere;
+  padding: 2px 8px 2px 0;
+  vertical-align: top;
+}
+
+.ClaudeToolResultKey {
+  color: var(--DescriptionForeground, #9da5b4);
+  width: 30%;
+}
+
 /* A MultiEdit call: one card with the total count and one hunk per edit. */
 .ClaudeDiffCount {
   color: var(--ClaudeSecondaryForeground);
