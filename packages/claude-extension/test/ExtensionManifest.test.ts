@@ -79,6 +79,20 @@ test('declares the command of every keybinding', async () => {
   expect(declared.has('claude.permissionMode.cycle')).toBe(true)
 })
 
+test('gives the arrow keys of open menus, cards and the session history priority over the prompt history', async () => {
+  // Lvce runs the first keybinding whose context is set. A context of a closed
+  // Claude view can stay set, so the prompt history keys must not take the
+  // arrow keys from the session history or a menu that is open.
+  const manifest = JSON.parse(await readFile(new URL('../extension.json', import.meta.url), 'utf8'))
+  const commands: readonly string[] = manifest.keybindings
+    .filter((keybinding: { readonly key: string }) => keybinding.key === 'UpArrow' || keybinding.key === 'DownArrow')
+    .map((keybinding: { readonly command: string }) => keybinding.command)
+  const firstPromptHistoryIndex = commands.findIndex((command) => command.startsWith('claude.promptHistory.'))
+  const otherCommands = commands.filter((command) => !command.startsWith('claude.promptHistory.'))
+  expect(otherCommands).toContain('claude.historyMenu.selectPrevious')
+  expect(commands.slice(firstPromptHistoryIndex)).toEqual(['claude.promptHistory.down', 'claude.promptHistory.up'])
+})
+
 test('declares the Logout and Show Logs commands with their activation events', async () => {
   const manifest = JSON.parse(await readFile(new URL('../extension.json', import.meta.url), 'utf8'))
   const labels = new Map(manifest.commands.map((command: { readonly id: string; readonly label: string }) => [command.id, command.label]))

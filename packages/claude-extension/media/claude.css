@@ -1615,12 +1615,16 @@ H4 (H4 to H6 are the size of body text) and are brighter than body text. */
   white-space: pre-wrap;
 }
 
-/* Tool output and code blocks take the scrollbar colors of the theme instead
-   of the light browser default. The contrast border of high contrast themes
-   is used when the theme sets one, see the border rules above. */
-.ClaudeToolResult,
-.ClaudeCodeBlock {
+/* Every scrolling part of the view (transcript, session history, menus, panels,
+   tool output and code blocks) uses a thin scrollbar in the colors of the theme
+   on a transparent track, like the Claude Code VS Code extension, instead of the
+   light browser default. scrollbar-color is inherited, scrollbar-width is not. */
+.ClaudeRoot {
   scrollbar-color: var(--ColorScrollBarSliderBackground, var(--EditorScrollBarBackground, #4b5563)) transparent;
+}
+
+.ClaudeRoot,
+.ClaudeRoot * {
   scrollbar-width: thin;
 }
 
