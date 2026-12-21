@@ -13,29 +13,27 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   const noMatch = Locator('.ClaudeSlashMenu .ClaudeSlashNoMatch')
   const items = Locator('.ClaudeSlashItem')
   const sections = Locator('.ClaudeSlashSection')
-  const firstSection = sections.nth(0)
-  const secondSection = sections.nth(1)
   const separators = Locator('.ClaudeSlashSeparator')
+  const labels = Locator('.ClaudeSlashItemLabel')
   const selected = Locator('.ClaudeSlashItemSelected .ClaudeSlashItemLabel')
 
-  // Only the sections with matching items are shown.
+  // While a query is typed, the matches are one list without section headers.
   await focusPrompt(Command)
   await setPrompt(Command, '/model')
   await expect(menu).toBeVisible()
   await expect(items).toHaveCount(2)
-  await expect(sections).toHaveCount(2)
-  await expect(firstSection).toHaveText('Model')
-  await expect(secondSection).toHaveText('Slash commands')
-  await expect(separators).toHaveCount(1)
-  await expect(selected).toHaveText('Switch model')
+  await expect(sections).toHaveCount(0)
+  await expect(separators).toHaveCount(0)
+  await expect(selected).toHaveText('/model')
+  const secondLabel = labels.nth(1)
+  await expect(secondLabel).toHaveText('Switch model')
 
-  // The section of an exact match comes first and each section is shown once.
+  // The section of an exact match comes first, and its items are not split up.
   await setPrompt(Command, '/help')
   await expect(items).toHaveCount(2)
-  await expect(sections).toHaveCount(2)
-  await expect(firstSection).toHaveText('Slash commands')
-  await expect(secondSection).toHaveText('Support')
+  await expect(sections).toHaveCount(0)
   await expect(selected).toHaveText('/help')
+  await expect(secondLabel).toHaveText('View help docs')
 
   // A query that matches nothing shows No matching commands instead of empty sections.
   await setPrompt(Command, '/zzz')

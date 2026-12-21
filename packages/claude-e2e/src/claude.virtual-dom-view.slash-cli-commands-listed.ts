@@ -35,8 +35,8 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   await expect(compactDescription).toHaveText('Free up context by summarizing the conversation so far')
   await expect(reviewDescription).toHaveText('Review a pull request')
 
-  // Typing filters the commands of the CLI too.
+  // Typing filters the commands of the CLI too, and the command comes first.
   await setPrompt(Command, '/ini')
-  await expect(items).toHaveCount(1)
+  await expect(items).toHaveCount(3)
   await expect(selected).toHaveText('/init')
 }

@@ -28,7 +28,7 @@ export const test: Test = async ({ Command, expect, KeyBoard, Locator }) => {
   // Typing on filters the menu, and the prompt keeps the focus.
   await setPrompt(Command, '/model')
   await expect(items).toHaveCount(2)
-  await expect(selected).toHaveText('Switch model')
+  await expect(selected).toHaveText('/model')
   await expect(input).toBeFocused()
   await expect(input).toHaveValue('/model')
 

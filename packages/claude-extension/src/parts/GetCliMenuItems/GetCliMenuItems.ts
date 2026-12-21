@@ -1,17 +1,11 @@
 import type { CliCommand } from '../ClaudeTypes/ClaudeTypes.ts'
-import type { SlashMenuItem } from '../SlashCommands/SlashCommands.ts'
-import { cliCommandPrefix, cliCommandSection, slashCommands } from '../SlashCommands/SlashCommands.ts'
+import type { FuzzyRange } from '../FuzzyMatch/FuzzyMatch.ts'
+import type { RankedSlashMenuItem, SlashMenuItem } from '../SlashCommands/SlashCommands.ts'
+import { fuzzyMatch } from '../FuzzyMatch/FuzzyMatch.ts'
+import { cliCommandPrefix, cliCommandSection, getSlashScore, slashCommands, slashMatchTier } from '../SlashCommands/SlashCommands.ts'
 
 // Commands of the CLI that an action of the extension replaces.
 const replacedNames: ReadonlySet<string> = new Set(slashCommands.map((command) => command.cliName).filter((name) => name !== undefined))
-
-const nameStartsRank = 0
-
-const aliasStartsRank = 1
-
-const nameContainsRank = 2
-
-const descriptionContainsRank = 3
 
 /**
 The alias of a command that starts with the lowercase query, such as "cost"
@@ -22,67 +16,89 @@ const getMatchingAlias = (command: Readonly<CliCommand>, query: string): string 
   query ? command.aliases.find((alias) => alias.toLowerCase().startsWith(query) && !replacedNames.has(alias)) : undefined
 
 /**
-How well a command matches the query, from 0 for the best match, or -1 when
-it does not match. Like the Claude Code VS Code extension, a name that starts
-with the query comes first, then an alias that starts with it, then names and
-then descriptions that contain it.
-*/
-const getMatchRank = (command: Readonly<CliCommand>, query: string): number => {
-  const name = command.name.toLowerCase()
-  if (name.startsWith(query)) {
-    return nameStartsRank
-  }
-  if (getMatchingAlias(command, query)) {
-    return aliasStartsRank
-  }
-  if (name.includes(query)) {
-    return nameContainsRank
-  }
-  if (command.description.toLowerCase().includes(query)) {
-    return descriptionContainsRank
-  }
-  return -1
-}
-
-/**
 Whether the typed lowercase query matches the name or an alias of a command,
 not only its description. Enter only runs a command that matches like this.
 */
-export const isCliCommandNameMatch = (command: Readonly<CliCommand>, query: string): boolean => {
-  const rank = getMatchRank(command, query)
-  return rank !== -1 && rank !== descriptionContainsRank
+export const isCliCommandNameMatch = (command: Readonly<CliCommand>, query: string): boolean =>
+  command.name.toLowerCase().includes(query) || getMatchingAlias(command, query) !== undefined
+
+interface CliCommandMatch {
+  readonly alias?: string
+  readonly matches?: readonly FuzzyRange[]
+  readonly score: number
 }
 
-// A command found by an alias shows it, such as "/usage (cost)", like in the
-// Claude Code VS Code extension.
-const toMenuItem = (command: Readonly<CliCommand>, alias: string | undefined): SlashMenuItem => ({
+// The label of a command is "/name", or "/name (alias)" for an alias, so the
+// characters of the name start after the slash and those of an alias after
+// "/name (".
+const getNameOffset = 1
+
+const matchCommand = (command: Readonly<CliCommand>, query: string): CliCommandMatch | undefined => {
+  const replaced = replacedNames.has(command.name)
+  if (query === '') {
+    return replaced ? undefined : { score: 0 }
+  }
+  if (!replaced) {
+    const nameMatch = fuzzyMatch(command.name, query)
+    if (nameMatch) {
+      return {
+        matches: nameMatch.ranges.map((range) => ({ end: range.end + getNameOffset, start: range.start + getNameOffset })),
+        score: getSlashScore(slashMatchTier.commandName, nameMatch.score),
+      }
+    }
+  }
+  const alias = getMatchingAlias(command, query)
+  if (alias !== undefined) {
+    const aliasMatch = fuzzyMatch(alias, query)
+    const aliasOffset = getNameOffset + command.name.length + ' ('.length
+    return {
+      alias,
+      ...(aliasMatch && { matches: aliasMatch.ranges.map((range) => ({ end: range.end + aliasOffset, start: range.start + aliasOffset })) }),
+      score: getSlashScore(slashMatchTier.alias, aliasMatch?.score ?? 0),
+    }
+  }
+  if (!replaced && command.description.toLowerCase().includes(query)) {
+    return { score: getSlashScore(slashMatchTier.description, 0) }
+  }
+  return undefined
+}
+
+const toMenuItem = (command: Readonly<CliCommand>, match: Readonly<CliCommandMatch>): SlashMenuItem => ({
   description: command.description,
   id: `${cliCommandPrefix}${command.name}`,
-  label: alias ? `/${command.name} (${alias})` : `/${command.name}`,
+  label: match.alias ? `/${command.name} (${match.alias})` : `/${command.name}`,
   section: cliCommandSection,
   source: command.source,
+  ...(match.matches && { matches: match.matches }),
 })
 
 /**
-The commands of the Claude CLI that match the lowercase query, without
-duplicates. A command that an action of the extension replaces, such as
-/usage, is only listed for one of its aliases, such as /cost, and then runs
-the action.
+The commands of the Claude CLI that match the lowercase query, with the score
+of each match, without duplicates. A command that an action of the extension
+replaces, such as /usage, is only listed for one of its aliases, such as /cost,
+and then runs the action.
 */
-export const getCliMenuItems = (commands: readonly CliCommand[], query: string): readonly SlashMenuItem[] => {
+export const getRankedCliMenuItems = (commands: readonly CliCommand[], query: string): readonly RankedSlashMenuItem[] => {
   const names = new Set<string>()
-  const ranked: { readonly item: SlashMenuItem; readonly rank: number }[] = []
+  const ranked: RankedSlashMenuItem[] = []
   for (const command of commands) {
     if (names.has(command.name)) {
       continue
     }
     names.add(command.name)
-    const rank = getMatchRank(command, query)
-    if (rank === -1 || (rank !== aliasStartsRank && replacedNames.has(command.name))) {
-      continue
+    const match = matchCommand(command, query)
+    if (match) {
+      ranked.push({ item: toMenuItem(command, match), score: match.score })
     }
-    ranked.push({ item: toMenuItem(command, rank === aliasStartsRank ? getMatchingAlias(command, query) : undefined), rank })
   }
-  // The sort is stable, so commands of the same rank keep the order of the CLI.
-  return ranked.toSorted((a, b) => a.rank - b.rank).map(({ item }) => item)
+  return ranked
 }
+
+/**
+The commands of the Claude CLI that match the lowercase query, best matches
+first. The sort is stable, so commands with the same score keep the order of the CLI.
+*/
+export const getCliMenuItems = (commands: readonly CliCommand[], query: string): readonly SlashMenuItem[] =>
+  getRankedCliMenuItems(commands, query)
+    .toSorted((a, b) => b.score - a.score)
+    .map(({ item }) => item)

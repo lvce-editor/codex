@@ -44,9 +44,17 @@ const cliCommands: readonly CliCommand[] = [
   command('usage', 'Show session cost and plan usage'),
 ]
 
+// The text of a node and of its children, such as the highlighted parts of a label.
+const getNodeText = (tree: TreeNode): string => (tree.node.text === undefined ? tree.children.map(getNodeText).join('') : String(tree.node.text))
+
 // The texts of the spans of an item, separated by |.
-const getText = (tree: TreeNode): string =>
-  tree.children.map((child) => child.children.map((textChild) => String(textChild.node.text)).join('')).join('|')
+const getText = (tree: TreeNode): string => tree.children.map(getNodeText).join('|')
+
+// The highlighted parts of the label of an item.
+const getHighlights = (tree: TreeNode): readonly string[] => {
+  const label = tree.children.find((child) => child.node.className === 'ClaudeSlashItemLabel')
+  return (label?.children ?? []).filter((child) => child.node.className === 'ClaudeSlashItemLabelMatch').map(getNodeText)
+}
 
 test('reads the query of a prompt that starts with a slash', () => {
   expect(getSlashQuery('/')).toBe('')
@@ -73,7 +81,7 @@ test('does not read a query for a slash inside a word or path', () => {
 
 test('opens the menu for a slash typed after a space in the middle of text', () => {
   expect(isSlashMenuOpen(withPrompt('hello /'))).toBe(true)
-  expect(getSlashMenuItems(withPrompt('hello /mod', cliCommands)).map((item) => item.id)).toEqual(['switchModel', 'modes', 'cli:model', 'cli:fast'])
+  expect(getSlashMenuItems(withPrompt('hello /mod', cliCommands)).map((item) => item.id)).toEqual(['cli:model', 'switchModel', 'modes', 'cli:fast'])
   expect(isSlashMenuOpen(withPrompt('src/a', cliCommands))).toBe(false)
 })
 
@@ -237,18 +245,72 @@ test('lists the commands of the Claude CLI after the actions of the extension', 
 })
 
 test('filters the commands of the CLI by name, then by description', () => {
-  // Names that start with the query come first, then names and descriptions
-  // that contain it.
+  // The names of the commands come first, best matches first, then the labels
+  // of the actions. The descriptions of the commands that contain the query come last.
   expect(getSlashMenuItems(withPrompt('/mo', cliCommands)).map((item) => item.id)).toEqual([
-    'switchModel',
-    'modes',
     'cli:model',
     'cli:morning',
     'cli:remote-control',
+    'switchModel',
+    'modes',
+    'mentionFile',
     'cli:fast',
   ])
   expect(getSlashMenuItems(withPrompt('/COMP', cliCommands)).map((item) => item.id)).toEqual(['cli:compact'])
   expect(getSlashMenuItems(withPrompt('/zzz', cliCommands))).toEqual([])
+})
+
+test('matches the characters of a query in order, not only next to each other', () => {
+  expect(getSlashMenuItems(withPrompt('/rmc', cliCommands)).map((item) => item.id)).toEqual(['cli:remote-control'])
+  expect(getSlashMenuItems(withPrompt('/rmc', cliCommands))[0].matches).toEqual([
+    { end: 2, start: 1 },
+    { end: 4, start: 3 },
+    { end: 9, start: 8 },
+  ])
+})
+
+test('sorts the actions and the commands of the CLI together by how well they match', () => {
+  const items = getSlashMenuItems(withPrompt('/mo', cliCommands))
+  expect(items.map((item) => item.label)).toEqual([
+    '/model',
+    '/morning',
+    '/remote-control',
+    'Switch model',
+    'Modes',
+    'Mention file from this project',
+    '/fast',
+  ])
+})
+
+test('highlights the characters of the label that match the query', () => {
+  const [switchModel, modes] = getSlashMenuItems(withPrompt('/mo'))
+  expect(getHighlights(renderSlashItem(switchModel, false))).toEqual(['mo'])
+  expect(getHighlights(renderSlashItem(modes, false))).toEqual(['Mo'])
+  expect(getText(renderSlashItem(switchModel, false))).toBe('Switch model|Change the model')
+  // Without a query no characters are highlighted.
+  const [attachFile] = getSlashMenuItems(withPrompt('/'))
+  expect(getHighlights(renderSlashItem(attachFile, false))).toEqual([])
+})
+
+test('matches the labels of the actions only at the start of a word', () => {
+  // "audit" is not a word of "Open Claude in Terminal", only letters spread over it.
+  const items = getSlashMenuItems(withPrompt('/audit', [command('audit-docs', 'Review the docs')]))
+  expect(items.map((item) => item.id)).toEqual(['cli:audit-docs'])
+})
+
+test('matches the query regardless of its case', () => {
+  expect(getSlashMenuItems(withPrompt('/MO', cliCommands)).map((item) => item.id)).toEqual(
+    getSlashMenuItems(withPrompt('/mo', cliCommands)).map((item) => item.id),
+  )
+  expect(getSlashMenuItems(withPrompt('/MO', cliCommands)).map((item) => item.matches)).toEqual(
+    getSlashMenuItems(withPrompt('/mo', cliCommands)).map((item) => item.matches),
+  )
+})
+
+test('treats special characters of the query literally', () => {
+  expect(getSlashMenuItems(withPrompt('/(', cliCommands))).toEqual([])
+  expect(getSlashMenuItems(withPrompt('/.*', cliCommands))).toEqual([])
+  expect(isSlashNoMatch(withPrompt('/(', cliCommands))).toBe(true)
 })
 
 test('shows a command once when the extension or the CLI lists it twice', () => {

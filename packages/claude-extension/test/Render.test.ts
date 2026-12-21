@@ -1220,13 +1220,21 @@ test('separates the sections of the / menu with a line, like in the Claude Code 
   expect(new Set(headersAfterSeparators)).toEqual(new Set(['ClaudeSlashSection']))
 })
 
-test('shows only the sections of the / menu with matching commands', () => {
+test('shows a flat list without section headers while a query is typed', () => {
   const state: ClaudeViewState = { ...createInitialState(), prompt: '/rewind' }
 
-  expect(findByClass(state, 'ClaudeSlashSection')).toHaveLength(1)
+  expect(findByClass(state, 'ClaudeSlashSection')).toHaveLength(0)
   expect(findByClass(state, 'ClaudeSlashSeparator')).toHaveLength(0)
-  expect(getTexts(state)).toEqual(expect.arrayContaining(['Session', 'Rewind', 'Code and conversation']))
+  expect(getTexts(state)).toEqual(expect.arrayContaining(['Rewind', 'Code and conversation']))
   expect(getTexts(state)).not.toContain('Context')
+})
+
+test('shows the sections of the / menu for a bare slash', () => {
+  const state: ClaudeViewState = { ...createInitialState(), prompt: '/' }
+
+  // Without commands of the CLI, the Slash commands section is not shown.
+  expect(findByClass(state, 'ClaudeSlashSection')).toHaveLength(7)
+  expect(findByClass(state, 'ClaudeSlashSeparator')).toHaveLength(6)
 })
 
 test('renders the / menu only for a prompt that matches a command', () => {
