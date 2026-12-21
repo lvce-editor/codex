@@ -658,6 +658,11 @@ export interface StartRunOptions {
   // A model alias of the Claude CLI, or absent for its default model.
   readonly model?: string
   /**
+  Do not save the session, like `--no-session-persistence`, such as for a side
+  question of /btw that does not continue.
+  */
+  readonly noSessionPersistence?: boolean
+  /**
   The output style of the Claude CLI for the run, such as "Explanatory". The
   CLI uses its own style when there is none.
   */
