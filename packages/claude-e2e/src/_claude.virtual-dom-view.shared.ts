@@ -8,6 +8,8 @@ type Locator = TestApi['Locator']
 
 type Expect = TestApi['expect']
 
+type KeyBoard = TestApi['KeyBoard']
+
 interface ComponentInfo {
   readonly moduleId: string
   readonly uid: number
@@ -974,6 +976,54 @@ export const expectOpenedWebPages = async (Command: Command, expected: readonly 
 
 export const focusPrompt = async (Command: Command): Promise<void> => {
   await Command.execute('Viewlet.executeViewletCommand', await getViewUid(Command), 'handleFocus', 'prompt')
+}
+
+/**
+Waits until the view has this text in its prompt. Lvce Editor sends the input
+events of the prompt and the keys of the keybindings on different paths, so a
+key such as Enter can arrive before the text typed just before it.
+*/
+const waitForPromptState = async (Command: Command, value: string): Promise<void> => {
+  const uid = await getViewUid(Command)
+  const deadline = Date.now() + 5000
+  let prompt: unknown
+  // The view renders only when the text changes what it shows, such as the /
+  // menu, so the DOM cannot tell whether it got the last key. Each read of its
+  // state is a round trip to the view, so the loop waits without a timer.
+  // eslint-disable-next-line e2e/no-manual-retry -- the prompt state of the view is not observable in the DOM
+  do {
+    // eslint-disable-next-line e2e/prefer-typed-api -- pinned @lvce-editor/test-with-playwright does not type this fixture call
+    const state = (await Command.execute('ComponentState.getState', uid)) as { readonly prompt: unknown }
+    ;({ prompt } = state)
+    if (prompt === value) {
+      return
+    }
+  } while (Date.now() < deadline)
+  throw new Error(`Expected the prompt of the view to be ${JSON.stringify(value)}, got ${JSON.stringify(prompt)}`)
+}
+
+/**
+Types text into the prompt with the keyboard, one key at a time, like a user:
+each character is pressed on the element that has the focus and then typed into
+that element, and the view gets it before the next key. Unlike setPrompt, which
+sets the prompt with a command, a key typed after the prompt lost the focus
+finds no focused field and fails. typedBefore is the text that the prompt
+already holds.
+*/
+export const typeKeys = async (Command: Command, KeyBoard: KeyBoard, Locator: Locator, text: string, typedBefore = ''): Promise<void> => {
+  const focused = Locator(':focus')
+  let typed = typedBefore
+  for (const key of text) {
+    await KeyBoard.press(key)
+    typed += key
+    try {
+      // eslint-disable-next-line @typescript-eslint/no-deprecated -- there is no command that types into the focused element
+      await focused.type(typed)
+    } catch (error) {
+      throw new Error(`No element had the focus for the key ${JSON.stringify(key)} of ${JSON.stringify(text)}: ${String(error)}`)
+    }
+    await waitForPromptState(Command, typed)
+  }
 }
 
 /**
