@@ -8,8 +8,10 @@ export const getModelRunOptions = (
   selectedModel: string,
   selectedEffort: string,
   selectedUltracode = false,
-): { readonly effort?: string; readonly model?: string; readonly ultracode?: boolean } => ({
+  selectedOutputStyle = '',
+): { readonly effort?: string; readonly model?: string; readonly outputStyle?: string; readonly ultracode?: boolean } => ({
   ...(selectedModel && { model: selectedModel }),
   ...(selectedEffort && { effort: selectedEffort }),
   ...(selectedUltracode && { ultracode: true }),
+  ...(selectedOutputStyle && { outputStyle: selectedOutputStyle }),
 })

@@ -341,6 +341,10 @@ export interface CommandList {
   readonly error: string
   // The models that the CLI reported, or an empty list when it reported none.
   readonly models: readonly CliModel[]
+  // The output style that the CLI uses by default, or an empty string.
+  readonly outputStyle: string
+  // The output styles that the CLI reported, or an empty list when it reported none.
+  readonly outputStyles: readonly string[]
 }
 
 export interface CommandOptions {
@@ -363,6 +367,22 @@ export interface HookEntry {
 export interface HookEvent {
   readonly name: string
   readonly summary: string
+}
+
+// A plugin that the Claude CLI has installed, from `claude plugin list --json`.
+export interface PluginEntry {
+  readonly displayName: string
+  readonly enabled: boolean
+  readonly id: string
+  readonly scope: string
+  readonly summary: string
+}
+
+// The installed plugins of the Claude CLI.
+export interface PluginListing {
+  // Why the plugins could not be listed, or an empty string.
+  readonly error: string
+  readonly plugins: readonly PluginEntry[]
 }
 
 // The hooks of the get_hooks_listing control request of the Claude CLI.
@@ -395,6 +415,8 @@ export interface StartRunOptions {
   readonly forkSession?: boolean
   // A model alias of the Claude CLI, or absent for its default model.
   readonly model?: string
+  // The output style that the prompt uses, such as "Explanatory". Without it, the CLI uses its own.
+  readonly outputStyle?: string
   readonly permissionMode?: string
   readonly prompt: string
   // Resume the session only up to this assistant message.
@@ -557,6 +579,13 @@ export interface MockClaudeData {
   // Why opening a web page fails, such as the help documentation. The view
   // records the pages that it opens instead of opening the browser.
   readonly openWebPageError?: string
+  // The output style and the output styles of the initialize control response of the CLI.
+  readonly outputStyle?: string
+  readonly outputStyles?: readonly string[]
+  // The installed plugins that the mock CLI lists.
+  readonly plugins?: readonly PluginEntry[]
+  // Why the mock CLI cannot list its plugins.
+  readonly pluginsError?: string
   readonly resultText?: string
   readonly rewindError?: string
   readonly sessionId?: string

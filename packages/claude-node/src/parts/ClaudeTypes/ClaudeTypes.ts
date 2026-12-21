@@ -423,6 +423,10 @@ export interface CommandList {
   readonly error: string
   // The models that the CLI can run, or an empty list when it did not report any.
   readonly models: readonly CliModel[]
+  // The output style that the CLI uses by default, such as "default", or an empty string.
+  readonly outputStyle: string
+  // The output styles that the CLI can use, such as "Explanatory", or an empty list when it did not report any.
+  readonly outputStyles: readonly string[]
 }
 
 export interface CommandOptions {
@@ -465,6 +469,21 @@ export interface HooksListing {
   readonly hooks: readonly HookEntry[]
 }
 
+// A plugin that the Claude CLI has installed, from `claude plugin list --json`.
+export interface PluginEntry {
+  readonly displayName: string
+  readonly enabled: boolean
+  readonly id: string
+  readonly scope: string
+  readonly summary: string
+}
+
+export interface PluginListing {
+  // Why the plugins could not be listed, or an empty string.
+  readonly error: string
+  readonly plugins: readonly PluginEntry[]
+}
+
 export interface HooksOptions {
   // The workspace folder, whose project settings can configure hooks.
   readonly cwd: string
@@ -493,6 +512,11 @@ export interface StartRunOptions {
   readonly forkSession?: boolean
   // A model alias of the Claude CLI, or absent for its default model.
   readonly model?: string
+  /**
+  The output style of the Claude CLI for the run, such as "Explanatory". The
+  CLI uses its own style when there is none.
+  */
+  readonly outputStyle?: string
   readonly permissionMode?: string
   readonly prompt: string
   /**
@@ -749,6 +773,20 @@ export interface MockClaudeData {
   Behave as if the claude executable does not exist.
   */
   readonly notInstalled?: boolean
+  /**
+  The output style of the initialize control response of the mock CLI, such as
+  "default". Without it, the response has no output style.
+  */
+  readonly outputStyle?: string
+  /**
+  The output styles of the initialize control response of the mock CLI, such as
+  `["default", "Explanatory"]`. Without them, the response has none.
+  */
+  readonly outputStyles?: readonly string[]
+  // The installed plugins that `claude plugin list --json` prints.
+  readonly plugins?: readonly PluginEntry[]
+  // Why `claude plugin list` fails, written to stderr with exit code 1.
+  readonly pluginsError?: string
   /**
   Stream-json events of the nth prompt of a CLI process, instead of events. The
   prompts after the list use events. A retry of a failed prompt is the next
