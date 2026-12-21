@@ -1,10 +1,10 @@
 import type { Test } from '@lvce-editor/test-with-playwright'
 // eslint-disable-next-line e2e/no-imports
-import { cliCommand, focusPrompt, setPrompt, useMockDataAndShowClaude } from './_claude.virtual-dom-view.shared.ts'
+import { cliCommand, submitPrompt, useMockDataAndShowClaude } from './_claude.virtual-dom-view.shared.ts'
 
 export const name = 'claude.virtual-dom-view.slash-model-argument'
 
-export const test: Test = async ({ Command, expect, KeyBoard, Locator }) => {
+export const test: Test = async ({ Command, expect, Locator }) => {
   await useMockDataAndShowClaude(Command, {
     commands: [cliCommand('model', 'Set the AI model for Claude Code', '', '<model>')],
   })
@@ -15,9 +15,7 @@ export const test: Test = async ({ Command, expect, KeyBoard, Locator }) => {
   const modelButtonLabel = Locator('.ClaudeModelButtonLabel')
 
   // `/model haiku` is sent to the CLI exactly as typed, and no Model menu opens.
-  await focusPrompt(Command)
-  await setPrompt(Command, '/model haiku')
-  await KeyBoard.press('Enter')
+  await submitPrompt(Command, '/model haiku')
   await expect(outputs).toHaveText('Mock Claude received: /model haiku')
   await expect(input).toHaveValue('')
   await expect(menu).toHaveCount(0)
