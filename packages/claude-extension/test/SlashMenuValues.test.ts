@@ -88,6 +88,23 @@ test('shows the Thinking switch, on by default, on the Thinking row', () => {
   expect(findByClass(off!, 'ClaudeModelSwitchOn')).toHaveLength(0)
 })
 
+test('shows the fast mode switch, off by default, on the Toggle fast mode row', () => {
+  const off = findById(withPrompt('/fast'), 'ClaudeSlashItem-fastMode')
+  expect(off!.node.ariaChecked).toBe(false)
+  expect(findByClass(off!, 'ClaudeSlashItemLabel').map(getText)).toEqual(['Toggle fast mode'])
+  expect(findByClass(off!, 'ClaudeModelSwitch')).toHaveLength(1)
+  expect(findByClass(off!, 'ClaudeModelSwitchOn')).toHaveLength(0)
+
+  const on = findById(withPrompt('/fast', { selectedFastMode: true }), 'ClaudeSlashItem-fastMode')
+  expect(on!.node.ariaChecked).toBe(true)
+  expect(findByClass(on!, 'ClaudeModelSwitchOn')).toHaveLength(1)
+
+  // The rows without a switch have no checked state.
+  const attach = findById(withPrompt('/attach'), 'ClaudeSlashItem-attachFile')
+  expect(attach!.node).not.toHaveProperty('ariaChecked')
+  expect(findByClass(attach!, 'ClaudeModelSwitch')).toHaveLength(0)
+})
+
 test('knows when the Effort row of the / menu is highlighted', () => {
   expect(isSlashEffortSelected(withPrompt('/effort'))).toBe(true)
   expect(isSlashEffortSelected(withPrompt('/switch'))).toBe(false)

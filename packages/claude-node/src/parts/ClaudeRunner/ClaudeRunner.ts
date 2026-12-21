@@ -262,6 +262,7 @@ export class ClaudeRunner {
       error: run.error,
       errorDetail: run.errorDetail,
       errorKind: run.errorKind,
+      fastModeState: run.stream.fastModeState,
       id: run.id,
       messageId: run.stream.lastMessageId,
       model: run.stream.model,

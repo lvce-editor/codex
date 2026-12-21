@@ -5,6 +5,7 @@ export const createStreamState = (): StreamState => ({
   backgroundAgentIds: [],
   blocks: [],
   error: '',
+  fastModeState: '',
   hasResult: false,
   isError: false,
   lastMessageId: '',

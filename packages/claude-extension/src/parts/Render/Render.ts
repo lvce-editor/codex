@@ -315,6 +315,9 @@ export interface ClaudeViewState {
   savedSessions: readonly ClaudeChat[]
   // The effort level of new prompts, or an empty string for the CLI default.
   selectedEffort: string
+  // Whether new prompts turn on fast mode, the Toggle fast mode action of the
+  // / menu.
+  selectedFastMode: boolean
   // The model of new prompts, or an empty string for the CLI default.
   selectedModel: string
   // The output style that the prompts use, when the user chose one, such as "Explanatory", or an empty string.

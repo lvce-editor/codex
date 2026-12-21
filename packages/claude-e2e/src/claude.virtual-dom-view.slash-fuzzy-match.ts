@@ -30,5 +30,5 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   await expect(modelMatches).toHaveCount(1)
   await expect(modelMatches).toHaveText('mo')
   await expect(modelMatches).toHaveCSS('font-weight', '700')
-  await expect(items).toHaveCount(6)
+  await expect(items).toHaveCount(7)
 }
