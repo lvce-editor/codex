@@ -86,7 +86,7 @@ const getPlanLineMarker =
 const renderPlanBody = (card: Readonly<PlanCardState>, highlighter: CodeHighlighter): TreeNode => {
   const { plan, planFilePath } = card.pending
   const children = plan.trim()
-    ? renderMarkdown(plan, highlighter, undefined, getPlanLineMarker(card))
+    ? renderMarkdown(plan, highlighter, undefined, undefined, getPlanLineMarker(card))
     : [paragraph('ClaudePlanMissing', getMissingPlanText(planFilePath))]
   return div('ClaudePlanBody', children, { ariaLabel: planLabel, onClick: 'handlePlanLineClick', role: 'document' })
 }

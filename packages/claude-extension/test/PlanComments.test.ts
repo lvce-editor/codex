@@ -61,7 +61,7 @@ test('a click name holds the lines of a block of the plan', () => {
 
 test('the Markdown marker gets every block of the plan with its source lines', () => {
   const ranges: string[] = []
-  renderMarkdown(plan, undefined, undefined, (node, firstLine, lastLine) => {
+  renderMarkdown(plan, undefined, undefined, '', (node, firstLine, lastLine) => {
     ranges.push(`${firstLine}-${lastLine}`)
     return node
   })
@@ -70,7 +70,7 @@ test('the Markdown marker gets every block of the plan with its source lines', (
 })
 
 test('marks the blocks of the plan without changing the Markdown', () => {
-  const marked = flatten(renderMarkdown(plan, undefined, undefined, (node) => node))
+  const marked = flatten(renderMarkdown(plan, undefined, undefined, '', (node) => node))
   const unmarked = flatten(renderMarkdown(plan))
   expect(marked).toEqual(unmarked)
 })
