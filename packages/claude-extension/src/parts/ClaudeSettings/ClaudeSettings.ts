@@ -13,7 +13,7 @@ export interface ClaudeSettings {
   // getActiveContextFile.
   readonly attachOpenFile: boolean
   // The percentage of the context window from which the context usage
-  // indicator is shown, see getContextUsage.
+  // indicator is shown, see getContextUsagePercentage.
   readonly contextUsageThreshold: number
   // Hide the notice that asks to log in, for example with a cloud provider.
   readonly disableLoginPrompt: boolean

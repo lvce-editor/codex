@@ -128,7 +128,7 @@ import { renderBashCopyButton } from '../RenderBashCopyButton/RenderBashCopyButt
 import { renderCompactBoundary } from '../RenderCompactBoundary/RenderCompactBoundary.ts'
 import { renderComposerAttachments } from '../RenderComposerAttachments/RenderComposerAttachments.ts'
 import { renderContextPill } from '../RenderContextPill/RenderContextPill.ts'
-import { renderContextUsage } from '../RenderContextUsage/RenderContextUsage.ts'
+import { renderContextUsageIndicator } from '../RenderContextUsageIndicator/RenderContextUsageIndicator.ts'
 import { renderDateSeparator } from '../RenderDateSeparator/RenderDateSeparator.ts'
 import { renderDialogs } from '../RenderDialogs/RenderDialogs.ts'
 import { renderEffortControl } from '../RenderEffortControl/RenderEffortControl.ts'
@@ -1633,7 +1633,7 @@ export const renderComposer = (state: Readonly<ClaudeViewState>, now: number): T
       ...(folder ? [renderContextPill(folder, state.cwd)] : []),
       ...renderActiveFileChip(activeFile, state.activeSelectionStart, state.activeSelectionEnd),
       ...renderPromptCache(state, now),
-      ...renderContextUsage(state.entries, state.settings.contextUsageThreshold),
+      ...renderContextUsageIndicator(state.entries, state.settings.contextUsageThreshold),
       div('ClaudeComposerFooterSpacer', []),
       // Like the Claude Code VS Code extension, the Mode button sits next to
       // the send button.

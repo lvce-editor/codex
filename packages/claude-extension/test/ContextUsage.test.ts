@@ -3,7 +3,7 @@ import type { ClaudeEntry, ContextUsageInfo } from '../src/parts/ClaudeTypes/Cla
 import type { ClaudeViewState } from '../src/parts/Render/Render.ts'
 import { applyRunSnapshot } from '../src/parts/ApplyRunSnapshot/ApplyRunSnapshot.ts'
 import { defaultSettings } from '../src/parts/ClaudeSettings/ClaudeSettings.ts'
-import { getContextUsage } from '../src/parts/GetContextUsage/GetContextUsage.ts'
+import { getContextUsagePercentage } from '../src/parts/GetContextUsagePercentage/GetContextUsagePercentage.ts'
 import { createInitialState } from '../src/parts/InitialState/InitialState.ts'
 import { render } from '../src/parts/Render/Render.ts'
 
@@ -39,7 +39,7 @@ const findContextUsage = (entries: readonly ClaudeEntry[], threshold: number): r
 }
 
 const percentageOf = (...usages: readonly (ContextUsageInfo | undefined)[]): number | undefined =>
-  getContextUsage(usages.map((item, index) => createEntry(String(index), item)))?.percentage
+  getContextUsagePercentage(usages.map((item, index) => createEntry(String(index), item)))?.percentage
 
 test('measures the tokens against the context before auto-compact', () => {
   expect(percentageOf(usage(usableTokens * 0.6))).toBeCloseTo(60)

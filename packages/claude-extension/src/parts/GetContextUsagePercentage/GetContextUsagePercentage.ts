@@ -7,7 +7,7 @@ const maximumReservedOutputTokens = 20_000
 
 const autoCompactBufferTokens = 13_000
 
-export interface ContextUsage {
+export interface ContextUsagePercentage {
   // The percentage of the context that is used, from 0 to 100.
   readonly percentage: number
 }
@@ -17,7 +17,7 @@ The context usage of a chat, from the latest turns that reported their tokens
 and the context window. A turn reports its tokens before its result reports
 the context window. Returns undefined while either is unknown.
 */
-export const getContextUsage = (entries: readonly ClaudeEntry[]): ContextUsage | undefined => {
+export const getContextUsagePercentage = (entries: readonly ClaudeEntry[]): ContextUsagePercentage | undefined => {
   let usedTokens = -1
   let contextWindow = 0
   let maxOutputTokens = 0
