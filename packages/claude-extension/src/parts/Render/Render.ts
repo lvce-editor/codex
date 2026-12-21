@@ -17,6 +17,7 @@ import type {
 import type { ContextDialogState } from '../ContextDialog/ContextDialog.ts'
 import type { ExportDialogState } from '../ExportDialog/ExportDialog.ts'
 import type { FeedbackDialogState } from '../FeedbackDialog/FeedbackDialog.ts'
+import type { NotebookEdit } from '../GetNotebookEdit/GetNotebookEdit.ts'
 import type { TranscriptEdgeFade } from '../GetTranscriptEdgeFade/GetTranscriptEdgeFade.ts'
 import type { TimelineNode } from '../GroupBlocks/GroupBlocks.ts'
 import type { HooksDialogState } from '../HooksDialog/HooksDialog.ts'
@@ -68,6 +69,8 @@ import { getModelButtonLabel } from '../GetModelButtonLabel/GetModelButtonLabel.
 import { getModelItemId, getModelItemKey } from '../GetModelItemKey/GetModelItemKey.ts'
 import { getModelMenuItems } from '../GetModelMenuItems/GetModelMenuItems.ts'
 import { getMultiEditDiff, type DiffLine, type MultiEditDiff } from '../GetMultiEditDiff/GetMultiEditDiff.ts'
+import { getNotebookEdit } from '../GetNotebookEdit/GetNotebookEdit.ts'
+import { getNotebookEditSummary } from '../GetNotebookEditSummary/GetNotebookEditSummary.ts'
 import { getPartialInputString } from '../GetPartialInputString/GetPartialInputString.ts'
 import { getPendingToolIds } from '../GetPendingToolIds/GetPendingToolIds.ts'
 import { getPermissionButtonTitle } from '../GetPermissionButtonTitle/GetPermissionButtonTitle.ts'
@@ -724,15 +727,81 @@ const renderWebSearchCard = (
   return div(className, [div('ClaudeToolHeader', [toolName, ...renderToolSummary(block, summary)]), renderWebSearchResult(block.result)])
 }
 
-const renderWebCard = (
+const notebookEditToolName = 'NotebookEdit'
+
+const notebookCellRemovedLabel = 'Removed'
+
+const formatLineCount = (count: number): string => (count === 1 ? '1 line' : `${count} lines`)
+
+// Where an inserted cell went, such as "Inserted code cell after cell-1".
+const getNotebookInsertNote = (edit: Readonly<NotebookEdit>): string => {
+  const cell = edit.cellType ? `${edit.cellType} cell` : 'cell'
+  return edit.cellId ? `Inserted ${cell} after ${truncate(edit.cellId)}` : `Inserted ${cell} at the start`
+}
+
+/**
+A NotebookEdit call like the Claude Code VS Code extension shows it: "Edit
+notebook cell demo.ipynb:cell-1" with the new source of the cell and its line
+numbers. An inserted cell says where it went. A deleted cell shows that it was
+removed, without source.
+*/
+const renderNotebookEditCard = (
+  block: Readonly<ToolBlock>,
+  className: string,
+  toolName: TreeNode,
+  status: ToolBlock['status'],
+  cwd: string,
+  edit: Readonly<NotebookEdit>,
+  expanded: boolean,
+): TreeNode => {
+  const summary = [span('ClaudeToolSummary', getNotebookEditSummary(edit, cwd))]
+  const badge = renderToolBadge(block, status)
+  if (edit.mode === 'delete') {
+    const removed = span('ClaudeNotebookCellRemoved', notebookCellRemovedLabel)
+    return div(`${className} ClaudeNotebookEditCall ClaudeNotebookEditDelete`, [div('ClaudeToolHeader', [toolName, ...badge, ...summary, removed])])
+  }
+  const lines = getContentLines(edit.source)
+  const lineCount = span('ClaudeToolLineCount', formatLineCount(lines.length))
+  const note = edit.mode === 'insert' ? [div('ClaudeDiffNote', [textNode(getNotebookInsertNote(edit))])] : []
+  return div(`${className} ClaudeNotebookEditCall`, [
+    div('ClaudeToolHeader', [toolName, ...badge, ...summary, lineCount]),
+    ...note,
+    renderWritePreview(lines, getToggleToolName(block.id), expanded, 'Empty cell'),
+  ])
+}
+
+// A failed NotebookEdit shows its error instead of the cell that it could not
+// change, and input that is still streaming shows the generic card.
+const renderNotebookCard = (
+  block: Readonly<ToolBlock>,
+  className: string,
+  toolName: TreeNode,
+  status: ToolBlock['status'],
+  expandedTools: readonly string[],
+  cwd: string,
+): TreeNode | undefined => {
+  const edit = status === 'error' ? undefined : getNotebookEdit(block.input)
+  if (!edit) {
+    return undefined
+  }
+  return renderNotebookEditCard(block, className, toolName, status, cwd, edit, expandedTools.includes(block.id))
+}
+
+// The card of a tool that has its own renderer, or undefined to show the
+// generic card.
+const renderToolSpecificCard = (
   block: Readonly<ToolBlock>,
   className: string,
   toolName: TreeNode,
   summary: string,
   status: ToolBlock['status'],
   expandedTools: readonly string[],
+  cwd: string,
 ): TreeNode | undefined => {
   switch (block.name) {
+    case notebookEditToolName: {
+      return renderNotebookCard(block, className, toolName, status, expandedTools, cwd)
+    }
     case webFetchToolName: {
       return renderWebFetchCard(block, className, toolName, status, expandedTools)
     }
@@ -881,9 +950,9 @@ export const renderToolCall = (
       ]),
     ])
   }
-  const webCard = renderWebCard(block, className, toolName, summary, status, expandedTools)
-  if (webCard) {
-    return webCard
+  const toolCard = renderToolSpecificCard(block, className, toolName, summary, status, expandedTools, cwd)
+  if (toolCard) {
+    return toolCard
   }
   // A Bash call with a description shows its command below the header. A
   // Bash call has a button that copies its whole command.

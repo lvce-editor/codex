@@ -2104,6 +2104,15 @@ card does not show the buttons of the Bash cards of its subagent. */
   margin-left: auto;
 }
 
+/* A cell that a NotebookEdit deleted: "Edit notebook cell demo.ipynb:cell-1
+Removed". */
+.ClaudeNotebookCellRemoved {
+  color: var(--GitDecorationDeletedResourceForeground, #c74e39);
+  flex: 0 0 auto;
+  font-size: 12px;
+  margin-left: auto;
+}
+
 .ClaudeToolFetched {
   color: var(--ClaudeSecondaryForeground);
   flex: 0 0 auto;
