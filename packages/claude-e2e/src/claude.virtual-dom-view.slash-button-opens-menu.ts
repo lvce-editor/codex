@@ -21,7 +21,7 @@ export const test: Test = async ({ Command, expect, KeyBoard, Locator }) => {
   // was typed, and the prompt gets the focus.
   await clickButton(Command, 'toggleSlashMenu')
   await expect(menu).toBeVisible()
-  await expect(items).toHaveCount(24)
+  await expect(items).toHaveCount(25)
   await expect(selected).toHaveText('Attach file')
   await expect(input).toHaveValue('/')
   await expect(input).toBeFocused()
@@ -43,7 +43,7 @@ export const test: Test = async ({ Command, expect, KeyBoard, Locator }) => {
   await blurPrompt(Command)
   await clickButton(Command, 'toggleSlashMenu')
   await expect(menu).toBeVisible()
-  await expect(items).toHaveCount(24)
+  await expect(items).toHaveCount(25)
   await focusPrompt(Command)
   await KeyBoard.press('ArrowDown')
   await expect(selected).toHaveText('Mention file from this project')
