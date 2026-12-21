@@ -9,6 +9,7 @@ export const test: Test = async ({ Command, expect, KeyBoard, Locator }) => {
 
   const input = Locator('.ClaudeInput')
   const selected = Locator('.ClaudeSlashItemSelected .ClaudeSlashItemLabel')
+  const selectedEffortRow = Locator('.ClaudeSlashItemSelected .ClaudeModelEffortLabel')
   const modelMenu = Locator('.ClaudeModelMenu')
   const highlightedEffort = Locator('.ClaudeModelEffortStepSelected')
   const highlighted = Locator('.ClaudeModelItemSelected .ClaudeModelItemLabel')
@@ -29,7 +30,7 @@ export const test: Test = async ({ Command, expect, KeyBoard, Locator }) => {
   // Effort opens the same menu at the chosen effort level.
   await focusPrompt(Command)
   await setPrompt(Command, '/effort')
-  await expect(selected).toHaveText('Effort')
+  await expect(selectedEffortRow).toHaveText('Effort')
   await KeyBoard.press('Enter')
   await expect(modelMenu).toBeVisible()
   await expect(modelMenuWithActive('effort-default')).toBeVisible()

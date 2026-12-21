@@ -30,6 +30,7 @@ export const renderQuestionOption = (option: Readonly<QuestionOptionView>): Tree
     VirtualDomElements.Button,
     className,
     [
+      span('ClaudeQuestionOptionNumber', String(option.optionIndex + 1)),
       element(VirtualDomElements.Span, `ClaudeQuestionMark ${mark}`, []),
       div('ClaudeQuestionOptionText', [
         span('ClaudeQuestionOptionLabel', option.label),

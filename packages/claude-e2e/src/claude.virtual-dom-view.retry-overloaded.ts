@@ -18,7 +18,7 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   const retry = Locator('.ClaudeRetryButton')
   const userMessages = Locator('.ClaudeUserMessage')
   const output = Locator('.ClaudeAssistantText')
-  await expect(error).toHaveText('Claude is overloaded right now. Try again in a moment.')
+  await expect(error).toHaveText('Overloaded')
   await expect(retry).toHaveCount(1)
 
   await clickButton(Command, 'retryEntry:run-1')

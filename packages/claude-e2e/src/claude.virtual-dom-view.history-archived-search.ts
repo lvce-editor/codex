@@ -14,10 +14,12 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   const itemTitles = Locator('.ClaudeHistoryItemTitle')
   const archivedToggle = Locator('.ClaudeHistorySectionToggle')
   const firstItemTitle = itemTitles.nth(0)
+  const secondItemTitle = itemTitles.nth(1)
 
   await clickButton(Command, 'toggleHistory')
   await expect(archivedToggle).toHaveAttribute('aria-expanded', 'false')
-  await expect(historyItems).toHaveCount(1)
+  // The open chat, which is empty, and the recent session.
+  await expect(historyItems).toHaveCount(2)
 
   // A search finds the archived session, which is listed even while folded.
   await setHistoryFilter(Command, 'flaky')
@@ -27,7 +29,7 @@ export const test: Test = async ({ Command, expect, Locator }) => {
 
   // Clearing the search folds the group again.
   await setHistoryFilter(Command, '')
-  await expect(historyItems).toHaveCount(1)
-  await expect(firstItemTitle).toHaveText('Sum an array')
+  await expect(historyItems).toHaveCount(2)
+  await expect(secondItemTitle).toHaveText('Sum an array')
   await expect(archivedToggle).toHaveAttribute('aria-expanded', 'false')
 }

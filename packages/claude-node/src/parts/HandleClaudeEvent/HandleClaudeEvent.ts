@@ -1,6 +1,8 @@
 import type { StreamState } from '../StreamJsonParser/StreamJsonParser.ts'
 import { getString } from '../GetString/GetString.ts'
 import { handleAssistantMessage } from '../HandleAssistantMessage/HandleAssistantMessage.ts'
+import { handleCompactBoundary } from '../HandleCompactBoundary/HandleCompactBoundary.ts'
+import { handleCompactSummary } from '../HandleCompactSummary/HandleCompactSummary.ts'
 import { handleInitEvent } from '../HandleInitEvent/HandleInitEvent.ts'
 import { handleRateLimitEvent } from '../HandleRateLimitEvent/HandleRateLimitEvent.ts'
 import { handleResult } from '../HandleResult/HandleResult.ts'
@@ -43,14 +45,20 @@ export const handleClaudeEvent = (state: StreamState, event: unknown, now: numbe
       switch (getString(event, 'subtype')) {
         case 'compact_boundary':
           // A compacted conversation starts with an empty context again.
-          return { ...withSession, contextTokens: 0 }
+          return handleCompactBoundary({ ...withSession, contextTokens: 0 }, event)
         case 'init':
           return handleInitEvent(withSession, event)
         default:
           return handleTaskEvent(withSession, event, now)
       }
     case 'user':
-      return isRecord(event.message) ? handleUserMessage(withSession, event.message, now, event.tool_use_result) : withSession
+      if (!isRecord(event.message)) {
+        return withSession
+      }
+      // The summary of a compaction is a user message that the CLI wrote.
+      return event.isCompactSummary === true
+        ? handleCompactSummary(withSession, event.message)
+        : handleUserMessage(withSession, event.message, now, event.tool_use_result)
     default:
       return withSession
   }

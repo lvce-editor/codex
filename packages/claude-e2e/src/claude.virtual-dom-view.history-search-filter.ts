@@ -10,9 +10,11 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   const searchInput = Locator('.ClaudeHistorySearch')
   const historyItems = Locator('.ClaudeHistoryItem')
   const firstTitle = Locator('.ClaudeHistoryItemTitle').nth(0)
+  const secondTitle = Locator('.ClaudeHistoryItemTitle').nth(1)
 
   await clickButton(Command, 'toggleHistory')
-  await expect(historyItems).toHaveCount(3)
+  // The open chat, which is empty, is listed first with the three sessions.
+  await expect(historyItems).toHaveCount(4)
   await expect(searchInput).toHaveValue('')
 
   // The filter matches titles regardless of case.
@@ -23,7 +25,8 @@ export const test: Test = async ({ Command, expect, Locator }) => {
 
   // Clearing the text shows every session again.
   await setHistoryFilter(Command, '')
-  await expect(historyItems).toHaveCount(3)
-  await expect(firstTitle).toHaveText('Fix flaky login')
+  await expect(historyItems).toHaveCount(4)
+  await expect(firstTitle).toHaveText('Untitled')
+  await expect(secondTitle).toHaveText('Fix flaky login')
   await expect(history).toBeVisible()
 }

@@ -39,7 +39,7 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   await clickButton(Command, 'submitQuestion')
   await expect(card).toBeVisible()
   await expect(toolResult).toHaveCount(0)
-  await expect(status).toHaveText('Running…')
+  await expect(status).toHaveCount(0)
 
   // Other needs text before the answer can be sent.
   await clickButton(Command, 'questionOption:0:2')

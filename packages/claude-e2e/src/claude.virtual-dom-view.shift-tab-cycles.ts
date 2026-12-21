@@ -1,6 +1,6 @@
 import type { Test } from '@lvce-editor/test-with-playwright'
 // eslint-disable-next-line e2e/no-imports
-import { clickButton, useMockDataAndShowClaude } from './_claude.virtual-dom-view.shared.ts'
+import { clickButton, focusPrompt, useMockDataAndShowClaude } from './_claude.virtual-dom-view.shared.ts'
 
 export const name = 'claude.virtual-dom-view.shift-tab-cycles'
 
@@ -21,6 +21,9 @@ export const test: Test = async ({ ColorTheme, Command, expect, KeyBoard, Locato
     // A new chat focuses the prompt.
     await Command.executeExtensionCommand('claude.newChat')
     await expect(input).toBeFocused()
+    // The view learns about the focus a moment after the DOM does, so the
+    // prompt is focused explicitly as in shift-tab-running.
+    await focusPrompt(Command)
 
     // Like the Claude Code VS Code extension, Shift+Tab in the prompt switches
     // to the next mode, the button takes the accent of the mode and the

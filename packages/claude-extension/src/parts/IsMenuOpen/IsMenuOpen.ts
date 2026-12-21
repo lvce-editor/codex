@@ -7,4 +7,9 @@ and add menus, the message actions menu or the / menu. Each of them is closed
 by Escape and by a click outside of it.
 */
 export const isMenuOpen = (state: Readonly<ClaudeViewState>): boolean =>
-  state.addMenu.visible || state.modelMenu.visible || state.permissionMenu.visible || Boolean(state.messageMenu.entryId) || isSlashMenuOpen(state)
+  state.addMenu.visible ||
+  state.modelMenu.visible ||
+  state.outputStyleMenu.visible ||
+  state.permissionMenu.visible ||
+  Boolean(state.messageMenu.entryId) ||
+  isSlashMenuOpen(state)
