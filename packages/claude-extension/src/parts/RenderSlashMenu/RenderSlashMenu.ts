@@ -4,7 +4,7 @@ import { div } from '../Div/Div.ts'
 import { getSlashMenuItems } from '../GetSlashMenuItems/GetSlashMenuItems.ts'
 import { getSlashSelectedIndex } from '../GetSlashSelectedIndex/GetSlashSelectedIndex.ts'
 import { isSlashMenuOpen } from '../IsSlashMenuOpen/IsSlashMenuOpen.ts'
-import { renderSlashItem } from '../RenderSlashItem/RenderSlashItem.ts'
+import { renderSlashMenuItem } from '../RenderSlashMenuItem/RenderSlashMenuItem.ts'
 import { slashMenuTitle, slashNoMatchText } from '../SlashCommands/SlashCommands.ts'
 import { span } from '../Span/Span.ts'
 
@@ -42,7 +42,7 @@ export const renderSlashMenu = (state: Readonly<ClaudeViewState>): TreeNode[] =>
     div(
       'ClaudeSlashMenu',
       items.flatMap((item, index) => {
-        const rendered = renderSlashItem(item, index === selectedIndex)
+        const rendered = renderSlashMenuItem(state, item, index === selectedIndex)
         return index === 0 || items[index - 1].section !== item.section ? [...renderSectionStart(item.section, index === 0), rendered] : [rendered]
       }),
       {
