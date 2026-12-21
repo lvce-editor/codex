@@ -10,7 +10,8 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   const emptyHistory = Locator('.ClaudeHistoryEmpty')
 
   await clickButton(Command, 'toggleHistory')
-  await expect(historyItems).toHaveCount(3)
+  // The open chat, which is empty, is listed first with the three sessions.
+  await expect(historyItems).toHaveCount(4)
 
   await setHistoryFilter(Command, 'zzz')
   await expect(historyItems).toHaveCount(0)
@@ -19,5 +20,5 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   // The text of an empty history is kept when the filter is cleared.
   await setHistoryFilter(Command, '')
   await expect(emptyHistory).toHaveCount(0)
-  await expect(historyItems).toHaveCount(3)
+  await expect(historyItems).toHaveCount(4)
 }

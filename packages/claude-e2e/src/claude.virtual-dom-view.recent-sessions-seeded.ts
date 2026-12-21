@@ -5,7 +5,7 @@ import { clickButton, savedSession, useMockDataAndShowClaude } from './_claude.v
 export const name = 'claude.virtual-dom-view.recent-sessions-seeded'
 
 // With six saved sessions, the empty state lists only the three newest, newest
-// first, while the session history still lists all six.
+// first, while the session history still lists all six after the open chat.
 export const test: Test = async ({ Command, expect, Locator }) => {
   await useMockDataAndShowClaude(Command, {
     sessions: [
@@ -27,6 +27,8 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   const secondTime = times.nth(1)
   const thirdTime = times.nth(2)
   const historyItems = Locator('.ClaudeHistoryItem')
+  const firstHistoryItem = historyItems.nth(0)
+  const lastHistoryTitle = Locator('.ClaudeHistoryItemTitle').nth(6)
 
   await expect(items).toHaveCount(3)
   await expect(firstTitle).toHaveText('Session one')
@@ -37,5 +39,8 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   await expect(thirdTime).toHaveText('15m')
 
   await clickButton(Command, 'toggleHistory')
-  await expect(historyItems).toHaveCount(6)
+  // The open chat, which has no prompt yet, is listed first.
+  await expect(historyItems).toHaveCount(7)
+  await expect(firstHistoryItem).toHaveAttribute('aria-current', 'true')
+  await expect(lastHistoryTitle).toHaveText('Session six')
 }

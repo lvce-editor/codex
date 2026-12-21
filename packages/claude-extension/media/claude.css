@@ -309,6 +309,10 @@ top and bottom edges. */
   white-space: nowrap;
 }
 
+.ClaudeHistoryItemMatch {
+  font-weight: 600;
+}
+
 .ClaudeHistoryItemBookmarked .ClaudeHistoryItemTitle::before {
   background: var(--ClaudeAccent, #c6613f);
   clip-path: path('M0 0H7V9L3.5 6.6L0 9Z');
@@ -3662,6 +3666,44 @@ chosen mode has the check mark. */
 
 .ClaudeIconButton:hover {
   filter: brightness(1.1);
+}
+
+/* The tooltip of a composer button, like the Claude Code VS Code extension. The
+focused button shows it (ClaudeComposerTooltipShown), and so does a hovered
+button unless a menu is open or Escape hid the tooltip. The text is in the
+data-tooltip attribute, so the text of the button does not change. */
+.ClaudeComposerFooter button {
+  position: relative;
+}
+
+.ClaudeComposerTooltip {
+  display: none;
+  pointer-events: none;
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10;
+}
+
+.ClaudeComposerTooltip::before {
+  background: var(--EditorHoverWidgetBackground, #252526);
+  border: 1px solid var(--EditorHoverWidgetBorder, #454545);
+  border-radius: 4px;
+  color: var(--EditorHoverWidgetForeground, #cccccc);
+  content: attr(data-tooltip);
+  display: block;
+  font-size: 12px;
+  max-width: 240px;
+  padding: 3px 8px;
+  text-align: center;
+  white-space: normal;
+  width: max-content;
+}
+
+.ClaudeComposerTooltipShown,
+.ClaudeComposerFooter:not(.ClaudeComposerFooterTooltipsHidden) button:hover > .ClaudeComposerTooltip {
+  display: block;
 }
 
 /* Send without text, like the Claude Code VS Code extension. */
