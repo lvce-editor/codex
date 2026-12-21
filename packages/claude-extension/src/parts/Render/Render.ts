@@ -8,6 +8,7 @@ import type {
   ClaudeEntry,
   CliCommand,
   OutputBlock,
+  PlanRow,
   RateLimitInfo,
   RunStatus,
   SignInState,
@@ -72,6 +73,7 @@ import { getPermissionLabel } from '../GetPermissionLabel/GetPermissionLabel.ts'
 import { getPermissionMenuItems } from '../GetPermissionMenuItems/GetPermissionMenuItems.ts'
 import { getPermissionMenuSelectedIndex } from '../GetPermissionMenuSelectedIndex/GetPermissionMenuSelectedIndex.ts'
 import { getPinnedTodoList } from '../GetPinnedTodoList/GetPinnedTodoList.ts'
+import { exitPlanModeToolName } from '../GetPlanRows/GetPlanRows.ts'
 import { getPromptCacheStatus } from '../GetPromptCacheStatus/GetPromptCacheStatus.ts'
 import { getReadResultSummary } from '../GetReadResultSummary/GetReadResultSummary.ts'
 import { getRecentSessions } from '../GetRecentSessions/GetRecentSessions.ts'
@@ -99,6 +101,7 @@ import { getVisibleBlocks } from '../HiddenTools/HiddenTools.ts'
 import { type CodeHighlighter, noHighlighter } from '../HighlightedCode/HighlightedCode.ts'
 import { iconButton } from '../IconButton/IconButton.ts'
 import { isCurrentPrompt } from '../IsCurrentPrompt/IsCurrentPrompt.ts'
+import { isPlanFilePath } from '../IsPlanFilePath/IsPlanFilePath.ts'
 import { isPromptBlank } from '../IsPromptBlank/IsPromptBlank.ts'
 import { isSafeLinkUrl } from '../IsSafeLinkUrl/IsSafeLinkUrl.ts'
 import { mergeThinkingBlocks } from '../MergeThinkingBlocks/MergeThinkingBlocks.ts'
@@ -132,7 +135,7 @@ import { renderPermissionIcon } from '../RenderPermissionIcon/RenderPermissionIc
 import { renderPermissionItem } from '../RenderPermissionItem/RenderPermissionItem.ts'
 import { renderPermissionMenuHint } from '../RenderPermissionMenuHint/RenderPermissionMenuHint.ts'
 import { renderPinnedTodoList } from '../RenderPinnedTodoList/RenderPinnedTodoList.ts'
-import { renderPlan } from '../RenderPlan/RenderPlan.ts'
+import { planLabel, renderPlan } from '../RenderPlan/RenderPlan.ts'
 import { renderPromptMentions } from '../RenderPromptMentions/RenderPromptMentions.ts'
 import { renderQuestion } from '../RenderQuestion/RenderQuestion.ts'
 import { renderResponseBookmarks } from '../RenderResponseBookmarks/RenderResponseBookmarks.ts'
@@ -152,6 +155,7 @@ import { shouldShowJumpToLatest, shouldShowJumpToLatestDot } from '../ShouldShow
 import { span } from '../Span/Span.ts'
 import { textNode } from '../TextNode/TextNode.ts'
 import { truncate } from '../Truncate/Truncate.ts'
+import { withPlanRows } from '../WithPlanRows/WithPlanRows.ts'
 
 export interface ClaudeViewState {
   account: AccountStatus | null
@@ -733,6 +737,99 @@ const renderWebCard = (
   }
 }
 
+export const planWriteSummary = 'plan'
+
+const renderChevron = (expanded: boolean): TreeNode =>
+  element(VirtualDomElements.Span, expanded ? 'ClaudeAgentChevron ClaudeAgentChevronExpanded' : 'ClaudeAgentChevron', [])
+
+const renderPlanWriteToggle = (block: Readonly<ToolBlock>, lineCount: number, expanded: boolean): TreeNode => {
+  const label = `${expanded ? 'Hide' : 'Show'} the plan`
+  const count = span('ClaudeToolLinesAdded', `+${lineCount}`)
+  return element(VirtualDomElements.Button, 'ClaudePlanWriteToggle', [count, renderChevron(expanded)], {
+    ariaExpanded: expanded,
+    ariaLabel: label,
+    name: getToggleToolName(block.id),
+    onClick: 'handleClick',
+    title: label,
+  })
+}
+
+// A link that opens the file of a tool call, such as the plan file.
+const renderOpenLink = (name: string, className: string, text: string, label: string, title: string): TreeNode =>
+  element(VirtualDomElements.Button, className, [textNode(text)], {
+    ariaLabel: label,
+    name,
+    onClick: 'handleClick',
+    title,
+  })
+
+/**
+A Write call with the written content as added lines. A Write of the plan file
+in plan mode is collapsed like the Claude Code VS Code extension shows it:
+"Write plan +7" with a chevron that expands the content, since the plan follows
+in the "Claude's plan" row of the ExitPlanMode call. The word plan opens the
+plan file.
+*/
+const renderWriteCard = (
+  block: Readonly<ToolBlock>,
+  className: string,
+  toolName: TreeNode,
+  status: ToolBlock['status'],
+  summary: string,
+  lines: readonly string[],
+  expanded: boolean,
+): TreeNode => {
+  const path = getToolFileTarget(block.name, block.input)?.path ?? ''
+  if (!isPlanFilePath(path)) {
+    return div(`${className} ClaudeWriteCall`, [
+      div('ClaudeToolHeader', [
+        toolName,
+        ...renderToolBadge(block, status),
+        ...renderToolSummary(block, summary),
+        span('ClaudeToolLinesAdded', `+${lines.length}`),
+      ]),
+      renderWritePreview(lines, getToggleToolName(block.id), expanded),
+    ])
+  }
+  const link = renderOpenLink(getToolFileLinkName(block.id), 'ClaudeToolSummary ClaudeToolFileLink', planWriteSummary, 'Open the plan', path)
+  const header = div('ClaudeToolHeader', [toolName, ...renderToolBadge(block, status), link, renderPlanWriteToggle(block, lines.length, expanded)])
+  const preview = expanded ? [renderWritePreview(lines, getToggleToolName(block.id), true)] : []
+  return div(`${className} ClaudeWriteCall ClaudePlanWriteCall`, [header, ...preview])
+}
+
+// The title of a "Claude's plan" row. With a plan file, it opens the file.
+const renderPlanRowTitle = (id: string, row: Readonly<PlanRow> | undefined): TreeNode[] => {
+  if (!row?.title) {
+    return []
+  }
+  if (!row.path) {
+    return [span('ClaudeToolSummary ClaudePlanRowTitle', row.title)]
+  }
+  return [
+    renderOpenLink(getToolFileLinkName(id), 'ClaudeToolSummary ClaudeToolFileLink ClaudePlanRowTitle', row.title, `Open ${planLabel}`, row.path),
+  ]
+}
+
+/**
+The ExitPlanMode call as a "Claude's plan" row with the title of the plan, like
+the Claude Code VS Code extension. A click on the title opens the plan file.
+The result, such as that the user approved the plan or wants to keep planning,
+follows below.
+*/
+const renderPlanRow = (
+  block: Readonly<ToolBlock>,
+  status: ToolBlock['status'],
+  expandedTools: readonly string[],
+  pendingToolIds: readonly string[],
+): TreeNode => {
+  const name = element(VirtualDomElements.Strong, 'ClaudeToolName', [textNode(planLabel)])
+  const header = div('ClaudeToolHeader', [name, ...renderToolBadge(block, status), ...renderPlanRowTitle(block.id, block.planRow)])
+  return div(`ClaudeTimelineItem ClaudeToolCall ClaudeToolCall${status} ${getToolDotClass(block, status, pendingToolIds)} ClaudePlanRow`, [
+    header,
+    ...renderToolResultOf(block, expandedTools),
+  ])
+}
+
 export const renderToolCall = (
   block: Readonly<ToolBlock>,
   entryStatus: RunStatus,
@@ -761,16 +858,7 @@ export const renderToolCall = (
   // A failed Write shows its error instead of the content it could not write.
   const writeContent = status === 'error' ? undefined : getWriteContent(block)
   if (writeContent !== undefined) {
-    const lines = getContentLines(writeContent)
-    return div(`${className} ClaudeWriteCall`, [
-      div('ClaudeToolHeader', [
-        toolName,
-        ...renderToolBadge(block, status),
-        ...renderToolSummary(block, summary),
-        span('ClaudeToolLinesAdded', `+${lines.length}`),
-      ]),
-      renderWritePreview(lines, getToggleToolName(block.id), expandedTools.includes(block.id)),
-    ])
+    return renderWriteCard(block, className, toolName, status, summary, getContentLines(writeContent), expandedTools.includes(block.id))
   }
   // A successful Read shows how many lines it read, not the file content. A
   // failed Read keeps its error text below.
@@ -904,6 +992,9 @@ export const renderBlock = (
   pendingToolIds: readonly string[] = [],
   footnoteIds: BlockFootnoteIds = noFootnoteIds,
 ): TreeNode => {
+  if (block.type === 'tool' && block.name === exitPlanModeToolName) {
+    return renderPlanRow(block, getToolStatus(block, entryStatus), expandedTools, pendingToolIds)
+  }
   if (block.type === 'tool') {
     return renderToolCall(block, entryStatus, expandedTools, cwd, pendingToolIds)
   }
@@ -1083,9 +1174,13 @@ export const renderEntries = (
   const start = getFirstShownEntry(state.entries.length, state.firstShownEntry)
   const shown = state.entries.slice(start)
   const dateLabels = state.settings.showMessageTimestamps ? getDateSeparatorLabels(shown) : []
+  // The "Claude's plan" rows are found once for all turns, since a plan can come
+  // from an earlier turn.
+  const entries = withPlanRows(state.entries, state.plan?.pending)
+  const shownState = entries === state.entries ? state : { ...state, entries }
   const rendered = shown.flatMap((_entry, offset) => {
     const label = dateLabels[offset]
-    const entry = renderEntry(state, start + offset, now, highlighter)
+    const entry = renderEntry(shownState, start + offset, now, highlighter)
     return label ? [renderDateSeparator(label), entry] : [entry]
   })
   return start > 0 ? [renderShowOlderMessages(), ...rendered] : rendered

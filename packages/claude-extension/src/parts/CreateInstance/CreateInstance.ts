@@ -110,6 +110,7 @@ import { getPermissionCliValue } from '../GetPermissionCliValue/GetPermissionCli
 import { getPermissionEditPosition } from '../GetPermissionEditPosition/GetPermissionEditPosition.ts'
 import { getPermissionKeyContext, permissionOpenContextKey } from '../GetPermissionKeyContext/GetPermissionKeyContext.ts'
 import { getPlanKeyContext, planOpenContextKey } from '../GetPlanKeyContext/GetPlanKeyContext.ts'
+import { getPlanRows } from '../GetPlanRows/GetPlanRows.ts'
 import { getPluginsMessage } from '../GetPluginsMessage/GetPluginsMessage.ts'
 import { getPromptCacheExpiresAt } from '../GetPromptCacheExpiresAt/GetPromptCacheExpiresAt.ts'
 import { getPromptCacheRefreshDelay } from '../GetPromptCacheRefreshDelay/GetPromptCacheRefreshDelay.ts'
@@ -146,6 +147,7 @@ import { insertSlashCommand } from '../InsertSlashCommand/InsertSlashCommand.ts'
 import { isAddMenuItemId } from '../IsAddMenuItemId/IsAddMenuItemId.ts'
 import { isMentionMenuOpen } from '../IsMentionMenuOpen/IsMentionMenuOpen.ts'
 import { isMessageActionEnabled } from '../IsMessageActionEnabled/IsMessageActionEnabled.ts'
+import { isPlanFilePath } from '../IsPlanFilePath/IsPlanFilePath.ts'
 import { isPromptBlank } from '../IsPromptBlank/IsPromptBlank.ts'
 import { isSafeLinkUrl } from '../IsSafeLinkUrl/IsSafeLinkUrl.ts'
 import { isScrolledToBottom } from '../IsScrolledToBottom/IsScrolledToBottom.ts'
@@ -175,6 +177,7 @@ import { needsCommandArgument } from '../NeedsCommandArgument/NeedsCommandArgume
 import { idleSignIn, providerDocsUrl, signInRequiredMessage, upgradeUrl, usageUrl } from '../Notices/Notices.ts'
 import { getFirstShownEntry, getInitialFirstShownEntry, getOlderFirstShownEntry, showOlderMessagesName } from '../OlderMessages/OlderMessages.ts'
 import { openFileReference } from '../OpenFileReference/OpenFileReference.ts'
+import { openPlanFile } from '../OpenPlanFile/OpenPlanFile.ts'
 import { openToolFile } from '../OpenToolFile/OpenToolFile.ts'
 import { getOpenWebPageErrorMessage } from '../OpenWebPage/OpenWebPage.ts'
 import {
@@ -3800,16 +3803,19 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       }
       requestRerender()
     },
-    // Opens the file of a Read, Edit, MultiEdit or Write card. A missing file
+    // Opens the file of a Read, Edit, MultiEdit or Write card, or the plan
+    // file of the "Claude's plan" row of an ExitPlanMode call. A missing file
     // is shown as an error in the view.
     async openToolCallFile(blockId: string): Promise<void> {
       const block = state.entries.flatMap((entry) => entry.blocks).find((item): item is ToolBlock => item.type === 'tool' && item.id === blockId)
       const target = block ? getToolFileTarget(block.name, block.input) : undefined
-      if (!target) {
+      const planPath = block ? getPlanRows(state.entries, state.plan?.pending)[block.id]?.path : undefined
+      if (!target && !planPath) {
         return
       }
       try {
-        const problem = await openToolFile(target)
+        // A plan file is in the home folder, outside of the workspace.
+        const problem = target && !isPlanFilePath(target.path) ? await openToolFile(target) : await openPlanFile(target?.path || planPath || '')
         if (problem) {
           showError(new Error(problem))
         }
