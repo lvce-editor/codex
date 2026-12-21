@@ -8,8 +8,8 @@ import { div } from '../Div/Div.ts'
 import { element } from '../Element/Element.ts'
 import { getHookGroups } from '../GetHookGroups/GetHookGroups.ts'
 import { hooksDialogTitle, hooksDocsLabel, hooksEmptyText, hooksEmptyTitle } from '../HooksDialog/HooksDialog.ts'
-import { iconButton } from '../IconButton/IconButton.ts'
 import { paragraph } from '../Paragraph/Paragraph.ts'
+import { renderClosedDialog, renderDialog, type DialogOptions } from '../RenderDialog/RenderDialog.ts'
 import { span } from '../Span/Span.ts'
 import { textNode } from '../TextNode/TextNode.ts'
 
@@ -59,37 +59,29 @@ export const renderHooksContent = (dialog: Readonly<HooksDialogState>): TreeNode
   return [...groups.map(renderHookGroup), ...updating]
 }
 
-export const renderHooksDialogHeader = (): TreeNode => {
-  const title = element(VirtualDomElements.H2, 'ClaudeHooksDialogTitle', [textNode(hooksDialogTitle)])
-  return div('ClaudeHooksDialogHeader', [title, iconButton('closeHooksDialog', 'Close', 'ClaudeHooksDialogClose')])
+const hooksDialogOptions: DialogOptions = {
+  classNames: {
+    close: 'ClaudeHooksDialogClose',
+    dialog: 'ClaudeHooksDialog',
+    header: 'ClaudeHooksDialogHeader',
+    title: 'ClaudeHooksDialogTitle',
+  },
+  closeName: 'closeHooksDialog',
+  title: hooksDialogTitle,
 }
 
 /**
 The Hooks dialog of the /hooks command, over the chat like the dialog of the
 Claude Code VS Code extension: the hooks of the settings of the Claude CLI,
 grouped by event, or an empty state.
-
-Like the Account & Usage panel, the overlay element always exists, hidden
-while the dialog is closed, so that opening it does not shift the nodes of
-the view.
+See RenderDialog.
 */
 export const renderHooksDialog = (dialog: Readonly<HooksDialogState>): TreeNode => {
   if (!dialog.visible) {
-    return div('ClaudeHooksOverlay ClaudeHooksOverlayHidden', [])
+    return renderClosedDialog()
   }
-  const dialogNode = div(
-    'ClaudeHooksDialog',
-    [
-      renderHooksDialogHeader(),
-      div('ClaudeHooksDialogBody', renderHooksContent(dialog)),
-      div('ClaudeHooksDialogFooter', [button('openHooksDocs', hooksDocsLabel, 'ClaudeHooksLink')]),
-    ],
-    {
-      ariaLabel: hooksDialogTitle,
-      ariaModal: true,
-      role: 'dialog',
-      tabIndex: 0,
-    },
-  )
-  return div('ClaudeHooksOverlay', [dialogNode])
+  return renderDialog(hooksDialogOptions, [
+    div('ClaudeHooksDialogBody', renderHooksContent(dialog)),
+    div('ClaudeHooksDialogFooter', [button('openHooksDocs', hooksDocsLabel, 'ClaudeHooksLink')]),
+  ])
 }

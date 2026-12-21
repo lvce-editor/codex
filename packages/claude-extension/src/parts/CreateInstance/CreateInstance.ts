@@ -50,6 +50,7 @@ import {
   copiedExportMessage,
   exportDialogContextKey,
   exportDialogSelector,
+  exportDoneName,
   exportNoFolderMessage,
   getSavedExportMessage,
   openExportDialog as createExportDialog,
@@ -58,6 +59,7 @@ import {
 import {
   canSendFeedback,
   closedFeedbackDialog,
+  feedbackCancelName,
   feedbackDialogContextKey,
   feedbackDialogFieldName,
   feedbackInputSelector,
@@ -76,6 +78,7 @@ import { getClaudeSettings } from '../GetClaudeSettings/GetClaudeSettings.ts'
 import { getCliResolvedModels } from '../GetCliResolvedModels/GetCliResolvedModels.ts'
 import { codeBlockCopyPrefix } from '../GetCodeBlockCopyName/GetCodeBlockCopyName.ts'
 import { getCodeBlockCopyText } from '../GetCodeBlockCopyText/GetCodeBlockCopyText.ts'
+import { getDialogKeyContext } from '../GetDialogKeyContext/GetDialogKeyContext.ts'
 import { getEntryErrorCopyText } from '../GetEntryErrorCopyText/GetEntryErrorCopyText.ts'
 import { getErrorMessage } from '../GetErrorMessage/GetErrorMessage.ts'
 import { getExecutable } from '../GetExecutable/GetExecutable.ts'
@@ -101,6 +104,7 @@ import { getModelChoice } from '../GetModelChoice/GetModelChoice.ts'
 import { getModelMenuItems } from '../GetModelMenuItems/GetModelMenuItems.ts'
 import { getModelRunOptions } from '../GetModelRunOptions/GetModelRunOptions.ts'
 import { getNextEffort } from '../GetNextEffort/GetNextEffort.ts'
+import { getNextFocusName } from '../GetNextFocusName/GetNextFocusName.ts'
 import { getOutputStyleMenuItems } from '../GetOutputStyleMenuItems/GetOutputStyleMenuItems.ts'
 import { getPermissionCliValue } from '../GetPermissionCliValue/GetPermissionCliValue.ts'
 import { getPermissionEditPosition } from '../GetPermissionEditPosition/GetPermissionEditPosition.ts'
@@ -216,6 +220,8 @@ import { recallPromptHistoryUp, type RecalledPrompt } from '../RecallPromptHisto
 import { removeAttachment } from '../RemoveAttachment/RemoveAttachment.ts'
 import { removeChat } from '../RemoveChat/RemoveChat.ts'
 import { getCurrentChat, isBusy, isMessageActionBusy, render, type ClaudeViewState } from '../Render/Render.ts'
+import { getDialogControlSelector } from '../RenderDialog/RenderDialog.ts'
+import { getDialogFocusableNames } from '../RenderDialogs/RenderDialogs.ts'
 import { copyErrorPrefix } from '../RenderErrorCopyButton/RenderErrorCopyButton.ts'
 import { toggleArchivedSessionsName } from '../RenderHistorySection/RenderHistorySection.ts'
 import { closeMenusName } from '../RenderMenuBackdrop/RenderMenuBackdrop.ts'
@@ -324,6 +330,8 @@ export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
   readonly logout: () => Promise<void>
   readonly mentionFile: () => Promise<void>
   readonly moveAddMenuSelection: (delta: number) => void
+  // Tab and Shift+Tab in a dialog over the chat, which keep the focus in it.
+  readonly moveDialogFocus: (delta: number) => void
   readonly moveHistorySelection: (delta: number) => void
   readonly moveMentionSelection: (delta: number) => void
   readonly moveMessageMenuSelection: (delta: number) => void
@@ -720,6 +728,16 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
   // focuses. Its focus event scrolls its turn to the top, see
   // handlePromptFocus; other focus events of prompts, such as a click, do not.
   let promptFocusId = ''
+  // The name of the control that has the focus, as its focus and blur events
+  // report it, so that Tab in a dialog knows where the focus is.
+  let focusedName = ''
+  const trackFocus = (type: string, name: string): void => {
+    if (type === 'focus') {
+      focusedName = name
+    } else if (name === focusedName && type === 'blur') {
+      focusedName = ''
+    }
+  }
   const requestFocus = (selector: string): void => {
     focusRequest = requestFocusFor(focusRequest, selector)
   }
@@ -2905,9 +2923,11 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
   // composer, by name.
   const buttonClickHandlers = new Map<string, () => Promise<void> | void>([
     ['closeExportDialog', (): void => instance.closeExportDialog()],
+    [exportDoneName, (): void => instance.closeExportDialog()],
     ['copyExport', copyExport],
     ['saveExport', saveExport],
     ['closeFeedbackDialog', (): void => instance.closeFeedbackDialog()],
+    [feedbackCancelName, (): void => instance.closeFeedbackDialog()],
     ['sendFeedback', sendFeedback],
     ['toggleSlashMenu', (): void => instance.toggleSlashMenu()],
     [toggleQuestionCollapsedName, (): void => instance.toggleQuestionCollapsed()],
@@ -3273,6 +3293,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         [slashMenuContextKey]: isSlashMenuOpen(state) && state.composerFocused,
         [slashMenuEffortContextKey]: isSlashEffortSelected(state) && state.composerFocused,
         [usagePanelContextKey]: state.usagePanel.visible,
+        ...getDialogKeyContext(state),
         ...getHistoryKeyContext(state),
         ...getSettingsKeyContext(state),
         ...getPermissionModeCycleKeyContext(state),
@@ -3311,6 +3332,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       activeInstances.delete(instance)
       activeInstances.add(instance)
       const name = event.name || ''
+      trackFocus(event.type, name)
       const fieldHandler = fieldEventHandlers.get(name)
       if (fieldHandler) {
         fieldHandler(event)
@@ -3519,6 +3541,19 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         ...state.addMenu,
         selectedIndex: moveAddMenuSelection(state.addMenu.selectedIndex, delta),
       }
+      requestRerender()
+    },
+    // Like the dialogs of the Claude Code VS Code extension, Tab after the last
+    // control of a dialog focuses its first control, and Shift+Tab before the
+    // first one its last control, so the focus stays in the dialog.
+    moveDialogFocus(delta: number): void {
+      const name = getNextFocusName(getDialogFocusableNames(state), focusedName, delta)
+      if (!name) {
+        return
+      }
+      // The next Tab can come before the focus event of this one.
+      focusedName = name
+      requestFocus(getDialogControlSelector(name))
       requestRerender()
     },
     moveHistorySelection(delta: number): void {
