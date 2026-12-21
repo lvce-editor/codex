@@ -76,6 +76,18 @@ test('shows the Ultracode switch with its state on the Ultracode row', () => {
   expect(findByClass(on!, 'ClaudeModelSwitchOn')).toHaveLength(1)
 })
 
+test('shows the Thinking switch, on by default, on the Thinking row', () => {
+  const on = findById(withPrompt('/'), 'ClaudeSlashItem-thinking')
+  expect(on!.node.ariaChecked).toBe(true)
+  expect(findByClass(on!, 'ClaudeSlashItemLabel').map(getText)).toEqual(['Thinking'])
+  expect(findByClass(on!, 'ClaudeModelSwitchOn')).toHaveLength(1)
+
+  const off = findById(withPrompt('/', { selectedThinking: false }), 'ClaudeSlashItem-thinking')
+  expect(off!.node.ariaChecked).toBe(false)
+  expect(findByClass(off!, 'ClaudeModelSwitch')).toHaveLength(1)
+  expect(findByClass(off!, 'ClaudeModelSwitchOn')).toHaveLength(0)
+})
+
 test('knows when the Effort row of the / menu is highlighted', () => {
   expect(isSlashEffortSelected(withPrompt('/effort'))).toBe(true)
   expect(isSlashEffortSelected(withPrompt('/switch'))).toBe(false)

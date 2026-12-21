@@ -29,6 +29,7 @@ export type SlashCommandId =
   | 'resumeSession'
   | 'rewind'
   | 'switchModel'
+  | 'thinking'
   | 'ultracode'
 
 export interface SlashCommand {
@@ -148,6 +149,14 @@ export const slashCommands: readonly SlashCommand[] = [
     description: 'How hard it thinks',
     id: 'effort',
     label: 'Effort',
+    section: 'Model',
+  },
+  // Like in the Claude Code VS Code extension, the row shows whether extended
+  // thinking is on, and choosing it toggles the switch.
+  {
+    description: 'Toggle extended thinking mode',
+    id: 'thinking',
+    label: 'Thinking',
     section: 'Model',
   },
   // Like in the Claude Code VS Code extension, the row shows the Ultracode

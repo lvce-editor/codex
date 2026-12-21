@@ -12,9 +12,12 @@ import { span } from '../Span/Span.ts'
 export const renderPermissionItem = (item: Readonly<PermissionMenuItem>, selected: boolean): TreeNode =>
   element(
     VirtualDomElements.Button,
-    ['ClaudePermissionItem', ...(selected ? ['ClaudePermissionItemSelected'] : []), ...(item.checked ? ['ClaudePermissionItemChecked'] : [])].join(
-      ' ',
-    ),
+    [
+      'ClaudeMenuItem',
+      'ClaudePermissionItem',
+      ...(selected ? ['ClaudeMenuItemSelected', 'ClaudePermissionItemSelected'] : []),
+      ...(item.checked ? ['ClaudePermissionItemChecked'] : []),
+    ].join(' '),
     [
       renderPermissionIcon(item.id),
       div('ClaudePermissionText', [span('ClaudePermissionItemLabel', item.label), span('ClaudePermissionItemDescription', item.description)]),

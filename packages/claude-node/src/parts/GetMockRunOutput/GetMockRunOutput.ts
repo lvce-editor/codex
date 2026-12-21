@@ -94,6 +94,15 @@ const getOutputStyleChunks = (args: readonly string[]): readonly string[] => {
 }
 
 /**
+A run with a `--thinking` option names its mode, so that the e2e tests can see
+whether the next request turns thinking off.
+*/
+const getThinkingChunks = (args: readonly string[]): readonly string[] => {
+  const thinking = getArgument(args, '--thinking')
+  return thinking ? [`Thinking: ${thinking}. `] : []
+}
+
+/**
 Returns what the mock CLI writes for a prompt. Without turn information, the
 prompt is the first one of its process.
 */
@@ -111,7 +120,13 @@ export const getMockRunOutput = (
   // a retry of a failed prompt can succeed.
   const events = data.promptEvents?.[turn.promptNumber - 1] ?? data.events
   const promptLabel = getPromptLabel(cliArgs, turn)
-  const chunks = data.chunks || [...getOutputStyleChunks(cliArgs), ...(promptLabel ? [promptLabel] : []), 'Mock Claude received: ', prompt]
+  const chunks = data.chunks || [
+    ...getOutputStyleChunks(cliArgs),
+    ...getThinkingChunks(cliArgs),
+    ...(promptLabel ? [promptLabel] : []),
+    'Mock Claude received: ',
+    prompt,
+  ]
   const delayMs = data.delayMs ?? 0
   // A run whose prompt contains failingPrompt exits with an error, like a CLI
   // that fails, while the other runs still succeed.
