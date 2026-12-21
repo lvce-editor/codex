@@ -423,6 +423,10 @@ export interface CommandList {
   readonly error: string
   // The models that the CLI can run, or an empty list when it did not report any.
   readonly models: readonly CliModel[]
+  // The output style that the CLI uses by default, such as "default", or an empty string.
+  readonly outputStyle: string
+  // The output styles that the CLI can use, such as "Explanatory", or an empty list when it did not report any.
+  readonly outputStyles: readonly string[]
 }
 
 export interface CommandOptions {
@@ -508,6 +512,11 @@ export interface StartRunOptions {
   readonly forkSession?: boolean
   // A model alias of the Claude CLI, or absent for its default model.
   readonly model?: string
+  /**
+  The output style of the Claude CLI for the run, such as "Explanatory". The
+  CLI uses its own style when there is none.
+  */
+  readonly outputStyle?: string
   readonly permissionMode?: string
   readonly prompt: string
   /**
@@ -764,6 +773,16 @@ export interface MockClaudeData {
   Behave as if the claude executable does not exist.
   */
   readonly notInstalled?: boolean
+  /**
+  The output style of the initialize control response of the mock CLI, such as
+  "default". Without it, the response has no output style.
+  */
+  readonly outputStyle?: string
+  /**
+  The output styles of the initialize control response of the mock CLI, such as
+  `["default", "Explanatory"]`. Without them, the response has none.
+  */
+  readonly outputStyles?: readonly string[]
   // The installed plugins that `claude plugin list --json` prints.
   readonly plugins?: readonly PluginEntry[]
   // Why `claude plugin list` fails, written to stderr with exit code 1.

@@ -2,7 +2,6 @@
 
 import type { VirtualDomNode } from '@lvce-editor/virtual-dom-worker'
 import {
-  executeCommand,
   exists,
   getWorkspaceFolder,
   getWorkspaceUri,
@@ -69,6 +68,7 @@ import { findPermissionMode } from '../FindPermissionMode/FindPermissionMode.ts'
 import { findPromptCommand } from '../FindPromptCommand/FindPromptCommand.ts'
 import { initialFocusRequest, markFocusRequestReported, requestFocusFor } from '../FocusRequest/FocusRequest.ts'
 import { footnoteClickPrefix, isFootnoteElementId } from '../FootnoteIds/FootnoteIds.ts'
+import { formatFileReference } from '../FormatFileReference/FormatFileReference.ts'
 import { getActiveContextFile } from '../GetActiveContextFile/GetActiveContextFile.ts'
 import { getActiveEditorSelections } from '../GetActiveEditorSelections/GetActiveEditorSelections.ts'
 import { getActiveEditorUri } from '../GetActiveEditorUri/GetActiveEditorUri.ts'
@@ -101,6 +101,7 @@ import { getModelChoice } from '../GetModelChoice/GetModelChoice.ts'
 import { getModelMenuItems } from '../GetModelMenuItems/GetModelMenuItems.ts'
 import { getModelRunOptions } from '../GetModelRunOptions/GetModelRunOptions.ts'
 import { getNextEffort } from '../GetNextEffort/GetNextEffort.ts'
+import { getOutputStyleMenuItems } from '../GetOutputStyleMenuItems/GetOutputStyleMenuItems.ts'
 import { getPermissionCliValue } from '../GetPermissionCliValue/GetPermissionCliValue.ts'
 import { getPermissionEditPosition } from '../GetPermissionEditPosition/GetPermissionEditPosition.ts'
 import { getPermissionKeyContext, permissionOpenContextKey } from '../GetPermissionKeyContext/GetPermissionKeyContext.ts'
@@ -161,6 +162,7 @@ import { moveAddMenuSelection } from '../MoveAddMenuSelection/MoveAddMenuSelecti
 import { moveHistorySelection } from '../MoveHistorySelection/MoveHistorySelection.ts'
 import { moveMentionSelection } from '../MoveMentionSelection/MoveMentionSelection.ts'
 import { getMessageMenuSelectedIndex, moveMessageMenuSelection } from '../MoveMessageMenuSelection/MoveMessageMenuSelection.ts'
+import { moveModelMenuRow } from '../MoveModelMenuRow/MoveModelMenuRow.ts'
 import { moveModelMenuSelection } from '../MoveModelMenuSelection/MoveModelMenuSelection.ts'
 import { movePermissionSelection } from '../MovePermissionSelection/MovePermissionSelection.ts'
 import { moveQuestionFocus } from '../MoveQuestionFocus/MoveQuestionFocus.ts'
@@ -170,7 +172,13 @@ import { idleSignIn, providerDocsUrl, signInRequiredMessage, upgradeUrl, usageUr
 import { getFirstShownEntry, getInitialFirstShownEntry, getOlderFirstShownEntry, showOlderMessagesName } from '../OlderMessages/OlderMessages.ts'
 import { openFileReference } from '../OpenFileReference/OpenFileReference.ts'
 import { openToolFile } from '../OpenToolFile/OpenToolFile.ts'
-import { openWebPage } from '../OpenWebPage/OpenWebPage.ts'
+import { getOpenWebPageErrorMessage } from '../OpenWebPage/OpenWebPage.ts'
+import {
+  closedOutputStyleMenu,
+  outputStyleItemPrefix,
+  outputStyleMenuContextKey,
+  outputStyleMenuFocusSelector,
+} from '../OutputStyles/OutputStyles.ts'
 import { parseCodeBlockCopyName } from '../ParseCodeBlockCopyName/ParseCodeBlockCopyName.ts'
 import { parseFileReference } from '../ParseFileReference/ParseFileReference.ts'
 import {
@@ -194,6 +202,7 @@ import {
   type PlanOption,
 } from '../PlanCard/PlanCard.ts'
 import { emptyPromptHistory, type PromptHistory } from '../PromptHistory/PromptHistory.ts'
+import { addTrailingMention, applyMentionInput, updateMentionRanges } from '../PromptMentions/PromptMentions.ts'
 import {
   createQuestionForm,
   getOtherInputSelector,
@@ -228,6 +237,7 @@ import {
   slashMenuEffortContextKey,
   type SlashCommandId,
 } from '../SlashCommands/SlashCommands.ts'
+import { stepModelMenuEffort } from '../StepModelMenuEffort/StepModelMenuEffort.ts'
 import { toggleQuestionOption } from '../ToggleQuestionOption/ToggleQuestionOption.ts'
 import { toggleResponseBookmark } from '../ToggleResponseBookmark/ToggleResponseBookmark.ts'
 import { tokenizeCodeBlock } from '../TokenizeCodeBlock/TokenizeCodeBlock.ts'
@@ -235,6 +245,7 @@ import { toSavedSession } from '../ToSavedSession/ToSavedSession.ts'
 import { truncate } from '../Truncate/Truncate.ts'
 import { closedUsagePanel, usagePanelContextKey, usagePanelFocusSelector, type UsagePeriodId } from '../UsagePanel/UsagePanel.ts'
 import { waitForLogin } from '../WaitForLogin/WaitForLogin.ts'
+import { webPageOpener } from '../WebPageOpener/WebPageOpener.ts'
 import { TimeoutError, withTimeout } from '../WithTimeout/WithTimeout.ts'
 import { writeClipboardText } from '../WriteClipboardText/WriteClipboardText.ts'
 
@@ -244,6 +255,7 @@ export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
   readonly acceptMentionMenu: () => void
   readonly acceptMessageMenu: () => Promise<void>
   readonly acceptModelMenu: () => void
+  readonly acceptOutputStyle: () => void
   readonly acceptPermissionMode: () => void
   readonly acceptSlashMenu: () => Promise<void>
   // Attaches files and folders to the prompt, such as from Add to Claude in
@@ -273,6 +285,7 @@ export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
   readonly closeMenus: () => void
   readonly closeMessageMenu: () => void
   readonly closeModelMenu: () => void
+  readonly closeOutputStyleMenu: () => void
   readonly closePermissionMenu: () => void
   readonly closeSlashMenu: () => void
   readonly closeUsagePanel: () => void
@@ -315,6 +328,7 @@ export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
   readonly moveMentionSelection: (delta: number) => void
   readonly moveMessageMenuSelection: (delta: number) => void
   readonly moveModelMenuSelection: (delta: number) => void
+  readonly moveOutputStyleSelection: (delta: number) => void
   readonly movePermissionFocus: (delta: number) => void
   readonly movePermissionSelection: (delta: number) => void
   readonly movePlanFocus: (delta: number) => void
@@ -328,6 +342,7 @@ export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
   // Opens the file of a file reference in a reply, such as src/a.ts:12:5.
   readonly openFileLink: (target: string) => Promise<void>
   readonly openModelMenu: (group?: ModelMenuGroup) => void
+  readonly openOutputStyleMenu: () => void
   readonly openPermissionMenu: () => void
   readonly openToolCallFile: (blockId: string) => Promise<void>
   readonly refreshAccount: () => Promise<void>
@@ -341,6 +356,7 @@ export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
   readonly selectAddMenuItem: (id: AddMenuItemId) => Promise<void>
   readonly selectMentionFile: (path: string) => void
   readonly selectModelOption: (group: ModelMenuGroup, value: string) => void
+  readonly selectOutputStyle: (name: string) => void
   readonly selectPermissionMode: (id: string) => void
   readonly selectQuestionOption: (questionIndex: number, optionIndex: number) => void
   readonly selectSlashCommand: (id: string) => Promise<void>
@@ -362,6 +378,9 @@ export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
   // Runs `claude auth login` in an integrated terminal and refreshes the
   // account once it is logged in.
   readonly signIn: (method: LoginMethod) => Promise<void>
+  // ArrowLeft and ArrowRight in the Model menu change the effort level while
+  // the effort row is highlighted.
+  readonly stepModelMenuEffort: (delta: number) => void
   readonly stop: () => Promise<void>
   // fromButton: the Send or Queue button was clicked, see submit.
   readonly submit: (fromButton?: boolean) => Promise<void>
@@ -481,6 +500,13 @@ export const focusTargets: readonly FocusTarget[] = [
     contextKey: modelMenuContextKey,
     menuSelector: modelMenuFocusSelector,
     triggerSelector: modelMenuTriggerSelector,
+  },
+  // The Output style menu returns the focus to the prompt, like the other menus
+  // that were opened from the / menu.
+  {
+    contextKey: outputStyleMenuContextKey,
+    menuSelector: outputStyleMenuFocusSelector,
+    triggerSelector: inputSelector,
   },
   // The Account & Usage panel opens from the / menu of the prompt, so focus
   // returns to the prompt when it closes.
@@ -1543,13 +1569,21 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     const request = ++commandsRequest
     let commands: ClaudeViewState['cliCommands'] | undefined
     let models: readonly CliModel[] = []
+    let outputStyleList: { readonly outputStyle: string; readonly outputStyles: readonly string[] } | undefined
     try {
       const client = await getClient()
       await loadSettings()
-      const { commands: listed, error, models: listedModels } = await client.listCommands({ cwd: state.cwd, ...getEnvironmentOption(state) })
+      const {
+        commands: listed,
+        error,
+        models: listedModels,
+        outputStyle: listedOutputStyle = '',
+        outputStyles: listedOutputStyles = [],
+      } = await client.listCommands({ cwd: state.cwd, ...getEnvironmentOption(state) })
       if (!error) {
         commands = listed
         models = listedModels
+        outputStyleList = { outputStyle: listedOutputStyle, outputStyles: listedOutputStyles }
       }
     } catch {
       // The node process cannot start, or is from a version without the
@@ -1569,6 +1603,14 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     }
     if (JSON.stringify(resolvedModels) !== JSON.stringify(state.resolvedModels)) {
       state.resolvedModels = resolvedModels
+      changed = true
+    }
+    if (
+      outputStyleList &&
+      (outputStyleList.outputStyle !== state.cliOutputStyle || JSON.stringify(outputStyleList.outputStyles) !== JSON.stringify(state.outputStyles))
+    ) {
+      state.cliOutputStyle = outputStyleList.outputStyle
+      state.outputStyles = outputStyleList.outputStyles
       changed = true
     }
     if (changed) {
@@ -1926,6 +1968,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       archiveCurrentChat(),
     )
     state.prompt = entry.prompt
+    state.promptMentions = []
     state.attachments = entry.attachments || []
     messageMenuReturnFocus = inputSelector
   }
@@ -2031,6 +2074,8 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       selectMenuChoice(name)
     } else if (name.startsWith('permission:')) {
       instance.selectPermissionMode(name.slice('permission:'.length))
+    } else if (name.startsWith(outputStyleItemPrefix)) {
+      instance.selectOutputStyle(name.slice(outputStyleItemPrefix.length))
     } else if (name.startsWith('removeAttachment:')) {
       instance.removeAttachment(Number(name.slice('removeAttachment:'.length)))
     } else if (openChatClickRegex.test(name)) {
@@ -2174,9 +2219,21 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     requestRerender()
   }
 
+  // Sets a prompt that ends with an @ mention of the file and its trailing
+  // space, which is drawn as a token, see PromptMentions.
+  const setPromptWithMention = (prompt: string, path: string): void => {
+    state.promptMentions = addTrailingMention(state.prompt, prompt, state.promptMentions, formatFileReference(path))
+    state.prompt = prompt
+  }
+
   // Typing changes the prompt in place. The menu is rendered from the prompt,
   // so the view is rerendered only when the menu opens, closes or changes.
-  const updatePrompt = (value: string): void => {
+  const updatePrompt = (typed: string): void => {
+    // Backspace at the end of an @ mention token removes the whole mention, and
+    // other edits of a mention turn it into plain text, see PromptMentions.
+    const hadMentions = state.promptMentions.length > 0
+    const mentionInput = applyMentionInput(state.prompt, typed, state.promptMentions)
+    const value = mentionInput.prompt
     const wasOpen = isSlashMenuOpen(state)
     const wasMentionOpen = isMentionMenuOpen(state)
     // The Send button is enabled only while the prompt has text, so it is
@@ -2191,6 +2248,11 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     // keeps showing it.
     const followLines = getLineCount(state.prompt) !== getLineCount(value) && !state.transcriptScrolledUp
     state.prompt = value
+    state.promptMentions = mentionInput.mentions
+    if (mentionInput.replaced) {
+      // The prompt field has the text that was typed, see promptRevision.
+      state.promptRevision++
+    }
     // Typing ends a menu that the / button opened, see openedByButton.
     state.slashMenu = { ...state.slashMenu, openedByButton: false, selectedIndex: 0 }
     state.mentionMenu = { ...state.mentionMenu, selectedIndex: 0 }
@@ -2206,6 +2268,8 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       transcriptScroller.scrollToBottom()
     }
     if (
+      // The tokens of the mentions follow the text of the prompt.
+      hadMentions ||
       sendStateChanged ||
       followLines ||
       wasOpen ||
@@ -2226,6 +2290,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     }
     setPromptHistory(recalled.history)
     state.prompt = recalled.value
+    state.promptMentions = []
     state.slashMenu = { ...state.slashMenu, openedByButton: false, selectedIndex: 0 }
     if (getSlashQuery(recalled.value) !== undefined) {
       void loadCommands()
@@ -2246,12 +2311,13 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     requestRerender()
   }
 
-  // Opens a web page outside of the editor, such as the help documentation.
+  // Opens a web page in the browser, such as the help documentation or a link
+  // in an answer. A failure is shown below the prompt, which stays usable.
   const openExternalUrl = async (url: string): Promise<void> => {
     try {
-      await openWebPage(url, executeCommand)
+      await webPageOpener.open(url)
     } catch (error) {
-      showError(error)
+      showError(getOpenWebPageErrorMessage(url, error))
     }
   }
 
@@ -2515,6 +2581,10 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         openInTerminal()
         return
       }
+      case 'outputStyle': {
+        instance.openOutputStyleMenu()
+        return
+      }
       case 'reportProblem': {
         await openExternalUrl(reportProblemUrl)
         return
@@ -2557,7 +2627,9 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     state.slashMenu = closedSlashMenu
     const textBefore = replaceSlashQuery(state.prompt, '')
     if (needsCommandArgument(command.argumentHint) || textBefore.trim()) {
+      const promptBefore = state.prompt
       state.prompt = insertSlashCommand(state.prompt, `/${command.name} `)
+      state.promptMentions = updateMentionRanges(promptBefore, state.prompt, state.promptMentions)
       // The context change requests focus for the prompt, also after a click
       // on the menu.
       newChatFocusToggle = !newChatFocusToggle
@@ -2565,6 +2637,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       return
     }
     state.prompt = `/${command.name}`
+    state.promptMentions = []
     await instance.submit()
   }
 
@@ -2645,15 +2718,21 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       // Text typed while the prompt was starting stays.
       if (state.prompt.trim() === prompt) {
         state.prompt = ''
+        state.promptMentions = []
       }
       // Keep files attached while the run was starting.
       state.attachments = state.attachments.filter((path) => !attachments.includes(path))
     }
     // Like the Claude Code VS Code extension, a new prompt shows its turn
-    // and follows its output, also when the transcript was scrolled up.
-    state.transcriptScrolledUp = false
-    state.transcriptNewOutput = false
-    state.promptNavigation = null
+    // and follows its output, also when the transcript was scrolled up. With
+    // claude.scrollToBottomOnSend off, a scrolled up transcript stays where
+    // it is; the transcript scrolls only while it follows new output, see
+    // scrollToBottom.
+    if (state.settings.scrollToBottomOnSend) {
+      state.transcriptScrolledUp = false
+      state.transcriptNewOutput = false
+      state.promptNavigation = null
+    }
     transcriptScroller.scrollToBottom()
     if (snapshot.status !== 'running') {
       return shouldRunQueueAfter(snapshot.status)
@@ -2712,7 +2791,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         ...getEnvironmentOption(state),
         ...(fork && { forkSession: true, resumeSessionAt: fork.messageId }),
         ...(permissionMode && { permissionMode }),
-        ...getModelRunOptions(modelChoice, state.selectedEffort, state.selectedUltracode),
+        ...getModelRunOptions(modelChoice, state.selectedEffort, state.selectedUltracode, state.selectedOutputStyle),
       })
       const snapshot = await waitForStart(client, runPromise, cancelled.promise)
       if (snapshot && request === startRequest) {
@@ -2776,6 +2855,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     setPromptHistory(addPromptHistoryEntry(promptHistory, prompt))
     state.queuedPrompts = enqueuePrompt(state.queuedPrompts, prompt, addAttachment(state.attachments, getActiveContextFile(state)))
     state.prompt = ''
+    state.promptMentions = []
     state.attachments = []
     state.error = ''
     requestRerender()
@@ -2871,6 +2951,14 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       const items = getModelMenuItems(state.selectedModel, state.selectedEffort, state.resolvedModels, state.selectedUltracode)
       const item = items[moveModelMenuSelection(state.modelMenu.selectedIndex, 0, items.length)]
       instance.selectModelOption(item.group, item.value)
+    },
+    acceptOutputStyle(): void {
+      if (!state.outputStyleMenu.visible) {
+        return
+      }
+      const items = getOutputStyleMenuItems(state.outputStyles, state.selectedOutputStyle, state.cliOutputStyle)
+      const item = items[Math.min(Math.max(0, state.outputStyleMenu.selectedIndex), items.length - 1)]
+      instance.selectOutputStyle(item.name)
     },
     acceptPermissionMode(): void {
       if (state.permissionMenu.visible) {
@@ -3013,6 +3101,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       state.addMenu = closedAddMenu
       state.messageMenu = closedMessageMenu
       state.modelMenu = closedModelMenu
+      state.outputStyleMenu = closedOutputStyleMenu
       state.permissionMenu = closedPermissionMenu
       if (slashMenuOpen) {
         state.slashMenu = { ...state.slashMenu, dismissedPrompt: state.prompt, openedByButton: false }
@@ -3025,6 +3114,10 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     },
     closeModelMenu(): void {
       state.modelMenu = closedModelMenu
+      instance.focusInput()
+    },
+    closeOutputStyleMenu(): void {
+      state.outputStyleMenu = closedOutputStyleMenu
       instance.focusInput()
     },
     closePermissionMenu(): void {
@@ -3166,6 +3259,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         [messageMenuContextKey]: Boolean(state.messageMenu.entryId),
         [modelMenuContextKey]: state.modelMenu.visible,
         [newChatFocusContextKey]: newChatFocusToggle,
+        [outputStyleMenuContextKey]: state.outputStyleMenu.visible,
         [permissionMenuContextKey]: state.permissionMenu.visible,
         [questionInputFocusContextKey]: questionInputFocusToggle,
         [requestedFocusContextKey]: requestedFocusToggle,
@@ -3372,7 +3466,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       if (!path) {
         return
       }
-      state.prompt = insertMention(state.prompt, path)
+      setPromptWithMention(insertMention(state.prompt, path), path)
       // The prompt field may have the focus, see promptRevision.
       state.promptRevision++
       instance.focusInput()
@@ -3408,7 +3502,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     },
     async mentionFile(): Promise<void> {
       await pickFile('Mention a file', (path) => {
-        state.prompt = insertMention(state.prompt, path)
+        setPromptWithMention(insertMention(state.prompt, path), path)
       })
     },
     moveAddMenuSelection(delta: number): void {
@@ -3452,10 +3546,21 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       if (!state.modelMenu.visible) {
         return
       }
-      const count = getModelMenuItems(state.selectedModel, state.selectedEffort, state.resolvedModels, state.selectedUltracode).length
+      const items = getModelMenuItems(state.selectedModel, state.selectedEffort, state.resolvedModels, state.selectedUltracode)
       state.modelMenu = {
         ...state.modelMenu,
-        selectedIndex: moveModelMenuSelection(state.modelMenu.selectedIndex, delta, count),
+        selectedIndex: moveModelMenuRow(items, state.modelMenu.selectedIndex, delta),
+      }
+      requestRerender()
+    },
+    moveOutputStyleSelection(delta: number): void {
+      if (!state.outputStyleMenu.visible) {
+        return
+      }
+      const count = getOutputStyleMenuItems(state.outputStyles, state.selectedOutputStyle, state.cliOutputStyle).length
+      state.outputStyleMenu = {
+        ...state.outputStyleMenu,
+        selectedIndex: (((state.outputStyleMenu.selectedIndex + delta) % count) + count) % count,
       }
       requestRerender()
     },
@@ -3616,6 +3721,23 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       }
       requestRerender()
     },
+    // Opens the Output style menu, which lists the output styles of the CLI.
+    openOutputStyleMenu(): void {
+      state.addMenu = closedAddMenu
+      state.historyVisible = false
+      state.messageMenu = closedMessageMenu
+      state.modelMenu = closedModelMenu
+      state.permissionMenu = closedPermissionMenu
+      const items = getOutputStyleMenuItems(state.outputStyles, state.selectedOutputStyle, state.cliOutputStyle)
+      state.outputStyleMenu = {
+        selectedIndex: Math.max(
+          0,
+          items.findIndex((item) => item.checked),
+        ),
+        visible: true,
+      }
+      requestRerender()
+    },
     openPermissionMenu(): void {
       state.addMenu = closedAddMenu
       state.historyVisible = false
@@ -3761,7 +3883,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       if (!getMentionMenuItems(state).includes(path)) {
         return
       }
-      state.prompt = applyMentionCompletion(state.prompt, path)
+      setPromptWithMention(applyMentionCompletion(state.prompt, path), path)
       state.mentionMenu = closedMentionMenu
       // The file list is read again for the next @.
       state.mentionFiles = undefined
@@ -3781,7 +3903,19 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         state.selectedUltracode = !state.selectedUltracode
       }
       state.modelMenu = closedModelMenu
+      // Like Escape, choosing an option returns the focus to the prompt.
+      instance.focusInput()
+    },
+    // Chooses an output style of the Output style menu. The next prompts use it.
+    selectOutputStyle(name: string): void {
+      const items = getOutputStyleMenuItems(state.outputStyles, state.selectedOutputStyle, state.cliOutputStyle)
+      if (items.some((item) => item.name === name)) {
+        state.selectedOutputStyle = name
+      }
+      state.outputStyleMenu = closedOutputStyleMenu
       requestRerender()
+      // Like Escape, choosing an option returns the focus to the prompt.
+      instance.focusInput()
     },
     selectPermissionMode(id: string): void {
       if (findPermissionMode(id)) {
@@ -3823,7 +3957,9 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       if (!command) {
         return
       }
+      const promptBefore = state.prompt
       state.prompt = replaceSlashQuery(state.prompt, '')
+      state.promptMentions = updateMentionRanges(promptBefore, state.prompt, state.promptMentions)
       state.slashMenu = closedSlashMenu
       requestRerender()
       await runSlashAction(command.id)
@@ -3970,6 +4106,22 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     async signIn(method: LoginMethod): Promise<void> {
       await signIn(method)
     },
+    stepModelMenuEffort(delta: number): void {
+      if (!state.modelMenu.visible) {
+        return
+      }
+      const items = getModelMenuItems(state.selectedModel, state.selectedEffort, state.resolvedModels, state.selectedUltracode)
+      const selectedIndex = stepModelMenuEffort(items, state.modelMenu.selectedIndex, delta)
+      const item = items[selectedIndex]
+      if (item.group !== 'effort') {
+        return
+      }
+      // Like the effort slider of the Claude Code VS Code extension, the level
+      // changes right away and the menu stays open.
+      state.selectedEffort = item.value
+      state.modelMenu = { ...state.modelMenu, selectedIndex }
+      requestRerender()
+    },
     async stop(): Promise<void> {
       const runId = state.activeRunId
       if (!runId && state.starting) {
@@ -4003,6 +4155,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       const promptCommand = findPromptCommand(prompt, state.cliCommands)
       if (promptCommand) {
         state.prompt = ''
+        state.promptMentions = []
         state.slashMenu = closedSlashMenu
         requestRerender()
         await runSlashAction(promptCommand.id)
@@ -4204,6 +4357,7 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         state.slashMenu = { dismissedPrompt: '', openedByButton: true, selectedIndex: 0 }
       } else {
         state.prompt = '/'
+        state.promptMentions = []
         state.slashMenu = closedSlashMenu
         // The prompt field may have the focus, see promptRevision.
         state.promptRevision++

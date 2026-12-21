@@ -108,6 +108,14 @@ export const view: InstanceView<ActiveClaudeViewInstance, Readonly<ClaudeViewSta
       instance.closeModelMenu()
       return instance
     },
+    'claude.modelMenu.effortDown': (instance) => {
+      instance.stepModelMenuEffort(-1)
+      return instance
+    },
+    'claude.modelMenu.effortUp': (instance) => {
+      instance.stepModelMenuEffort(1)
+      return instance
+    },
     'claude.modelMenu.selectNext': (instance) => {
       instance.moveModelMenuSelection(1)
       return instance
@@ -118,6 +126,22 @@ export const view: InstanceView<ActiveClaudeViewInstance, Readonly<ClaudeViewSta
     },
     'claude.newChat': async (instance) => {
       await instance.newChat()
+      return instance
+    },
+    'claude.outputStyleMenu.accept': (instance) => {
+      instance.acceptOutputStyle()
+      return instance
+    },
+    'claude.outputStyleMenu.close': (instance) => {
+      instance.closeOutputStyleMenu()
+      return instance
+    },
+    'claude.outputStyleMenu.selectNext': (instance) => {
+      instance.moveOutputStyleSelection(1)
+      return instance
+    },
+    'claude.outputStyleMenu.selectPrevious': (instance) => {
+      instance.moveOutputStyleSelection(-1)
       return instance
     },
     'claude.permission.cancel': async (instance) => {

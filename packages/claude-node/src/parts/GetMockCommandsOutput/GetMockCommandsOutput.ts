@@ -18,6 +18,8 @@ export const getMockCommandsOutput = (data: Readonly<MockClaudeData>, input: str
         response: {
           ...(data.commands && { commands: data.commands }),
           ...(data.models && { models: data.models }),
+          ...(data.outputStyle && { output_style: data.outputStyle }),
+          ...(data.outputStyles && { available_output_styles: data.outputStyles }),
         },
         subtype: 'success',
       }

@@ -32,6 +32,16 @@
       "default": true,
       "description": "Keep your prompt at the top while you scroll through Claude's reply."
     },
+    "claude.scrollToBottomOnSend": {
+      "type": "boolean",
+      "default": true,
+      "description": "Scroll to the bottom when you send a message. When off, the transcript stays where you scrolled to."
+    },
+    "claude.transcriptWidth": {
+      "type": ["string", "number"],
+      "default": "wide",
+      "description": "How wide messages, plans and the message box can get: narrow (up to 768 pixels), medium (up to 960 pixels), wide (up to 1280 pixels), full (as wide as the view, with the message box up to 680 pixels) or a number of pixels. Invalid values use wide."
+    },
     "claude.showMessageTimestamps": {
       "type": "boolean",
       "default": true,
@@ -112,6 +122,7 @@
     "onCommand:claude.attachFile",
     "onCommand:claude.focusInput",
     "onCommand:claude.focusLastMessage",
+    "onCommand:claude.getOpenedWebPages",
     "onCommand:claude.goToNextPrompt",
     "onCommand:claude.goToPreviousPrompt",
     "onCommand:claude.insertMention",
@@ -161,6 +172,10 @@
     {
       "id": "claude.focusLastMessage",
       "label": "Claude Code: Focus Last Message"
+    },
+    {
+      "id": "claude.getOpenedWebPages",
+      "label": "Claude Code: Get Opened Web Pages (Tests)"
     },
     {
       "id": "claude.goToPreviousPrompt",
@@ -375,12 +390,36 @@
       "label": "Claude Code: Close Model Menu"
     },
     {
+      "id": "claude.modelMenu.effortDown",
+      "label": "Claude Code: Lower the Effort in the Model Menu"
+    },
+    {
+      "id": "claude.modelMenu.effortUp",
+      "label": "Claude Code: Raise the Effort in the Model Menu"
+    },
+    {
       "id": "claude.modelMenu.selectNext",
       "label": "Claude Code: Highlight Next Model Option"
     },
     {
       "id": "claude.modelMenu.selectPrevious",
       "label": "Claude Code: Highlight Previous Model Option"
+    },
+    {
+      "id": "claude.outputStyleMenu.accept",
+      "label": "Claude Code: Choose Highlighted Output Style"
+    },
+    {
+      "id": "claude.outputStyleMenu.close",
+      "label": "Claude Code: Close Output Style Menu"
+    },
+    {
+      "id": "claude.outputStyleMenu.selectNext",
+      "label": "Claude Code: Highlight Next Output Style"
+    },
+    {
+      "id": "claude.outputStyleMenu.selectPrevious",
+      "label": "Claude Code: Highlight Previous Output Style"
     },
     {
       "id": "claude.permissionMenu.accept",
@@ -549,6 +588,36 @@
       "key": "Escape",
       "command": "claude.modelMenu.close",
       "when": "claude.modelMenuFocus"
+    },
+    {
+      "key": "LeftArrow",
+      "command": "claude.modelMenu.effortDown",
+      "when": "claude.modelMenuFocus"
+    },
+    {
+      "key": "RightArrow",
+      "command": "claude.modelMenu.effortUp",
+      "when": "claude.modelMenuFocus"
+    },
+    {
+      "key": "DownArrow",
+      "command": "claude.outputStyleMenu.selectNext",
+      "when": "claude.outputStyleMenuFocus"
+    },
+    {
+      "key": "UpArrow",
+      "command": "claude.outputStyleMenu.selectPrevious",
+      "when": "claude.outputStyleMenuFocus"
+    },
+    {
+      "key": "Enter",
+      "command": "claude.outputStyleMenu.accept",
+      "when": "claude.outputStyleMenuFocus"
+    },
+    {
+      "key": "Escape",
+      "command": "claude.outputStyleMenu.close",
+      "when": "claude.outputStyleMenuFocus"
     },
     {
       "key": "DownArrow",

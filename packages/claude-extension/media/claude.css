@@ -12,6 +12,14 @@
   --ClaudeForeground: var(--WorkbenchForeground, #cccccc);
   --ClaudeStrongForeground: var(--TabActiveForeground, #e9e9e9);
   --ClaudeSecondaryForeground: rgb(from var(--ClaudeForeground) r g b / 70%);
+  /* claude.transcriptWidth: how wide the messages, and the composer with the
+  cards above it, can get. The view sets both widths, see
+  getTranscriptWidthStyle. The insets center them in a wider view and keep at
+  least 10px to its edges; 100cqw is the width of the view. */
+  --ClaudeTranscriptWidth: 1280px;
+  --ClaudeComposerWidth: 1280px;
+  --ClaudeTranscriptInset: max(10px, calc((100cqw - var(--ClaudeTranscriptWidth)) / 2));
+  --ClaudeComposerInset: max(10px, calc((100cqw - var(--ClaudeComposerWidth)) / 2));
   box-sizing: border-box;
   /* Lets the prompt grow up to a part of the view height, see .ClaudeInput. */
   container-type: size;
@@ -476,7 +484,7 @@ own, so its part is laid out as if the slot was not there. */
   line-height: 18px;
   /* Reaches behind the composer's rounded top corners, so that the banner
   and the composer below it look like one attached box. */
-  margin: 0 10px -10px;
+  margin: 0 var(--ClaudeComposerInset) -10px;
   min-width: 0;
   padding: 6px 8px 16px 12px;
 }
@@ -544,8 +552,9 @@ own, so its part is laid out as if the slot was not there. */
   margin-top: 4px;
   min-height: 0;
   overflow: auto;
-  /* The bottom padding is in .ClaudeTranscriptEnd. */
-  padding: 0 10px;
+  /* The bottom padding is in .ClaudeTranscriptEnd. The side padding centers
+  the messages, see --ClaudeTranscriptInset. */
+  padding: 0 var(--ClaudeTranscriptInset);
   /* The offsetTop of a turn is its position in the transcript, so that Go to
   Previous Prompt can scroll the turn to the top; see handlePromptFocus. */
   position: relative;
@@ -2453,7 +2462,7 @@ Claude Code VS Code extension. */
   flex: 0 1 auto;
   flex-direction: column;
   gap: 10px;
-  margin: 0 10px 8px;
+  margin: 0 var(--ClaudeComposerInset) 8px;
   max-height: 60vh;
   outline: none;
   overflow: auto;
@@ -2697,7 +2706,7 @@ like the Claude Code VS Code extension. */
   flex: 0 1 auto;
   flex-direction: column;
   gap: 8px;
-  margin: 0 10px 8px;
+  margin: 0 var(--ClaudeComposerInset) 8px;
   max-height: 60vh;
   min-height: 0;
   outline: none;
@@ -2838,7 +2847,7 @@ like the Claude Code VS Code extension. */
   border-bottom: none;
   border-radius: 10px 10px 0 0;
   flex: 0 0 auto;
-  margin: 0 10px;
+  margin: 0 var(--ClaudeComposerInset);
   max-height: 30vh;
   overflow: auto;
   padding: 6px 10px;
@@ -2891,7 +2900,7 @@ under the composer and the message actions menu, see RenderMenuBackdrop. */
   display: flex;
   flex: 0 0 auto;
   flex-direction: column;
-  margin: 0 10px 10px;
+  margin: 0 var(--ClaudeComposerInset) 10px;
   /* Positions the layer of the menus above it, which is not clipped by the
   composer. The relative position also keeps the composer above an attached
   usage warning. */
@@ -2929,21 +2938,61 @@ height, minus the composer (100% of its padding box, its 2px border and its
 }
 
 /* Like the Claude Code VS Code extension, the prompt grows with its lines,
-up to almost half of the view height, and then scrolls. */
+up to almost half of the view height, and then scrolls. The box scrolls, so
+that the layer of the mention tokens behind the prompt scrolls with it. */
+.ClaudeInputBox {
+  max-height: 45cqh;
+  overflow-x: hidden;
+  overflow-y: auto;
+  position: relative;
+}
+
 .ClaudeInput {
   background: transparent;
   border: none;
   box-sizing: border-box;
   color: var(--InputForeground, var(--ClaudeForeground));
+  display: block;
   field-sizing: content;
   font-size: 13px;
   line-height: 1.5;
-  max-height: 45cqh;
   min-height: 44px;
   outline: none;
+  overflow: hidden;
   padding: 10px 12px 4px;
+  /* Above the layer of the mention tokens. */
+  position: relative;
   resize: none;
   width: 100%;
+  z-index: 1;
+}
+
+/* The layer behind the prompt that draws its accepted @ mentions as tokens.
+It has the text of the prompt in the same font and wrapping, without color, so
+that each token lies under its mention. */
+.ClaudeInputMentions {
+  box-sizing: border-box;
+  color: transparent;
+  font-size: 13px;
+  left: 0;
+  line-height: 1.5;
+  overflow-wrap: break-word;
+  padding: 10px 12px 4px;
+  pointer-events: none;
+  position: absolute;
+  right: 0;
+  top: 0;
+  user-select: none;
+  white-space: pre-wrap;
+}
+
+/* Like the Claude Code VS Code extension, an accepted @ mention is a token on
+a blue background, which Backspace deletes as one unit. */
+.ClaudeMentionToken {
+  background: var(--ChatSlashCommandBackground, rgb(from var(--TextLinkForeground, #3794ff) r g b / 30%));
+  border-radius: 3px;
+  box-shadow: 0 0 0 1px var(--ChatSlashCommandBackground, rgb(from var(--TextLinkForeground, #3794ff) r g b / 30%));
+  outline: 1px solid var(--ContrastActiveBorder, transparent);
 }
 
 /* The placeholder stays on one line, so that the empty prompt keeps its height
@@ -3528,6 +3577,52 @@ the check mark. */
 }
 
 .ClaudePermissionCheck {
+  color: inherit;
+  flex: 0 0 auto;
+}
+
+/* The Output style menu, like the Mode menu: the chosen style has the check mark. */
+.ClaudeOutputStyleMenu {
+  background: var(--MenuBackground, #252526);
+  border: 1px solid var(--MenuBorder, #454545);
+  border-radius: 6px;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.45);
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  outline: none;
+  padding: 4px;
+}
+
+.ClaudeOutputStyleMenuHeader {
+  color: var(--ClaudeSecondaryForeground);
+  font-size: 11px;
+  padding: 6px 8px 4px;
+}
+
+.ClaudeOutputStyleItem {
+  align-items: center;
+  background: transparent;
+  border: none;
+  border-radius: 4px;
+  color: inherit;
+  cursor: pointer;
+  display: flex;
+  gap: 10px;
+  justify-content: space-between;
+  padding: 5px 8px;
+  text-align: left;
+  transition: background-color 0.15s;
+  width: 100%;
+}
+
+.ClaudeOutputStyleItem:hover,
+.ClaudeOutputStyleItemSelected {
+  background: var(--ListInactiveSelectionBackground, #37373d);
+}
+
+.ClaudeOutputStyleCheck {
   color: inherit;
   flex: 0 0 auto;
 }
@@ -4177,7 +4272,7 @@ extension. */
   flex: 0 1 auto;
   flex-direction: column;
   gap: 8px;
-  margin: 0 10px 8px;
+  margin: 0 var(--ClaudeComposerInset) 8px;
   max-height: 60vh;
   min-height: 0;
   outline: none;

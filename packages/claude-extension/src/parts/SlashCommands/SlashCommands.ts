@@ -24,6 +24,7 @@ export type SlashCommandId =
   | 'modes'
   | 'newChat'
   | 'openInTerminal'
+  | 'outputStyle'
   | 'reportProblem'
   | 'resumeSession'
   | 'rewind'
@@ -191,6 +192,15 @@ export const slashCommands: readonly SlashCommand[] = [
     id: 'instructions',
     label: 'Instructions',
     section: 'Customize',
+  },
+  // Like the Output style menu of the Claude Code VS Code extension, the CLI's
+  // own /output-style command is replaced by this action.
+  {
+    cliName: 'output-style',
+    description: '',
+    id: 'outputStyle',
+    label: 'Output style',
+    section: 'Settings',
   },
   {
     description: '',

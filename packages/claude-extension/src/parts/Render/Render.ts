@@ -22,8 +22,10 @@ import type { CodeBlockCopyName } from '../Markdown/Markdown.ts'
 import type { MentionMenuState } from '../MentionMenu/MentionMenu.ts'
 import type { ForkSource, MessageMenuState } from '../MessageActions/MessageActions.ts'
 import type { Notice } from '../Notices/Notices.ts'
+import type { OutputStyleMenuState } from '../OutputStyles/OutputStyles.ts'
 import type { PermissionCardState } from '../PermissionCard/PermissionCard.ts'
 import type { PlanCardState } from '../PlanCard/PlanCard.ts'
+import type { PromptMention } from '../PromptMentions/PromptMentions.ts'
 import type { PromptNavigation } from '../PromptNavigation/PromptNavigation.ts'
 import type { QuestionFormState } from '../QuestionForm/QuestionForm.ts'
 import type { QueuedPrompt } from '../QueuedPrompts/QueuedPrompts.ts'
@@ -83,6 +85,7 @@ import { getToolDisplayName } from '../GetToolDisplayName/GetToolDisplayName.ts'
 import { getToolFileTarget } from '../GetToolFileTarget/GetToolFileTarget.ts'
 import { getToolPathSummary } from '../GetToolPathSummary/GetToolPathSummary.ts'
 import { getToolSummary } from '../GetToolSummary/GetToolSummary.ts'
+import { getTranscriptWidthStyle } from '../GetTranscriptWidthStyle/GetTranscriptWidthStyle.ts'
 import { getUnavailableNotice } from '../GetUnavailableNotice/GetUnavailableNotice.ts'
 import { getUsageBanner } from '../GetUsageBanner/GetUsageBanner.ts'
 import { getVisibleHistorySections } from '../GetVisibleHistorySections/GetVisibleHistorySections.ts'
@@ -98,6 +101,7 @@ import { iconButton } from '../IconButton/IconButton.ts'
 import { isCurrentPrompt } from '../IsCurrentPrompt/IsCurrentPrompt.ts'
 import { isPromptBlank } from '../IsPromptBlank/IsPromptBlank.ts'
 import { isSafeLinkUrl } from '../IsSafeLinkUrl/IsSafeLinkUrl.ts'
+import { mergeThinkingBlocks } from '../MergeThinkingBlocks/MergeThinkingBlocks.ts'
 import { moveHistorySelection } from '../MoveHistorySelection/MoveHistorySelection.ts'
 import { moveModelMenuSelection } from '../MoveModelMenuSelection/MoveModelMenuSelection.ts'
 import { numberEditHunk } from '../NumberEditHunk/NumberEditHunk.ts'
@@ -124,12 +128,14 @@ import { renderMentionMenu } from '../RenderMentionMenu/RenderMentionMenu.ts'
 import { renderMenuBackdrop } from '../RenderMenuBackdrop/RenderMenuBackdrop.ts'
 import { renderModelItem } from '../RenderModelItem/RenderModelItem.ts'
 import { renderNotice } from '../RenderNotice/RenderNotice.ts'
+import { renderOutputStyleMenu } from '../RenderOutputStyleMenu/RenderOutputStyleMenu.ts'
 import { renderPermission } from '../RenderPermission/RenderPermission.ts'
 import { renderPermissionIcon } from '../RenderPermissionIcon/RenderPermissionIcon.ts'
 import { renderPermissionItem } from '../RenderPermissionItem/RenderPermissionItem.ts'
 import { renderPermissionMenuHint } from '../RenderPermissionMenuHint/RenderPermissionMenuHint.ts'
 import { renderPinnedTodoList } from '../RenderPinnedTodoList/RenderPinnedTodoList.ts'
 import { renderPlan } from '../RenderPlan/RenderPlan.ts'
+import { renderPromptMentions } from '../RenderPromptMentions/RenderPromptMentions.ts'
 import { renderQuestion } from '../RenderQuestion/RenderQuestion.ts'
 import { renderResponseBookmarks } from '../RenderResponseBookmarks/RenderResponseBookmarks.ts'
 import { renderResponseFooter } from '../RenderResponseFooter/RenderResponseFooter.ts'
@@ -182,6 +188,8 @@ export interface ClaudeViewState {
   // The commands, skills and custom commands of the Claude CLI for the / menu.
   // They are read when the menu opens.
   cliCommands: readonly CliCommand[]
+  // The output style that the Claude CLI reported, such as "default", or an empty string before it reports one.
+  cliOutputStyle: string
   // Whether the prompt has the focus. The keys of the / menu only work then.
   composerFocused: boolean
   cwd: string
@@ -229,6 +237,10 @@ export interface ClaudeViewState {
   messageMenu: MessageMenuState
   // The Model menu, which lists the models, the effort levels and Ultracode.
   modelMenu: ModelMenuState
+  // The Output style menu of the / menu.
+  outputStyleMenu: OutputStyleMenuState
+  // The output styles that the Claude CLI reported, such as "Explanatory".
+  outputStyles: readonly string[]
   // The tool call that Claude waits for the permission of, such as an Edit.
   permission: PermissionCardState | null
   permissionMenu: PermissionMenuState
@@ -247,6 +259,8 @@ export interface ClaudeViewState {
   promptCacheTtlSeconds: number
   // The tooltip of the prompt field while a prompt of the history is shown.
   promptHistoryTitle: string
+  // The accepted @ mentions of the prompt, drawn as tokens; see PromptMentions.
+  promptMentions: readonly PromptMention[]
   // The prompt that Go to Previous Prompt or Go to Next Prompt moved to, or
   // null while the transcript was not moved to a prompt.
   promptNavigation: PromptNavigation | null
@@ -278,6 +292,8 @@ export interface ClaudeViewState {
   selectedEffort: string
   // The model of new prompts, or an empty string for the CLI default.
   selectedModel: string
+  // The output style that the prompts use, when the user chose one, such as "Explanatory", or an empty string.
+  selectedOutputStyle: string
   // The mode chosen in the Modes picker, or an empty string for the CLI default.
   selectedPermissionMode: string
   // Whether new prompts turn on Ultracode, the switch of the Model menu.
@@ -940,23 +956,29 @@ export const renderTimeline = (
   pendingToolIds: readonly string[] = [],
 ): TreeNode[] => {
   // A turn with only internal tool calls shows no empty timeline.
-  const blocks = getVisibleBlocks(entry.blocks)
-  if (blocks.length === 0) {
+  const visibleBlocks = getVisibleBlocks(entry.blocks)
+  if (visibleBlocks.length === 0) {
     return []
   }
+  const rows = mergeThinkingBlocks(visibleBlocks)
+  const blocks = rows.map((row) => row.block)
   // A code block is copied by its entry, its block and its index in the block,
   // so that the copy button finds the same code again.
   const copyNames: BlockCopyNames = (block) => {
     const blockIndex = entry.blocks.indexOf(block)
     return (codeIndex) => getCodeBlockCopyName(entry.id, blockIndex, codeIndex)
   }
-  // A thinking row is keyed like the copy buttons, by its turn and position,
-  // and so is a compaction.
   // The footnotes of a text block are keyed the same way, so that the ids of
   // two answers with a [^1] each differ.
   const footnoteIds: BlockFootnoteIds = (block) => getFootnoteIdPrefix(entry.id, entry.blocks.indexOf(block))
+  // A merged thinking row keeps the position of its first block.
+  const thinkingIndexes = new Map<OutputBlock, number>(rows.map((row) => [row.block, entry.blocks.indexOf(visibleBlocks[row.index])]))
+  // A thinking row is keyed like the copy buttons, by its turn and position,
+  // and so is a compaction.
   const thinkingKeys: ThinkingKeys = (block) =>
-    block.type === 'compact' ? getCompactKey(entry.id, entry.blocks.indexOf(block)) : getThinkingKey(entry.id, entry.blocks.indexOf(block))
+    block.type === 'compact'
+      ? getCompactKey(entry.id, entry.blocks.indexOf(block))
+      : getThinkingKey(entry.id, thinkingIndexes.get(block) ?? entry.blocks.indexOf(block))
   const nodes = groupBlocks(blocks)
   return [
     div(
@@ -1334,6 +1356,7 @@ export const renderComposerPopup = (state: Readonly<ClaudeViewState>): TreeNode[
     ...renderMentionMenu(state),
     ...renderAddMenu(state),
     ...renderPermissionMenu(state),
+    ...renderOutputStyleMenu(state),
     ...renderModelMenu(state),
   ]
   if (menus.length === 0) {
@@ -1353,21 +1376,24 @@ export const renderComposer = (state: Readonly<ClaudeViewState>, now: number): T
   // takes the color of the mode, see the stylesheet.
   const modeId = getCurrentPermissionModeId(state.selectedPermissionMode)
   const className = ['ClaudeComposer', `ClaudeComposer-${modeId}`, ...(busy ? ['ClaudeComposerBusy'] : [])].join(' ')
+  const promptField = element(VirtualDomElements.TextArea, 'ClaudeInput', [], {
+    ariaLabel: 'Prompt for Claude',
+    name: 'prompt',
+    onBlur: 'handleBlur',
+    onFocus: 'handleFocus',
+    onInput: 'handleInput',
+    placeholder: busy ? 'Queue another message…' : 'Ask Claude to do something…',
+    title: state.promptHistoryTitle,
+    ...(state.promptRevision > 0 && { 'data-prompt-revision': String(state.promptRevision) }),
+    value: state.prompt,
+  })
   return div(className, [
     // Sending a prompt clears its attachments; the prompt after them keeps
     // its position and focus, see RenderSlot.
     renderSlot(renderComposerAttachments(state.attachments)),
-    element(VirtualDomElements.TextArea, 'ClaudeInput', [], {
-      ariaLabel: 'Prompt for Claude',
-      name: 'prompt',
-      onBlur: 'handleBlur',
-      onFocus: 'handleFocus',
-      onInput: 'handleInput',
-      placeholder: busy ? 'Queue another message…' : 'Ask Claude to do something…',
-      title: state.promptHistoryTitle,
-      ...(state.promptRevision > 0 && { 'data-prompt-revision': String(state.promptRevision) }),
-      value: state.prompt,
-    }),
+    // The box scrolls the prompt together with the layer of its mention tokens,
+    // which follows the prompt, so that the prompt keeps its position.
+    div('ClaudeInputBox', [promptField, ...renderPromptMentions(state.prompt, state.promptMentions)]),
     ...(state.error ? [paragraph('ClaudeErrorMessage', state.error)] : []),
     ...(state.info ? [paragraph('ClaudeInfoMessage', state.info)] : []),
     div('ClaudeComposerFooter', [
@@ -1417,20 +1443,25 @@ export const render = (
     pinnedTodoList ? [renderPinnedTodoList(pinnedTodoList, state.pinnedTodosCollapsed)] : [],
   ].map(renderSlot)
   return flatten(
-    div('ClaudeRoot', [
-      renderHeader(state),
-      ...optionalParts,
-      renderTranscript(state, now, highlighter),
-      ...composerParts,
-      renderComposer(state, now),
-      renderUsagePanel(state.usagePanel, state.account),
-      renderFeedbackDialog(state.feedbackDialog),
-      renderExportDialog(state.exportDialog),
-      renderHooksDialog(state.hooksDialog),
-      // Last, so that opening a menu does not shift the nodes before it. The
-      // view is diffed by position, and a shifted prompt would be replaced,
-      // losing its focus.
-      ...renderMenuBackdrop(state),
-    ]),
+    div(
+      'ClaudeRoot',
+      [
+        renderHeader(state),
+        ...optionalParts,
+        renderTranscript(state, now, highlighter),
+        ...composerParts,
+        renderComposer(state, now),
+        renderUsagePanel(state.usagePanel, state.account),
+        renderFeedbackDialog(state.feedbackDialog),
+        renderExportDialog(state.exportDialog),
+        renderHooksDialog(state.hooksDialog),
+        // Last, so that opening a menu does not shift the nodes before it. The
+        // view is diffed by position, and a shifted prompt would be replaced,
+        // losing its focus.
+        ...renderMenuBackdrop(state),
+      ],
+      // claude.transcriptWidth, see claude.css.
+      { style: getTranscriptWidthStyle(state.settings.transcriptWidth) },
+    ),
   )
 }
