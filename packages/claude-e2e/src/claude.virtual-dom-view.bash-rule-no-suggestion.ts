@@ -36,8 +36,8 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   // Neither the always-allow option nor the scope menu is shown.
   await expect(card).toBeVisible()
   await expect(options).toHaveCount(2)
-  await expect(yes).toHaveText('1Yes')
-  await expect(no).toHaveText('2No')
+  await expect(yes).toHaveText('Yes')
+  await expect(no).toHaveText('NoEsc')
   await expect(rule).toHaveCount(0)
   await expect(scope).toHaveCount(0)
 

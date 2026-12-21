@@ -4445,20 +4445,27 @@ extension. */
   width: 100%;
 }
 
-/* The highlight follows the arrow keys and the pointer. */
-.ClaudePermissionOption:hover,
-.ClaudePermission:focus .ClaudePermissionOptionFocused {
+/* The pointer highlights an option. */
+.ClaudePermissionOption:hover {
   background: var(--ListInactiveSelectionBackground, #37373d);
 }
 
+/* The option chosen by the arrow keys is a filled button, like the "Make this
+edit?" card of the Claude Code VS Code extension. */
 .ClaudePermission:focus .ClaudePermissionOptionFocused {
-  border-color: var(--ClaudeAccent, #c6613f);
+  background: var(--ButtonBackground, #0e639c);
+  color: var(--ButtonForeground, #ffffff);
 }
 
 .ClaudePermissionOptionHint {
   color: var(--ClaudeSecondaryForeground);
   flex: 0 0 auto;
   font-size: 11px;
+  margin-left: auto;
+}
+
+.ClaudePermission:focus .ClaudePermissionOptionFocused .ClaudePermissionOptionHint {
+  color: inherit;
 }
 
 .ClaudePermissionOptionLabel {
