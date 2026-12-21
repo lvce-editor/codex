@@ -533,6 +533,10 @@ export interface MockClaudeData {
   // Runs whose prompt contains this text fail, see the mock CLI.
   readonly failingPrompt?: string
   readonly files?: readonly string[]
+  // Why generate_session_title requests fail.
+  readonly generatedTitleError?: string
+  // The titles of the generate_session_title requests, in order.
+  readonly generatedTitles?: readonly string[]
   readonly hang?: boolean
   // The get_hooks_listing control response of the mock CLI.
   readonly hooks?: unknown

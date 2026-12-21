@@ -14,6 +14,7 @@ export const createUnavailableClaudeClient = (reason: string): ClaudeClient => {
     answerQuestion: fail,
     dispose: async (): Promise<void> => {},
     endSession: async (): Promise<void> => {},
+    generateSessionTitle: fail,
     getAccount: fail,
     getHooks: fail,
     getLogs: fail,

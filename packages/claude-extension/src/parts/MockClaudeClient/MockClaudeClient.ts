@@ -33,6 +33,7 @@ export const createMockClaudeClient = (data: Readonly<MockClaudeData>): ClaudeCl
     endSession: async (sessionId): Promise<void> => {
       runner.endSession(sessionId)
     },
+    generateSessionTitle: (_cwd, description) => runner.generateSessionTitle(description),
     getAccount: () => runner.getAccount(),
     getHooks: () => runner.getHooks(),
     getLogs: async () => runner.getLogs(),
