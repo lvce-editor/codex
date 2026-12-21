@@ -80,6 +80,10 @@ export const view: InstanceView<ActiveClaudeViewInstance, Readonly<ClaudeViewSta
       await instance.logout()
       return instance
     },
+    'claude.mcpDialog.close': (instance) => {
+      instance.closeMcpDialog()
+      return instance
+    },
     'claude.mentionMenu.accept': (instance) => {
       instance.acceptMentionMenu()
       return instance

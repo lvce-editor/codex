@@ -7,6 +7,8 @@ import type {
   HooksOptions,
   ListFilesOptions,
   LogoutResult,
+  McpServerListing,
+  McpStatusOptions,
   MockClaudeData,
   PermissionDecision,
   PlanDecision,
@@ -43,6 +45,7 @@ export const commandMap = {
   'Claude.getAccount': (): Promise<AccountStatus> => runner.getAccount(),
   'Claude.getHooks': (options: Readonly<HooksOptions>): Promise<HooksListing> => runner.getHooks(options),
   'Claude.getLogs': (): string => runner.getLogs(),
+  'Claude.getMcpStatus': (options: Readonly<McpStatusOptions>): Promise<McpServerListing> => runner.getMcpStatus(options),
   'Claude.getSessionTitle': (cwd: string, sessionId: string, options?: Readonly<SessionOptions>): Promise<string> =>
     readSessionTitle(cwd, sessionId, options),
   'Claude.getUsage': (options: Readonly<UsageOptions>): Promise<UsageReport> => runner.getUsage(options),

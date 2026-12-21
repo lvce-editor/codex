@@ -69,7 +69,7 @@ test('lists hooks of events that the CLI does not list after the others, and lea
 test('renders no dialog while it is closed', () => {
   const state = createInitialState()
   expect(findByClass(state, 'ClaudeHooksDialog')).toHaveLength(0)
-  expect(findByClass(state, 'ClaudeDialogOverlayHidden')).toHaveLength(4)
+  expect(findByClass(state, 'ClaudeDialogOverlayHidden')).toHaveLength(5)
 })
 
 test('renders the hooks of each event under its name', () => {

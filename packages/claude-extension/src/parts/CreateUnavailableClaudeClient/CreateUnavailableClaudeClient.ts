@@ -18,6 +18,7 @@ export const createUnavailableClaudeClient = (reason: string): ClaudeClient => {
     getAccount: fail,
     getHooks: fail,
     getLogs: fail,
+    getMcpStatus: fail,
     getSessionTitle: fail,
     getUsage: fail,
     listCommands: fail,

@@ -17,6 +17,8 @@ import type {
   ExecutableResolution,
   HooksListing,
   HooksOptions,
+  McpServerListing,
+  McpStatusOptions,
   LogoutResult,
   MockClaudeData,
   PermissionDecision,
@@ -51,6 +53,8 @@ import { getHooksErrorListing, getHooksResponse } from '../GetHooksResponse/GetH
 import { commandsRequestId, getInitializeRequest } from '../GetInitializeRequest/GetInitializeRequest.ts'
 import { getInterruptRequest } from '../GetInterruptRequest/GetInterruptRequest.ts'
 import { getLogoutError } from '../GetLogoutError/GetLogoutError.ts'
+import { getMcpStatusRequest, mcpStatusRequestId } from '../GetMcpStatusRequest/GetMcpStatusRequest.ts'
+import { getMcpErrorListing, getMcpStatusResponse } from '../GetMcpStatusResponse/GetMcpStatusResponse.ts'
 import { assertPermissionAnswer, assertPermissionDecision, getPermissionResponse } from '../GetPermissionResponse/GetPermissionResponse.ts'
 import { assertPlanDecision, getPlanResponse } from '../GetPlanResponse/GetPlanResponse.ts'
 import { getPromptCacheInfo } from '../GetPromptCacheInfo/GetPromptCacheInfo.ts'
@@ -896,6 +900,21 @@ export class ClaudeRunner {
       noAnswer: 'The Claude CLI did not list its hooks.',
       request: getHooksListingRequest(hooksRequestId),
       tooLong: 'The Claude CLI listed too many hooks.',
+    })
+  }
+
+  /**
+  Lists the MCP servers of the Claude CLI with their status and tools, with
+  the mcp_status control request that the Claude Code VS Code extension sends
+  for its MCP servers dialog. The CLI answers it without asking the model.
+  */
+  async getMcpStatus(options: Readonly<McpStatusOptions>, timeout = commandsTimeout): Promise<McpServerListing> {
+    return this.requestControl(options, timeout, {
+      getError: getMcpErrorListing,
+      getResponse: (event) => getMcpStatusResponse(event, mcpStatusRequestId),
+      noAnswer: 'The Claude CLI did not list its MCP servers.',
+      request: getMcpStatusRequest(mcpStatusRequestId),
+      tooLong: 'The Claude CLI listed too many MCP servers.',
     })
   }
 
