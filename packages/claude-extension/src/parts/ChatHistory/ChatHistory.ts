@@ -1,4 +1,5 @@
 import type { ClaudeEntry } from '../ClaudeTypes/ClaudeTypes.ts'
+import type { FuzzyRange } from '../FuzzyMatch/FuzzyMatch.ts'
 import type { ForkSource } from '../MessageActions/MessageActions.ts'
 
 /**
@@ -27,6 +28,8 @@ export interface ChatHistoryItem {
   readonly bookmarked: boolean
   readonly current: boolean
   readonly id: string
+  // The parts of the title that the search text matches. Missing without a filter.
+  readonly matches?: readonly FuzzyRange[]
   // Whether a turn of the chat is running, also while another chat is shown.
   readonly running: boolean
   readonly time: string
