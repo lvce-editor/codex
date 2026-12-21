@@ -40,6 +40,11 @@ import { createStreamState } from '../CreateStreamState/CreateStreamState.ts'
 import { getCommandsErrorList, getCommandsResponse } from '../GetCommandsResponse/GetCommandsResponse.ts'
 import { getControlErrorResponse, getControlResponse } from '../GetControlResponse/GetControlResponse.ts'
 import { getExecutableEnvironment } from '../GetExecutableEnvironment/GetExecutableEnvironment.ts'
+import { generateSessionTitleRequestId, getGenerateSessionTitleRequest } from '../GetGenerateSessionTitleRequest/GetGenerateSessionTitleRequest.ts'
+import {
+  getGenerateSessionTitleErrorResult,
+  getGenerateSessionTitleResponse,
+} from '../GetGenerateSessionTitleResponse/GetGenerateSessionTitleResponse.ts'
 import { getHooksListingRequest, hooksRequestId } from '../GetHooksListingRequest/GetHooksListingRequest.ts'
 import { getHooksErrorListing, getHooksResponse } from '../GetHooksResponse/GetHooksResponse.ts'
 import { commandsRequestId, getInitializeRequest } from '../GetInitializeRequest/GetInitializeRequest.ts'
@@ -833,6 +838,30 @@ export class ClaudeRunner {
       request: getHooksListingRequest(hooksRequestId),
       tooLong: 'The Claude CLI listed too many hooks.',
     })
+  }
+
+  /**
+  Asks the Claude CLI for a short title for a chat, given its first prompt,
+  with the generate_session_title control request. The CLI answers without a
+  turn of the model. Resolves with an empty string when the CLI generates no
+  title, and rejects when the request fails.
+  */
+  async generateSessionTitle(description: string, options: Readonly<CommandOptions>, timeout = commandsTimeout): Promise<string> {
+    const text = description.trim()
+    if (!text) {
+      return ''
+    }
+    const result = await this.requestControl(options, timeout, {
+      getError: getGenerateSessionTitleErrorResult,
+      getResponse: (event) => getGenerateSessionTitleResponse(event, generateSessionTitleRequestId),
+      noAnswer: 'The Claude CLI did not generate a session title.',
+      request: getGenerateSessionTitleRequest(generateSessionTitleRequestId, text),
+      tooLong: 'The Claude CLI wrote too much for a session title.',
+    })
+    if (result.error) {
+      throw new Error(result.error)
+    }
+    return result.title
   }
 
   /**

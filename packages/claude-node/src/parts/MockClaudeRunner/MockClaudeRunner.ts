@@ -153,6 +153,7 @@ export class MockClaudeRunner {
   private data: Readonly<MockClaudeData>
   // The stderr of the mock CLI, for the Show Logs command.
   private log = ''
+  private generatedTitleRequests = 0
   private newSessionCount = 0
   private nextRunId = 1
   // Sessions that received a prompt, which the CLI gives a title.
@@ -168,6 +169,7 @@ export class MockClaudeRunner {
 
   useMockData(data: Readonly<MockClaudeData> = {}): void {
     this.stopAll()
+    this.generatedTitleRequests = 0
     this.promptedSessionIds.clear()
     this.renamedSessions.clear()
     this.log = ''
@@ -761,6 +763,20 @@ export class MockClaudeRunner {
       return savedTitle
     }
     return this.promptedSessionIds.has(sessionId) ? this.data.aiTitle?.trim() || '' : ''
+  }
+
+  // Like the generate_session_title control request of the CLI, the next
+  // title of the mock data is given to the request. Requests after the last
+  // title get none, and generatedTitleError fails every request.
+  async generateSessionTitle(description: string): Promise<string> {
+    if (this.data.generatedTitleError) {
+      this.generatedTitleRequests++
+      throw new Error(this.data.generatedTitleError)
+    }
+    if (!description.trim()) {
+      return ''
+    }
+    return this.data.generatedTitles?.[this.generatedTitleRequests++]?.trim() || ''
   }
 
   async readSession(sessionId: string): Promise<readonly SessionEntry[]> {
