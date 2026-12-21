@@ -16,7 +16,8 @@ export const test: Test = async ({ Command, expect, KeyBoard, Locator }) => {
   const input = Locator('.ClaudeInput')
   const items = Locator('.ClaudeSlashItem')
   const slashMenu = Locator('.ClaudeSlashMenu')
-  const selected = Locator('.ClaudeSlashItemSelected .ClaudeSlashItemLabel')
+  // The Effort row of the / menu shows the effort slider, see slash-model-effort.
+  const selected = Locator('.ClaudeSlashItemSelected .ClaudeModelEffortLabel')
   const cliCompact = Locator('[name="slash:cli:compact"]')
   const cliEffort = Locator('[name="slash:cli:effort"]')
   const modelMenu = Locator('.ClaudeModelMenu')
