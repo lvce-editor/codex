@@ -62,6 +62,7 @@ import { getModelItemId, getModelItemKey } from '../GetModelItemKey/GetModelItem
 import { getModelMenuItems } from '../GetModelMenuItems/GetModelMenuItems.ts'
 import { getMultiEditDiff, type DiffLine, type MultiEditDiff } from '../GetMultiEditDiff/GetMultiEditDiff.ts'
 import { getPartialInputString } from '../GetPartialInputString/GetPartialInputString.ts'
+import { getPendingToolIds } from '../GetPendingToolIds/GetPendingToolIds.ts'
 import { getPermissionButtonTitle } from '../GetPermissionButtonTitle/GetPermissionButtonTitle.ts'
 import { getPermissionItemId } from '../GetPermissionItemId/GetPermissionItemId.ts'
 import { getPermissionLabel } from '../GetPermissionLabel/GetPermissionLabel.ts'
@@ -77,6 +78,7 @@ import { getThinkingKey } from '../GetThinkingKey/GetThinkingKey.ts'
 import { getTodoList, todoWriteToolName } from '../GetTodoList/GetTodoList.ts'
 import { getToolBadge, type ToolBadgeKind } from '../GetToolBadge/GetToolBadge.ts'
 import { getToolDetail } from '../GetToolDetail/GetToolDetail.ts'
+import { getToolDisplayName } from '../GetToolDisplayName/GetToolDisplayName.ts'
 import { getToolFileTarget } from '../GetToolFileTarget/GetToolFileTarget.ts'
 import { getToolPathSummary } from '../GetToolPathSummary/GetToolPathSummary.ts'
 import { getToolSummary } from '../GetToolSummary/GetToolSummary.ts'
@@ -462,6 +464,14 @@ export const toolDotClasses: Readonly<Record<ToolBlock['status'], string>> = {
   running: 'ClaudeDotProgress',
 }
 
+// The dot of a tool call that waits for the user, such as an AskUserQuestion
+// call or an Edit that waits for its permission: a ring without a blink, like
+// the pending rows of the Claude Code VS Code extension.
+export const pendingDotClass = 'ClaudeDotPending'
+
+const getToolDotClass = (block: Readonly<ToolBlock>, status: ToolBlock['status'], pendingToolIds: readonly string[]): string =>
+  status === 'running' && pendingToolIds.includes(block.id) ? pendingDotClass : toolDotClasses[status]
+
 export const toolBadgeClasses: Readonly<Record<ToolBadgeKind, string>> = {
   cancelled: 'ClaudeToolBadge ClaudeToolBadgeCancelled',
   denied: 'ClaudeToolBadge ClaudeToolBadgeDenied',
@@ -544,9 +554,15 @@ A successful Edit or MultiEdit call as one card: the file, the total count of
 added and removed lines, and one hunk per edit. A failed call keeps its error
 text.
 */
-const renderDiffCard = (block: Readonly<ToolBlock>, status: ToolBlock['status'], summary: string, diff: DiffCardContent): TreeNode => {
-  const toolName = element(VirtualDomElements.Strong, 'ClaudeToolName', [textNode(block.name)])
-  return div(`ClaudeTimelineItem ClaudeToolCall ClaudeToolCall${status} ${toolDotClasses[status]} ClaudeDiffCall`, [
+const renderDiffCard = (
+  block: Readonly<ToolBlock>,
+  status: ToolBlock['status'],
+  summary: string,
+  diff: DiffCardContent,
+  pendingToolIds: readonly string[],
+): TreeNode => {
+  const toolName = element(VirtualDomElements.Strong, 'ClaudeToolName', [textNode(getToolDisplayName(block.name))])
+  return div(`ClaudeTimelineItem ClaudeToolCall ClaudeToolCall${status} ${getToolDotClass(block, status, pendingToolIds)} ClaudeDiffCall`, [
     div('ClaudeToolHeader', [
       toolName,
       ...renderToolBadge(block, status),
@@ -566,19 +582,25 @@ export const replaceAllNote = 'Replaced all occurrences'
 An Edit call. While its input is still streaming, the card shows the file
 once its path has arrived; the diff follows when the input is complete.
 */
-const renderEditCard = (block: Readonly<ToolBlock>, status: ToolBlock['status'], summary: string, cwd: string): TreeNode | undefined => {
+const renderEditCard = (
+  block: Readonly<ToolBlock>,
+  status: ToolBlock['status'],
+  summary: string,
+  cwd: string,
+  pendingToolIds: readonly string[],
+): TreeNode | undefined => {
   const diff = getEditDiff(block.input)
   if (diff) {
     const position = block.editPosition
     const hunks = position ? diff.hunks.map((hunk) => numberEditHunk(hunk, position)) : diff.hunks
-    return renderDiffCard(block, status, summary, { ...diff, hunks, note: diff.replaceAll ? replaceAllNote : '' })
+    return renderDiffCard(block, status, summary, { ...diff, hunks, note: diff.replaceAll ? replaceAllNote : '' }, pendingToolIds)
   }
   if (status !== 'running') {
     return undefined
   }
-  const toolName = element(VirtualDomElements.Strong, 'ClaudeToolName', [textNode(block.name)])
+  const toolName = element(VirtualDomElements.Strong, 'ClaudeToolName', [textNode(getToolDisplayName(block.name))])
   const streamingSummary = summary || truncate(getToolPathSummary(getPartialInputString(block.input, 'file_path'), cwd))
-  return div(`ClaudeTimelineItem ClaudeToolCall ClaudeToolCall${status} ${toolDotClasses[status]}`, [
+  return div(`ClaudeTimelineItem ClaudeToolCall ClaudeToolCall${status} ${getToolDotClass(block, status, pendingToolIds)}`, [
     div('ClaudeToolHeader', [toolName, ...renderToolSummary(block, streamingSummary)]),
   ])
 }
@@ -588,25 +610,31 @@ export const getToggleToolName = (id: string): string => `toggleTool:${id}`
 const renderToolResultOf = (block: Readonly<ToolBlock>, expandedTools: readonly string[]): TreeNode[] =>
   block.result ? renderToolResult(block.result, getToggleToolResultName(block.id), expandedTools.includes(getToolResultKey(block.id))) : []
 
-export const renderToolCall = (block: Readonly<ToolBlock>, entryStatus: RunStatus, expandedTools: readonly string[] = [], cwd = ''): TreeNode => {
+export const renderToolCall = (
+  block: Readonly<ToolBlock>,
+  entryStatus: RunStatus,
+  expandedTools: readonly string[] = [],
+  cwd = '',
+  pendingToolIds: readonly string[] = [],
+): TreeNode => {
   const status = getToolStatus(block, entryStatus)
   const summary = getToolSummary(block.name, block.input, cwd)
   if (status !== 'error' && block.name === multiEditToolName) {
-    return renderDiffCard(block, status, summary, getMultiEditDiff(block.input))
+    return renderDiffCard(block, status, summary, getMultiEditDiff(block.input), pendingToolIds)
   }
   // A failed Edit keeps its error text, like a denied one.
-  const editCard = status !== 'error' && block.name === editToolName ? renderEditCard(block, status, summary, cwd) : undefined
+  const editCard = status !== 'error' && block.name === editToolName ? renderEditCard(block, status, summary, cwd, pendingToolIds) : undefined
   if (editCard) {
     return editCard
   }
-  const className = `ClaudeTimelineItem ClaudeToolCall ClaudeToolCall${status} ${toolDotClasses[status]}`
+  const className = `ClaudeTimelineItem ClaudeToolCall ClaudeToolCall${status} ${getToolDotClass(block, status, pendingToolIds)}`
   // A failed TodoWrite keeps its error text, and malformed todos show the
   // generic card.
   const todoList = status !== 'error' && block.name === todoWriteToolName ? getTodoList(block.input) : undefined
   if (todoList) {
     return renderTodoCard(className, todoList)
   }
-  const toolName = element(VirtualDomElements.Strong, 'ClaudeToolName', [textNode(block.name)])
+  const toolName = element(VirtualDomElements.Strong, 'ClaudeToolName', [textNode(getToolDisplayName(block.name))])
   // A failed Write shows its error instead of the content it could not write.
   const writeContent = status === 'error' ? undefined : getWriteContent(block)
   if (writeContent !== undefined) {
@@ -666,18 +694,20 @@ export const renderAgentCard = (
   copyNames: BlockCopyNames = noCopyNames,
   thinkingKeys: ThinkingKeys = noThinkingKeys,
   cwd = '',
+  pendingToolIds: readonly string[] = [],
 ): TreeNode => {
   const status = getToolStatus(block, entryStatus)
   const expanded = expandedTools.includes(block.id)
   const summary = getToolSummary(block.name, block.input, cwd)
   const duration = block.durationMs === undefined ? '' : formatDuration(block.durationMs)
   const subject = summary ? `${block.name} ${summary}` : block.name
+  const label = getToolDisplayName(block.name)
   const toggleLabel = `${expanded ? 'Hide' : 'Show'} the activity of ${subject}`
   const header = element(
     VirtualDomElements.Button,
     'ClaudeToolHeader ClaudeAgentHeader',
     [
-      element(VirtualDomElements.Strong, 'ClaudeToolName', [textNode(block.name)]),
+      element(VirtualDomElements.Strong, 'ClaudeToolName', [textNode(label)]),
       ...renderToolBadge(block, status),
       ...(summary ? [span('ClaudeToolSummary', summary)] : []),
       element(VirtualDomElements.Span, 'ClaudeAgentHeaderSpacer', []),
@@ -698,7 +728,9 @@ export const renderAgentCard = (
           ? [
               div(
                 'ClaudeAgentChildren',
-                children.map((child) => renderTimelineNode(child, entryStatus, expandedTools, highlighter, copyNames, thinkingKeys, cwd)),
+                children.map((child) =>
+                  renderTimelineNode(child, entryStatus, expandedTools, highlighter, copyNames, thinkingKeys, cwd, pendingToolIds),
+                ),
               ),
             ]
           : []),
@@ -709,7 +741,7 @@ export const renderAgentCard = (
     [
       'ClaudeTimelineItem ClaudeToolCall ClaudeAgentCall',
       `ClaudeToolCall${status}`,
-      toolDotClasses[status],
+      getToolDotClass(block, status, pendingToolIds),
       ...(expanded ? ['ClaudeAgentCallExpanded'] : []),
     ].join(' '),
     [header, ...details],
@@ -735,9 +767,10 @@ export const renderBlock = (
   copyNames: BlockCopyNames = noCopyNames,
   thinkingKeys: ThinkingKeys = noThinkingKeys,
   cwd = '',
+  pendingToolIds: readonly string[] = [],
 ): TreeNode => {
   if (block.type === 'tool') {
-    return renderToolCall(block, entryStatus, expandedTools, cwd)
+    return renderToolCall(block, entryStatus, expandedTools, cwd, pendingToolIds)
   }
   if (block.type === 'thinking') {
     const key = thinkingKeys(block)
@@ -759,11 +792,12 @@ export const renderTimelineNode = (
   copyNames: BlockCopyNames = noCopyNames,
   thinkingKeys: ThinkingKeys = noThinkingKeys,
   cwd = '',
+  pendingToolIds: readonly string[] = [],
 ): TreeNode => {
   if (node.block.type === 'tool' && isAgentCard(node)) {
-    return renderAgentCard(node.block, node.children, entryStatus, expandedTools, highlighter, copyNames, thinkingKeys, cwd)
+    return renderAgentCard(node.block, node.children, entryStatus, expandedTools, highlighter, copyNames, thinkingKeys, cwd, pendingToolIds)
   }
-  return renderBlock(node.block, entryStatus, expandedTools, highlighter, copyNames, thinkingKeys, cwd)
+  return renderBlock(node.block, entryStatus, expandedTools, highlighter, copyNames, thinkingKeys, cwd, pendingToolIds)
 }
 
 export const renderTimeline = (
@@ -772,6 +806,7 @@ export const renderTimeline = (
   highlighter: CodeHighlighter = noHighlighter,
   cwd = '',
   id = '',
+  pendingToolIds: readonly string[] = [],
 ): TreeNode[] => {
   // A turn with only internal tool calls shows no empty timeline.
   const blocks = getVisibleBlocks(entry.blocks)
@@ -792,7 +827,7 @@ export const renderTimeline = (
   return [
     div(
       'ClaudeTimeline',
-      nodes.map((node) => renderTimelineNode(node, entry.status, expandedTools, highlighter, copyNames, thinkingKeys, cwd)),
+      nodes.map((node) => renderTimelineNode(node, entry.status, expandedTools, highlighter, copyNames, thinkingKeys, cwd, pendingToolIds)),
       // Focus Last Message focuses the answer, see getLastMessageSelector.
       id ? { id, tabIndex: -1 } : {},
     ),
@@ -804,14 +839,23 @@ A running turn shows one row with an animated glyph, a spinner verb such as
 "Pondering…" and the elapsed time. The row follows the timeline, so it stays
 below a running tool call. A turn with an error row shows no separate Failed
 label, like the Claude Code VS Code extension: the red error row says that it
-failed.
+failed. While the turn waits for the user, such as for an answer to a question
+or for a permission, the pending tool row says so and no timer runs.
 */
-const renderRunStatus = (entry: Readonly<ClaudeEntry>, now: number, spinnerVerbs: readonly string[]): TreeNode[] => {
+const renderRunStatus = (
+  entry: Readonly<ClaudeEntry>,
+  now: number,
+  spinnerVerbs: readonly string[],
+  pendingToolIds: readonly string[] = [],
+): TreeNode[] => {
   if (hasEntryErrorRow(entry)) {
     return []
   }
   if (entry.status !== 'running') {
     return [span(`ClaudeRunStatus ClaudeRunStatus${entry.status}`, statusLabels[entry.status])]
+  }
+  if (pendingToolIds.length > 0) {
+    return []
   }
   const verb = getSpinnerVerb(spinnerVerbs, entry.createdAt, now)
   const label = span('ClaudeRunStatus ClaudeRunStatusRunning', `${verb}…`)
@@ -834,6 +878,7 @@ export const renderEntry = (
   // extension. Like the date line, it is shown only when
   // claude.showMessageTimestamps is on, and entries without a valid time show none.
   const time = state.settings.showMessageTimestamps ? formatEntryTime(entry.createdAt) : ''
+  const pendingToolIds = getPendingToolIds(entry.id, [state.question, state.permission, state.plan])
   return div(getEntryClassName(entry), [
     renderUserMessage(
       state.entries,
@@ -844,8 +889,8 @@ export const renderEntry = (
       isCurrentPrompt(state.promptNavigation, entry.id),
     ),
     ...renderEntryAttachments(entry.attachments || []),
-    ...renderTimeline(entry, state.expandedTools, highlighter, state.cwd, getAnswerElementId(index)),
-    ...renderRunStatus(entry, now, state.settings.spinnerVerbs),
+    ...renderTimeline(entry, state.expandedTools, highlighter, state.cwd, getAnswerElementId(index), pendingToolIds),
+    ...renderRunStatus(entry, now, state.settings.spinnerVerbs, pendingToolIds),
     // The error is part of the answer, so the footer with its time follows it.
     ...renderEntryError(entry, state.account, isBusy(state), state.dismissedErrors),
     ...renderResponseFooter(entry, time, state.bookmarkedResponses.includes(entry.id)),

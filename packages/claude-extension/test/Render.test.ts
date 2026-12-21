@@ -6,6 +6,8 @@ import type { ClaudeEntry } from '../src/parts/ClaudeTypes/ClaudeTypes.ts'
 import type { ClaudeViewState } from '../src/parts/Render/Render.ts'
 import { formatDateLabel } from '../src/parts/FormatDateLabel/FormatDateLabel.ts'
 import { createInitialState } from '../src/parts/InitialState/InitialState.ts'
+import { createPermissionCard } from '../src/parts/PermissionCard/PermissionCard.ts'
+import { createQuestionForm } from '../src/parts/QuestionForm/QuestionForm.ts'
 import { render } from '../src/parts/Render/Render.ts'
 
 const findByClass = (state: Readonly<ClaudeViewState>, className: string): readonly Record<string, unknown>[] =>
@@ -1474,14 +1476,14 @@ test('renders a TodoWrite call without todos as a generic tool card', () => {
 
   expect(findByClass(state, 'ClaudeTodoCall')).toHaveLength(0)
   expect(findByClass(state, 'ClaudeToolCall')).toHaveLength(1)
-  expect(getTexts(state)).toEqual(expect.arrayContaining(['TodoWrite', 'Todos have been modified successfully']))
+  expect(getTexts(state)).toEqual(expect.arrayContaining(['Update todos', 'Todos have been modified successfully']))
 })
 
 test('renders a TodoWrite call with streaming input as a generic tool card', () => {
   const state = renderTodoWrite('{"todos": [{"content"', 'running', '')
 
   expect(findByClass(state, 'ClaudeTodoCall')).toHaveLength(0)
-  expect(getTexts(state)).toContain('TodoWrite')
+  expect(getTexts(state)).toContain('Update todos')
 })
 
 test('renders a failed TodoWrite call with its error', () => {
@@ -1522,6 +1524,77 @@ test('shows a spinner, the verb and the elapsed time while a turn runs', () => {
   expect(findByClass(state, 'ClaudeRunElapsed')).toHaveLength(1)
   expect(getTexts(state)).toEqual(expect.arrayContaining(['Testing…', '1m 5s']))
   expect(getTexts(state)).not.toContain('Running…')
+})
+
+const pendingQuestion = {
+  questions: [{ header: '', multiSelect: false, options: [{ description: '', label: 'Yes' }], question: 'Continue?' }],
+  requestId: 'request-1',
+  toolUseId: 'tool-1',
+}
+
+const createWaitingState = (submitting = false): ClaudeViewState => {
+  const state = createInitialState()
+  return {
+    ...state,
+    activeRunId: 'turn-1',
+    entries: [
+      {
+        ...createTurn('turn-1', 'Ask'),
+        blocks: [
+          { id: 'tool-1', input: '{}', name: 'AskUserQuestion', result: '', status: 'running', type: 'tool' },
+          { id: 'tool-2', input: '{}', name: 'Read', result: '', status: 'running', type: 'tool' },
+        ],
+        createdAt: Date.now() - 65_000,
+        status: 'running',
+      },
+    ],
+    question: { ...createQuestionForm('turn-1', pendingQuestion), submitting },
+  }
+}
+
+test('shows a pending ring and no spinner or timer while a turn waits for the user', () => {
+  const state = createWaitingState()
+  const tools = findByClass(state, 'ClaudeToolCall')
+
+  expect(tools).toHaveLength(2)
+  expect(String(tools[0].className).split(' ')).toContain('ClaudeDotPending')
+  expect(String(tools[0].className).split(' ')).not.toContain('ClaudeDotProgress')
+  // Another running tool of the turn keeps its blinking dot.
+  expect(String(tools[1].className).split(' ')).toContain('ClaudeDotProgress')
+  expect(findByClass(state, 'ClaudeRunStatusRow')).toHaveLength(0)
+  expect(findByClass(state, 'ClaudeRunSpinner')).toHaveLength(0)
+  expect(findByClass(state, 'ClaudeRunElapsed')).toHaveLength(0)
+})
+
+test('shows the spinner again while the answer is being sent', () => {
+  const state = createWaitingState(true)
+  const tools = findByClass(state, 'ClaudeToolCall')
+
+  expect(String(tools[0].className).split(' ')).toContain('ClaudeDotProgress')
+  expect(findByClass(state, 'ClaudeDotPending')).toHaveLength(0)
+  expect(findByClass(state, 'ClaudeRunStatusRow')).toHaveLength(1)
+})
+
+test('shows a pending ring on an Edit that waits for its permission', () => {
+  const base = createWaitingState()
+  const input = JSON.stringify({ file_path: '/test/math.js', new_string: 'b', old_string: 'a' })
+  const state: ClaudeViewState = {
+    ...base,
+    entries: [{ ...base.entries[0], blocks: [{ id: 'tool-3', input, name: 'Edit', result: '', status: 'running', type: 'tool' }] }],
+    permission: createPermissionCard('turn-1', {
+      description: '',
+      filePath: '/test/math.js',
+      input: { file_path: '/test/math.js', new_string: 'b', old_string: 'a' },
+      requestId: 'request-2',
+      suggestions: [],
+      toolName: 'Edit',
+      toolUseId: 'tool-3',
+    }),
+    question: null,
+  }
+
+  expect(findByClass(state, 'ClaudeDotPending')).toHaveLength(1)
+  expect(findByClass(state, 'ClaudeRunStatusRow')).toHaveLength(0)
 })
 
 test('shows no label after a successful turn and keeps the labels of stopped and failed turns', () => {

@@ -215,3 +215,36 @@ test('focuses the text field of a chosen Other option', () => {
   expect(getFocusSelector(before, after, '', '[name="questionOther:0"]')).toBe('[name="questionOther:0"]')
   expect(getFocusSelector(before, before, '', '[name="questionOther:0"]')).toBe('')
 })
+
+test('collapses the card to its questions with the collapse button of the title row', () => {
+  const form = createQuestionForm('run-1', pending)
+  const expanded: ClaudeViewState = { ...createInitialState(), activeRunId: 'run-1', question: form }
+  const [collapseButton] = findByClass(expanded, 'ClaudeQuestionCollapse')
+  expect(collapseButton).toEqual(
+    expect.objectContaining({ ariaExpanded: true, name: 'toggleQuestionCollapsed', title: 'Collapse the question', type: VirtualDomElements.Button }),
+  )
+  expect(findByClass(expanded, 'ClaudeQuestionActions')).toHaveLength(1)
+  expect(findByClass(expanded, 'ClaudeQuestionClose')).toHaveLength(1)
+
+  const collapsed: ClaudeViewState = { ...expanded, question: { ...form, collapsed: true } }
+  expect(findByClass(collapsed, 'ClaudeQuestionCollapsed')).toHaveLength(1)
+  expect(findByClass(collapsed, 'ClaudeQuestionCollapse')[0]).toEqual(expect.objectContaining({ ariaExpanded: false, title: 'Expand the question' }))
+  expect(findByClass(collapsed, 'ClaudeQuestionTitle')).toHaveLength(2)
+  expect(findByClass(collapsed, 'ClaudeQuestionHeader')).toHaveLength(1)
+  expect(findByClass(collapsed, 'ClaudeQuestionOption')).toHaveLength(0)
+  expect(findByClass(collapsed, 'ClaudeQuestionSubmit')).toHaveLength(0)
+  expect(findByClass(collapsed, 'ClaudeQuestionHint')).toHaveLength(0)
+  // The close button stays, so the questions can still be cancelled.
+  expect(findByClass(collapsed, 'ClaudeQuestionClose')).toHaveLength(1)
+})
+
+test('only Escape applies to a collapsed card', () => {
+  const form = { ...createQuestionForm('run-1', pending), collapsed: true }
+  const state: ClaudeViewState = { ...createInitialState(), activeRunId: 'run-1', question: form }
+  expect(getQuestionKeyContext(state)).toEqual({
+    'claude.questionCancel': true,
+    'claude.questionFocus': false,
+    'claude.questionOpen': true,
+    'claude.questionSubmit': false,
+  })
+})
