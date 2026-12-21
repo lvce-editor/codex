@@ -18,7 +18,7 @@ export const toggleResponseBookmarksName = 'toggleResponseBookmarks'
 export const getJumpToBookmarkName = (entryId: string): string => `jumpToBookmark:${entryId}`
 
 const renderItem = (bookmark: Readonly<ResponseBookmark>): TreeNode =>
-  element(VirtualDomElements.Button, 'ClaudeResponseBookmarkItem', [span('ClaudeResponseBookmarkPreview', bookmark.preview)], {
+  element(VirtualDomElements.Button, 'ClaudeMenuItem ClaudeResponseBookmarkItem', [span('ClaudeResponseBookmarkPreview', bookmark.preview)], {
     name: getJumpToBookmarkName(bookmark.entryId),
     onClick: 'handleClick',
     title: bookmark.preview,
@@ -47,7 +47,7 @@ export const renderResponseBookmarks = (visible: boolean, entries: readonly Clau
   const bookmarks = getResponseBookmarks(entries, bookmarkedResponses)
   return [
     div(
-      'ClaudeResponseBookmarks',
+      'ClaudeMenu ClaudeResponseBookmarks',
       [renderHeader(), ...(bookmarks.length > 0 ? bookmarks.map(renderItem) : [paragraph('ClaudeHistoryEmpty', responseBookmarksEmptyText)])],
       { ariaLabel: responseBookmarksTitle, role: 'menu' },
     ),

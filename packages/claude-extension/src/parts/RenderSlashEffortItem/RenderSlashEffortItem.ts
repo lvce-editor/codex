@@ -23,7 +23,9 @@ button, because the steps of the slider are buttons.
 */
 export const renderSlashEffortItem = (command: Readonly<SlashMenuItem>, selected: boolean, effortItems: readonly ModelMenuItem[]): TreeNode =>
   div(
-    selected ? 'ClaudeSlashItem ClaudeSlashItemEffort ClaudeSlashItemSelected' : 'ClaudeSlashItem ClaudeSlashItemEffort',
+    selected
+      ? 'ClaudeMenuItem ClaudeSlashItem ClaudeSlashItemEffort ClaudeMenuItemSelected ClaudeSlashItemSelected'
+      : 'ClaudeMenuItem ClaudeSlashItem ClaudeSlashItemEffort',
     [renderEffortControl(effortItems, -1, slashEffortNames)],
     {
       ariaSelected: selected,

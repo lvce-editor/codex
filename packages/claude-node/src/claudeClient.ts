@@ -7,6 +7,10 @@ import type {
   HooksOptions,
   ListFilesOptions,
   LogoutResult,
+  McpServerListing,
+  McpStatusOptions,
+  ContextUsage,
+  ContextUsageOptions,
   MockClaudeData,
   PermissionDecision,
   PlanDecision,
@@ -18,6 +22,8 @@ import type {
   SessionOptions,
   SessionSummary,
   StartRunOptions,
+  StatusOptions,
+  StatusReport,
   UsageOptions,
   UsageReport,
 } from './parts/ClaudeTypes/ClaudeTypes.ts'
@@ -41,10 +47,13 @@ export const commandMap = {
   'Claude.generateSessionTitle': (cwd: string, description: string, options?: Readonly<SessionOptions>): Promise<string> =>
     runner.generateSessionTitle(description, { cwd, ...options }),
   'Claude.getAccount': (): Promise<AccountStatus> => runner.getAccount(),
+  'Claude.getContextUsage': (options: Readonly<ContextUsageOptions>): Promise<ContextUsage> => runner.getContextUsage(options),
   'Claude.getHooks': (options: Readonly<HooksOptions>): Promise<HooksListing> => runner.getHooks(options),
   'Claude.getLogs': (): string => runner.getLogs(),
+  'Claude.getMcpStatus': (options: Readonly<McpStatusOptions>): Promise<McpServerListing> => runner.getMcpStatus(options),
   'Claude.getSessionTitle': (cwd: string, sessionId: string, options?: Readonly<SessionOptions>): Promise<string> =>
     readSessionTitle(cwd, sessionId, options),
+  'Claude.getStatus': (options: Readonly<StatusOptions>): Promise<StatusReport> => runner.getStatus(options),
   'Claude.getUsage': (options: Readonly<UsageOptions>): Promise<UsageReport> => runner.getUsage(options),
   'Claude.listCommands': (options: Readonly<CommandOptions>): Promise<CommandList> => runner.listCommands(options),
   'Claude.listFiles': (cwd: string, options?: Readonly<ListFilesOptions>): Promise<readonly string[]> => listWorkspaceFiles(cwd, options),

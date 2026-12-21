@@ -8,17 +8,21 @@ import type {
   ClaudeEntry,
   CliCommand,
   OutputBlock,
+  PlanRow,
   RateLimitInfo,
   RunStatus,
   SignInState,
   ToolBlock,
 } from '../ClaudeTypes/ClaudeTypes.ts'
+import type { ContextDialogState } from '../ContextDialog/ContextDialog.ts'
 import type { ExportDialogState } from '../ExportDialog/ExportDialog.ts'
 import type { FeedbackDialogState } from '../FeedbackDialog/FeedbackDialog.ts'
+import type { NotebookEdit } from '../GetNotebookEdit/GetNotebookEdit.ts'
 import type { TranscriptEdgeFade } from '../GetTranscriptEdgeFade/GetTranscriptEdgeFade.ts'
 import type { TimelineNode } from '../GroupBlocks/GroupBlocks.ts'
 import type { HooksDialogState } from '../HooksDialog/HooksDialog.ts'
 import type { CodeBlockCopyName } from '../Markdown/Markdown.ts'
+import type { McpDialogState } from '../McpDialog/McpDialog.ts'
 import type { MentionMenuState } from '../MentionMenu/MentionMenu.ts'
 import type { ForkSource, MessageMenuState } from '../MessageActions/MessageActions.ts'
 import type { Notice } from '../Notices/Notices.ts'
@@ -30,6 +34,7 @@ import type { PromptNavigation } from '../PromptNavigation/PromptNavigation.ts'
 import type { QuestionFormState } from '../QuestionForm/QuestionForm.ts'
 import type { QueuedPrompt } from '../QueuedPrompts/QueuedPrompts.ts'
 import type { SlashMenuState } from '../SlashCommands/SlashCommands.ts'
+import type { StatusPanelState } from '../StatusPanel/StatusPanel.ts'
 import type { UsagePanelState } from '../UsagePanel/UsagePanel.ts'
 import type { TreeNode } from '../VirtualDom/VirtualDom.ts'
 import { addMenuItems, addMenuTitle, type AddMenuState } from '../Attachments/Attachments.ts'
@@ -46,6 +51,7 @@ import { getActiveContextFile } from '../GetActiveContextFile/GetActiveContextFi
 import { getAddMenuItemId } from '../GetAddMenuItemId/GetAddMenuItemId.ts'
 import { getAddMenuSelectedIndex } from '../GetAddMenuSelectedIndex/GetAddMenuSelectedIndex.ts'
 import { getAnswerElementId } from '../GetAnswerElementId/GetAnswerElementId.ts'
+import { getBashCopyText } from '../GetBashCopyText/GetBashCopyText.ts'
 import { getChangedLines, getChangedLinesTitle, type ChangedLines } from '../GetChangedLines/GetChangedLines.ts'
 import { getFullChatTitle } from '../GetChatTitle/GetChatTitle.ts'
 import { getCodeBlockCopyName } from '../GetCodeBlockCopyName/GetCodeBlockCopyName.ts'
@@ -64,6 +70,8 @@ import { getModelButtonLabel } from '../GetModelButtonLabel/GetModelButtonLabel.
 import { getModelItemId, getModelItemKey } from '../GetModelItemKey/GetModelItemKey.ts'
 import { getModelMenuItems } from '../GetModelMenuItems/GetModelMenuItems.ts'
 import { getMultiEditDiff, type DiffLine, type MultiEditDiff } from '../GetMultiEditDiff/GetMultiEditDiff.ts'
+import { getNotebookEdit } from '../GetNotebookEdit/GetNotebookEdit.ts'
+import { getNotebookEditSummary } from '../GetNotebookEditSummary/GetNotebookEditSummary.ts'
 import { getPartialInputString } from '../GetPartialInputString/GetPartialInputString.ts'
 import { getPendingToolIds } from '../GetPendingToolIds/GetPendingToolIds.ts'
 import { getPermissionButtonTitle } from '../GetPermissionButtonTitle/GetPermissionButtonTitle.ts'
@@ -72,6 +80,7 @@ import { getPermissionLabel } from '../GetPermissionLabel/GetPermissionLabel.ts'
 import { getPermissionMenuItems } from '../GetPermissionMenuItems/GetPermissionMenuItems.ts'
 import { getPermissionMenuSelectedIndex } from '../GetPermissionMenuSelectedIndex/GetPermissionMenuSelectedIndex.ts'
 import { getPinnedTodoList } from '../GetPinnedTodoList/GetPinnedTodoList.ts'
+import { exitPlanModeToolName } from '../GetPlanRows/GetPlanRows.ts'
 import { getPromptCacheStatus } from '../GetPromptCacheStatus/GetPromptCacheStatus.ts'
 import { getReadResultSummary } from '../GetReadResultSummary/GetReadResultSummary.ts'
 import { getRecentSessions } from '../GetRecentSessions/GetRecentSessions.ts'
@@ -99,6 +108,7 @@ import { getVisibleBlocks } from '../HiddenTools/HiddenTools.ts'
 import { type CodeHighlighter, noHighlighter } from '../HighlightedCode/HighlightedCode.ts'
 import { iconButton } from '../IconButton/IconButton.ts'
 import { isCurrentPrompt } from '../IsCurrentPrompt/IsCurrentPrompt.ts'
+import { isPlanFilePath } from '../IsPlanFilePath/IsPlanFilePath.ts'
 import { isPromptBlank } from '../IsPromptBlank/IsPromptBlank.ts'
 import { isSafeLinkUrl } from '../IsSafeLinkUrl/IsSafeLinkUrl.ts'
 import { mergeThinkingBlocks } from '../MergeThinkingBlocks/MergeThinkingBlocks.ts'
@@ -111,18 +121,17 @@ import { permissionMenuTitle, type PermissionMenuState } from '../PermissionMode
 import { renderAccount } from '../RenderAccount/RenderAccount.ts'
 import { renderActiveFileChip } from '../RenderActiveFileChip/RenderActiveFileChip.ts'
 import { renderAddMenuItem } from '../RenderAddMenuItem/RenderAddMenuItem.ts'
+import { renderBashCopyButton } from '../RenderBashCopyButton/RenderBashCopyButton.ts'
 import { renderCompactBoundary } from '../RenderCompactBoundary/RenderCompactBoundary.ts'
 import { renderComposerAttachments } from '../RenderComposerAttachments/RenderComposerAttachments.ts'
 import { renderContextPill } from '../RenderContextPill/RenderContextPill.ts'
 import { renderDateSeparator } from '../RenderDateSeparator/RenderDateSeparator.ts'
+import { renderDialogs } from '../RenderDialogs/RenderDialogs.ts'
 import { renderEffortControl } from '../RenderEffortControl/RenderEffortControl.ts'
 import { renderEmpty } from '../RenderEmpty/RenderEmpty.ts'
 import { renderEntryAttachments } from '../RenderEntryAttachments/RenderEntryAttachments.ts'
 import { renderEntryError } from '../RenderEntryError/RenderEntryError.ts'
-import { renderExportDialog } from '../RenderExportDialog/RenderExportDialog.ts'
-import { renderFeedbackDialog } from '../RenderFeedbackDialog/RenderFeedbackDialog.ts'
 import { renderHistorySection } from '../RenderHistorySection/RenderHistorySection.ts'
-import { renderHooksDialog } from '../RenderHooksDialog/RenderHooksDialog.ts'
 import { renderMarkdown } from '../RenderMarkdown/RenderMarkdown.ts'
 import { renderMentionMenu } from '../RenderMentionMenu/RenderMentionMenu.ts'
 import { renderMenuBackdrop } from '../RenderMenuBackdrop/RenderMenuBackdrop.ts'
@@ -134,7 +143,7 @@ import { renderPermissionIcon } from '../RenderPermissionIcon/RenderPermissionIc
 import { renderPermissionItem } from '../RenderPermissionItem/RenderPermissionItem.ts'
 import { renderPermissionMenuHint } from '../RenderPermissionMenuHint/RenderPermissionMenuHint.ts'
 import { renderPinnedTodoList } from '../RenderPinnedTodoList/RenderPinnedTodoList.ts'
-import { renderPlan } from '../RenderPlan/RenderPlan.ts'
+import { planLabel, renderPlan } from '../RenderPlan/RenderPlan.ts'
 import { renderPromptMentions } from '../RenderPromptMentions/RenderPromptMentions.ts'
 import { renderQuestion } from '../RenderQuestion/RenderQuestion.ts'
 import { renderResponseBookmarks } from '../RenderResponseBookmarks/RenderResponseBookmarks.ts'
@@ -148,13 +157,13 @@ import { renderToolResult, getToggleToolResultName, getToolResultKey } from '../
 import { renderUltracodeItem } from '../RenderUltracodeItem/RenderUltracodeItem.ts'
 import { renderUnavailable } from '../RenderUnavailable/RenderUnavailable.ts'
 import { renderUsageBanner } from '../RenderUsageBanner/RenderUsageBanner.ts'
-import { renderUsagePanel } from '../RenderUsagePanel/RenderUsagePanel.ts'
 import { renderUserMessage } from '../RenderUserMessage/RenderUserMessage.ts'
 import { renderWritePreview } from '../RenderWritePreview/RenderWritePreview.ts'
 import { shouldShowJumpToLatest, shouldShowJumpToLatestDot } from '../ShouldShowJumpToLatest/ShouldShowJumpToLatest.ts'
 import { span } from '../Span/Span.ts'
 import { textNode } from '../TextNode/TextNode.ts'
 import { truncate } from '../Truncate/Truncate.ts'
+import { withPlanRows } from '../WithPlanRows/WithPlanRows.ts'
 
 export interface ClaudeViewState {
   account: AccountStatus | null
@@ -192,6 +201,8 @@ export interface ClaudeViewState {
   cliOutputStyle: string
   // Whether the prompt has the focus. The keys of the / menu only work then.
   composerFocused: boolean
+  // The Context usage dialog of the /context command.
+  contextDialog: ContextDialogState
   cwd: string
   // Ids of the entries whose CLI crash banner the user closed. The partial
   // answer of the entry stays.
@@ -230,6 +241,8 @@ export interface ClaudeViewState {
   info: string
   // Whether the saved sessions of the Claude CLI are being read.
   loadingSessions: boolean
+  // The MCP servers dialog of the /mcp command.
+  mcpDialog: McpDialogState
   // The workspace files for the @ mention picker, read when an @ is typed.
   // Undefined until they are read.
   mentionFiles: readonly string[] | undefined
@@ -296,6 +309,9 @@ export interface ClaudeViewState {
   selectedOutputStyle: string
   // The mode chosen in the Modes picker, or an empty string for the CLI default.
   selectedPermissionMode: string
+  // Whether new prompts use extended thinking, the Thinking switch of the / menu.
+  // On by default, like in the Claude Code VS Code extension.
+  selectedThinking: boolean
   // Whether new prompts turn on Ultracode, the switch of the Model menu.
   selectedUltracode: boolean
   sessionId: string
@@ -305,6 +321,8 @@ export interface ClaudeViewState {
   signIn: SignInState
   slashMenu: SlashMenuState
   starting: boolean
+  // The Status panel of the /status command.
+  statusPanel: StatusPanelState
   stopping: boolean
   // The title that the Claude CLI gave the session of the open chat, such as
   // its generated title or the name given with /rename. Empty until the CLI
@@ -447,7 +465,7 @@ export const renderHistory = (state: Readonly<ClaudeViewState>, now: number): Tr
   const emptyText = getHistoryEmptyText(state)
   return [
     div(
-      'ClaudeHistory',
+      'ClaudeMenu ClaudeHistory',
       [
         div('ClaudeHistoryHeader', [span('ClaudeHistoryTitle', 'Session history')]),
         element(VirtualDomElements.Input, 'ClaudeHistorySearch', [], {
@@ -712,15 +730,81 @@ const renderWebSearchCard = (
   return div(className, [div('ClaudeToolHeader', [toolName, ...renderToolSummary(block, summary)]), renderWebSearchResult(block.result)])
 }
 
-const renderWebCard = (
+const notebookEditToolName = 'NotebookEdit'
+
+const notebookCellRemovedLabel = 'Removed'
+
+const formatLineCount = (count: number): string => (count === 1 ? '1 line' : `${count} lines`)
+
+// Where an inserted cell went, such as "Inserted code cell after cell-1".
+const getNotebookInsertNote = (edit: Readonly<NotebookEdit>): string => {
+  const cell = edit.cellType ? `${edit.cellType} cell` : 'cell'
+  return edit.cellId ? `Inserted ${cell} after ${truncate(edit.cellId)}` : `Inserted ${cell} at the start`
+}
+
+/**
+A NotebookEdit call like the Claude Code VS Code extension shows it: "Edit
+notebook cell demo.ipynb:cell-1" with the new source of the cell and its line
+numbers. An inserted cell says where it went. A deleted cell shows that it was
+removed, without source.
+*/
+const renderNotebookEditCard = (
+  block: Readonly<ToolBlock>,
+  className: string,
+  toolName: TreeNode,
+  status: ToolBlock['status'],
+  cwd: string,
+  edit: Readonly<NotebookEdit>,
+  expanded: boolean,
+): TreeNode => {
+  const summary = [span('ClaudeToolSummary', getNotebookEditSummary(edit, cwd))]
+  const badge = renderToolBadge(block, status)
+  if (edit.mode === 'delete') {
+    const removed = span('ClaudeNotebookCellRemoved', notebookCellRemovedLabel)
+    return div(`${className} ClaudeNotebookEditCall ClaudeNotebookEditDelete`, [div('ClaudeToolHeader', [toolName, ...badge, ...summary, removed])])
+  }
+  const lines = getContentLines(edit.source)
+  const lineCount = span('ClaudeToolLineCount', formatLineCount(lines.length))
+  const note = edit.mode === 'insert' ? [div('ClaudeDiffNote', [textNode(getNotebookInsertNote(edit))])] : []
+  return div(`${className} ClaudeNotebookEditCall`, [
+    div('ClaudeToolHeader', [toolName, ...badge, ...summary, lineCount]),
+    ...note,
+    renderWritePreview(lines, getToggleToolName(block.id), expanded, 'Empty cell'),
+  ])
+}
+
+// A failed NotebookEdit shows its error instead of the cell that it could not
+// change, and input that is still streaming shows the generic card.
+const renderNotebookCard = (
+  block: Readonly<ToolBlock>,
+  className: string,
+  toolName: TreeNode,
+  status: ToolBlock['status'],
+  expandedTools: readonly string[],
+  cwd: string,
+): TreeNode | undefined => {
+  const edit = status === 'error' ? undefined : getNotebookEdit(block.input)
+  if (!edit) {
+    return undefined
+  }
+  return renderNotebookEditCard(block, className, toolName, status, cwd, edit, expandedTools.includes(block.id))
+}
+
+// The card of a tool that has its own renderer, or undefined to show the
+// generic card.
+const renderToolSpecificCard = (
   block: Readonly<ToolBlock>,
   className: string,
   toolName: TreeNode,
   summary: string,
   status: ToolBlock['status'],
   expandedTools: readonly string[],
+  cwd: string,
 ): TreeNode | undefined => {
   switch (block.name) {
+    case notebookEditToolName: {
+      return renderNotebookCard(block, className, toolName, status, expandedTools, cwd)
+    }
     case webFetchToolName: {
       return renderWebFetchCard(block, className, toolName, status, expandedTools)
     }
@@ -731,6 +815,99 @@ const renderWebCard = (
       return undefined
     }
   }
+}
+
+export const planWriteSummary = 'plan'
+
+const renderChevron = (expanded: boolean): TreeNode =>
+  element(VirtualDomElements.Span, expanded ? 'ClaudeAgentChevron ClaudeAgentChevronExpanded' : 'ClaudeAgentChevron', [])
+
+const renderPlanWriteToggle = (block: Readonly<ToolBlock>, lineCount: number, expanded: boolean): TreeNode => {
+  const label = `${expanded ? 'Hide' : 'Show'} the plan`
+  const count = span('ClaudeToolLinesAdded', `+${lineCount}`)
+  return element(VirtualDomElements.Button, 'ClaudePlanWriteToggle', [count, renderChevron(expanded)], {
+    ariaExpanded: expanded,
+    ariaLabel: label,
+    name: getToggleToolName(block.id),
+    onClick: 'handleClick',
+    title: label,
+  })
+}
+
+// A link that opens the file of a tool call, such as the plan file.
+const renderOpenLink = (name: string, className: string, text: string, label: string, title: string): TreeNode =>
+  element(VirtualDomElements.Button, className, [textNode(text)], {
+    ariaLabel: label,
+    name,
+    onClick: 'handleClick',
+    title,
+  })
+
+/**
+A Write call with the written content as added lines. A Write of the plan file
+in plan mode is collapsed like the Claude Code VS Code extension shows it:
+"Write plan +7" with a chevron that expands the content, since the plan follows
+in the "Claude's plan" row of the ExitPlanMode call. The word plan opens the
+plan file.
+*/
+const renderWriteCard = (
+  block: Readonly<ToolBlock>,
+  className: string,
+  toolName: TreeNode,
+  status: ToolBlock['status'],
+  summary: string,
+  lines: readonly string[],
+  expanded: boolean,
+): TreeNode => {
+  const path = getToolFileTarget(block.name, block.input)?.path ?? ''
+  if (!isPlanFilePath(path)) {
+    return div(`${className} ClaudeWriteCall`, [
+      div('ClaudeToolHeader', [
+        toolName,
+        ...renderToolBadge(block, status),
+        ...renderToolSummary(block, summary),
+        span('ClaudeToolLinesAdded', `+${lines.length}`),
+      ]),
+      renderWritePreview(lines, getToggleToolName(block.id), expanded),
+    ])
+  }
+  const link = renderOpenLink(getToolFileLinkName(block.id), 'ClaudeToolSummary ClaudeToolFileLink', planWriteSummary, 'Open the plan', path)
+  const header = div('ClaudeToolHeader', [toolName, ...renderToolBadge(block, status), link, renderPlanWriteToggle(block, lines.length, expanded)])
+  const preview = expanded ? [renderWritePreview(lines, getToggleToolName(block.id), true)] : []
+  return div(`${className} ClaudeWriteCall ClaudePlanWriteCall`, [header, ...preview])
+}
+
+// The title of a "Claude's plan" row. With a plan file, it opens the file.
+const renderPlanRowTitle = (id: string, row: Readonly<PlanRow> | undefined): TreeNode[] => {
+  if (!row?.title) {
+    return []
+  }
+  if (!row.path) {
+    return [span('ClaudeToolSummary ClaudePlanRowTitle', row.title)]
+  }
+  return [
+    renderOpenLink(getToolFileLinkName(id), 'ClaudeToolSummary ClaudeToolFileLink ClaudePlanRowTitle', row.title, `Open ${planLabel}`, row.path),
+  ]
+}
+
+/**
+The ExitPlanMode call as a "Claude's plan" row with the title of the plan, like
+the Claude Code VS Code extension. A click on the title opens the plan file.
+The result, such as that the user approved the plan or wants to keep planning,
+follows below.
+*/
+const renderPlanRow = (
+  block: Readonly<ToolBlock>,
+  status: ToolBlock['status'],
+  expandedTools: readonly string[],
+  pendingToolIds: readonly string[],
+): TreeNode => {
+  const name = element(VirtualDomElements.Strong, 'ClaudeToolName', [textNode(planLabel)])
+  const header = div('ClaudeToolHeader', [name, ...renderToolBadge(block, status), ...renderPlanRowTitle(block.id, block.planRow)])
+  return div(`ClaudeTimelineItem ClaudeToolCall ClaudeToolCall${status} ${getToolDotClass(block, status, pendingToolIds)} ClaudePlanRow`, [
+    header,
+    ...renderToolResultOf(block, expandedTools),
+  ])
 }
 
 export const renderToolCall = (
@@ -761,16 +938,7 @@ export const renderToolCall = (
   // A failed Write shows its error instead of the content it could not write.
   const writeContent = status === 'error' ? undefined : getWriteContent(block)
   if (writeContent !== undefined) {
-    const lines = getContentLines(writeContent)
-    return div(`${className} ClaudeWriteCall`, [
-      div('ClaudeToolHeader', [
-        toolName,
-        ...renderToolBadge(block, status),
-        ...renderToolSummary(block, summary),
-        span('ClaudeToolLinesAdded', `+${lines.length}`),
-      ]),
-      renderWritePreview(lines, getToggleToolName(block.id), expandedTools.includes(block.id)),
-    ])
+    return renderWriteCard(block, className, toolName, status, summary, getContentLines(writeContent), expandedTools.includes(block.id))
   }
   // A successful Read shows how many lines it read, not the file content. A
   // failed Read keeps its error text below.
@@ -785,14 +953,16 @@ export const renderToolCall = (
       ]),
     ])
   }
-  const webCard = renderWebCard(block, className, toolName, summary, status, expandedTools)
-  if (webCard) {
-    return webCard
+  const toolCard = renderToolSpecificCard(block, className, toolName, summary, status, expandedTools, cwd)
+  if (toolCard) {
+    return toolCard
   }
-  // A Bash call with a description shows its command below the header.
+  // A Bash call with a description shows its command below the header. A
+  // Bash call has a button that copies its whole command.
   const detail = getToolDetail(block.name, block.input)
+  const copyButton = getBashCopyText(block.name, block.input) ? [renderBashCopyButton(block.id)] : []
   return div(className, [
-    div('ClaudeToolHeader', [toolName, ...renderToolBadge(block, status), ...renderToolSummary(block, summary)]),
+    div('ClaudeToolHeader', [toolName, ...renderToolBadge(block, status), ...renderToolSummary(block, summary), ...copyButton]),
     ...(detail ? [div('ClaudeToolDetail', [textNode(detail)])] : []),
     ...renderToolResultOf(block, expandedTools),
   ])
@@ -904,6 +1074,9 @@ export const renderBlock = (
   pendingToolIds: readonly string[] = [],
   footnoteIds: BlockFootnoteIds = noFootnoteIds,
 ): TreeNode => {
+  if (block.type === 'tool' && block.name === exitPlanModeToolName) {
+    return renderPlanRow(block, getToolStatus(block, entryStatus), expandedTools, pendingToolIds)
+  }
   if (block.type === 'tool') {
     return renderToolCall(block, entryStatus, expandedTools, cwd, pendingToolIds)
   }
@@ -1083,9 +1256,13 @@ export const renderEntries = (
   const start = getFirstShownEntry(state.entries.length, state.firstShownEntry)
   const shown = state.entries.slice(start)
   const dateLabels = state.settings.showMessageTimestamps ? getDateSeparatorLabels(shown) : []
+  // The "Claude's plan" rows are found once for all turns, since a plan can come
+  // from an earlier turn.
+  const entries = withPlanRows(state.entries, state.plan?.pending)
+  const shownState = entries === state.entries ? state : { ...state, entries }
   const rendered = shown.flatMap((_entry, offset) => {
     const label = dateLabels[offset]
-    const entry = renderEntry(state, start + offset, now, highlighter)
+    const entry = renderEntry(shownState, start + offset, now, highlighter)
     return label ? [renderDateSeparator(label), entry] : [entry]
   })
   return start > 0 ? [renderShowOlderMessages(), ...rendered] : rendered
@@ -1221,7 +1398,7 @@ export const renderPermissionMenu = (state: Readonly<ClaudeViewState>): TreeNode
   const items = getPermissionMenuItems(state.selectedPermissionMode)
   return [
     div(
-      'ClaudePermissionMenu',
+      'ClaudeMenu ClaudePermissionMenu',
       [
         div('ClaudePermissionMenuHeader', [span('ClaudePermissionMenuTitle', permissionMenuTitle), renderPermissionMenuHint()]),
         ...items.map((item, index) => renderPermissionItem(item, index === selectedIndex)),
@@ -1296,7 +1473,7 @@ export const renderModelMenu = (state: Readonly<ClaudeViewState>): TreeNode[] =>
   const ultracodeIndex = items.findIndex((item) => item.group === 'ultracode')
   const ultracodeRow = renderUltracodeItem(items[ultracodeIndex], selectedIndex === ultracodeIndex)
   return [
-    div('ClaudeModelMenu', [span('ClaudeModelMenuSection', modelMenuTitle), ...modelRows, effortControl, ultracodeRow], {
+    div('ClaudeMenu ClaudeModelMenu', [span('ClaudeModelMenuSection', modelMenuTitle), ...modelRows, effortControl, ultracodeRow], {
       ariaActivedescendant: getModelItemId(getModelItemKey(items[selectedIndex])),
       ariaLabel: modelMenuTitle,
       role: 'menu',
@@ -1318,7 +1495,7 @@ export const renderAddMenu = (state: Readonly<ClaudeViewState>): TreeNode[] => {
   const selectedIndex = getAddMenuSelectedIndex(state.addMenu.selectedIndex)
   return [
     div(
-      'ClaudeAddMenu',
+      'ClaudeMenu ClaudeAddMenu',
       addMenuItems.map((item, index) => renderAddMenuItem(item, index === selectedIndex)),
       {
         ...(selectedIndex !== -1 && { ariaActivedescendant: getAddMenuItemId(addMenuItems[selectedIndex].id) }),
@@ -1383,8 +1560,16 @@ export const renderComposer = (state: Readonly<ClaudeViewState>, now: number): T
     ariaLabel: 'Prompt for Claude',
     name: 'prompt',
     onBlur: 'handleBlur',
+    onClick: 'handleClick',
     onFocus: 'handleFocus',
     onInput: 'handleInput',
+    // Alt+Enter inserts its line break at the caret, see insertPromptLineBreak.
+    // Only keys and the mouse move the caret of the user. The selectionchange
+    // event also fires when a render sets the value, also while the view is
+    // disposed, and the event would then set the context of the disposed view
+    // again, so that its keybindings, such as Enter to send, stay active.
+    onKeyUp: 'handlePromptSelectionChange',
+    onMouseUp: 'handlePromptSelectionChange',
     placeholder: busy ? 'Queue another message…' : 'Ask Claude to do something…',
     title: state.promptHistoryTitle,
     ...(state.promptRevision > 0 && { 'data-prompt-revision': String(state.promptRevision) }),
@@ -1454,10 +1639,7 @@ export const render = (
         renderTranscript(state, now, highlighter),
         ...composerParts,
         renderComposer(state, now),
-        renderUsagePanel(state.usagePanel, state.account),
-        renderFeedbackDialog(state.feedbackDialog),
-        renderExportDialog(state.exportDialog),
-        renderHooksDialog(state.hooksDialog),
+        ...renderDialogs(state),
         // Last, so that opening a menu does not shift the nodes before it. The
         // view is diffed by position, and a shifted prompt would be replaced,
         // losing its focus.

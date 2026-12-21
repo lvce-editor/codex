@@ -98,6 +98,11 @@
       "type": "boolean",
       "default": false,
       "description": "Never ask to log in. Use this when you log in another way, such as through a cloud provider."
+    },
+    "claude.enableReopenClosedSessionShortcut": {
+      "type": "boolean",
+      "default": false,
+      "description": "Reopen the chat that New Chat or another session replaced last with Ctrl+Shift+T while the Claude Code view has the focus."
     }
   },
   "outputChannels": [
@@ -125,12 +130,16 @@
     "onCommand:claude.getOpenedWebPages",
     "onCommand:claude.goToNextPrompt",
     "onCommand:claude.goToPreviousPrompt",
+    "onCommand:claude.insertLineBreak",
     "onCommand:claude.insertMention",
     "onCommand:claude.logout",
     "onCommand:claude.newChat",
+    "onCommand:claude.nextSession",
+    "onCommand:claude.previousSession",
     "onCommand:claude.promptHistory.down",
     "onCommand:claude.promptHistory.up",
     "onCommand:claude.refreshAccount",
+    "onCommand:claude.reopenClosedSession",
     "onCommand:claude.show",
     "onCommand:claude.showLogs",
     "onCommand:claude.mentionMenu.accept",
@@ -156,6 +165,18 @@
     {
       "id": "claude.newChat",
       "label": "Claude Code: New Chat"
+    },
+    {
+      "id": "claude.reopenClosedSession",
+      "label": "Claude Code: Reopen Closed Session"
+    },
+    {
+      "id": "claude.nextSession",
+      "label": "Claude Code: Next Session"
+    },
+    {
+      "id": "claude.previousSession",
+      "label": "Claude Code: Previous Session"
     },
     {
       "id": "claude.attachFile",
@@ -206,6 +227,10 @@
       "label": "Claude Code: Send Prompt"
     },
     {
+      "id": "claude.insertLineBreak",
+      "label": "Claude Code: Insert Line Break"
+    },
+    {
       "id": "claude.stop",
       "label": "Claude Code: Stop"
     },
@@ -234,6 +259,14 @@
       "label": "Claude Code: Clear Session Search or Close History"
     },
     {
+      "id": "claude.showStatus",
+      "label": "Claude Code: Show Status"
+    },
+    {
+      "id": "claude.statusPanel.close",
+      "label": "Claude Code: Close Status"
+    },
+    {
       "id": "claude.showUsage",
       "label": "Claude Code: Show Account & Usage"
     },
@@ -252,6 +285,22 @@
     {
       "id": "claude.hooksDialog.close",
       "label": "Claude Code: Close Hooks"
+    },
+    {
+      "id": "claude.mcpDialog.close",
+      "label": "Claude Code: Close MCP Servers"
+    },
+    {
+      "id": "claude.contextDialog.close",
+      "label": "Claude Code: Close Context Usage"
+    },
+    {
+      "id": "claude.dialog.focusNext",
+      "label": "Claude Code: Focus Next Control in Dialog"
+    },
+    {
+      "id": "claude.dialog.focusPrevious",
+      "label": "Claude Code: Focus Previous Control in Dialog"
     },
     {
       "id": "claude.permission.selectNext",
@@ -308,6 +357,42 @@
     {
       "id": "claude.question.toggle",
       "label": "Claude Code: Choose Highlighted Answer"
+    },
+    {
+      "id": "claude.question.choose1",
+      "label": "Claude Code: Choose Answer 1"
+    },
+    {
+      "id": "claude.question.choose2",
+      "label": "Claude Code: Choose Answer 2"
+    },
+    {
+      "id": "claude.question.choose3",
+      "label": "Claude Code: Choose Answer 3"
+    },
+    {
+      "id": "claude.question.choose4",
+      "label": "Claude Code: Choose Answer 4"
+    },
+    {
+      "id": "claude.question.choose5",
+      "label": "Claude Code: Choose Answer 5"
+    },
+    {
+      "id": "claude.question.choose6",
+      "label": "Claude Code: Choose Answer 6"
+    },
+    {
+      "id": "claude.question.choose7",
+      "label": "Claude Code: Choose Answer 7"
+    },
+    {
+      "id": "claude.question.choose8",
+      "label": "Claude Code: Choose Answer 8"
+    },
+    {
+      "id": "claude.question.choose9",
+      "label": "Claude Code: Choose Answer 9"
     },
     {
       "id": "claude.question.submit",
@@ -480,6 +565,11 @@
       "command": "claude.insertMention"
     },
     {
+      "key": "Ctrl+Shift+T",
+      "command": "claude.reopenClosedSession",
+      "when": "claude.reopenClosedSessionShortcut"
+    },
+    {
       "key": "Ctrl+Alt+UpArrow",
       "command": "claude.goToPreviousPrompt",
       "when": "claude.chatFocus"
@@ -523,6 +613,16 @@
       "key": "Enter",
       "command": "claude.mentionMenu.accept",
       "when": "claude.mentionMenuFocus"
+    },
+    {
+      "key": "Tab",
+      "command": "claude.dialog.focusNext",
+      "when": "claude.dialogFocus"
+    },
+    {
+      "key": "Shift+Tab",
+      "command": "claude.dialog.focusPrevious",
+      "when": "claude.dialogFocus"
     },
     {
       "key": "Tab",
@@ -700,6 +800,21 @@
       "when": "claude.hooksDialogFocus"
     },
     {
+      "key": "Escape",
+      "command": "claude.mcpDialog.close",
+      "when": "claude.mcpDialogFocus"
+    },
+    {
+      "key": "Escape",
+      "command": "claude.contextDialog.close",
+      "when": "claude.contextDialogFocus"
+    },
+    {
+      "key": "Escape",
+      "command": "claude.statusPanel.close",
+      "when": "claude.statusPanelFocus"
+    },
+    {
       "key": "DownArrow",
       "command": "claude.permission.selectNext",
       "when": "claude.permissionFocus"
@@ -780,6 +895,51 @@
       "when": "claude.questionFocus"
     },
     {
+      "key": "1",
+      "command": "claude.question.choose1",
+      "when": "claude.questionFocus"
+    },
+    {
+      "key": "2",
+      "command": "claude.question.choose2",
+      "when": "claude.questionFocus"
+    },
+    {
+      "key": "3",
+      "command": "claude.question.choose3",
+      "when": "claude.questionFocus"
+    },
+    {
+      "key": "4",
+      "command": "claude.question.choose4",
+      "when": "claude.questionFocus"
+    },
+    {
+      "key": "5",
+      "command": "claude.question.choose5",
+      "when": "claude.questionFocus"
+    },
+    {
+      "key": "6",
+      "command": "claude.question.choose6",
+      "when": "claude.questionFocus"
+    },
+    {
+      "key": "7",
+      "command": "claude.question.choose7",
+      "when": "claude.questionFocus"
+    },
+    {
+      "key": "8",
+      "command": "claude.question.choose8",
+      "when": "claude.questionFocus"
+    },
+    {
+      "key": "9",
+      "command": "claude.question.choose9",
+      "when": "claude.questionFocus"
+    },
+    {
       "key": "Enter",
       "command": "claude.question.submit",
       "when": "claude.questionSubmit"
@@ -802,6 +962,11 @@
     {
       "key": "Ctrl+Enter",
       "command": "claude.submit",
+      "when": "claude.composerFocus"
+    },
+    {
+      "key": "Alt+Enter",
+      "command": "claude.insertLineBreak",
       "when": "claude.composerFocus"
     },
     {

@@ -18,7 +18,7 @@ export const test: Test = async ({ Command, expect, KeyBoard, Locator }) => {
   await focusPrompt(Command)
   await setPrompt(Command, '/')
   await expect(menu).toBeVisible()
-  await expect(items).toHaveCount(21)
+  await expect(items).toHaveCount(24)
   await expect(sections).toHaveCount(7)
   await expect(selected).toHaveText('Attach file')
   await KeyBoard.press('Escape')
@@ -31,6 +31,6 @@ export const test: Test = async ({ Command, expect, KeyBoard, Locator }) => {
   await expect(menu).toBeVisible()
   await expect(selected).toHaveText('Account and usage')
   await setPrompt(Command, '/')
-  await expect(items).toHaveCount(21)
+  await expect(items).toHaveCount(24)
   await expect(errors).toHaveCount(0)
 }

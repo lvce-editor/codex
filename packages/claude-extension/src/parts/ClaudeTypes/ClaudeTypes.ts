@@ -73,9 +73,23 @@ export interface ToolBlock {
   tool calls of the main agent.
   */
   readonly parentToolUseId?: string
+  /**
+  The title and file of the plan of an ExitPlanMode call, which its "Claude's
+  plan" row shows. Set only on the blocks that are rendered; see withPlanRows.
+  */
+  readonly planRow?: PlanRow
   readonly result: string
   readonly status: ToolStatus
   readonly type: 'tool'
+}
+
+/**
+What the "Claude's plan" row of an ExitPlanMode tool call shows: the title of
+the plan and the plan file that a click opens. Either can be empty.
+*/
+export interface PlanRow {
+  readonly path: string
+  readonly title: string
 }
 
 /**
@@ -393,6 +407,72 @@ export interface HooksListing {
   readonly hooks: readonly HookEntry[]
 }
 
+// A tool of an MCP server; see the node package.
+export interface McpTool {
+  readonly description: string
+  readonly name: string
+}
+
+// An MCP server of the Claude CLI with its status and tools; see the node
+// package.
+export interface McpServer {
+  // Why the server failed, or an empty string.
+  readonly error: string
+  readonly name: string
+  // Where the server is configured, such as "user" or "project".
+  readonly scope: string
+  // Such as "connected", "failed", "needs-auth", "pending" or "disabled".
+  readonly status: string
+  readonly tools: readonly McpTool[]
+  readonly version: string
+}
+
+// The MCP servers of the mcp_status control request of the Claude CLI.
+export interface McpServerListing {
+  // Why the MCP servers could not be listed, or an empty string.
+  readonly error: string
+  readonly servers: readonly McpServer[]
+}
+
+export interface McpStatusOptions {
+  readonly cwd: string
+  // Environment variables of the Claude CLI, such as CLAUDE_CONFIG_DIR.
+  readonly environmentVariables?: Readonly<Record<string, string>>
+}
+
+// A category of the context window; see the node package.
+export interface ContextUsageCategory {
+  // Such as "system_prompt", "skills", "messages" or "free_space".
+  readonly id: string
+  // Such as "used", "free", "buffer" or "deferred".
+  readonly kind: string
+  readonly name: string
+  readonly tokens: number
+}
+
+// The context usage of the get_context_usage control request of the Claude
+// CLI; see the node package.
+export interface ContextUsage {
+  readonly categories: readonly ContextUsageCategory[]
+  // Why the context usage could not be read, or an empty string.
+  readonly error: string
+  readonly maxTokens: number
+  // Such as "claude-opus-5-5".
+  readonly model: string
+  // The used part of the context window, from 0 to 100.
+  readonly percentage: number
+  readonly totalTokens: number
+}
+
+export interface ContextUsageOptions {
+  readonly cwd: string
+  // Environment variables of the Claude CLI, such as CLAUDE_CONFIG_DIR.
+  readonly environmentVariables?: Readonly<Record<string, string>>
+  // The model alias of the chat, such as "opus".
+  readonly model?: string
+  readonly sessionId?: string
+}
+
 export interface HooksOptions {
   readonly cwd: string
   // Environment variables of the Claude CLI, such as CLAUDE_CONFIG_DIR.
@@ -400,6 +480,35 @@ export interface HooksOptions {
 }
 
 export interface UsageOptions {
+  readonly cwd: string
+  // Environment variables of the Claude CLI, such as CLAUDE_CONFIG_DIR.
+  readonly environmentVariables?: Readonly<Record<string, string>>
+}
+
+// What the Status panel of the /status command shows about the Claude CLI;
+// see the node package.
+
+export interface McpServerStatus {
+  readonly name: string
+  // Such as "connected", "pending", "failed", "needs-auth" or "disabled".
+  readonly status: string
+}
+
+export interface StatusModel {
+  // The model that the CLI uses for the choice, such as `claude-opus-5-5`.
+  readonly resolvedModel: string
+  // The model choice of the CLI, such as "default" or "opus".
+  readonly value: string
+}
+
+export interface StatusReport {
+  readonly error: string
+  readonly mcpServers: readonly McpServerStatus[]
+  readonly models: readonly StatusModel[]
+  readonly version: string
+}
+
+export interface StatusOptions {
   readonly cwd: string
   // Environment variables of the Claude CLI, such as CLAUDE_CONFIG_DIR.
   readonly environmentVariables?: Readonly<Record<string, string>>
@@ -422,6 +531,8 @@ export interface StartRunOptions {
   // Resume the session only up to this assistant message.
   readonly resumeSessionAt?: string
   readonly sessionId: string
+  // False when the prompt turns off extended thinking, the Thinking switch of the / menu.
+  readonly thinking?: boolean
   // Whether the prompt turns on Ultracode, the mode of the Claude CLI setting.
   readonly ultracode?: boolean
 }
@@ -546,6 +657,10 @@ export interface MockClaudeData {
   readonly commands?: readonly unknown[]
   // Why the CLI cannot list its commands.
   readonly commandsError?: string
+  // The get_context_usage control response of the mock CLI.
+  readonly contextUsage?: unknown
+  // Why the mock CLI cannot report its context usage.
+  readonly contextUsageError?: string
   // The model that the init event of the mock CLI reports when no model is
   // chosen, such as claude-opus-5-5.
   readonly defaultModel?: string
@@ -573,6 +688,10 @@ export interface MockClaudeData {
   readonly login?: MockLogin
   // How `claude auth logout` ends, see MockLogin.
   readonly logout?: MockLogin
+  // The MCP servers of the mcp_status control response of the mock CLI.
+  readonly mcpServers?: unknown
+  // Why the mock CLI cannot list its MCP servers.
+  readonly mcpStatusError?: string
   // The models of the initialize control response of the CLI.
   readonly models?: readonly unknown[]
   readonly notInstalled?: boolean
@@ -611,6 +730,8 @@ export interface MockClaudeData {
   readonly usageError?: string
   // The output of the /usage command.
   readonly usageText?: string
+  // The version of the Claude CLI of the /status command, such as "2.1.353".
+  readonly version?: string
 }
 
 export interface ClaudeEntry {

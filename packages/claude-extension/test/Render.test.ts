@@ -823,7 +823,7 @@ test('renders saved sessions of the Claude CLI in the session history', () => {
   const nodes = render(state, now)
   expect(nodes).toContainEqual(
     expect.objectContaining({
-      className: 'ClaudeHistoryItem ClaudeHistoryItemSelected',
+      className: 'ClaudeMenuItem ClaudeHistoryItem ClaudeMenuItemSelected ClaudeHistoryItemSelected',
       name: 'history:session:remote-1',
     }),
   )
@@ -870,17 +870,17 @@ test('renders bookmarked and recent chats in the session history', () => {
   const items = nodes.filter((node) => typeof node.className === 'string' && node.className.split(' ').includes('ClaudeHistoryItem'))
   expect(items).toEqual([
     expect.objectContaining({
-      className: 'ClaudeHistoryItem ClaudeHistoryItemBookmarked ClaudeHistoryItemSelected',
+      className: 'ClaudeMenuItem ClaudeHistoryItem ClaudeHistoryItemBookmarked ClaudeMenuItemSelected ClaudeHistoryItemSelected',
       name: 'history:chat-2',
       role: 'menuitem',
     }),
     expect.objectContaining({
       ariaCurrent: 'true',
-      className: 'ClaudeHistoryItem ClaudeHistoryItemCurrent',
+      className: 'ClaudeMenuItem ClaudeHistoryItem ClaudeHistoryItemCurrent',
       name: 'history:current',
     }),
     expect.objectContaining({
-      className: 'ClaudeHistoryItem',
+      className: 'ClaudeMenuItem ClaudeHistoryItem',
       name: 'history:chat-1',
     }),
   ])
@@ -1122,7 +1122,7 @@ test('renders the message actions menu of a prompt', () => {
     }),
     expect.objectContaining({
       ariaDisabled: false,
-      className: 'ClaudeMessageActionsItem ClaudeMessageActionsItemSelected',
+      className: 'ClaudeMenuItem ClaudeMessageActionsItem ClaudeMenuItemSelected ClaudeMessageActionsItemSelected',
       name: 'messageAction:rewind:turn-2',
     }),
     expect.objectContaining({
@@ -1208,7 +1208,7 @@ test('separates the sections of the / menu with a line, like in the Claude Code 
   const state: ClaudeViewState = { ...createInitialState(), prompt: '/' }
   const nodes = render(state)
   const classNames = nodes.map((node) => node.className)
-  const menuIndex = classNames.indexOf('ClaudeSlashMenu')
+  const menuIndex = classNames.indexOf('ClaudeMenu ClaudeSlashMenu')
   const headersAfterSeparators = classNames.filter((_className, index) => index > 0 && classNames[index - 1] === 'ClaudeSlashSeparator')
 
   expect(findByClass(state, 'ClaudeSlashSection')).toHaveLength(7)
@@ -1220,13 +1220,21 @@ test('separates the sections of the / menu with a line, like in the Claude Code 
   expect(new Set(headersAfterSeparators)).toEqual(new Set(['ClaudeSlashSection']))
 })
 
-test('shows only the sections of the / menu with matching commands', () => {
+test('shows a flat list without section headers while a query is typed', () => {
   const state: ClaudeViewState = { ...createInitialState(), prompt: '/rewind' }
 
-  expect(findByClass(state, 'ClaudeSlashSection')).toHaveLength(1)
+  expect(findByClass(state, 'ClaudeSlashSection')).toHaveLength(0)
   expect(findByClass(state, 'ClaudeSlashSeparator')).toHaveLength(0)
-  expect(getTexts(state)).toEqual(expect.arrayContaining(['Session', 'Rewind', 'Code and conversation']))
+  expect(getTexts(state)).toEqual(expect.arrayContaining(['Rewind', 'Code and conversation']))
   expect(getTexts(state)).not.toContain('Context')
+})
+
+test('shows the sections of the / menu for a bare slash', () => {
+  const state: ClaudeViewState = { ...createInitialState(), prompt: '/' }
+
+  // Without commands of the CLI, the Slash commands section is not shown.
+  expect(findByClass(state, 'ClaudeSlashSection')).toHaveLength(7)
+  expect(findByClass(state, 'ClaudeSlashSeparator')).toHaveLength(6)
 })
 
 test('renders the / menu only for a prompt that matches a command', () => {
@@ -1830,11 +1838,11 @@ test('renders no layer of the menus while no menu is open', () => {
 })
 
 test.each([
-  ['/ menu', { prompt: '/' }, 'ClaudeSlashMenu'],
-  ['@ picker', { mentionFiles: ['src/a.ts'], prompt: '@' }, 'ClaudeMentionMenu'],
-  ['+ menu', { addMenu: { selectedIndex: 0, visible: true } }, 'ClaudeAddMenu'],
-  ['Mode menu', { permissionMenu: { selectedIndex: 0, visible: true } }, 'ClaudePermissionMenu'],
-  ['Model menu', { modelMenu: { selectedIndex: 0, visible: true } }, 'ClaudeModelMenu'],
+  ['/ menu', { prompt: '/' }, 'ClaudeMenu ClaudeSlashMenu'],
+  ['@ picker', { mentionFiles: ['src/a.ts'], prompt: '@' }, 'ClaudeMenu ClaudeMentionMenu'],
+  ['+ menu', { addMenu: { selectedIndex: 0, visible: true } }, 'ClaudeMenu ClaudeAddMenu'],
+  ['Mode menu', { permissionMenu: { selectedIndex: 0, visible: true } }, 'ClaudeMenu ClaudePermissionMenu'],
+  ['Model menu', { modelMenu: { selectedIndex: 0, visible: true } }, 'ClaudeMenu ClaudeModelMenu'],
 ] as const)('renders the %s in the layer of the menus after the footer, so that the prompt keeps its position', (_label, change, menuClass) => {
   const state: ClaudeViewState = { ...createInitialState(), ...(change as Partial<ClaudeViewState>) }
   const nodes = render(state)

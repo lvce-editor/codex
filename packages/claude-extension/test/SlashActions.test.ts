@@ -49,11 +49,14 @@ test('puts the action whose CLI command is the query first', () => {
 
 test('runs an action for a prompt of a command of the CLI that it replaces', () => {
   expect(findPromptCommand('/usage')?.id).toBe('accountUsage')
+  expect(findPromptCommand('/status')?.id).toBe('status')
   expect(findPromptCommand('/clear')?.id).toBe('clear')
   expect(findPromptCommand('/export')?.id).toBe('exportSession')
   expect(findPromptCommand('/help')?.id).toBe('help')
   expect(findPromptCommand('/memory')?.id).toBe('instructions')
   expect(findPromptCommand('/hooks')?.id).toBe('hooks')
+  expect(findPromptCommand('/mcp')?.id).toBe('mcpServers')
+  expect(findPromptCommand('/context')?.id).toBe('contextUsage')
   expect(findPromptCommand('/resume')?.id).toBe('resumeSession')
   expect(findPromptCommand('/compact')).toBeUndefined()
   expect(findPromptCommand('/copy')).toBeUndefined()

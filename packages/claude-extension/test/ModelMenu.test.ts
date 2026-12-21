@@ -164,6 +164,12 @@ test('sends Ultracode to the CLI only when it is on', () => {
   expect(getModelRunOptions('opus', 'high', true)).toEqual({ effort: 'high', model: 'opus', ultracode: true })
 })
 
+test('sends thinking to the CLI only when it is turned off', () => {
+  expect(getModelRunOptions('', '', false, '', true)).toEqual({})
+  expect(getModelRunOptions('', '', false, '', false)).toEqual({ thinking: false })
+  expect(getModelRunOptions('opus', 'high', true, '', false)).toEqual({ effort: 'high', model: 'opus', thinking: false, ultracode: true })
+})
+
 test('lists Ultracode after the effort levels, checked when it is on', () => {
   const off = getModelMenuItems('', '').at(-1)
   expect(off).toEqual({ checked: false, description: '', group: 'ultracode', label: 'Ultracode', value: 'on' })

@@ -10,6 +10,10 @@ import type {
   LoginOptions,
   LoginResult,
   LogoutResult,
+  McpServerListing,
+  McpStatusOptions,
+  ContextUsage,
+  ContextUsageOptions,
   PermissionDecision,
   PlanDecision,
   QuestionAnswers,
@@ -18,6 +22,8 @@ import type {
   SessionOptions,
   SessionSummary,
   StartRunOptions,
+  StatusOptions,
+  StatusReport,
   UsageOptions,
   UsageReport,
 } from '../ClaudeTypes/ClaudeTypes.ts'
@@ -48,12 +54,19 @@ export interface ClaudeClient {
   readonly generateSessionTitle: (cwd: string, description: string, options?: Readonly<SessionOptions>) => Promise<string>
   readonly getAccount: () => Promise<AccountStatus>
   // The hooks of the settings of the Claude CLI, grouped by event.
+  // How much of the context window of a session is used.
+  readonly getContextUsage: (options: Readonly<ContextUsageOptions>) => Promise<ContextUsage>
   readonly getHooks: (options: Readonly<HooksOptions>) => Promise<HooksListing>
   // The stderr of the Claude CLI processes so far, for the Show Logs command.
   readonly getLogs: () => Promise<string>
+  // The MCP servers of the Claude CLI with their status and tools.
+  readonly getMcpStatus: (options: Readonly<McpStatusOptions>) => Promise<McpServerListing>
   // The title that the Claude CLI gave a session, or an empty string when it
   // has none yet.
   readonly getSessionTitle: (cwd: string, sessionId: string, options?: Readonly<SessionOptions>) => Promise<string>
+  // The version, models and MCP servers of the Claude CLI, for the /status
+  // command.
+  readonly getStatus: (options: Readonly<StatusOptions>) => Promise<StatusReport>
   // The plan usage, from the /usage command of the Claude CLI.
   readonly getUsage: (options: Readonly<UsageOptions>) => Promise<UsageReport>
   // The commands, skills and custom commands of the Claude CLI.
