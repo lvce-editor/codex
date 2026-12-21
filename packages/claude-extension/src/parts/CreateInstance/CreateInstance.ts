@@ -3871,9 +3871,6 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         fieldHandler(event)
         return
       }
-      if (event.type === 'click' && handlePlanCommentClick(name)) {
-        return
-      }
       if (event.type === 'click' && cardOptionPrefixes.some((prefix) => name.startsWith(prefix))) {
         await chooseCardOption(name)
         return
@@ -3896,9 +3893,10 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         await setComposerFocused(event.type === 'focus')
         return
       }
-      // Clicks on the response bookmark controls are handled by
-      // handleResponseBookmarkClick, which returns true when it handled one.
-      if (event.type !== 'click' || handleResponseBookmarkClick(name)) {
+      // Clicks on the response bookmark controls and on the plan comment
+      // buttons are handled by handleResponseBookmarkClick and
+      // handlePlanCommentClick, which return true when they handled one.
+      if (event.type !== 'click' || handleResponseBookmarkClick(name) || handlePlanCommentClick(name)) {
         return
       }
       // The buttons of the Export session and Feedback dialogs, and the /
