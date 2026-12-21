@@ -140,7 +140,7 @@ test('opens the menus in one layer above the composer so that opening them does 
   expect(menus).toContain('overflow-y: auto;')
   // The menus themselves are in the flow of the layer, without margins that
   // would make them narrower than the composer.
-  for (const selector of ['.ClaudeMenu', '.ClaudePermissionMenu', '.ClaudeModelMenu']) {
+  for (const selector of ['.ClaudeMenu', '.ClaudePermissionMenu', '.ClaudeModelMenu', '.ClaudeOutputStyleMenu']) {
     const menu = getRuleBody(css, selector)
     expect(menu).not.toContain('position:')
     expect(menu).not.toContain('margin')
@@ -261,6 +261,7 @@ test('styles every popup alike, like the Claude Code VS Code extension', async (
     '.ClaudePermissionItem',
     '.ClaudeModelItem',
     '.ClaudeModelUltracode',
+    '.ClaudeOutputStyleItem',
     '.ClaudeMessageActionsItem',
     '.ClaudeHistoryItem',
     '.ClaudeResponseBookmarkItem',
@@ -268,7 +269,13 @@ test('styles every popup alike, like the Claude Code VS Code extension', async (
     const rule = getRuleBody(css, selector)
     expect(rule).not.toMatch(itemOverridePattern)
   }
-  for (const selector of ['.ClaudeResponseBookmarks', '.ClaudePermissionMenu', '.ClaudeModelMenu', '.ClaudeMessageActionsMenu']) {
+  for (const selector of [
+    '.ClaudeResponseBookmarks',
+    '.ClaudePermissionMenu',
+    '.ClaudeModelMenu',
+    '.ClaudeOutputStyleMenu',
+    '.ClaudeMessageActionsMenu',
+  ]) {
     const rule = getRuleBody(css, selector)
     expect(rule).not.toMatch(menuOverridePattern)
   }
