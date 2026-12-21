@@ -2809,9 +2809,15 @@ like the Claude Code VS Code extension. */
 }
 
 .ClaudePlanHeader {
-  align-items: center;
   display: flex;
-  gap: 8px;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ClaudePlanHint {
+  color: var(--ClaudeSecondaryForeground);
+  font-size: 12px;
+  line-height: 16px;
 }
 
 .ClaudePlanTitle {
@@ -2834,6 +2840,142 @@ like the Claude Code VS Code extension. */
 .ClaudePlanMissing {
   color: var(--ClaudeSecondaryForeground);
   margin: 0;
+}
+
+/* Clicking a block of the plan, such as a list item or a code block, selects
+   it to comment on its lines. The content of a block does not take the click,
+   so that the block is the target of the click; nested list items and links
+   still take their own clicks. */
+.ClaudePlanLine {
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.ClaudePlanLine * {
+  pointer-events: none;
+}
+
+.ClaudePlanLine .ClaudePlanLine,
+.ClaudePlanLine .ClaudeMarkdownLink,
+.ClaudePlanLine .ClaudeMarkdownFileLink {
+  pointer-events: auto;
+}
+
+.ClaudePlanLine:hover:not(:has(.ClaudePlanLine:hover)) {
+  background: var(--ListHoverBackground, rgba(255, 255, 255, 0.04));
+}
+
+.ClaudePlanLineCommented {
+  background: color-mix(in srgb, var(--ClaudeAccent, #c6613f) 12%, transparent);
+}
+
+.ClaudePlanLine.ClaudePlanLineSelected {
+  background: color-mix(in srgb, var(--ClaudeAccent, #c6613f) 24%, transparent);
+  outline: 1px solid var(--ClaudeAccent, #c6613f);
+}
+
+/* The comment field for the selected lines, and the comments to send. */
+.ClaudePlanCommentRow {
+  align-items: center;
+  display: flex;
+  flex: 0 0 auto;
+  gap: 6px;
+}
+
+.ClaudePlanComment {
+  background: var(--SideBarBackground, #252526);
+  border: 1px solid transparent;
+  border-radius: 5px;
+  box-sizing: border-box;
+  color: inherit;
+  flex: 1 1 auto;
+  font: inherit;
+  min-width: 0;
+  padding: 5px 10px;
+}
+
+.ClaudePlanComment:focus {
+  border-color: var(--ClaudeAccent, #c6613f);
+  outline: none;
+}
+
+.ClaudePlanCommentAdd {
+  background: var(--ClaudeAccent, #c6613f);
+  border: none;
+  border-radius: 5px;
+  color: #faf9f5;
+  cursor: pointer;
+  flex: 0 0 auto;
+  font: inherit;
+  padding: 4px 10px;
+}
+
+.ClaudePlanCommentAdd:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+.ClaudePlanComments {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  gap: 4px;
+  list-style: none;
+  margin: 0;
+  max-height: 96px;
+  overflow: auto;
+  padding: 0;
+}
+
+.ClaudePlanCommentItem {
+  align-items: center;
+  border-left: 2px solid var(--ClaudeAccent, #c6613f);
+  display: flex;
+  gap: 8px;
+  padding: 2px 4px 2px 8px;
+}
+
+.ClaudePlanCommentQuote {
+  color: var(--ClaudeSecondaryForeground);
+  flex: 0 1 auto;
+  font-family: var(--EditorFontFamily, monospace);
+  font-size: 12px;
+  max-width: 50%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ClaudePlanCommentText {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.ClaudePlanCommentRemove {
+  align-items: center;
+  background: transparent;
+  border: none;
+  border-radius: 4px;
+  color: var(--ClaudeSecondaryForeground);
+  cursor: pointer;
+  display: flex;
+  flex: 0 0 auto;
+  height: 20px;
+  justify-content: center;
+  padding: 0;
+  width: 20px;
+}
+
+.ClaudePlanCommentRemove::before {
+  content: '×';
+  font-size: 14px;
+  line-height: 1;
+}
+
+.ClaudePlanCommentRemove:hover {
+  background: var(--ListHoverBackground, rgba(255, 255, 255, 0.08));
+  color: inherit;
 }
 
 .ClaudePlanOptions {
