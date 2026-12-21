@@ -79,6 +79,7 @@ import { codeBlockCopyPrefix } from '../GetCodeBlockCopyName/GetCodeBlockCopyNam
 import { getCodeBlockCopyText } from '../GetCodeBlockCopyText/GetCodeBlockCopyText.ts'
 import { getEntryErrorCopyText } from '../GetEntryErrorCopyText/GetEntryErrorCopyText.ts'
 import { getErrorMessage } from '../GetErrorMessage/GetErrorMessage.ts'
+import { getExecutable } from '../GetExecutable/GetExecutable.ts'
 import { getExportFileName } from '../GetExportFileName/GetExportFileName.ts'
 import { getForkSource } from '../GetForkSource/GetForkSource.ts'
 import { getHistoryItemIds } from '../GetHistoryItemIds/GetHistoryItemIds.ts'
@@ -106,6 +107,7 @@ import { getPermissionCliValue } from '../GetPermissionCliValue/GetPermissionCli
 import { getPermissionEditPosition } from '../GetPermissionEditPosition/GetPermissionEditPosition.ts'
 import { getPermissionKeyContext, permissionOpenContextKey } from '../GetPermissionKeyContext/GetPermissionKeyContext.ts'
 import { getPlanKeyContext, planOpenContextKey } from '../GetPlanKeyContext/GetPlanKeyContext.ts'
+import { getPluginsMessage } from '../GetPluginsMessage/GetPluginsMessage.ts'
 import { getPromptCacheExpiresAt } from '../GetPromptCacheExpiresAt/GetPromptCacheExpiresAt.ts'
 import { getPromptCacheRefreshDelay } from '../GetPromptCacheRefreshDelay/GetPromptCacheRefreshDelay.ts'
 import { getPromptElementId } from '../GetPromptElementId/GetPromptElementId.ts'
@@ -127,6 +129,7 @@ import { getPermissionModeCycleKeyContext, getSettingsKeyContext } from '../GetS
 import { getSlashMenuItems } from '../GetSlashMenuItems/GetSlashMenuItems.ts'
 import { getSlashQuery } from '../GetSlashQuery/GetSlashQuery.ts'
 import { getSlashSelectedIndex } from '../GetSlashSelectedIndex/GetSlashSelectedIndex.ts'
+import { getTerminalArgs } from '../GetTerminalArgs/GetTerminalArgs.ts'
 import { getToolFileTarget } from '../GetToolFileTarget/GetToolFileTarget.ts'
 import { getTranscriptEdgeFade, noTranscriptEdgeFade } from '../GetTranscriptEdgeFade/GetTranscriptEdgeFade.ts'
 import { getUsageBanner } from '../GetUsageBanner/GetUsageBanner.ts'
@@ -221,6 +224,7 @@ import { closeMenusName } from '../RenderMenuBackdrop/RenderMenuBackdrop.ts'
 import { toggleResponseBookmarksName } from '../RenderResponseBookmarks/RenderResponseBookmarks.ts'
 import { canCopyResponse } from '../RenderResponseFooter/RenderResponseFooter.ts'
 import { replaceSlashQuery } from '../ReplaceSlashQuery/ReplaceSlashQuery.ts'
+import { runInTerminal } from '../RunInTerminal/RunInTerminal.ts'
 import { setQuestionOtherText } from '../SetQuestionOtherText/SetQuestionOtherText.ts'
 import { getTranscriptNewOutput } from '../ShouldShowJumpToLatest/ShouldShowJumpToLatest.ts'
 import { showErrorLogs } from '../ShowErrorLogs/ShowErrorLogs.ts'
@@ -2484,6 +2488,44 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     }
   }
 
+  // Starts the Claude CLI in an integrated terminal, resuming the session of
+  // the chat when it has one, like the Open Claude in Terminal action of the
+  // Claude Code VS Code extension.
+  const startClaudeInTerminal = async (sessionId: string, cwd: string): Promise<void> => {
+    try {
+      await runInTerminal({ args: getTerminalArgs(sessionId), command: await getExecutable(), cwd })
+    } catch (error) {
+      showError(error)
+    }
+  }
+
+  // The terminal opens in the background: the action does not wait for it, so
+  // the / menu closes and the view updates while the terminal starts.
+  const openInTerminal = (): void => {
+    if (!state.cwd) {
+      showError(new Error('Open a folder to run Claude in a terminal.'))
+      return
+    }
+    void startClaudeInTerminal(state.sessionId, state.cwd)
+  }
+
+  // Lists the plugins that the Claude CLI has installed. The Plugins dialog of
+  // the Claude Code VS Code extension is not implemented yet, so the list is
+  // shown as an info line of the view.
+  const managePlugins = async (): Promise<void> => {
+    try {
+      const client = await getClient()
+      const listing = await client.listPlugins()
+      if (listing.error) {
+        showError(new Error(listing.error))
+        return
+      }
+      showInfo(getPluginsMessage(listing.plugins))
+    } catch (error) {
+      showError(error)
+    }
+  }
+
   const runSlashAction = async (id: SlashCommandId): Promise<void> => {
     switch (id) {
       case 'accountUsage': {
@@ -2539,12 +2581,20 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
         await editInstructions()
         return
       }
+      case 'managePlugins': {
+        await managePlugins()
+        return
+      }
       case 'mentionFile': {
         await instance.mentionFile()
         return
       }
       case 'modes': {
         instance.openPermissionMenu()
+        return
+      }
+      case 'openInTerminal': {
+        openInTerminal()
         return
       }
       case 'outputStyle': {
