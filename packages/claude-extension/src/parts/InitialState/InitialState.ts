@@ -79,6 +79,7 @@ export const createInitialState = (): ClaudeViewState => ({
   selectedModel: '',
   selectedOutputStyle: '',
   selectedPermissionMode: '',
+  selectedThinking: true,
   selectedUltracode: false,
   sessionId: '',
   settings: defaultSettings,

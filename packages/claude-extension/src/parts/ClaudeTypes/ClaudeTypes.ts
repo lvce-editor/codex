@@ -422,6 +422,8 @@ export interface StartRunOptions {
   // Resume the session only up to this assistant message.
   readonly resumeSessionAt?: string
   readonly sessionId: string
+  // False when the prompt turns off extended thinking, the Thinking switch of the / menu.
+  readonly thinking?: boolean
   // Whether the prompt turns on Ultracode, the mode of the Claude CLI setting.
   readonly ultracode?: boolean
 }

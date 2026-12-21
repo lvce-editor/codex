@@ -28,6 +28,8 @@ export interface ClaudeArgsOptions {
   readonly permissionMode?: string
   readonly resumeSessionAt?: string
   readonly sessionId?: string
+  // False turns off extended thinking; otherwise the CLI uses its default.
+  readonly thinking?: boolean
   readonly ultracode?: boolean
 }
 
@@ -90,7 +92,7 @@ does it offer the AskUserQuestion tool, whose answers come from the user.
 */
 export const getClaudeArgs = (options: Readonly<ClaudeArgsOptions> = {}): readonly string[] => {
   assertClaudeArgs(options)
-  const { effort, forkSession, model, outputStyle, permissionMode, resumeSessionAt, sessionId, ultracode } = options
+  const { effort, forkSession, model, outputStyle, permissionMode, resumeSessionAt, sessionId, thinking, ultracode } = options
   return [
     '-p',
     '--input-format',
@@ -104,6 +106,10 @@ export const getClaudeArgs = (options: Readonly<ClaudeArgsOptions> = {}): readon
     ...(permissionMode ? ['--permission-mode', permissionMode] : []),
     ...(model ? ['--model', model] : []),
     ...(effort ? ['--effort', effort] : []),
+    // Like the Thinking switch of the Claude Code VS Code extension, thinking is
+    // on by default. Only turning it off adds an option, so the CLI keeps its
+    // default thinking, and older versions of the CLI still start.
+    ...(thinking === false ? ['--thinking', 'disabled'] : []),
     // Ultracode and the output style are settings of the CLI. Like the Claude
     // Code VS Code extension, Ultracode is on only when set, and the CLI reports
     // whether it can take effect.
