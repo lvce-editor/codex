@@ -77,6 +77,7 @@ import { getThinkingKey } from '../GetThinkingKey/GetThinkingKey.ts'
 import { getTodoList, todoWriteToolName } from '../GetTodoList/GetTodoList.ts'
 import { getToolBadge, type ToolBadgeKind } from '../GetToolBadge/GetToolBadge.ts'
 import { getToolDetail } from '../GetToolDetail/GetToolDetail.ts'
+import { getToolDisplayName } from '../GetToolDisplayName/GetToolDisplayName.ts'
 import { getToolFileTarget } from '../GetToolFileTarget/GetToolFileTarget.ts'
 import { getToolPathSummary } from '../GetToolPathSummary/GetToolPathSummary.ts'
 import { getToolSummary } from '../GetToolSummary/GetToolSummary.ts'
@@ -558,7 +559,7 @@ const renderDiffCard = (
   diff: DiffCardContent,
   pendingToolIds: readonly string[],
 ): TreeNode => {
-  const toolName = element(VirtualDomElements.Strong, 'ClaudeToolName', [textNode(block.name)])
+  const toolName = element(VirtualDomElements.Strong, 'ClaudeToolName', [textNode(getToolDisplayName(block.name))])
   return div(`ClaudeTimelineItem ClaudeToolCall ClaudeToolCall${status} ${getToolDotClass(block, status, pendingToolIds)} ClaudeDiffCall`, [
     div('ClaudeToolHeader', [
       toolName,
@@ -595,7 +596,7 @@ const renderEditCard = (
   if (status !== 'running') {
     return undefined
   }
-  const toolName = element(VirtualDomElements.Strong, 'ClaudeToolName', [textNode(block.name)])
+  const toolName = element(VirtualDomElements.Strong, 'ClaudeToolName', [textNode(getToolDisplayName(block.name))])
   const streamingSummary = summary || truncate(getToolPathSummary(getPartialInputString(block.input, 'file_path'), cwd))
   return div(`ClaudeTimelineItem ClaudeToolCall ClaudeToolCall${status} ${getToolDotClass(block, status, pendingToolIds)}`, [
     div('ClaudeToolHeader', [toolName, ...renderToolSummary(block, streamingSummary)]),
@@ -631,7 +632,7 @@ export const renderToolCall = (
   if (todoList) {
     return renderTodoCard(className, todoList)
   }
-  const toolName = element(VirtualDomElements.Strong, 'ClaudeToolName', [textNode(block.name)])
+  const toolName = element(VirtualDomElements.Strong, 'ClaudeToolName', [textNode(getToolDisplayName(block.name))])
   // A failed Write shows its error instead of the content it could not write.
   const writeContent = status === 'error' ? undefined : getWriteContent(block)
   if (writeContent !== undefined) {
@@ -698,12 +699,13 @@ export const renderAgentCard = (
   const summary = getToolSummary(block.name, block.input, cwd)
   const duration = block.durationMs === undefined ? '' : formatDuration(block.durationMs)
   const subject = summary ? `${block.name} ${summary}` : block.name
+  const label = getToolDisplayName(block.name)
   const toggleLabel = `${expanded ? 'Hide' : 'Show'} the activity of ${subject}`
   const header = element(
     VirtualDomElements.Button,
     'ClaudeToolHeader ClaudeAgentHeader',
     [
-      element(VirtualDomElements.Strong, 'ClaudeToolName', [textNode(block.name)]),
+      element(VirtualDomElements.Strong, 'ClaudeToolName', [textNode(label)]),
       ...renderToolBadge(block, status),
       ...(summary ? [span('ClaudeToolSummary', summary)] : []),
       element(VirtualDomElements.Span, 'ClaudeAgentHeaderSpacer', []),
