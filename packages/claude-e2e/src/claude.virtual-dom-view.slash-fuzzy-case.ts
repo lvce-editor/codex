@@ -22,12 +22,12 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   // A lowercase query gives the list and the highlights of an uppercase one.
   await focusPrompt(Command)
   await setPrompt(Command, '/mo')
-  await expect(items).toHaveCount(6)
+  await expect(items).toHaveCount(7)
   await expect(firstLabel).toHaveText('/model')
   await expect(firstMatch).toHaveText('mo')
 
   await setPrompt(Command, '/MO')
-  await expect(items).toHaveCount(6)
+  await expect(items).toHaveCount(7)
   await expect(firstLabel).toHaveText('/model')
   await expect(selected).toHaveText('/model')
   await expect(firstMatch).toHaveText('mo')
