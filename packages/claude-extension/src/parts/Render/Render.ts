@@ -46,6 +46,7 @@ import { getAnswerElementId } from '../GetAnswerElementId/GetAnswerElementId.ts'
 import { getChangedLines, getChangedLinesTitle, type ChangedLines } from '../GetChangedLines/GetChangedLines.ts'
 import { getFullChatTitle } from '../GetChatTitle/GetChatTitle.ts'
 import { getCodeBlockCopyName } from '../GetCodeBlockCopyName/GetCodeBlockCopyName.ts'
+import { getCompactKey } from '../GetCompactKey/GetCompactKey.ts'
 import { getContentLines } from '../GetContentLines/GetContentLines.ts'
 import { getCurrentPermissionModeId } from '../GetCurrentPermissionModeId/GetCurrentPermissionModeId.ts'
 import { getDateSeparatorLabels } from '../GetDateSeparatorLabels/GetDateSeparatorLabels.ts'
@@ -102,6 +103,7 @@ import { permissionMenuTitle, type PermissionMenuState } from '../PermissionMode
 import { renderAccount } from '../RenderAccount/RenderAccount.ts'
 import { renderActiveFileChip } from '../RenderActiveFileChip/RenderActiveFileChip.ts'
 import { renderAddMenuItem } from '../RenderAddMenuItem/RenderAddMenuItem.ts'
+import { renderCompactBoundary } from '../RenderCompactBoundary/RenderCompactBoundary.ts'
 import { renderComposerAttachments } from '../RenderComposerAttachments/RenderComposerAttachments.ts'
 import { renderContextPill } from '../RenderContextPill/RenderContextPill.ts'
 import { renderDateSeparator } from '../RenderDateSeparator/RenderDateSeparator.ts'
@@ -751,7 +753,8 @@ type BlockCopyNames = (block: Readonly<OutputBlock>) => CodeBlockCopyName | unde
 
 const noCopyNames: BlockCopyNames = () => undefined
 
-// The key that the expanded state of a thinking row is saved under.
+// The key that the expanded state of a thinking row or of the summary of a
+// compaction is saved under.
 type ThinkingKeys = (block: Readonly<OutputBlock>) => string
 
 const noThinkingKeys: ThinkingKeys = () => ''
@@ -772,6 +775,10 @@ export const renderBlock = (
   if (block.type === 'thinking') {
     const key = thinkingKeys(block)
     return renderThinkingBlock(block, getToggleToolName(key), expandedTools.includes(key), entryStatus)
+  }
+  if (block.type === 'compact') {
+    const key = thinkingKeys(block)
+    return renderCompactBoundary(block, getToggleToolName(key), expandedTools.includes(key))
   }
   // Plain text has no bullet, unlike a tool call (see ClaudeTimelineItem).
   return div('ClaudeAssistantText', renderMarkdown(block.text, highlighter, copyNames(block)))
@@ -812,8 +819,10 @@ export const renderTimeline = (
     const blockIndex = entry.blocks.indexOf(block)
     return (codeIndex) => getCodeBlockCopyName(entry.id, blockIndex, codeIndex)
   }
-  // A thinking row is keyed like the copy buttons, by its turn and position.
-  const thinkingKeys: ThinkingKeys = (block) => getThinkingKey(entry.id, entry.blocks.indexOf(block))
+  // A thinking row is keyed like the copy buttons, by its turn and position,
+  // and so is a compaction.
+  const thinkingKeys: ThinkingKeys = (block) =>
+    block.type === 'compact' ? getCompactKey(entry.id, entry.blocks.indexOf(block)) : getThinkingKey(entry.id, entry.blocks.indexOf(block))
   const nodes = groupBlocks(blocks)
   return [
     div(
