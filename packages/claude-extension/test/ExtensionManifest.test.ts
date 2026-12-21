@@ -40,6 +40,8 @@ test('declares an isolated Claude view and node cli rpc', async () => {
       key: 'Ctrl+Enter',
       when: 'claude.composerFocus',
     },
+    // Like Shift+Enter, Alt+Enter starts a new line.
+    { command: 'claude.insertLineBreak', key: 'Alt+Enter', when: 'claude.composerFocus' },
     { command: 'claude.stop', key: 'Escape', when: 'claude.escapeStops' },
     { command: 'claude.question.selectNext', key: 'DownArrow', when: 'claude.questionFocus' },
     { command: 'claude.question.selectPrevious', key: 'UpArrow', when: 'claude.questionFocus' },
