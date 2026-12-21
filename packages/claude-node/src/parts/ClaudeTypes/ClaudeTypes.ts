@@ -116,7 +116,30 @@ export interface ThinkingBlock {
   readonly type: 'thinking'
 }
 
-export type OutputBlock = TextBlock | ToolBlock | ThinkingBlock
+/**
+Where the CLI compacted the conversation, from its `compact_boundary` system
+event: after /compact or when the context window filled up. The transcript
+shows it as a "Compacted" separator, whose summary expands on click.
+*/
+export interface CompactBlock {
+  // Compaction always summarizes the conversation of the main agent.
+  readonly parentToolUseId?: undefined
+  /**
+  How many tokens the conversation had before it was compacted, or 0 when the
+  CLI did not report it.
+  */
+  readonly preTokens: number
+  /**
+  The summary that replaced the earlier conversation, from the user message
+  with `isCompactSummary`, or an empty string when there is none.
+  */
+  readonly summary: string
+  // What started the compaction: `manual`, `auto` or an empty string.
+  readonly trigger: string
+  readonly type: 'compact'
+}
+
+export type OutputBlock = TextBlock | ToolBlock | ThinkingBlock | CompactBlock
 
 /**
 How long the prompt cache of the conversation stays warm. Anthropic keeps a

@@ -74,10 +74,18 @@ const subagentBlocks: readonly OutputBlock[] = [
   { text: 'math.js has 1 line.', type: 'text' },
 ]
 
+// The id of a tool call, or the text of another block.
+const getBlockLabel = (block: Readonly<OutputBlock>): string => {
+  if (block.type === 'tool') {
+    return block.id
+  }
+  return block.type === 'compact' ? block.summary : block.text
+}
+
 test('groups the blocks of subagents under their Agent tool call in order', () => {
   const nodes = groupBlocks(subagentBlocks)
 
-  const describe = (node: TimelineNode): unknown => [node.block.type === 'tool' ? node.block.id : node.block.text, node.children.map(describe)]
+  const describe = (node: TimelineNode): unknown => [getBlockLabel(node.block), node.children.map(describe)]
   expect(nodes.map(describe)).toEqual([
     [
       'agent-1',
@@ -100,10 +108,7 @@ test('groups the blocks of parallel subagents under the right Agent tool call', 
     { parentToolUseId: 'agent-2', text: 'b has 2 lines', type: 'text' },
   ])
 
-  expect(nodes.map((node) => node.children.map((child) => (child.block.type === 'tool' ? child.block.id : child.block.text)))).toEqual([
-    ['read-1'],
-    ['read-2', 'b has 2 lines'],
-  ])
+  expect(nodes.map((node) => node.children.map((child) => getBlockLabel(child.block)))).toEqual([['read-1'], ['read-2', 'b has 2 lines']])
 })
 
 test('nests the subagent of a subagent', () => {

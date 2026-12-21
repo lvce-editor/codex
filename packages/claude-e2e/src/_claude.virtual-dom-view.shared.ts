@@ -651,6 +651,28 @@ export const taskNotificationEvent = (toolUseId: string, status: string, summary
   usage: { duration_ms: durationMs, tool_uses: 1, total_tokens: 100 },
 })
 
+/**
+Written by the Claude CLI after it compacted the conversation, after /compact
+(`manual`) or when the context window filled up (`auto`).
+*/
+export const compactBoundaryEvent = (trigger: string, preTokens: number): unknown => ({
+  compact_metadata: { pre_tokens: preTokens, trigger },
+  subtype: 'compact_boundary',
+  type: 'system',
+  uuid: 'mock-compact-boundary-1',
+})
+
+/**
+The user message with the summary that replaced the compacted conversation.
+*/
+export const compactSummaryEvent = (summary: string): unknown => ({
+  isCompactSummary: true,
+  message: { content: summary, role: 'user' },
+  parent_tool_use_id: null,
+  type: 'user',
+  uuid: 'mock-compact-summary-1',
+})
+
 export const successResult = (text: string): unknown => ({
   is_error: false,
   result: text,
