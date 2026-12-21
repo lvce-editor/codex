@@ -5,7 +5,7 @@ import { getSlashMenuItems } from '../GetSlashMenuItems/GetSlashMenuItems.ts'
 import { getSlashSelectedIndex } from '../GetSlashSelectedIndex/GetSlashSelectedIndex.ts'
 import { isSlashMenuOpen } from '../IsSlashMenuOpen/IsSlashMenuOpen.ts'
 import { renderSlashItem } from '../RenderSlashItem/RenderSlashItem.ts'
-import { slashMenuTitle } from '../SlashCommands/SlashCommands.ts'
+import { slashMenuTitle, slashNoMatchText } from '../SlashCommands/SlashCommands.ts'
 import { span } from '../Span/Span.ts'
 
 const renderSectionStart = (section: string, first: boolean): TreeNode[] => {
@@ -17,13 +17,26 @@ const renderSectionStart = (section: string, first: boolean): TreeNode[] => {
 The / menu above the composer. The commands are grouped by section, and like
 in the Claude Code VS Code extension a line separates the sections. Only the
 sections with matching commands are shown. The arrow keys move the highlight
-while the prompt keeps the focus.
+while the prompt keeps the focus. When no command matches the typed query, a
+single row says so, and Enter sends the prompt.
 */
 export const renderSlashMenu = (state: Readonly<ClaudeViewState>): TreeNode[] => {
   if (!isSlashMenuOpen(state)) {
     return []
   }
   const items = getSlashMenuItems(state)
+  if (items.length === 0) {
+    return [
+      div(
+        'ClaudeSlashMenu',
+        [div('ClaudeSlashNoMatch', [span('ClaudeSlashNoMatchText', slashNoMatchText)], { ariaDisabled: true, role: 'option' })],
+        {
+          ariaLabel: slashMenuTitle,
+          role: 'listbox',
+        },
+      ),
+    ]
+  }
   const selectedIndex = getSlashSelectedIndex(state.slashMenu.selectedIndex, items.length)
   return [
     div(

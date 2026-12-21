@@ -10,6 +10,7 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   })
 
   const menu = Locator('.ClaudeSlashMenu')
+  const noMatch = Locator('.ClaudeSlashMenu .ClaudeSlashNoMatch')
   const items = Locator('.ClaudeSlashItem')
   const sections = Locator('.ClaudeSlashSection')
   const firstSection = sections.nth(0)
@@ -36,8 +37,9 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   await expect(secondSection).toHaveText('Support')
   await expect(selected).toHaveText('/help')
 
-  // A query that matches nothing closes the menu instead of showing empty sections.
+  // A query that matches nothing shows No matching commands instead of empty sections.
   await setPrompt(Command, '/zzz')
-  await expect(menu).toHaveCount(0)
+  await expect(menu).toBeVisible()
+  await expect(noMatch).toHaveText('No matching commands')
   await expect(sections).toHaveCount(0)
 }

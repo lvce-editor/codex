@@ -14,17 +14,20 @@ export const test: Test = async ({ Command, expect, KeyBoard, Locator }) => {
 
   const input = Locator('.ClaudeInput')
   const menu = Locator('.ClaudeSlashMenu')
+  const noMatch = Locator('.ClaudeSlashMenu .ClaudeSlashNoMatch')
   const selected = Locator('.ClaudeSlashItemSelected .ClaudeSlashItemLabel')
   const userMessages = Locator('.ClaudeUserMessage')
   const outputs = Locator('.ClaudeAssistantText')
   const secondOutput = outputs.nth(1)
 
-  // No command matches /nomatch, so Enter sends the text to the CLI.
+  // No command matches /nomatch: the menu shows No matching commands, and
+  // Enter sends the text to the CLI.
   await focusPrompt(Command)
   await setPrompt(Command, '/nomatch')
-  await expect(menu).toHaveCount(0)
+  await expect(noMatch).toHaveText('No matching commands')
   await KeyBoard.press('Enter')
   await expect(input).toHaveValue('')
+  await expect(menu).toHaveCount(0)
   await expect(outputs).toHaveText('Mock Claude received: /nomatch')
 
   // /summarizing only matches /compact with its description. The menu lists it,
