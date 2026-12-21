@@ -40,6 +40,8 @@ export const createClaudeClient = async (options: Readonly<CreateClaudeClientOpt
     endSession: async (sessionId): Promise<void> => {
       await rpc.invoke('Claude.endSession', sessionId)
     },
+    generateSessionTitle: async (cwd, description, sessionOptions = {}) =>
+      (await rpc.invoke('Claude.generateSessionTitle', cwd, description, sessionOptions)) as string,
     getAccount: async () => (await rpc.invoke('Claude.getAccount')) as AccountStatus,
     getHooks: async (hooksOptions) => (await rpc.invoke('Claude.getHooks', hooksOptions)) as HooksListing,
     getLogs: async () => (await rpc.invoke('Claude.getLogs')) as string,

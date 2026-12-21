@@ -37,6 +37,8 @@ export const commandMap = {
     runner.answerQuestion(runId, requestId, answers),
   'Claude.configure': (options: Readonly<ConfigureOptions>): void => runner.configure(options),
   'Claude.endSession': (sessionId: string): void => runner.endSession(sessionId),
+  'Claude.generateSessionTitle': (cwd: string, description: string, options?: Readonly<SessionOptions>): Promise<string> =>
+    runner.generateSessionTitle(description, { cwd, ...options }),
   'Claude.getAccount': (): Promise<AccountStatus> => runner.getAccount(),
   'Claude.getHooks': (options: Readonly<HooksOptions>): Promise<HooksListing> => runner.getHooks(options),
   'Claude.getLogs': (): string => runner.getLogs(),
