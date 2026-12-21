@@ -833,21 +833,35 @@ export class MarkdownRenderer {
     ])
   }
 
-  // A dash line under a paragraph is a level 2 heading of that paragraph. Any other thematic break is a rule.
-  // Returns false when the line is neither.
-  private addUnderlineOrRule(line: string): boolean {
-    if (this.paragraphLines.length > 0 && isHeadingUnderline(line)) {
-      const text = this.paragraphLines.map((paragraphLine) => paragraphLine.trim()).join(' ')
-      this.paragraphLines = []
-      this.nodes.push(renderHeading({ level: 2, text }, this.footnotes))
-      return true
-    }
-    if (isThematicBreak(line)) {
+  // A dash line under a paragraph is a level 2 heading of that paragraph, which spans the paragraph
+  // and the dash line.
+  private addHeadingUnderline(): void {
+    const text = this.paragraphLines.map((paragraphLine) => paragraphLine.trim()).join(' ')
+    const firstLine = this.paragraphLineIndexes[0] ?? this.lineIndex
+    this.paragraphLines = []
+    this.paragraphLineIndexes = []
+    this.pushBlock(renderHeading({ level: 2, text }, this.footnotes), firstLine, this.lineIndex)
+  }
+
+  // A `#` heading, a heading underline, or any other thematic break as a rule. Returns false when the
+  // line is none of them.
+  private addHeadingOrRule(line: string): boolean {
+    const heading = getHeading(line)
+    if (heading) {
       this.flush()
-      this.nodes.push(element(VirtualDomElements.Hr, 'ClaudeMarkdownRule', []))
+      this.pushBlock(renderHeading(heading, this.footnotes), this.lineIndex, this.lineIndex)
       return true
     }
-    return false
+    if (this.paragraphLines.length > 0 && isHeadingUnderline(line)) {
+      this.addHeadingUnderline()
+      return true
+    }
+    if (!isThematicBreak(line)) {
+      return false
+    }
+    this.flush()
+    this.pushBlock(element(VirtualDomElements.Hr, 'ClaudeMarkdownRule', []), this.lineIndex, this.lineIndex)
+    return true
   }
 
   addLine(line: string): void {
@@ -887,14 +901,8 @@ export class MarkdownRenderer {
       // Definitions are rendered in the footnotes section by finish().
       return
     }
-    const heading = getHeading(line)
-    if (heading) {
-      this.flush()
-      this.pushBlock(renderHeading(heading, this.footnotes), this.lineIndex, this.lineIndex)
-      return
-    }
     // Checked before list items, so that `* * *` and `- - -` are rules rather than empty list items.
-    if (this.addUnderlineOrRule(line)) {
+    if (this.addHeadingOrRule(line)) {
       return
     }
     const item = getListItem(line)

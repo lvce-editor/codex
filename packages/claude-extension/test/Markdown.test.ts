@@ -2,6 +2,7 @@ import { expect, test } from '@jest/globals'
 import { VirtualDomElements } from '@lvce-editor/virtual-dom-worker'
 import type { TreeNode } from '../src/parts/VirtualDom/VirtualDom.ts'
 import { flatten } from '../src/parts/Flatten/Flatten.ts'
+import { noHighlighter } from '../src/parts/HighlightedCode/HighlightedCode.ts'
 import { getHeadingClassName, getTableAlignments, splitTableRow } from '../src/parts/Markdown/Markdown.ts'
 import { renderMarkdown } from '../src/parts/RenderMarkdown/RenderMarkdown.ts'
 
@@ -691,4 +692,21 @@ test('a delimiter row with pipes still starts a table after a paragraph', () => 
 
 test('two dashes under a paragraph line stay paragraph text', () => {
   expect(types(['Title', '--'].join('\n'))).toEqual([VirtualDomElements.P])
+})
+
+test('gives a dash-underlined heading the lines of its paragraph and underline, and a rule its own line', () => {
+  const blocks: (readonly [unknown, number, number])[] = []
+  const marker = (node: Readonly<TreeNode>, firstLine: number, lastLine: number): TreeNode => {
+    blocks.push([node.node.type, firstLine, lastLine])
+    return node
+  }
+
+  renderMarkdown('Title\ncontinued\n---\n\nafter\n\n***\n\nlast', noHighlighter, undefined, '', marker)
+
+  expect(blocks).toEqual([
+    [VirtualDomElements.H3, 0, 2],
+    [VirtualDomElements.P, 4, 4],
+    [VirtualDomElements.Hr, 6, 6],
+    [VirtualDomElements.P, 8, 8],
+  ])
 })
