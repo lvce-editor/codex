@@ -12,6 +12,7 @@ import {
   writeFile,
   type ViewContext,
   type ViewEvent,
+  type ViewSelection,
   type VirtualDomViewInstance,
 } from '@lvce-editor/api'
 import type { ClaudeClient } from '../ClaudeClient/ClaudeClient.ts'
@@ -134,6 +135,7 @@ import { getWorkspaceRelativePath } from '../GetWorkspaceRelativePath/GetWorkspa
 import { hasEntryErrorRow } from '../HasEntryErrorRow/HasEntryErrorRow.ts'
 import { closedHooksDialog, hooksDialogContextKey, hooksDialogFocusSelector, hooksDocsUrl } from '../HooksDialog/HooksDialog.ts'
 import { createInitialState } from '../InitialState/InitialState.ts'
+import { insertLineBreak, type PromptSelection } from '../InsertLineBreak/InsertLineBreak.ts'
 import { insertMention } from '../InsertMention/InsertMention.ts'
 import { insertSlashCommand } from '../InsertSlashCommand/InsertSlashCommand.ts'
 import { isAddMenuItemId } from '../IsAddMenuItemId/IsAddMenuItemId.ts'
@@ -308,9 +310,14 @@ export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
   readonly goToPrompt: (delta: number) => void
   // A prompt got the focus; offsetTop is where its turn is in the transcript.
   readonly handlePromptFocus: (id: unknown, offsetTop: unknown) => void
+  // The caret or the selected text of the prompt field changed, see
+  // insertPromptLineBreak.
+  readonly handlePromptSelectionChange: (value: unknown, start: unknown, end: unknown) => void
   readonly handleTranscriptScroll: (scrollTop: unknown, scrollHeight: unknown, clientHeight: unknown) => void
   // Adds an @ mention of a workspace relative path to the prompt and focuses it.
   readonly insertFileMention: (path: string) => void
+  // Alt+Enter: inserts a line break at the caret of the prompt, like Shift+Enter.
+  readonly insertPromptLineBreak: () => void
   // Scrolls the transcript to the turn of a bookmarked answer.
   readonly jumpToBookmark: (entryId: string) => void
   readonly jumpToLatest: () => void
@@ -346,6 +353,7 @@ export interface ActiveClaudeViewInstance extends VirtualDomViewInstance {
   readonly removeQueuedPrompt: (index: number) => void
   readonly renderFocus: (oldContext: Readonly<Record<string, boolean>>, newContext: Readonly<Record<string, boolean>>) => string
   readonly renderScrollPosition: () => readonly [] | readonly [string, number]
+  readonly renderSelections: () => readonly ViewSelection[]
   readonly reset: () => Promise<void>
   readonly retryEntry: (entryId: string) => Promise<void>
   readonly runMessageAction: (action: MessageActionId, entryId: string) => Promise<void>
@@ -442,6 +450,8 @@ export const messageMenuContextKey = 'claude.messageMenuFocus'
 export const messageMenuFocusSelector = '.ClaudeMessageActionsMenu'
 
 export const inputSelector = '.ClaudeInput'
+// The name of the prompt field, see Render.
+const promptFieldName = 'prompt'
 
 /**
 Environment variables to send with a run, when the setting has any.
@@ -709,6 +719,12 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
   // The text field of an Other option that gets the focus when it is chosen.
   let questionInputFocusToggle = false
   let questionInputSelector = ''
+  // The caret or selected text of the prompt field, as its selectionchange
+  // event reports it. Alt+Enter inserts its line break there.
+  let promptSelection: PromptSelection | undefined
+  // Where the next render puts the caret of the prompt field, or -1. Setting
+  // the value of the field moves its caret to the end.
+  let promptCaret = -1
   // The element of the transcript that a command focuses, see
   // requestedFocusContextKey.
   let focusRequest = initialFocusRequest
@@ -3404,6 +3420,12 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       state.transcriptScrolledUp = true
       transcriptScroller.scrollTo(offsetTop)
     },
+    handlePromptSelectionChange(value: unknown, start: unknown, end: unknown): void {
+      if (typeof value !== 'string' || typeof start !== 'number' || typeof end !== 'number') {
+        return
+      }
+      promptSelection = { end, start, value }
+    },
     handleTranscriptScroll(scrollTop: unknown, scrollHeight: unknown, clientHeight: unknown): void {
       if (typeof scrollTop !== 'number' || typeof scrollHeight !== 'number' || typeof clientHeight !== 'number') {
         return
@@ -3420,6 +3442,15 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       // The prompt field may have the focus, see promptRevision.
       state.promptRevision++
       instance.focusInput()
+    },
+    insertPromptLineBreak(): void {
+      const result = insertLineBreak(state.prompt, promptSelection)
+      updatePrompt(result.prompt)
+      // The prompt field has the focus, see promptRevision.
+      state.promptRevision++
+      promptCaret = Math.min(result.caret, state.prompt.length)
+      promptSelection = { end: promptCaret, start: promptCaret, value: state.prompt }
+      requestRerender()
     },
     // Shows the turn of a bookmarked answer at the top of the transcript, like
     // goToPrompt. Its prompt gets the focus, see handlePromptFocus.
@@ -3746,6 +3777,16 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
     },
     renderScrollPosition(): readonly [] | readonly [string, number] {
       return transcriptScroller.renderScrollPosition(state.transcriptScrolledUp)
+    },
+    // Puts the caret of the prompt field after a line break that Alt+Enter
+    // inserted. Other renders keep the caret where it is.
+    renderSelections(): readonly ViewSelection[] {
+      if (promptCaret === -1) {
+        return []
+      }
+      const caret = promptCaret
+      promptCaret = -1
+      return [{ end: caret, name: promptFieldName, start: caret }]
     },
     // Forgets all chats, for example when tests use new mock data.
     async reset(): Promise<void> {

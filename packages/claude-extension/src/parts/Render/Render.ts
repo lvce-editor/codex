@@ -1382,6 +1382,8 @@ export const renderComposer = (state: Readonly<ClaudeViewState>, now: number): T
     onBlur: 'handleBlur',
     onFocus: 'handleFocus',
     onInput: 'handleInput',
+    // Alt+Enter inserts its line break at the caret, see insertPromptLineBreak.
+    onSelectionChange: 'handlePromptSelectionChange',
     placeholder: busy ? 'Queue another message…' : 'Ask Claude to do something…',
     title: state.promptHistoryTitle,
     ...(state.promptRevision > 0 && { 'data-prompt-revision': String(state.promptRevision) }),

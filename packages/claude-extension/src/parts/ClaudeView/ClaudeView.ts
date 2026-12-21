@@ -64,6 +64,10 @@ export const view: InstanceView<ActiveClaudeViewInstance, Readonly<ClaudeViewSta
       instance.closeHooksDialog()
       return instance
     },
+    'claude.insertLineBreak': (instance) => {
+      instance.insertPromptLineBreak()
+      return instance
+    },
     'claude.logout': async (instance) => {
       await instance.logout()
       return instance
@@ -305,6 +309,12 @@ export const view: InstanceView<ActiveClaudeViewInstance, Readonly<ClaudeViewSta
       // the first child of the turn. See handlePromptFocus.
       name: 'handlePromptFocus',
       params: ['handlePromptFocus', 'event.target.id', 'event.target.parentNode.parentNode.offsetTop'],
+    },
+    {
+      // The caret or selected text of the prompt field, see
+      // handlePromptSelectionChange.
+      name: 'handlePromptSelectionChange',
+      params: ['handlePromptSelectionChange', 'event.target.value', 'event.target.selectionStart', 'event.target.selectionEnd'],
     },
     {
       // Whether the transcript shows its last line; see handleTranscriptScroll.
