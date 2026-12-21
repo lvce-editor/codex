@@ -62,8 +62,25 @@ test('shows no earlier output above a pinned prompt', async () => {
   // above the first prompt is a margin outside of the scroll area instead.
   expect(transcript).toContain('overflow: auto;')
   expect(transcript).toContain('margin-top: 4px;')
-  expect(transcript).toContain('padding: 0 10px;')
+  expect(transcript).toContain('padding: 0 var(--ClaudeTranscriptInset);')
   expect(getRuleBody(css, '.ClaudeUserMessageRow')).toContain('top: 0;')
+})
+
+test('centers the messages and the composer within claude.transcriptWidth', async () => {
+  const stylesheetUrl = new URL('../media/claude.css', import.meta.url)
+  const css = await readFile(stylesheetUrl, 'utf8')
+  const root = getRuleBody(css, '.ClaudeRoot')
+
+  // The insets keep at least 10px to the edges of a narrower view.
+  expect(root).toContain('--ClaudeTranscriptWidth: 1280px;')
+  expect(root).toContain('--ClaudeComposerWidth: 1280px;')
+  expect(root).toContain('--ClaudeTranscriptInset: max(10px, calc((100cqw - var(--ClaudeTranscriptWidth)) / 2));')
+  expect(root).toContain('--ClaudeComposerInset: max(10px, calc((100cqw - var(--ClaudeComposerWidth)) / 2));')
+  expect(getRuleBody(css, '.ClaudeTranscript')).toContain('padding: 0 var(--ClaudeTranscriptInset);')
+  expect(getRuleBody(css, '.ClaudeComposer')).toContain('margin: 0 var(--ClaudeComposerInset) 10px;')
+  for (const selector of ['.ClaudePermission', '.ClaudePlan', '.ClaudeQuestion']) {
+    expect(getRuleBody(css, selector)).toContain('margin: 0 var(--ClaudeComposerInset) 8px;')
+  }
 })
 
 test('clamps a long prompt to three lines without a horizontal scrollbar', async () => {

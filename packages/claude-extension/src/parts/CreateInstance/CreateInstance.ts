@@ -2524,10 +2524,15 @@ export const createInstance = async (context?: ViewContext): Promise<ActiveClaud
       state.attachments = state.attachments.filter((path) => !attachments.includes(path))
     }
     // Like the Claude Code VS Code extension, a new prompt shows its turn
-    // and follows its output, also when the transcript was scrolled up.
-    state.transcriptScrolledUp = false
-    state.transcriptNewOutput = false
-    state.promptNavigation = null
+    // and follows its output, also when the transcript was scrolled up. With
+    // claude.scrollToBottomOnSend off, a scrolled up transcript stays where
+    // it is; the transcript scrolls only while it follows new output, see
+    // scrollToBottom.
+    if (state.settings.scrollToBottomOnSend) {
+      state.transcriptScrolledUp = false
+      state.transcriptNewOutput = false
+      state.promptNavigation = null
+    }
     transcriptScroller.scrollToBottom()
     if (snapshot.status !== 'running') {
       return shouldRunQueueAfter(snapshot.status)

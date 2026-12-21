@@ -82,6 +82,7 @@ import { getToolDisplayName } from '../GetToolDisplayName/GetToolDisplayName.ts'
 import { getToolFileTarget } from '../GetToolFileTarget/GetToolFileTarget.ts'
 import { getToolPathSummary } from '../GetToolPathSummary/GetToolPathSummary.ts'
 import { getToolSummary } from '../GetToolSummary/GetToolSummary.ts'
+import { getTranscriptWidthStyle } from '../GetTranscriptWidthStyle/GetTranscriptWidthStyle.ts'
 import { getUnavailableNotice } from '../GetUnavailableNotice/GetUnavailableNotice.ts'
 import { getUsageBanner } from '../GetUsageBanner/GetUsageBanner.ts'
 import { getVisibleHistorySections } from '../GetVisibleHistorySections/GetVisibleHistorySections.ts'
@@ -1372,27 +1373,32 @@ export const render = (
 ): ReturnType<typeof flatten> => {
   const pinnedTodoList = getPinnedTodoList(state.entries)
   return flatten(
-    div('ClaudeRoot', [
-      renderHeader(state),
-      ...renderHistory(state, now),
-      ...renderResponseBookmarks(state.responseBookmarksVisible, state.entries, state.bookmarkedResponses),
-      ...renderNotices(state),
-      renderTranscript(state, now, highlighter),
-      ...renderJumpToLatest(state),
-      ...renderUsageWarning(state),
-      ...renderPermission(state.permission),
-      ...renderPlan(state.plan, highlighter),
-      ...renderQuestion(state.question),
-      ...(pinnedTodoList ? [renderPinnedTodoList(pinnedTodoList, state.pinnedTodosCollapsed)] : []),
-      renderComposer(state, now),
-      renderUsagePanel(state.usagePanel, state.account),
-      renderFeedbackDialog(state.feedbackDialog),
-      renderExportDialog(state.exportDialog),
-      renderHooksDialog(state.hooksDialog),
-      // Last, so that opening a menu does not shift the nodes before it. The
-      // view is diffed by position, and a shifted prompt would be replaced,
-      // losing its focus.
-      ...renderMenuBackdrop(state),
-    ]),
+    div(
+      'ClaudeRoot',
+      [
+        renderHeader(state),
+        ...renderHistory(state, now),
+        ...renderResponseBookmarks(state.responseBookmarksVisible, state.entries, state.bookmarkedResponses),
+        ...renderNotices(state),
+        renderTranscript(state, now, highlighter),
+        ...renderJumpToLatest(state),
+        ...renderUsageWarning(state),
+        ...renderPermission(state.permission),
+        ...renderPlan(state.plan, highlighter),
+        ...renderQuestion(state.question),
+        ...(pinnedTodoList ? [renderPinnedTodoList(pinnedTodoList, state.pinnedTodosCollapsed)] : []),
+        renderComposer(state, now),
+        renderUsagePanel(state.usagePanel, state.account),
+        renderFeedbackDialog(state.feedbackDialog),
+        renderExportDialog(state.exportDialog),
+        renderHooksDialog(state.hooksDialog),
+        // Last, so that opening a menu does not shift the nodes before it. The
+        // view is diffed by position, and a shifted prompt would be replaced,
+        // losing its focus.
+        ...renderMenuBackdrop(state),
+      ],
+      // claude.transcriptWidth, see claude.css.
+      { style: getTranscriptWidthStyle(state.settings.transcriptWidth) },
+    ),
   )
 }
