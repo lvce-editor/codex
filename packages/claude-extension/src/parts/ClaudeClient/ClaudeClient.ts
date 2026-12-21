@@ -4,6 +4,7 @@ import type {
   CommandList,
   CommandOptions,
   HooksListing,
+  PluginListing,
   HooksOptions,
   ListFilesOptions,
   LoginOptions,
@@ -58,6 +59,7 @@ export interface ClaudeClient {
   // The commands, skills and custom commands of the Claude CLI.
   readonly listCommands: (options: Readonly<CommandOptions>) => Promise<CommandList>
   readonly listFiles: (cwd: string, options?: Readonly<ListFilesOptions>) => Promise<readonly string[]>
+  readonly listPlugins: () => Promise<PluginListing>
   // The saved sessions of the Claude CLI in the workspace folder.
   readonly listSessions: (cwd: string, options?: Readonly<SessionOptions>) => Promise<readonly SessionSummary[]>
   // Signs in with `claude auth login`, which runs in an integrated terminal.

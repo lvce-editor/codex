@@ -465,6 +465,21 @@ export interface HooksListing {
   readonly hooks: readonly HookEntry[]
 }
 
+// A plugin that the Claude CLI has installed, from `claude plugin list --json`.
+export interface PluginEntry {
+  readonly displayName: string
+  readonly enabled: boolean
+  readonly id: string
+  readonly scope: string
+  readonly summary: string
+}
+
+export interface PluginListing {
+  // Why the plugins could not be listed, or an empty string.
+  readonly error: string
+  readonly plugins: readonly PluginEntry[]
+}
+
 export interface HooksOptions {
   // The workspace folder, whose project settings can configure hooks.
   readonly cwd: string
@@ -749,6 +764,10 @@ export interface MockClaudeData {
   Behave as if the claude executable does not exist.
   */
   readonly notInstalled?: boolean
+  // The installed plugins that `claude plugin list --json` prints.
+  readonly plugins?: readonly PluginEntry[]
+  // Why `claude plugin list` fails, written to stderr with exit code 1.
+  readonly pluginsError?: string
   /**
   Stream-json events of the nth prompt of a CLI process, instead of events. The
   prompts after the list use events. A retry of a failed prompt is the next

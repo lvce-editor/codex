@@ -19,9 +19,11 @@ export type SlashCommandId =
   | 'helpDocs'
   | 'hooks'
   | 'instructions'
+  | 'managePlugins'
   | 'mentionFile'
   | 'modes'
   | 'newChat'
+  | 'openInTerminal'
   | 'reportProblem'
   | 'resumeSession'
   | 'rewind'
@@ -122,6 +124,12 @@ export const slashCommands: readonly SlashCommand[] = [
     section: 'Session',
   },
   {
+    description: '',
+    id: 'openInTerminal',
+    label: 'Open Claude in Terminal',
+    section: 'Session',
+  },
+  {
     cliName: 'resume',
     description: 'Continue a previous session',
     filterOnly: true,
@@ -160,6 +168,15 @@ export const slashCommands: readonly SlashCommand[] = [
     description: 'View hooks',
     id: 'hooks',
     label: 'Hooks',
+    section: 'Customize',
+  },
+  // The /plugin command of the CLI opens the plugins of the Claude Code VS Code
+  // extension, so the action replaces it: a typed /plugin lists the plugins.
+  {
+    cliName: 'plugin',
+    description: '',
+    id: 'managePlugins',
+    label: 'Manage plugins',
     section: 'Customize',
   },
   {

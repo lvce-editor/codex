@@ -4,6 +4,7 @@ import type {
   ClaudeEntry,
   CommandList,
   HooksListing,
+  PluginListing,
   LoginResult,
   LogoutResult,
   RunSnapshot,
@@ -50,6 +51,7 @@ export const createClaudeClient = async (options: Readonly<CreateClaudeClientOpt
     getUsage: async (usageOptions) => (await rpc.invoke('Claude.getUsage', usageOptions)) as UsageReport,
     listCommands: async (commandOptions) => (await rpc.invoke('Claude.listCommands', commandOptions)) as CommandList,
     listFiles: async (cwd, listOptions = {}) => (await rpc.invoke('Claude.listFiles', cwd, listOptions)) as readonly string[],
+    listPlugins: async () => (await rpc.invoke('Claude.listPlugins')) as PluginListing,
     listSessions: async (cwd, sessionOptions = {}) => (await rpc.invoke('Claude.listSessions', cwd, sessionOptions)) as readonly SessionSummary[],
     // The login can ask to paste a code from the browser, so it runs in an
     // integrated terminal. The terminal does not report when it exits; the

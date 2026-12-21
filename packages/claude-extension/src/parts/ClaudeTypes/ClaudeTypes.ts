@@ -365,6 +365,22 @@ export interface HookEvent {
   readonly summary: string
 }
 
+// A plugin that the Claude CLI has installed, from `claude plugin list --json`.
+export interface PluginEntry {
+  readonly displayName: string
+  readonly enabled: boolean
+  readonly id: string
+  readonly scope: string
+  readonly summary: string
+}
+
+// The installed plugins of the Claude CLI.
+export interface PluginListing {
+  // Why the plugins could not be listed, or an empty string.
+  readonly error: string
+  readonly plugins: readonly PluginEntry[]
+}
+
 // The hooks of the get_hooks_listing control request of the Claude CLI.
 export interface HooksListing {
   // Why the hooks could not be read, or an empty string.
@@ -554,6 +570,10 @@ export interface MockClaudeData {
   // The models of the initialize control response of the CLI.
   readonly models?: readonly unknown[]
   readonly notInstalled?: boolean
+  // The installed plugins that the mock CLI lists.
+  readonly plugins?: readonly PluginEntry[]
+  // Why the mock CLI cannot list its plugins.
+  readonly pluginsError?: string
   readonly resultText?: string
   readonly rewindError?: string
   readonly sessionId?: string

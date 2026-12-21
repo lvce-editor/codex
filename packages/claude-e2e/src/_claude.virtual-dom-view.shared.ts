@@ -60,6 +60,15 @@ export interface MockLogin {
   readonly stderr?: string
 }
 
+// A plugin of the mock CLI, as `claude plugin list --json` prints it.
+export interface MockPlugin {
+  readonly displayName: string
+  readonly enabled: boolean
+  readonly id: string
+  readonly scope: string
+  readonly summary: string
+}
+
 export interface MockClaudeData {
   /**
   Reported by the mock `claude auth status --json`. Defaults to Pro.
@@ -139,6 +148,14 @@ export interface MockClaudeData {
   */
   readonly models?: readonly unknown[]
   readonly notInstalled?: boolean
+  /**
+  The installed plugins that the mock CLI lists for `claude plugin list`.
+  */
+  readonly plugins?: readonly MockPlugin[]
+  /**
+  Why the mock CLI cannot list its plugins.
+  */
+  readonly pluginsError?: string
   /**
   Stream-json events of the nth prompt of a CLI process, instead of events. The
   prompts after the list use events, so a retry of a failed prompt can succeed.

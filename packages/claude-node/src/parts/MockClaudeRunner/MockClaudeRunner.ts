@@ -9,6 +9,7 @@ import type {
   LoginResult,
   LogoutResult,
   MockClaudeData,
+  PluginListing,
   PermissionDecision,
   PermissionRule,
   PlanDecision,
@@ -697,6 +698,18 @@ export class MockClaudeRunner {
       }
     }
     return getCommandsErrorList('The Claude CLI did not list its commands.')
+  }
+
+  // Like listPlugins of ClaudeRunner, the plugins come from the mock data
+  // instead of the plugin list of the CLI.
+  async listPlugins(): Promise<PluginListing> {
+    if (this.data.notInstalled) {
+      return { error: getNotInstalledMessage(mockExecutable), plugins: [] }
+    }
+    if (this.data.pluginsError) {
+      return { error: this.data.pluginsError, plugins: [] }
+    }
+    return { error: '', plugins: this.data.plugins ?? [] }
   }
 
   // Like getHooks of ClaudeRunner, the hooks are read from the control
