@@ -22,7 +22,8 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   const status = Locator('.ClaudeRunStatus')
 
   await expect(card).toBeVisible()
-  await expect(status).toHaveText('Running…')
+  // While Claude waits for the permission, no spinner and timer run.
+  await expect(status).toHaveCount(0)
 
   // Stopping Claude closes the card and answers nothing more, so the tool gets
   // no result.

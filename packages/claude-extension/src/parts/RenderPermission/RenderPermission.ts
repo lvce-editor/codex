@@ -16,10 +16,12 @@ import {
   getPermissionCardTitle,
   getPermissionDescription,
   getPermissionDetail,
+  getPermissionDiffToggleLabel,
   getPermissionOptionElementId,
   getPermissionOptions,
   getPermissionScopeLabel,
   isEditPermission,
+  permissionDiffToggleName,
   permissionFeedbackName,
   permissionFeedbackPlaceholder,
   permissionScopes,
@@ -132,15 +134,38 @@ const renderDiffLine = (line: Readonly<DiffLine>): TreeNode =>
 
 const renderHunks = (hunks: readonly DiffHunk[]): TreeNode[] => hunks.flatMap((hunk) => hunk.lines.map(renderDiffLine))
 
-// The number of added and removed lines of an edit, and the change. The lines
-// are numbered once the file of the edit has been read.
+// The chevron that collapses or expands the diff of an edit. It points down
+// while the diff is shown.
+const renderDiffToggle = (card: Readonly<PermissionCardState>): TreeNode => {
+  const label = getPermissionDiffToggleLabel(card.collapsed)
+  return element(
+    VirtualDomElements.Button,
+    card.collapsed ? 'ClaudePermissionDiffToggle ClaudePermissionDiffToggleCollapsed' : 'ClaudePermissionDiffToggle',
+    [span('ClaudePermissionDiffChevron', '⌄')],
+    {
+      ariaExpanded: !card.collapsed,
+      ariaLabel: label,
+      name: permissionDiffToggleName,
+      onClick: 'handleClick',
+      title: label,
+    },
+  )
+}
+
+// The file of the edit in full, with the number of added and removed lines and
+// the chevron, above the change. The lines are numbered once the file of the
+// edit has been read.
 const renderEdit = (card: Readonly<PermissionCardState>): TreeNode[] => {
   const diff = getPermissionDiff(card.pending)
   const position = card.editPosition
   const hunks = position && card.pending.toolName === 'Edit' ? diff.hunks.map((hunk) => numberEditHunk(hunk, position)) : diff.hunks
   return [
-    div('ClaudePermissionCount', [span('ClaudePermissionAdded', `+${diff.added}`), span('ClaudePermissionRemoved', `-${diff.removed}`)]),
-    div('ClaudePermissionDiff', renderHunks(hunks)),
+    div('ClaudePermissionHeader', [
+      ...(card.pending.filePath ? [span('ClaudePermissionPath', card.pending.filePath)] : []),
+      div('ClaudePermissionCount', [span('ClaudePermissionAdded', `+${diff.added}`), span('ClaudePermissionRemoved', `-${diff.removed}`)]),
+      renderDiffToggle(card),
+    ]),
+    ...(card.collapsed ? [] : [div('ClaudePermissionDiff', renderHunks(hunks))]),
   ]
 }
 

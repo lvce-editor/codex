@@ -15,7 +15,7 @@ export const test: Test = async ({ Command, expect, KeyBoard, Locator }) => {
   const secondOutput = outputs.nth(1)
   try {
     await submitPrompt(Command, 'First')
-    await expect(firstStatus).toHaveText('Running…')
+    await expect(firstStatus).toHaveClass('ClaudeRunStatusRunning')
 
     // While Claude works, Shift+Tab switches the mode for the next prompt.
     await focusPrompt(Command)

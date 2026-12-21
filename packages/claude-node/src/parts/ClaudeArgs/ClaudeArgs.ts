@@ -25,9 +25,12 @@ export interface ClaudeArgsOptions {
   readonly fastMode?: boolean
   readonly forkSession?: boolean
   readonly model?: string
+  readonly outputStyle?: string
   readonly permissionMode?: string
   readonly resumeSessionAt?: string
   readonly sessionId?: string
+  // False turns off extended thinking; otherwise the CLI uses its default.
+  readonly thinking?: boolean
   readonly ultracode?: boolean
 }
 
@@ -62,11 +65,25 @@ const assertClaudeArgs = ({ effort, forkSession, model, permissionMode, resumeSe
   }
 }
 
-const getSettingsArgs = (ultracode: boolean | undefined, fastMode: boolean | undefined): readonly string[] => {
-  if (!ultracode && !fastMode) {
-    return []
+/**
+The `--settings` option of the CLI with the settings that a run changes, or no
+arguments when it changes none.
+*/
+const getSettingsArgs = ({
+  fastMode,
+  outputStyle,
+  ultracode,
+}: {
+  readonly fastMode?: boolean | undefined
+  readonly outputStyle?: string | undefined
+  readonly ultracode?: boolean | undefined
+}): readonly string[] => {
+  const settings = {
+    ...(ultracode && { ultracode: true }),
+    ...(outputStyle && { outputStyle }),
+    ...(fastMode && { fastMode: true }),
   }
-  return ['--settings', JSON.stringify({ ...(ultracode && { ultracode: true }), ...(fastMode && { fastMode: true }) })]
+  return Object.keys(settings).length > 0 ? ['--settings', JSON.stringify(settings)] : []
 }
 
 /**
@@ -79,7 +96,7 @@ does it offer the AskUserQuestion tool, whose answers come from the user.
 */
 export const getClaudeArgs = (options: Readonly<ClaudeArgsOptions> = {}): readonly string[] => {
   assertClaudeArgs(options)
-  const { effort, fastMode, forkSession, model, permissionMode, resumeSessionAt, sessionId, ultracode } = options
+  const { effort, fastMode, forkSession, model, outputStyle, permissionMode, resumeSessionAt, sessionId, thinking, ultracode } = options
   return [
     '-p',
     '--input-format',
@@ -93,10 +110,15 @@ export const getClaudeArgs = (options: Readonly<ClaudeArgsOptions> = {}): readon
     ...(permissionMode ? ['--permission-mode', permissionMode] : []),
     ...(model ? ['--model', model] : []),
     ...(effort ? ['--effort', effort] : []),
-    // Ultracode and fast mode are settings of the CLI. Like the Claude Code VS
-    // Code extension, they are on only when set, and the CLI reports whether
-    // they can take effect, such as fast mode for a model that has none.
-    ...getSettingsArgs(ultracode, fastMode),
+    // Like the Thinking switch of the Claude Code VS Code extension, thinking is
+    // on by default. Only turning it off adds an option, so the CLI keeps its
+    // default thinking, and older versions of the CLI still start.
+    ...(thinking === false ? ['--thinking', 'disabled'] : []),
+    // Ultracode, the output style and fast mode are settings of the CLI. Like
+    // the Claude Code VS Code extension, Ultracode and fast mode are on only when
+    // set, and the CLI reports whether they can take effect, such as fast mode
+    // for a model that has none.
+    ...getSettingsArgs({ fastMode, outputStyle, ultracode }),
     ...(sessionId ? ['--resume', sessionId] : []),
     ...(resumeSessionAt ? ['--resume-session-at', resumeSessionAt] : []),
     ...(forkSession ? ['--fork-session'] : []),
@@ -139,3 +161,24 @@ export const getCommandsArgs = (): readonly string[] => [
   '--verbose',
   '--no-session-persistence',
 ]
+
+/**
+Arguments of the CLI to answer the get_context_usage control request for a
+session: the CLI resumes it, without saving it again, so the messages of the
+chat are counted. The model decides the size of the context window.
+*/
+export const getContextUsageArgs = ({
+  model,
+  sessionId,
+}: {
+  readonly model?: string | undefined
+  readonly sessionId?: string | undefined
+}): readonly string[] => {
+  if (model && !models.includes(model)) {
+    throw new Error(`Unknown model: ${model}`)
+  }
+  if (sessionId) {
+    assertId(sessionId, 'session id')
+  }
+  return [...getCommandsArgs(), ...(model ? ['--model', model] : []), ...(sessionId ? ['--resume', sessionId] : [])]
+}

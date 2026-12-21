@@ -18,7 +18,8 @@ export const test: Test = async ({ Command, expect, Locator }) => {
 
   const error = Locator('.ClaudeEntryError-notInstalled .ClaudeErrorMessage')
   const status = Locator('.ClaudeRunStatus')
-  await expect(status).toHaveText('Failed')
+  // The error row says that the turn failed, without a separate Failed label.
+  await expect(status).toHaveCount(0)
   await expect(error).toContainText('Could not find the Claude CLI')
 
   await Command.executeExtensionCommand('claude.refreshAccount')

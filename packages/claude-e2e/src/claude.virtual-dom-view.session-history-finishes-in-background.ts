@@ -17,7 +17,7 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   await expect(outputs).toHaveText('Mock Claude received: First chat')
   await clickButton(Command, 'newChat')
   await submitPrompt(Command, 'Slow task')
-  await expect(status).toHaveText('Running…')
+  await expect(status).toHaveClass('ClaudeRunStatusRunning')
 
   // The task finishes while another chat is shown.
   await clickButton(Command, 'toggleHistory')

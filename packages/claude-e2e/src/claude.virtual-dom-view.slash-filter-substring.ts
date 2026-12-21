@@ -24,19 +24,19 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   const fifth = labels.nth(4)
   const sixth = labels.nth(5)
 
-  // /mo matches the Switch model, Toggle fast mode and Modes actions and every
-  // command whose name contains "mo". Names that start with the query come
-  // first.
+  // /mo matches every command whose name has an m followed by an o, and the
+  // actions whose label has them, such as Toggle fast mode. The commands come
+  // first, best matches first.
   await focusPrompt(Command)
   await setPrompt(Command, '/mo')
-  await expect(items).toHaveCount(6)
-  await expect(first).toHaveText('Switch model')
-  await expect(second).toHaveText('Toggle fast mode')
-  await expect(third).toHaveText('Modes')
-  await expect(fourth).toHaveText('/model')
-  await expect(fifth).toHaveText('/morning')
-  await expect(sixth).toHaveText('/remote-control')
-  await expect(selected).toHaveText('Switch model')
+  await expect(items).toHaveCount(7)
+  await expect(first).toHaveText('/model')
+  await expect(second).toHaveText('/morning')
+  await expect(third).toHaveText('/remote-control')
+  await expect(fourth).toHaveText('Switch model')
+  await expect(fifth).toHaveText('Toggle fast mode')
+  await expect(sixth).toHaveText('Modes')
+  await expect(selected).toHaveText('/model')
 
   // The query matches in the middle of a name, ignoring case.
   await setPrompt(Command, '/PAC')

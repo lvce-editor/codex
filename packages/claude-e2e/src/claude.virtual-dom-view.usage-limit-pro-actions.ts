@@ -19,7 +19,8 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   const actions = banner.locator('.ClaudeUsageWarningAction')
   const upgrade = actions.nth(0)
   const viewUsage = actions.nth(1)
-  await expect(status).toHaveText('Failed')
+  // The error row says that the turn failed, without a separate Failed label.
+  await expect(status).toHaveCount(0)
   await expect(banner).toBeVisible()
   await expect(text).toContainText("You've hit your 5-hour limit · resets ")
   await expect(actions).toHaveCount(2)

@@ -30,14 +30,18 @@ export const test: Test = async ({ Command, expect, KeyBoard, Locator }) => {
   await KeyBoard.press('Control+Alt+ArrowUp')
   await expectTurnAtTop(Command, expect, Locator, 0)
 
+  // Moving down and up again still works from there.
+  await KeyBoard.press('Control+Alt+ArrowDown')
+  await expectTurnAtTop(Command, expect, Locator, 1)
+  await KeyBoard.press('Control+Alt+ArrowUp')
+  await expectTurnAtTop(Command, expect, Locator, 0)
+
   // There is no prompt before the first one: the transcript stays at it,
-  // without an error.
+  // without an error. This press changes nothing that a check could wait
+  // for, so it comes last: keys that are pressed quickly one after the other
+  // can be handled in a different order.
   await KeyBoard.press('Control+Alt+ArrowUp')
   await expectTurnAtTop(Command, expect, Locator, 0)
   await expect(userMessages).toHaveCount(3)
   await expect(errorMessage).toHaveCount(0)
-
-  // Moving down still works from there.
-  await KeyBoard.press('Control+Alt+ArrowDown')
-  await expectTurnAtTop(Command, expect, Locator, 1)
 }

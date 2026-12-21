@@ -9,15 +9,27 @@ test('uses the defaults of the Claude Code VS Code extension', () => {
     archiveInactiveSessions: true,
     attachOpenFile: true,
     disableLoginPrompt: false,
+    enableReopenClosedSessionShortcut: false,
     environmentVariables: {},
     escapeStopsClaude: true,
     initialPermissionMode: '',
     pinPrompt: true,
     respectGitIgnore: true,
+    scrollToBottomOnSend: true,
     showMessageTimestamps: true,
+    spinnerVerbs: [],
+    transcriptWidth: 'wide',
     useCtrlEnterToSend: false,
   })
   expect(parseClaudeSettings({})).toEqual(defaultSettings)
+})
+
+test('reads the spinner verbs and ignores empty or invalid ones', () => {
+  expect(parseClaudeSettings({ spinnerVerbs: ['Testing', '  Checking  ', '', ' '.repeat(3), 3, null] }).spinnerVerbs).toEqual(['Testing', 'Checking'])
+  expect(parseClaudeSettings({ spinnerVerbs: [] }).spinnerVerbs).toEqual([])
+  expect(parseClaudeSettings({ spinnerVerbs: ['', ' '.repeat(2)] }).spinnerVerbs).toEqual([])
+  expect(parseClaudeSettings({ spinnerVerbs: 'Testing' }).spinnerVerbs).toEqual([])
+  expect(parseClaudeSettings({ spinnerVerbs: undefined }).spinnerVerbs).toEqual([])
 })
 
 test('reads valid values and ignores invalid ones', () => {
@@ -26,11 +38,14 @@ test('reads valid values and ignores invalid ones', () => {
       archiveInactiveSessions: false,
       attachOpenFile: false,
       disableLoginPrompt: true,
+      enableReopenClosedSessionShortcut: true,
       escapeStopsClaude: false,
       initialPermissionMode: 'plan',
       pinPrompt: false,
       respectGitIgnore: false,
+      scrollToBottomOnSend: false,
       showMessageTimestamps: false,
+      transcriptWidth: 600,
       useCtrlEnterToSend: true,
     }),
   ).toEqual({
@@ -38,18 +53,24 @@ test('reads valid values and ignores invalid ones', () => {
     archiveInactiveSessions: false,
     attachOpenFile: false,
     disableLoginPrompt: true,
+    enableReopenClosedSessionShortcut: true,
     escapeStopsClaude: false,
     initialPermissionMode: 'plan',
     pinPrompt: false,
     respectGitIgnore: false,
+    scrollToBottomOnSend: false,
     showMessageTimestamps: false,
+    transcriptWidth: '600px',
     useCtrlEnterToSend: true,
   })
   expect(
     parseClaudeSettings({
+      enableReopenClosedSessionShortcut: 'true',
       escapeStopsClaude: 'false',
       initialPermissionMode: 'bypassPermissions',
       pinPrompt: 0,
+      scrollToBottomOnSend: 'false',
+      transcriptWidth: 'abc',
     }),
   ).toEqual(defaultSettings)
 })
