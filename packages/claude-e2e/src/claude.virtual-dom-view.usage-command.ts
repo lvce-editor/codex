@@ -1,6 +1,6 @@
 import type { Test } from '@lvce-editor/test-with-playwright'
 // eslint-disable-next-line e2e/no-imports
-import { clickButton, focusPrompt, setPrompt, useMockDataAndShowClaude } from './_claude.virtual-dom-view.shared.ts'
+import { clickButton, focusPrompt, setPrompt, typeKeys, useMockDataAndShowClaude } from './_claude.virtual-dom-view.shared.ts'
 
 export const name = 'claude.virtual-dom-view.usage-command'
 
@@ -60,9 +60,14 @@ export const test: Test = async ({ Command, expect, KeyBoard, Locator, QuickPick
   await expect(attachment).toHaveText('main.ts')
 
   // Typing /usage offers the Account and usage command, before the Context
-  // window command, whose id matches too.
+  // window command, whose id matches too. The quick pick has closed and the
+  // prompt has the real focus before the keys are typed, and the view has the
+  // whole prompt before Enter, which takes another path than the typed text.
+  await expect(quickPickItems).toHaveCount(0)
+  await Command.executeExtensionCommand('claude.focusInput')
+  await expect(input).toBeFocused()
   await focusPrompt(Command)
-  await setPrompt(Command, '/usage')
+  await typeKeys(Command, KeyBoard, Locator, '/usage')
   await expect(menu).toBeVisible()
   await expect(items).toHaveCount(2)
   await expect(selected).toHaveText('Account and usage')

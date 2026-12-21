@@ -11,6 +11,7 @@ import type {
   ContextUsage,
   RunSnapshot,
   SessionSummary,
+  StatusReport,
   UsageReport,
 } from '../ClaudeTypes/ClaudeTypes.ts'
 import { createDefaultRpc } from '../CreateDefaultRpc/CreateDefaultRpc.ts'
@@ -52,6 +53,7 @@ export const createClaudeClient = async (options: Readonly<CreateClaudeClientOpt
     getMcpStatus: async (mcpOptions) => (await rpc.invoke('Claude.getMcpStatus', mcpOptions)) as McpServerListing,
     getSessionTitle: async (cwd, sessionId, sessionOptions = {}) =>
       (await rpc.invoke('Claude.getSessionTitle', cwd, sessionId, sessionOptions)) as string,
+    getStatus: async (statusOptions) => (await rpc.invoke('Claude.getStatus', statusOptions)) as StatusReport,
     getUsage: async (usageOptions) => (await rpc.invoke('Claude.getUsage', usageOptions)) as UsageReport,
     listCommands: async (commandOptions) => (await rpc.invoke('Claude.listCommands', commandOptions)) as CommandList,
     listFiles: async (cwd, listOptions = {}) => (await rpc.invoke('Claude.listFiles', cwd, listOptions)) as readonly string[],

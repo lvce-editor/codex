@@ -40,6 +40,7 @@ export const createMockClaudeClient = (data: Readonly<MockClaudeData>): ClaudeCl
     getLogs: async () => runner.getLogs(),
     getMcpStatus: () => runner.getMcpStatus(),
     getSessionTitle: (_cwd, sessionId) => runner.getSessionTitle(sessionId),
+    getStatus: () => runner.getStatus(),
     getUsage: () => runner.getUsage(),
     listCommands: () => runner.listCommands(),
     listFiles: () => runner.listFiles(),

@@ -32,6 +32,7 @@ export type SlashCommandId =
   | 'reportProblem'
   | 'resumeSession'
   | 'rewind'
+  | 'status'
   | 'switchModel'
   | 'thinking'
   | 'ultracode'
@@ -248,6 +249,15 @@ export const slashCommands: readonly SlashCommand[] = [
     description: '',
     id: 'browseCommands',
     label: 'Slash commands',
+    section: 'Customize',
+  },
+  // Like in the Claude Code VS Code extension, Status opens a panel with the
+  // version, account, model and MCP servers instead of the CLI's /status.
+  {
+    cliName: 'status',
+    description: '',
+    id: 'status',
+    label: 'Status',
     section: 'Customize',
   },
   {

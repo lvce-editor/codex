@@ -19,19 +19,23 @@ export const test: Test = async ({ Command, expect, KeyBoard, Locator }) => {
   const second = labels.nth(1)
   const selected = Locator('.ClaudeSlashItemSelected .ClaudeSlashItemLabel')
   const outputs = Locator('.ClaudeAssistantText')
+  const statusPanel = Locator('.ClaudeStatusPanel')
 
-  // /stat starts the name of /status and the alias "stats" of /usage. The
-  // name comes first and is highlighted.
+  // /stat starts the name of the Status action, which replaces /status of the
+  // CLI, and the alias "stats" of /usage. The name comes first and is
+  // highlighted.
   await focusPrompt(Command)
   await setPrompt(Command, '/stat')
   await expect(menu).toBeVisible()
-  await expect(first).toHaveText('/status')
+  await expect(first).toHaveText('Status')
   await expect(second).toHaveText('/usage (stats)')
-  await expect(selected).toHaveText('/status')
+  await expect(selected).toHaveText('Status')
 
-  // Enter runs the highlighted /status, whose name starts with the query.
+  // Enter runs the highlighted Status action, whose name starts with the
+  // query, instead of asking Claude.
   await KeyBoard.press('Enter')
   await expect(menu).toHaveCount(0)
   await expect(input).toHaveValue('')
-  await expect(outputs).toHaveText('Mock Claude received: /status')
+  await expect(statusPanel).toBeVisible()
+  await expect(outputs).toHaveCount(0)
 }

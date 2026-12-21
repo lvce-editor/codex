@@ -239,6 +239,10 @@ export interface MockClaudeData {
   The output of the mock /usage command.
   */
   readonly usageText?: string
+  /**
+  The version of the Claude CLI of the mock /status command.
+  */
+  readonly version?: string
 }
 
 /**

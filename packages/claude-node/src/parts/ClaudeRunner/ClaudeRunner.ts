@@ -32,6 +32,8 @@ import type {
   RunStatus,
   SpawnProcess,
   StartRunOptions,
+  StatusOptions,
+  StatusReport,
   UsageOptions,
   UsageReport,
 } from '../ClaudeTypes/ClaudeTypes.ts'
@@ -68,6 +70,8 @@ import { getRewindError } from '../GetRewindError/GetRewindError.ts'
 import { canReuseSession, getSessionConfig, maximumIdleSessions } from '../GetSessionConfig/GetSessionConfig.ts'
 import { getSpawnError } from '../GetSpawnError/GetSpawnError.ts'
 import { getSpawnErrorKind } from '../GetSpawnErrorKind/GetSpawnErrorKind.ts'
+import { getStatusMcpRequest, statusInitializeRequestId, statusMcpRequestId } from '../GetStatusRequest/GetStatusRequest.ts'
+import { getControlResult, getStatusErrorReport, parseInitializeStatus, parseMcpStatus } from '../GetStatusResponse/GetStatusResponse.ts'
 import { getString } from '../GetString/GetString.ts'
 import { handleClaudeEvent } from '../HandleClaudeEvent/HandleClaudeEvent.ts'
 import { handleControlRequest } from '../HandleControlRequest/HandleControlRequest.ts'
@@ -168,6 +172,16 @@ export const commandsTimeout = 30_000
 
 // The commands with their descriptions, which can be long for many skills.
 export const maximumCommandsOutput = 4_000_000
+
+// The CLI connects its MCP servers, such as the connectors of claude.ai, in
+// the background, which usually takes about a second. The Status panel asks
+// again until they settle, and then shows the servers that still connect as
+// pending.
+export const mcpStatusTimeout = 5000
+
+export const mcpStatusPollDelay = 250
+
+const statusTimeoutMessage = 'The Claude CLI did not report its status.'
 
 // A control request of requestControl, such as the initialize request that
 // lists the commands of the CLI.
@@ -1031,6 +1045,122 @@ export class ClaudeRunner {
       clearTimeout(timer)
       // Older versions of the CLI do not answer the request.
       resolve(control.getError(stderr.trim() || control.noAnswer))
+    })
+    return promise
+  }
+
+  /**
+  Reads what the Status panel of the /status command shows, like the Claude
+  Code VS Code extension: the version and models of the initialize control
+  request, then the MCP servers of mcp_status control requests. The CLI
+  answers them without asking the model or saving a session.
+  */
+  async getStatus(
+    options: Readonly<StatusOptions>,
+    timeout = commandsTimeout,
+    mcpTimeout = mcpStatusTimeout,
+    pollDelay = mcpStatusPollDelay,
+  ): Promise<StatusReport> {
+    const { executable } = this
+    const cwd = resolveCwd(options.cwd)
+    let child: ChildProcessWithoutNullStreams
+    try {
+      const resolution = this.resolveExecutable(executable)
+      child = this.spawnProcess(resolution.command, [...this.prefixArgs, ...getCommandsArgs()], {
+        ...(cwd && { cwd }),
+        env: getExecutableEnvironment(resolution, {
+          ...process.env,
+          ...options.environmentVariables,
+          ...this.environment,
+        }),
+        stdio: ['pipe', 'pipe', 'pipe'],
+      })
+    } catch (error) {
+      return getStatusErrorReport(getSpawnError(executable, error))
+    }
+    const { promise, resolve } = Promise.withResolvers<StatusReport>()
+    const decoder = new JsonLineDecoder()
+    let initialize: Pick<StatusReport, 'models' | 'version'> | undefined
+    let mcpServers: StatusReport['mcpServers'] = []
+    let mcpDeadline = 0
+    let pollTimer: ReturnType<typeof setTimeout> | undefined
+    let finished = false
+    let outputLength = 0
+    let stderr = ''
+    const getReport = (error: string): StatusReport => (initialize ? { error: '', mcpServers, ...initialize } : getStatusErrorReport(error))
+    const timer = setTimeout(() => {
+      child.kill()
+
+      finish(getReport(statusTimeoutMessage))
+    }, timeout)
+    const finish = (report: Readonly<StatusReport>): void => {
+      if (finished) {
+        return
+      }
+      finished = true
+      clearTimeout(timer)
+      clearTimeout(pollTimer)
+      // Without more requests, the CLI exits when stdin ends.
+      child.stdin.end()
+      resolve(report)
+    }
+    const requestMcpStatus = (): void => {
+      if (!finished) {
+        child.stdin.write(getStatusMcpRequest(statusMcpRequestId))
+      }
+    }
+    const handleEvent = (event: unknown): void => {
+      const initializeResult = getControlResult(event, statusInitializeRequestId)
+      if (initializeResult) {
+        if (initializeResult.error) {
+          finish(getStatusErrorReport(initializeResult.error))
+          return
+        }
+        initialize = parseInitializeStatus(initializeResult.response)
+        mcpDeadline = Date.now() + mcpTimeout
+        requestMcpStatus()
+        return
+      }
+      const mcpResult = initialize ? getControlResult(event, statusMcpRequestId) : undefined
+      if (!mcpResult) {
+        return
+      }
+      if (mcpResult.error) {
+        // Older versions of the CLI do not know the request.
+        finish(getReport(''))
+        return
+      }
+      const mcpStatus = parseMcpStatus(mcpResult.response)
+      mcpServers = mcpStatus.servers
+      if (mcpStatus.pending && Date.now() + pollDelay < mcpDeadline) {
+        pollTimer = setTimeout(requestMcpStatus, pollDelay)
+        return
+      }
+      finish(getReport(''))
+    }
+    child.stdout.setEncoding('utf8')
+    child.stderr.setEncoding('utf8')
+    child.stdout.on('data', (chunk: string) => {
+      outputLength += chunk.length
+      if (outputLength > maximumCommandsOutput) {
+        child.kill()
+        finish(getReport('The Claude CLI reported too much output.'))
+        return
+      }
+      for (const event of decoder.push(chunk)) {
+        handleEvent(event)
+      }
+    })
+    child.stderr.on('data', (chunk: string) => {
+      stderr = `${stderr}${chunk}`.slice(-maximumErrorCharacters)
+    })
+    child.stdin.on('error', () => {})
+    child.stdin.write(getInitializeRequest(statusInitializeRequestId))
+    child.on('error', (error) => {
+      finish(getReport(getSpawnError(executable, error)))
+    })
+    child.on('close', () => {
+      finish(getReport(stderr.trim() || statusTimeoutMessage))
     })
     return promise
   }

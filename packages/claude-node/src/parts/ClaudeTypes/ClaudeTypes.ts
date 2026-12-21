@@ -582,6 +582,39 @@ export interface UsageOptions {
   readonly environmentVariables?: Readonly<Record<string, string>>
 }
 
+export interface StatusOptions {
+  // The workspace folder, whose project MCP servers are started.
+  readonly cwd: string
+  // Environment variables of the Claude CLI, such as CLAUDE_CONFIG_DIR.
+  readonly environmentVariables?: Readonly<Record<string, string>>
+}
+
+export interface McpServerStatus {
+  readonly name: string
+  // Such as "connected", "pending", "failed", "needs-auth" or "disabled".
+  readonly status: string
+}
+
+export interface StatusModel {
+  // The model that the CLI uses for the choice, such as `claude-opus-5-5`.
+  readonly resolvedModel: string
+  // The model choice of the CLI, such as "default" or "opus".
+  readonly value: string
+}
+
+/**
+What the Status panel of the /status command shows about the Claude CLI,
+from its initialize and mcp_status control responses.
+*/
+export interface StatusReport {
+  // Why the status could not be read, or an empty string.
+  readonly error: string
+  readonly mcpServers: readonly McpServerStatus[]
+  readonly models: readonly StatusModel[]
+  // The version of the Claude CLI, such as "2.1.353", or an empty string.
+  readonly version: string
+}
+
 export interface StartRunOptions {
   readonly cwd?: string
   // An effort level of the Claude CLI, or absent for its default effort.
@@ -935,6 +968,10 @@ export interface MockClaudeData {
   The output of the /usage command. Defaults to mockUsageText.
   */
   readonly usageText?: string
+  /**
+  The version of the initialize control response, such as "2.1.353".
+  */
+  readonly version?: string
 }
 
 export type SpawnProcess = (

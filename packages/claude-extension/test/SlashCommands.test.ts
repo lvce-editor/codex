@@ -113,6 +113,7 @@ test('lists every command for a bare slash and filters by the query', () => {
     'hooks',
     'managePlugins',
     'browseCommands',
+    'status',
     'instructions',
     'outputStyle',
     'generalConfig',
@@ -128,6 +129,9 @@ test('lists every command for a bare slash and filters by the query', () => {
   expect(getSlashMenuItems(withPrompt('/usage')).map((item) => item.id)).toEqual(['accountUsage', 'contextUsage'])
   expect(getSlashMenuItems(withPrompt('/usa')).map((item) => item.id)).toEqual(['accountUsage', 'contextUsage'])
   expect(getSlashMenuItems(withPrompt('/context')).map((item) => item.id)).toEqual(['contextUsage'])
+  // Like in the Claude Code VS Code extension, Status is in the Customize
+  // section.
+  expect(getSlashMenuItems(withPrompt('/status')).map((item) => [item.id, item.section])).toEqual([['status', 'Customize']])
   expect(getSlashMenuItems(withPrompt('/clear')).map((item) => item.id)).toEqual(['clear'])
   expect(getSlashMenuItems(withPrompt('/zzz'))).toEqual([])
   expect(getSlashMenuItems(withPrompt('hello'))).toEqual([])
@@ -225,6 +229,7 @@ test('lists the commands of the Claude CLI after the actions of the extension', 
     'Hooks',
     'Manage plugins',
     'Slash commands',
+    'Status',
     'Instructions',
     'Output style',
     'Extension settings',
@@ -342,6 +347,7 @@ test('shows only the actions of the extension without commands of the CLI', () =
     'hooks',
     'managePlugins',
     'browseCommands',
+    'status',
     'instructions',
     'outputStyle',
     'generalConfig',
@@ -395,8 +401,9 @@ test('lists a command for an alias that starts with the query, with the alias', 
   expect(getLabels('/cost')).toEqual(['/usage (cost)', '/doctor'])
   expect(getLabels('/check')).toEqual(['/doctor (checkup)'])
   expect(getLabels('/anthropic-skills:d')).toEqual(['/docx (anthropic-skills:docx)'])
-  // A name that starts with the query comes before an alias.
-  expect(getLabels('/stat')).toEqual(['/status', '/usage (stats)'])
+  // A name that starts with the query comes before an alias. The Status action
+  // replaces the /status command of the CLI.
+  expect(getLabels('/stat')).toEqual(['Status', '/usage (stats)'])
   // An alias only matches from its start.
   expect(getLabels('/heck')).toEqual([])
 })
@@ -417,7 +424,7 @@ test('runs on Enter only an item whose name or alias matches the query', () => {
     return isTypedSlashItem(item, aliasCommands, getSlashQuery(prompt) ?? '')
   }
   expect(isTyped('/cost', 'cli:usage')).toBe(true)
-  expect(isTyped('/stat', 'cli:status')).toBe(true)
+  expect(isTyped('/stat', 'status')).toBe(true)
   expect(isTyped('/doctor', 'cli:skill-doctor')).toBe(true)
   expect(isTyped('/attach', 'attachFile')).toBe(true)
   // /doctor only mentions "cost" in its description.

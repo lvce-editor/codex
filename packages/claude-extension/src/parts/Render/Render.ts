@@ -34,6 +34,7 @@ import type { PromptNavigation } from '../PromptNavigation/PromptNavigation.ts'
 import type { QuestionFormState } from '../QuestionForm/QuestionForm.ts'
 import type { QueuedPrompt } from '../QueuedPrompts/QueuedPrompts.ts'
 import type { SlashMenuState } from '../SlashCommands/SlashCommands.ts'
+import type { StatusPanelState } from '../StatusPanel/StatusPanel.ts'
 import type { UsagePanelState } from '../UsagePanel/UsagePanel.ts'
 import type { TreeNode } from '../VirtualDom/VirtualDom.ts'
 import { addMenuItems, addMenuTitle, type AddMenuState } from '../Attachments/Attachments.ts'
@@ -320,6 +321,8 @@ export interface ClaudeViewState {
   signIn: SignInState
   slashMenu: SlashMenuState
   starting: boolean
+  // The Status panel of the /status command.
+  statusPanel: StatusPanelState
   stopping: boolean
   // The title that the Claude CLI gave the session of the open chat, such as
   // its generated title or the name given with /rename. Empty until the CLI

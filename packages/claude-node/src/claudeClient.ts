@@ -22,6 +22,8 @@ import type {
   SessionOptions,
   SessionSummary,
   StartRunOptions,
+  StatusOptions,
+  StatusReport,
   UsageOptions,
   UsageReport,
 } from './parts/ClaudeTypes/ClaudeTypes.ts'
@@ -51,6 +53,7 @@ export const commandMap = {
   'Claude.getMcpStatus': (options: Readonly<McpStatusOptions>): Promise<McpServerListing> => runner.getMcpStatus(options),
   'Claude.getSessionTitle': (cwd: string, sessionId: string, options?: Readonly<SessionOptions>): Promise<string> =>
     readSessionTitle(cwd, sessionId, options),
+  'Claude.getStatus': (options: Readonly<StatusOptions>): Promise<StatusReport> => runner.getStatus(options),
   'Claude.getUsage': (options: Readonly<UsageOptions>): Promise<UsageReport> => runner.getUsage(options),
   'Claude.listCommands': (options: Readonly<CommandOptions>): Promise<CommandList> => runner.listCommands(options),
   'Claude.listFiles': (cwd: string, options?: Readonly<ListFilesOptions>): Promise<readonly string[]> => listWorkspaceFiles(cwd, options),

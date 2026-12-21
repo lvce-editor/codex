@@ -15,6 +15,7 @@ import { closedMessageMenu } from '../MessageActions/MessageActions.ts'
 import { idleSignIn } from '../Notices/Notices.ts'
 import { closedOutputStyleMenu } from '../OutputStyles/OutputStyles.ts'
 import { closedSlashMenu } from '../SlashCommands/SlashCommands.ts'
+import { closedStatusPanel } from '../StatusPanel/StatusPanel.ts'
 import { closedUsagePanel } from '../UsagePanel/UsagePanel.ts'
 
 export const createInitialState = (): ClaudeViewState => ({
@@ -90,6 +91,7 @@ export const createInitialState = (): ClaudeViewState => ({
   signIn: idleSignIn,
   slashMenu: closedSlashMenu,
   starting: false,
+  statusPanel: closedStatusPanel,
   stopping: false,
   title: '',
   transcriptEdgeFade: noTranscriptEdgeFade,

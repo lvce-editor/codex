@@ -3944,19 +3944,22 @@ extension. */
 }
 
 /* The Account & Usage panel of the /usage command, the Hooks dialog of the
-/hooks command, the MCP servers dialog of the /mcp command and the Context
-usage dialog of the /context command scroll their body below the header. */
+/hooks command, the MCP servers dialog of the /mcp command, the Context usage
+dialog of the /context command and the Status panel of the /status command
+scroll their body below the header. */
 .ClaudeUsagePanelHeader,
 .ClaudeHooksDialogHeader,
 .ClaudeMcpDialogHeader,
-.ClaudeContextDialogHeader {
+.ClaudeContextDialogHeader,
+.ClaudeStatusPanelHeader {
   padding: 12px 12px 4px 16px;
 }
 
 .ClaudeUsagePanelBody,
 .ClaudeHooksDialogBody,
 .ClaudeMcpDialogBody,
-.ClaudeContextDialogBody {
+.ClaudeContextDialogBody,
+.ClaudeStatusPanelBody {
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -3965,13 +3968,15 @@ usage dialog of the /context command scroll their body below the header. */
   padding: 4px 16px 16px;
 }
 
-.ClaudeUsageSection {
+.ClaudeUsageSection,
+.ClaudeStatusSection {
   display: flex;
   flex-direction: column;
   gap: 8px;
 }
 
-.ClaudeUsageSectionTitle {
+.ClaudeUsageSectionTitle,
+.ClaudeStatusSectionTitle {
   color: var(--ClaudeSecondaryForeground);
   font-size: 11px;
   font-weight: 600;
@@ -4942,4 +4947,32 @@ the padding. */
   .ClaudeToolResult {
     animation: none;
   }
+}
+
+/* The Status panel of the /status command shares the look of the Account &
+Usage panel, with the labels in a column like the panel of the Claude Code
+VS Code extension. */
+.ClaudeStatusRow {
+  column-gap: 16px;
+  display: grid;
+  grid-template-columns: minmax(96px, 2fr) 3fr;
+}
+
+.ClaudeStatusRowLabel {
+  color: var(--ClaudeSecondaryForeground);
+}
+
+.ClaudeStatusRowValue {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.ClaudeStatusError {
+  color: var(--ErrorForeground, #f48771);
+}
+
+.ClaudeStatusLoading {
+  color: var(--ClaudeSecondaryForeground);
+  font-size: 11px;
+  margin: 0;
 }

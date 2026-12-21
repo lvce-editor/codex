@@ -6,6 +6,7 @@ import { renderExportDialog } from '../RenderExportDialog/RenderExportDialog.ts'
 import { renderFeedbackDialog } from '../RenderFeedbackDialog/RenderFeedbackDialog.ts'
 import { renderHooksDialog } from '../RenderHooksDialog/RenderHooksDialog.ts'
 import { renderMcpDialog } from '../RenderMcpDialog/RenderMcpDialog.ts'
+import { renderStatusPanel } from '../RenderStatusPanel/RenderStatusPanel.ts'
 import { renderUsagePanel } from '../RenderUsagePanel/RenderUsagePanel.ts'
 
 /**
@@ -19,6 +20,15 @@ export const renderDialogs = (state: Readonly<ClaudeViewState>): readonly TreeNo
   renderHooksDialog(state.hooksDialog),
   renderMcpDialog(state.mcpDialog),
   renderContextDialog(state.contextDialog),
+  renderStatusPanel({
+    account: state.account,
+    cwd: state.cwd,
+    panel: state.statusPanel,
+    resolvedModels: state.resolvedModels,
+    selectedModel: state.selectedModel,
+    selectedPermissionMode: state.selectedPermissionMode,
+    sessionId: state.sessionId,
+  }),
 ]
 
 /**
