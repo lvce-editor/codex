@@ -1,12 +1,6 @@
 import type { Test } from '@lvce-editor/test-with-playwright'
 // eslint-disable-next-line e2e/no-imports
-import {
-  expectParagraphs,
-  longAnswerChunks,
-  reportTranscriptScroll,
-  submitPrompt,
-  useMockDataAndShowClaude,
-} from './_claude.virtual-dom-view.shared.ts'
+import { expectParagraphs, longAnswerChunks, scrollTranscript, submitPrompt, useMockDataAndShowClaude } from './_claude.virtual-dom-view.shared.ts'
 
 export const name = 'claude.virtual-dom-view.jump-button-no-dot-idle'
 
@@ -28,12 +22,12 @@ export const test: Test = async ({ Command, expect, Locator }) => {
 
   // The turn ended before the user scrolled up, so nothing new arrives below:
   // the button shows without a dot.
-  await reportTranscriptScroll(Command, 0, 5000, 300)
+  await scrollTranscript(Command, 0)
   await expect(jump).toHaveCount(1)
   await expect(dot).toHaveCount(0)
 
   // Scrolling within the transcript does not add a dot either.
-  await reportTranscriptScroll(Command, 1000, 5000, 300)
+  await scrollTranscript(Command, 100)
   await expect(jump).toHaveCount(1)
   await expect(dot).toHaveCount(0)
 }
