@@ -975,6 +975,23 @@ export const blurPrompt = async (Command: Command): Promise<void> => {
 }
 
 /**
+Reports the caret or selected text of the prompt field to the view, as its
+keyup or mouseup event would, for example after the user moved the caret.
+The field itself does not change.
+*/
+export const reportPromptSelection = async (Command: Command, value: string, start: number, end: number): Promise<void> => {
+  await Command.execute(
+    'Viewlet.executeViewletCommand',
+    await getViewUid(Command),
+    'handleViewCommand',
+    'handlePromptSelectionChange',
+    value,
+    start,
+    end,
+  )
+}
+
+/**
 Reports a scroll of the transcript to the view, as its scroll event would,
 for example after the user scrolled up. The transcript itself does not move.
 */
