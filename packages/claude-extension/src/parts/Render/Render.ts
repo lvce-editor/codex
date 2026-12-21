@@ -1480,6 +1480,13 @@ export const renderComposer = (state: Readonly<ClaudeViewState>, now: number): T
     onBlur: 'handleBlur',
     onFocus: 'handleFocus',
     onInput: 'handleInput',
+    // Alt+Enter inserts its line break at the caret, see insertPromptLineBreak.
+    // Only keys and the mouse move the caret of the user. The selectionchange
+    // event also fires when a render sets the value, also while the view is
+    // disposed, and the event would then set the context of the disposed view
+    // again, so that its keybindings, such as Enter to send, stay active.
+    onKeyUp: 'handlePromptSelectionChange',
+    onMouseUp: 'handlePromptSelectionChange',
     placeholder: busy ? 'Queue another message…' : 'Ask Claude to do something…',
     title: state.promptHistoryTitle,
     ...(state.promptRevision > 0 && { 'data-prompt-revision': String(state.promptRevision) }),

@@ -125,6 +125,7 @@
     "onCommand:claude.getOpenedWebPages",
     "onCommand:claude.goToNextPrompt",
     "onCommand:claude.goToPreviousPrompt",
+    "onCommand:claude.insertLineBreak",
     "onCommand:claude.insertMention",
     "onCommand:claude.logout",
     "onCommand:claude.newChat",
@@ -204,6 +205,10 @@
     {
       "id": "claude.submit",
       "label": "Claude Code: Send Prompt"
+    },
+    {
+      "id": "claude.insertLineBreak",
+      "label": "Claude Code: Insert Line Break"
     },
     {
       "id": "claude.stop",
@@ -820,6 +825,11 @@
     {
       "key": "Ctrl+Enter",
       "command": "claude.submit",
+      "when": "claude.composerFocus"
+    },
+    {
+      "key": "Alt+Enter",
+      "command": "claude.insertLineBreak",
       "when": "claude.composerFocus"
     },
     {
