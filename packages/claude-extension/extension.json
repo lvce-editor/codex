@@ -183,6 +183,10 @@
       "label": "Claude Code: Attach File"
     },
     {
+      "id": "claude.composerTooltip.dismiss",
+      "label": "Claude Code: Hide Composer Button Tooltip"
+    },
+    {
       "id": "claude.addToChat",
       "label": "Claude Code: Add to Claude"
     },
@@ -968,6 +972,11 @@
       "key": "Alt+Enter",
       "command": "claude.insertLineBreak",
       "when": "claude.composerFocus"
+    },
+    {
+      "key": "Escape",
+      "command": "claude.composerTooltip.dismiss",
+      "when": "claude.composerTooltip"
     },
     {
       "key": "Escape",
