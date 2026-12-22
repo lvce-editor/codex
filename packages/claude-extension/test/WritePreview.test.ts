@@ -61,12 +61,12 @@ test('reads no content while the input streams, for other tools or without conte
 })
 
 test('splits content into lines like an editor counts them', () => {
-  expect(getContentLines('')).toEqual([])
-  expect(getContentLines('a')).toEqual(['a'])
-  expect(getContentLines('a\nb\n')).toEqual(['a', 'b'])
-  expect(getContentLines('a\r\nb')).toEqual(['a', 'b'])
-  expect(getContentLines('a\n\n')).toEqual(['a', ''])
-  expect(getContentLines('\n')).toEqual([''])
+  expect(getContentLines('')).toStrictEqual([])
+  expect(getContentLines('a')).toStrictEqual(['a'])
+  expect(getContentLines('a\nb\n')).toStrictEqual(['a', 'b'])
+  expect(getContentLines('a\r\nb')).toStrictEqual(['a', 'b'])
+  expect(getContentLines('a\n\n')).toStrictEqual(['a', ''])
+  expect(getContentLines('\n')).toStrictEqual([''])
 })
 
 test('renders the written content as added lines with line numbers instead of the result', () => {
@@ -75,8 +75,8 @@ test('renders the written content as added lines with line numbers instead of th
   expect(findByClass(state, 'ClaudeWriteCall')).toHaveLength(1)
   expect(getTextAfter(state, 'ClaudeToolLinesAdded')).toBe('+3')
   expect(findByClass(state, 'ClaudeDiffLineAdded')).toHaveLength(3)
-  expect([0, 1, 2].map((index) => getTextAfter(state, 'ClaudeDiffLineNumber', index))).toEqual(['1', '2', '3'])
-  expect([0, 1, 2].map((index) => getTextAfter(state, 'ClaudeDiffLineText', index))).toEqual(['one', 'two', 'three'])
+  expect([0, 1, 2].map((index) => getTextAfter(state, 'ClaudeDiffLineNumber', index))).toStrictEqual(['1', '2', '3'])
+  expect([0, 1, 2].map((index) => getTextAfter(state, 'ClaudeDiffLineText', index))).toStrictEqual(['one', 'two', 'three'])
   expect(findByClass(state, 'ClaudeToolResult')).toHaveLength(0)
   expect(findByClass(state, 'ClaudeWritePreviewToggle')).toHaveLength(0)
 })
@@ -88,7 +88,7 @@ test('shows the first lines of a long file with a button to show the rest', () =
 
   expect(getTextAfter(collapsed, 'ClaudeToolLinesAdded')).toBe('+500')
   expect(findByClass(collapsed, 'ClaudeDiffLine')).toHaveLength(12)
-  expect(findByClass(collapsed, 'ClaudeWritePreviewToggle')[0]).toEqual(
+  expect(findByClass(collapsed, 'ClaudeWritePreviewToggle')[0]).toStrictEqual(
     expect.objectContaining({
       ariaExpanded: false,
       ariaLabel: 'Show 488 more lines',
@@ -102,7 +102,7 @@ test('shows the first lines of a long file with a button to show the rest', () =
 
   expect(findByClass(expanded, 'ClaudeDiffLine')).toHaveLength(500)
   expect(getTextAfter(expanded, 'ClaudeDiffLineText', 499)).toBe('line 500')
-  expect(findByClass(expanded, 'ClaudeWritePreviewToggle')[0]).toEqual(expect.objectContaining({ ariaExpanded: true, ariaLabel: 'Show less' }))
+  expect(findByClass(expanded, 'ClaudeWritePreviewToggle')[0]).toStrictEqual(expect.objectContaining({ ariaExpanded: true, ariaLabel: 'Show less' }))
   expect(getTextAfter(expanded, 'ClaudeWritePreviewToggle')).toBe('Show less')
 })
 
@@ -135,7 +135,7 @@ test('shows the error of a failed Write instead of its content', () => {
   expect(findByClass(state, 'ClaudeWritePreview')).toHaveLength(0)
   expect(findByClass(state, 'ClaudeToolLinesAdded')).toHaveLength(0)
   expect(getTextAfter(state, 'ClaudeToolResult')).toBe('EACCES: permission denied, open /workspace/readonly.txt')
-  expect(findByClass(state, 'ClaudeToolCall')[0]).toEqual(expect.objectContaining({ className: expect.stringContaining('ClaudeDotFailure') }))
+  expect(findByClass(state, 'ClaudeToolCall')[0]).toStrictEqual(expect.objectContaining({ className: expect.stringContaining('ClaudeDotFailure') }))
 })
 
 test('shows no preview while the input of a Write still streams', () => {

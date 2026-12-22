@@ -28,18 +28,18 @@ test('the transcript scroller scrolls with the render after the chat changed', (
   const scroller = createTranscriptScroller()
   scroller.scrollToBottom()
   scroller.handleRender()
-  expect(scroller.renderScrollPosition(false)).toEqual(bottom)
+  expect(scroller.renderScrollPosition(false)).toStrictEqual(bottom)
   // Later renders keep the position, so that the user can scroll.
   scroller.handleRender()
-  expect(scroller.renderScrollPosition(false)).toEqual([])
+  expect(scroller.renderScrollPosition(false)).toStrictEqual([])
 })
 
 test('the transcript scroller does not scroll before a render', () => {
   const scroller = createTranscriptScroller()
   scroller.scrollToBottom()
-  expect(scroller.renderScrollPosition(false)).toEqual([])
+  expect(scroller.renderScrollPosition(false)).toStrictEqual([])
   scroller.handleRender()
-  expect(scroller.renderScrollPosition(false)).toEqual(bottom)
+  expect(scroller.renderScrollPosition(false)).toStrictEqual(bottom)
 })
 
 test('the transcript scroller scrolls again for a change after the dom was rendered', () => {
@@ -49,20 +49,20 @@ test('the transcript scroller scrolls again for a change after the dom was rende
   // An answer arrives after the dom was rendered, but before its scroll
   // position: the next render shows it and scrolls to it.
   scroller.scrollToBottom()
-  expect(scroller.renderScrollPosition(false)).toEqual(bottom)
+  expect(scroller.renderScrollPosition(false)).toStrictEqual(bottom)
   scroller.handleRender()
-  expect(scroller.renderScrollPosition(false)).toEqual(bottom)
+  expect(scroller.renderScrollPosition(false)).toStrictEqual(bottom)
   scroller.handleRender()
-  expect(scroller.renderScrollPosition(false)).toEqual([])
+  expect(scroller.renderScrollPosition(false)).toStrictEqual([])
 })
 
 test('the transcript scroller keeps the position the user scrolled to', () => {
   const scroller = createTranscriptScroller()
   scroller.scrollToBottom()
   scroller.handleRender()
-  expect(scroller.renderScrollPosition(true)).toEqual([])
+  expect(scroller.renderScrollPosition(true)).toStrictEqual([])
   scroller.handleRender()
-  expect(scroller.renderScrollPosition(false)).toEqual([])
+  expect(scroller.renderScrollPosition(false)).toStrictEqual([])
 })
 
 test('the transcript ends with the scroll anchor', () => {

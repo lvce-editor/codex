@@ -27,7 +27,7 @@ test('shows the tooltip while a composer button has the focus', () => {
 
 test('Escape hides the tooltip, and it stays hidden until another button gets the focus', () => {
   expect(isComposerTooltipVisible(focusedState({ composerTooltipDismissed: true }))).toBe(false)
-  expect(getComposerTooltipKeyContext(focusedState({ composerTooltipDismissed: true }))).toEqual({ 'claude.composerTooltip': false })
+  expect(getComposerTooltipKeyContext(focusedState({ composerTooltipDismissed: true }))).toStrictEqual({ 'claude.composerTooltip': false })
 })
 
 test('only the focused button shows its tooltip', () => {
@@ -44,20 +44,20 @@ test('the open menus hide the tooltip', () => {
 })
 
 test('the keybinding context follows the visible tooltip', () => {
-  expect(getComposerTooltipKeyContext(focusedState())).toEqual({ 'claude.composerTooltip': true })
-  expect(getComposerTooltipKeyContext(createInitialState())).toEqual({ 'claude.composerTooltip': false })
+  expect(getComposerTooltipKeyContext(focusedState())).toStrictEqual({ 'claude.composerTooltip': true })
+  expect(getComposerTooltipKeyContext(createInitialState())).toStrictEqual({ 'claude.composerTooltip': false })
 })
 
 test('while Claude works, Escape stops it and does not hide the tooltip', () => {
   const busy = busyState({ composerButtonFocus: 'toggleAddMenu' })
   expect(getSettingsKeyContext(busy)['claude.escapeStops']).toBe(true)
-  expect(getComposerTooltipKeyContext(busy)).toEqual({ 'claude.composerTooltip': false })
+  expect(getComposerTooltipKeyContext(busy)).toStrictEqual({ 'claude.composerTooltip': false })
 })
 
 test('while Claude works with Escape not stopping it, Escape hides the tooltip', () => {
   const busy = busyState({ composerButtonFocus: 'toggleAddMenu', settings: { ...createInitialState().settings, escapeStopsClaude: false } })
   expect(getSettingsKeyContext(busy)['claude.escapeStops']).toBe(false)
-  expect(getComposerTooltipKeyContext(busy)).toEqual({ 'claude.composerTooltip': true })
+  expect(getComposerTooltipKeyContext(busy)).toStrictEqual({ 'claude.composerTooltip': true })
 })
 
 test('recognizes the buttons of the composer that show a tooltip', () => {

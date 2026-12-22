@@ -8,12 +8,12 @@ test('enqueuePrompt appends trimmed prompts in order and copies their attachment
   queue = enqueuePrompt(queue, '  First  ', attachments)
   queue = enqueuePrompt(queue, 'Second', [])
 
-  expect(queue).toEqual([
+  expect(queue).toStrictEqual([
     { attachments: ['src/a.ts'], prompt: 'First' },
     { attachments: [], prompt: 'Second' },
   ])
   attachments.push('src/b.ts')
-  expect(queue[0].attachments).toEqual(['src/a.ts'])
+  expect(queue[0].attachments).toStrictEqual(['src/a.ts'])
 })
 
 test('enqueuePrompt ignores a blank prompt and returns the same queue', () => {
@@ -28,8 +28,8 @@ test('withoutQueuedPromptAt removes only the prompt at the index', () => {
     { attachments: [], prompt: 'Second' },
   ]
 
-  expect(withoutQueuedPromptAt(queue, 0)).toEqual([{ attachments: [], prompt: 'Second' }])
-  expect(withoutQueuedPromptAt(queue, 5)).toEqual(queue)
+  expect(withoutQueuedPromptAt(queue, 0)).toStrictEqual([{ attachments: [], prompt: 'Second' }])
+  expect(withoutQueuedPromptAt(queue, 5)).toStrictEqual(queue)
 })
 
 test('the queue runs after a completed or failed run, but not after a stopped one', () => {
@@ -40,11 +40,11 @@ test('the queue runs after a completed or failed run, but not after a stopped on
 })
 
 test('getReturnedComposerState joins the queued prompts and keeps each attachment once', () => {
-  expect(getReturnedComposerState([])).toEqual({ attachments: [], prompt: '' })
+  expect(getReturnedComposerState([])).toStrictEqual({ attachments: [], prompt: '' })
   expect(
     getReturnedComposerState([
       { attachments: ['src/a.ts'], prompt: 'First' },
       { attachments: ['src/a.ts', 'src/b.ts'], prompt: 'Second' },
     ]),
-  ).toEqual({ attachments: ['src/a.ts', 'src/b.ts'], prompt: 'First\n\nSecond' })
+  ).toStrictEqual({ attachments: ['src/a.ts', 'src/b.ts'], prompt: 'First\n\nSecond' })
 })

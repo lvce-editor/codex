@@ -115,7 +115,7 @@ test('lists the access modes like the Codex VS Code extension', () => {
       description,
       label,
     })),
-  ).toEqual([
+  ).toStrictEqual([
     {
       checked: false,
       description: 'Always ask to edit external files and use the internet',
@@ -156,18 +156,18 @@ test('highlights the current mode and wraps keyboard selection', () => {
 
 test('sends access settings only after an access mode was chosen', () => {
   const settings = createSettings({ sandboxMode: 'danger-full-access' })
-  expect(getAccessSessionOptions({ selectedAccess: '', settings })).toEqual({})
-  expect(getAccessSessionOptions({ selectedAccess: 'ask', settings })).toEqual({
+  expect(getAccessSessionOptions({ selectedAccess: '', settings })).toStrictEqual({})
+  expect(getAccessSessionOptions({ selectedAccess: 'ask', settings })).toStrictEqual({
     approvalPolicy: 'on-request',
     approvalsReviewer: 'user',
     sandbox: 'workspace-write',
   })
-  expect(getAccessSessionOptions({ selectedAccess: 'auto', settings })).toEqual({
+  expect(getAccessSessionOptions({ selectedAccess: 'auto', settings })).toStrictEqual({
     approvalPolicy: 'on-request',
     approvalsReviewer: 'auto_review',
     sandbox: 'workspace-write',
   })
-  expect(getAccessSessionOptions({ selectedAccess: 'full', settings })).toEqual({
+  expect(getAccessSessionOptions({ selectedAccess: 'full', settings })).toStrictEqual({
     approvalPolicy: 'never',
     approvalsReviewer: 'user',
     sandbox: 'danger-full-access',

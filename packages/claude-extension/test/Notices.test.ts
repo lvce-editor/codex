@@ -38,7 +38,7 @@ test('labels the login method and plan', () => {
 test('shows a notice for a missing CLI, a missing login and the free plan', () => {
   expect(getAccountNotice(null)).toBeUndefined()
   expect(getAccountNotice(account())).toBeUndefined()
-  expect(getAccountNotice(account({ error: 'Could not find the Claude CLI', installed: false }))).toEqual(
+  expect(getAccountNotice(account({ error: 'Could not find the Claude CLI', installed: false }))).toStrictEqual(
     expect.objectContaining({
       action: { label: 'Retry', name: 'refreshAccount' },
       id: 'notInstalled',
@@ -46,7 +46,7 @@ test('shows a notice for a missing CLI, a missing login and the free plan', () =
       message: 'Could not find the Claude CLI',
     }),
   )
-  expect(getAccountNotice(account({ loggedIn: false }))).toEqual(
+  expect(getAccountNotice(account({ loggedIn: false }))).toStrictEqual(
     expect.objectContaining({
       action: { label: 'Sign in', name: 'signIn', primary: true },
       id: 'notLoggedIn',
@@ -61,20 +61,20 @@ test('shows a notice for a missing CLI, a missing login and the free plan', () =
   )
   // claude.disableLoginPrompt hides only the login notice.
   expect(getAccountNotice(account({ loggedIn: false }), { disableLoginPrompt: true })).toBeUndefined()
-  expect(getAccountNotice(account({ installed: false, loggedIn: false }), { disableLoginPrompt: true })).toEqual(
+  expect(getAccountNotice(account({ installed: false, loggedIn: false }), { disableLoginPrompt: true })).toStrictEqual(
     expect.objectContaining({ id: 'notInstalled' }),
   )
-  expect(getAccountNotice(account({ subscriptionType: 'free' }))).toEqual(expect.objectContaining({ id: 'freePlan' }))
+  expect(getAccountNotice(account({ subscriptionType: 'free' }))).toStrictEqual(expect.objectContaining({ id: 'freePlan' }))
 })
 
 test('shows the state of a sign-in in the not logged in notice', () => {
   const loggedOut = account({ loggedIn: false })
-  expect(getAccountNotice(loggedOut, { signIn: { error: '', status: 'waiting' } })).toEqual(
+  expect(getAccountNotice(loggedOut, { signIn: { error: '', status: 'waiting' } })).toStrictEqual(
     expect.objectContaining({ action: expect.objectContaining({ name: 'signIn' }), kind: 'warning', message: signingInMessage }),
   )
   // A failed sign-in keeps its buttons, so that it can be tried again.
   const failed = getAccountNotice(loggedOut, { signIn: { error: 'OAuth error: invalid code', status: 'failed' } })
-  expect(failed).toEqual(
+  expect(failed).toStrictEqual(
     expect.objectContaining({
       action: signIn,
       detail: 'OAuth error: invalid code',
@@ -99,7 +99,7 @@ test('describes usage limits for each plan', () => {
 test('warns before the usage limit is reached', () => {
   expect(getUsageWarning(null)).toBeUndefined()
   expect(getUsageWarning(limit({ status: 'allowed' }))).toBeUndefined()
-  expect(getUsageWarning(limit({ status: 'allowed_warning', utilization: 85.4 }))).toEqual({
+  expect(getUsageWarning(limit({ status: 'allowed_warning', utilization: 85.4 }))).toStrictEqual({
     key: 'five_hour:0',
     message: "You've used 85% of your 5-hour limit",
     resetTime: '',
@@ -148,7 +148,7 @@ test('uses the plan-aware message for a failed prompt', () => {
 
 test('explains when the node process is not available', () => {
   expect(getUnavailableNotice('')).toBeUndefined()
-  expect(getUnavailableNotice('Node rpc is not available on this platform')).toEqual(
+  expect(getUnavailableNotice('Node rpc is not available on this platform')).toStrictEqual(
     expect.objectContaining({
       action: { label: 'Retry', name: 'refreshAccount' },
       id: 'unavailable',
@@ -159,7 +159,10 @@ test('explains when the node process is not available', () => {
   const notice = getUnavailableNotice('Node rpc is not available on this platform')
   expect(notice?.detail).toBe('Node rpc is not available on this platform')
   expect(notice?.message).not.toContain('Node rpc')
-  expect(notice?.steps).toEqual(['Open this folder in the Lvce Editor desktop app.', 'Or start Lvce Editor as a server and open it in the browser.'])
+  expect(notice?.steps).toStrictEqual([
+    'Open this folder in the Lvce Editor desktop app.',
+    'Or start Lvce Editor as a server and open it in the browser.',
+  ])
 })
 
 test('names the error code of the local node process notice', () => {
@@ -170,7 +173,7 @@ test('names the error code of the local node process notice', () => {
 test('explains a remote connection failure without suggesting the desktop app', () => {
   const notice = getUnavailableNotice('Remote SSH process connection closed before opening', 'remote-ssh://user@example.com/home/user/project')
 
-  expect(notice).toEqual(
+  expect(notice).toStrictEqual(
     expect.objectContaining({
       action: { label: 'Retry', name: 'refreshAccount' },
       code: 'CLAUDE_REMOTE_UNAVAILABLE',
@@ -189,7 +192,7 @@ test('explains a remote connection failure without suggesting the desktop app', 
 test('explains that virtual workspaces are not supported', () => {
   const notice = getUnavailableNotice('Claude Code does not support memfs:// workspaces', 'memfs:///workspace')
 
-  expect(notice).toEqual(
+  expect(notice).toStrictEqual(
     expect.objectContaining({
       code: 'CLAUDE_UNSUPPORTED_WORKSPACE',
       id: 'unsupportedWorkspace',
@@ -200,5 +203,5 @@ test('explains that virtual workspaces are not supported', () => {
   expect(notice?.action).toBeUndefined()
   expect(notice?.message).toContain('memfs://')
   expect(notice?.detail).toBeUndefined()
-  expect(notice?.steps).toEqual(['Open a local folder.', 'Or open a Remote SSH folder.'])
+  expect(notice?.steps).toStrictEqual(['Open a local folder.', 'Or open a Remote SSH folder.'])
 })

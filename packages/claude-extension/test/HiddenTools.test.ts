@@ -48,7 +48,7 @@ test('keeps the other blocks in order', () => {
   const read = tool('read-1', 'Read', { file_path: 'a.ts' })
   const blocks: readonly OutputBlock[] = [{ text: 'Searching.', type: 'text' }, toolSearch(noMatch), read, { text: 'Done.', type: 'text' }]
 
-  expect(getVisibleBlocks(blocks)).toEqual([blocks[0], read, blocks[3]])
+  expect(getVisibleBlocks(blocks)).toStrictEqual([blocks[0], read, blocks[3]])
 })
 
 test('returns the same blocks when nothing is hidden', () => {
@@ -62,14 +62,14 @@ test('renders no tool card for a ToolSearch call', () => {
   const classNames = getClassNames(nodes)
 
   expect(classNames.some((className) => className.includes('ClaudeToolCall'))).toBe(false)
-  expect(classNames.filter((className) => className.startsWith('ClaudeAssistantText'))).toEqual(['ClaudeAssistantText'])
+  expect(classNames.filter((className) => className.startsWith('ClaudeAssistantText'))).toStrictEqual(['ClaudeAssistantText'])
   expect(getTexts(nodes).join('|')).not.toContain('select:Glob,Grep')
 })
 
 test('renders no timeline for a turn with only ToolSearch calls', () => {
   const onlyToolSearch = entry([toolSearch(noMatch)])
 
-  expect(renderTimeline(onlyToolSearch)).toEqual([])
+  expect(renderTimeline(onlyToolSearch)).toStrictEqual([])
 })
 
 test('shows the answer text without a bullet while a ToolSearch call runs', () => {

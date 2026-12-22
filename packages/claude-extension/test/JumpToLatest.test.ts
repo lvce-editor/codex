@@ -60,21 +60,21 @@ test('shouldShowJumpToLatest is false for an empty chat', () => {
 })
 
 test('getTranscriptScrollPosition scrolls to the last line while following', () => {
-  expect(getTranscriptScrollPosition(true, false)).toEqual(['.ClaudeTranscript', bottomScrollTop])
+  expect(getTranscriptScrollPosition(true, false)).toStrictEqual(['.ClaudeTranscript', bottomScrollTop])
 })
 
 test('getTranscriptScrollPosition keeps the position the user scrolled to', () => {
-  expect(getTranscriptScrollPosition(true, true)).toEqual([])
+  expect(getTranscriptScrollPosition(true, true)).toStrictEqual([])
 })
 
 test('getTranscriptScrollPosition does not scroll when nothing changed', () => {
-  expect(getTranscriptScrollPosition(false, false)).toEqual([])
-  expect(getTranscriptScrollPosition(false, true)).toEqual([])
+  expect(getTranscriptScrollPosition(false, false)).toStrictEqual([])
+  expect(getTranscriptScrollPosition(false, true)).toStrictEqual([])
 })
 
 test('the transcript reports its scroll position', () => {
   const [transcript] = findByClass(createInitialState(), 'ClaudeTranscript')
-  expect(transcript).toEqual(expect.objectContaining({ onScroll: 'handleTranscriptScroll' }))
+  expect(transcript).toStrictEqual(expect.objectContaining({ onScroll: 'handleTranscriptScroll' }))
 })
 
 test('shouldShowJumpToLatestDot is true for new output of the running turn while scrolled up', () => {
@@ -142,7 +142,7 @@ test('renders a round Jump to bottom button between the transcript and the compo
   }
   const dom = render(state)
   const buttonIndex = dom.findIndex((node) => node.className === 'ClaudeJumpToLatest ClaudeJumpToLatestVisible')
-  expect(dom[buttonIndex]).toEqual(
+  expect(dom[buttonIndex]).toStrictEqual(
     expect.objectContaining({
       ariaLabel: 'Jump to bottom',
       childCount: 1,
@@ -152,7 +152,7 @@ test('renders a round Jump to bottom button between the transcript and the compo
       type: VirtualDomElements.Button,
     }),
   )
-  expect(dom[buttonIndex + 1]).toEqual(expect.objectContaining({ className: 'ClaudeJumpToLatestIcon' }))
+  expect(dom[buttonIndex + 1]).toStrictEqual(expect.objectContaining({ className: 'ClaudeJumpToLatestIcon' }))
   // An icon button without a text label.
   expect(dom.slice(buttonIndex)).not.toContainEqual(expect.objectContaining({ text: 'Jump to latest' }))
   const containerIndex = dom.findIndex((node) => node.className === 'ClaudeJumpToLatestContainer')
@@ -171,8 +171,8 @@ test('renders a dot on the jump button for new output of the running turn', () =
   }
   const dom = render(state)
   const buttonIndex = dom.findIndex((node) => node.className === 'ClaudeJumpToLatest ClaudeJumpToLatestVisible')
-  expect(dom[buttonIndex]).toEqual(expect.objectContaining({ childCount: 2 }))
-  expect(dom[buttonIndex + 2]).toEqual(expect.objectContaining({ className: 'ClaudeJumpToLatestDot' }))
+  expect(dom[buttonIndex]).toStrictEqual(expect.objectContaining({ childCount: 2 }))
+  expect(dom[buttonIndex + 2]).toStrictEqual(expect.objectContaining({ className: 'ClaudeJumpToLatestDot' }))
 })
 
 test('floats the Jump to latest button over the transcript without taking space', async () => {

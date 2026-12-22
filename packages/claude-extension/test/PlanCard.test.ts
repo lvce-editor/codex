@@ -25,13 +25,13 @@ const getTexts = (state: Readonly<ClaudeViewState>): readonly string[] =>
     .filter((text): text is string => typeof text === 'string')
 
 test('offers the choices of the Claude Code VS Code extension', () => {
-  expect(planOptions.map((option) => option.label)).toEqual(['Yes, and use auto mode', 'Yes, and manually approve edits', 'No, keep planning'])
+  expect(planOptions.map((option) => option.label)).toStrictEqual(['Yes, and use auto mode', 'Yes, and manually approve edits', 'No, keep planning'])
   expect(findPlanOption('keepPlanning')?.hint).toBe('Esc')
   expect(findPlanOption('other')).toBeUndefined()
 })
 
 test('approving a plan switches to auto or manual mode, otherwise Claude keeps planning', () => {
-  expect(planOptions.map(getPlanOptionDecision)).toEqual([
+  expect(planOptions.map(getPlanOptionDecision)).toStrictEqual([
     { kind: 'accept', permissionMode: 'auto' },
     { kind: 'accept', permissionMode: 'default' },
     { kind: 'keepPlanning' },
@@ -42,14 +42,14 @@ test('renders the plan as Markdown in a card above the composer', () => {
   const state: ClaudeViewState = { ...createInitialState(), activeRunId: 'run-1', plan: createPlanCard('run-1', pending) }
   const nodes = render(state)
   const card = findByClass(state, 'ClaudePlan')[0]
-  expect(card).toEqual(
+  expect(card).toStrictEqual(
     expect.objectContaining({ ariaActivedescendant: 'ClaudePlanOption-acceptAuto', ariaLabel: 'Accept this plan?', role: 'group', tabIndex: 0 }),
   )
   const cardIndex = nodes.findIndex((node) => node.className === 'ClaudePlan')
   const composerIndex = nodes.findIndex((node) => typeof node.className === 'string' && node.className.split(' ').includes('ClaudeComposerBusy'))
   expect(cardIndex).toBeGreaterThan(-1)
   expect(cardIndex).toBeLessThan(composerIndex)
-  expect(getTexts(state)).toEqual(
+  expect(getTexts(state)).toStrictEqual(
     expect.arrayContaining([
       'Accept this plan?',
       'Add multiply',
@@ -65,18 +65,18 @@ test('renders the plan as Markdown in a card above the composer', () => {
   expect(findByClass(state, 'ClaudeMarkdownHeading')).toHaveLength(1)
   expect(findByClass(state, 'ClaudeMarkdownList').length).toBeGreaterThan(0)
   expect(findByClass(state, 'ClaudeCodeBlock')).toHaveLength(1)
-  expect(findByClass(state, 'ClaudePlanOption')).toEqual([
+  expect(findByClass(state, 'ClaudePlanOption')).toStrictEqual([
     expect.objectContaining({ className: 'ClaudePlanOption ClaudePlanOptionFocused', name: 'planOption:acceptAuto' }),
     expect.objectContaining({ name: 'planOption:acceptManual' }),
     expect.objectContaining({ name: 'planOption:keepPlanning' }),
   ])
-  expect(findByClass(state, 'ClaudePlanFeedback')).toEqual([
+  expect(findByClass(state, 'ClaudePlanFeedback')).toStrictEqual([
     expect.objectContaining({ name: 'planFeedback', placeholder: 'Tell Claude what to do instead', value: '' }),
   ])
   // The send button appears once there is feedback to send.
   expect(findByClass(state, 'ClaudePlanFeedbackSend')).toHaveLength(0)
   const withFeedback = { ...state, plan: { ...createPlanCard('run-1', pending), feedback: 'Use a new file' } }
-  expect(findByClass(withFeedback, 'ClaudePlanFeedbackSend')).toEqual([expect.objectContaining({ name: 'sendPlanFeedback' })])
+  expect(findByClass(withFeedback, 'ClaudePlanFeedbackSend')).toStrictEqual([expect.objectContaining({ name: 'sendPlanFeedback' })])
   expect(findByClass(createInitialState(), 'ClaudePlan')).toHaveLength(0)
 })
 
@@ -89,27 +89,27 @@ test('says where the plan is when the CLI did not send its text', () => {
 test('the keys of the plan card do not apply while the prompt has the focus', () => {
   const card = createPlanCard('run-1', pending)
   const state: ClaudeViewState = { ...createInitialState(), activeRunId: 'run-1', plan: card }
-  expect(getPlanKeyContext(state)).toEqual({
+  expect(getPlanKeyContext(state)).toStrictEqual({
     'claude.planCancel': true,
     'claude.planFocus': true,
     'claude.planOpen': true,
     'claude.planSubmit': true,
   })
-  expect(getPlanKeyContext({ ...state, composerFocused: true })).toEqual({
+  expect(getPlanKeyContext({ ...state, composerFocused: true })).toStrictEqual({
     'claude.planCancel': true,
     'claude.planFocus': false,
     'claude.planOpen': true,
     'claude.planSubmit': false,
   })
   // Typing feedback keeps the arrow keys, but Enter sends it.
-  expect(getPlanKeyContext({ ...state, plan: { ...card, feedbackFocused: true } })).toEqual({
+  expect(getPlanKeyContext({ ...state, plan: { ...card, feedbackFocused: true } })).toStrictEqual({
     'claude.planCancel': true,
     'claude.planFocus': false,
     'claude.planOpen': true,
     'claude.planSubmit': true,
   })
   expect(getPlanKeyContext({ ...state, historyVisible: true })['claude.planCancel']).toBe(false)
-  expect(getPlanKeyContext(createInitialState())).toEqual({
+  expect(getPlanKeyContext(createInitialState())).toStrictEqual({
     'claude.planCancel': false,
     'claude.planFocus': false,
     'claude.planOpen': false,

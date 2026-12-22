@@ -14,26 +14,26 @@ const findByClass = (state: Readonly<ClaudeViewState>, className: string): reado
   render(state).filter((node) => typeof node.className === 'string' && node.className.split(' ').includes(className))
 
 test('gets no lines without a selection', () => {
-  expect(getSelectionLines([])).toEqual([])
-  expect(getSelectionLines([1, 2, 3])).toEqual([])
-  expect(getSelectionLines([3, 4, 3, 4])).toEqual([])
+  expect(getSelectionLines([])).toStrictEqual([])
+  expect(getSelectionLines([1, 2, 3])).toStrictEqual([])
+  expect(getSelectionLines([3, 4, 3, 4])).toStrictEqual([])
 })
 
 test('gets the first and last selected line, counted from one', () => {
-  expect(getSelectionLines([0, 0, 0, 5])).toEqual([1, 1])
-  expect(getSelectionLines([4, 2, 9, 1])).toEqual([5, 10])
+  expect(getSelectionLines([0, 0, 0, 5])).toStrictEqual([1, 1])
+  expect(getSelectionLines([4, 2, 9, 1])).toStrictEqual([5, 10])
   // Backwards selections.
-  expect(getSelectionLines([9, 1, 4, 2])).toEqual([5, 10])
-  expect(getSelectionLines([4, 9, 4, 2])).toEqual([5, 5])
+  expect(getSelectionLines([9, 1, 4, 2])).toStrictEqual([5, 10])
+  expect(getSelectionLines([4, 9, 4, 2])).toStrictEqual([5, 5])
   // A selection that ends at the start of a line does not include that line.
-  expect(getSelectionLines([4, 3, 5, 0])).toEqual([5, 5])
-  expect(getSelectionLines([10, 0, 4, 0])).toEqual([5, 10])
+  expect(getSelectionLines([4, 3, 5, 0])).toStrictEqual([5, 5])
+  expect(getSelectionLines([10, 0, 4, 0])).toStrictEqual([5, 10])
 })
 
 test('gets the lines of the first of several selections', () => {
-  expect(getSelectionLines([2, 0, 2, 4, 7, 0, 9, 3])).toEqual([3, 3])
+  expect(getSelectionLines([2, 0, 2, 4, 7, 0, 9, 3])).toStrictEqual([3, 3])
   // An empty first selection, such as a second cursor, selects nothing.
-  expect(getSelectionLines([2, 4, 2, 4, 7, 0, 9, 3])).toEqual([])
+  expect(getSelectionLines([2, 4, 2, 4, 7, 0, 9, 3])).toStrictEqual([])
 })
 
 test('formats the line range of an @ mention', () => {
@@ -63,9 +63,9 @@ test('renders the number of selected lines in the chip of the active file', () =
   const state = { ...createInitialState(), activeFile: 'src/math.js', activeSelectionEnd: 3, activeSelectionStart: 3 }
   expect(findByClass(state, 'ClaudeActiveSelection')).toHaveLength(1)
   expect(findByClass(state, 'ClaudeActiveFile')).toHaveLength(1)
-  expect(findByClass(state, 'ClaudeActiveSelectionLabel')[0]).toEqual(expect.objectContaining({ title: 'src/math.js#L3' }))
+  expect(findByClass(state, 'ClaudeActiveSelectionLabel')[0]).toStrictEqual(expect.objectContaining({ title: 'src/math.js#L3' }))
   expect(render(state)).toContainEqual(expect.objectContaining({ text: '1 line selected' }))
-  expect(findByClass(state, 'ClaudeAttachmentRemove')[0]).toEqual(
+  expect(findByClass(state, 'ClaudeAttachmentRemove')[0]).toStrictEqual(
     expect.objectContaining({ name: 'dismissActiveFile', title: 'Do not send math.js#L3' }),
   )
   const several = { ...state, activeSelectionStart: 1 }

@@ -1,6 +1,5 @@
 // cspell:ignore Entryrunning Entrystopped
 import type { Test } from '@lvce-editor/test-with-playwright'
-// eslint-disable-next-line e2e/no-imports
 import { apiErrorEvents, clickButton, submitPrompt, useMockDataAndShowClaude } from './_claude.virtual-dom-view.shared.ts'
 
 export const name = 'claude.virtual-dom-view.retry-while-running'

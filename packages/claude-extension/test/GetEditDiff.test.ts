@@ -4,7 +4,7 @@ import { getEditDiff } from '../src/parts/GetEditDiff/GetEditDiff.ts'
 test('builds one removed and one added line for a single line edit', () => {
   const diff = getEditDiff(JSON.stringify({ file_path: '/src/a.ts', new_string: 'const a = 2', old_string: 'const a = 1' }))
 
-  expect(diff).toEqual({
+  expect(diff).toStrictEqual({
     added: 1,
     hunks: [
       {
@@ -30,7 +30,7 @@ test('counts the lines of a multi-line edit', () => {
 test('shows a change in indentation only as a changed line', () => {
   const diff = getEditDiff(JSON.stringify({ new_string: 'if (a) {\n    return 1\n}', old_string: 'if (a) {\n  return 1\n}' }))
 
-  expect(diff?.hunks).toEqual([
+  expect(diff?.hunks).toStrictEqual([
     {
       lines: [
         { text: '  return 1', type: 'removed' },
@@ -46,7 +46,7 @@ test('reports replace_all', () => {
 })
 
 test('gives no hunks when old and new string are equal', () => {
-  expect(getEditDiff(JSON.stringify({ new_string: 'a', old_string: 'a' }))).toEqual({ added: 0, hunks: [], removed: 0, replaceAll: false })
+  expect(getEditDiff(JSON.stringify({ new_string: 'a', old_string: 'a' }))).toStrictEqual({ added: 0, hunks: [], removed: 0, replaceAll: false })
 })
 
 test('gives no diff for streaming or malformed input', () => {

@@ -29,22 +29,22 @@ const getMenuIds = (prompt: string): readonly string[] => getSlashMenuItems({ ..
 
 test('groups the actions in the sections of the Claude Code VS Code extension', () => {
   const sections = [...new Set(slashCommands.map((command) => command.section))]
-  expect(sections).toEqual(['Context', 'Session', 'Model', 'Customize', 'Settings', 'Account', 'Support', 'Slash commands'])
+  expect(sections).toStrictEqual(['Context', 'Session', 'Model', 'Customize', 'Settings', 'Account', 'Support', 'Slash commands'])
 })
 
 test('lists some actions only for a typed query', () => {
   expect(getMenuIds('/')).not.toContain('newChat')
   expect(getMenuIds('/')).not.toContain('resumeSession')
   expect(getMenuIds('/')).not.toContain('help')
-  expect(getMenuIds('/new')).toEqual(['newChat'])
-  expect(getMenuIds('/resume')).toEqual(['resumeSession'])
-  expect(getMenuIds('/help')).toEqual(['help', 'helpDocs'])
+  expect(getMenuIds('/new')).toStrictEqual(['newChat'])
+  expect(getMenuIds('/resume')).toStrictEqual(['resumeSession'])
+  expect(getMenuIds('/help')).toStrictEqual(['help', 'helpDocs'])
 })
 
 test('puts the action whose CLI command is the query first', () => {
   expect(getMenuIds('/help')[0]).toBe('help')
   expect(getMenuIds('/help')).toContain('helpDocs')
-  expect(getMenuIds('/docs')).toEqual(['helpDocs'])
+  expect(getMenuIds('/docs')).toStrictEqual(['helpDocs'])
 })
 
 test('runs an action for a prompt of a command of the CLI that it replaces', () => {
@@ -92,7 +92,7 @@ test('leaves out the commands of the CLI that an action replaces', () => {
     name,
     source: '',
   }))
-  expect(getCliMenuItems(commands, '').map((item) => item.id)).toEqual(['cli:compact'])
+  expect(getCliMenuItems(commands, '').map((item) => item.id)).toStrictEqual(['cli:compact'])
 })
 
 test('exports the chat as plain text', () => {
@@ -143,11 +143,11 @@ test('links to the documentation and the issues of the extension', () => {
 
 test('offers the earlier prompts to rewind to, newest first', () => {
   const entries = [createTurnWithIds('turn-1', 'First'), createTurnWithIds('turn-2', 'Second'), createTurn('turn-3', 'Third')]
-  expect(getRewindItems(entries, false)).toEqual([
+  expect(getRewindItems(entries, false)).toStrictEqual([
     { action: 'fork', description: 'Conversation', label: 'Third', value: 'turn-3' },
     { action: 'forkAndRewind', description: 'Code and conversation', label: 'Second', value: 'turn-2' },
     { action: 'forkAndRewind', description: 'Code and conversation', label: 'First', value: 'turn-1' },
   ])
-  expect(getRewindItems(entries, true)).toEqual([])
-  expect(getRewindItems([], false)).toEqual([])
+  expect(getRewindItems(entries, true)).toStrictEqual([])
+  expect(getRewindItems([], false)).toStrictEqual([])
 })

@@ -55,7 +55,7 @@ test('adds the active file to the attachments of the prompt once', () => {
       settings: defaultSettings,
     }),
   )
-  expect(attachments).toEqual(['README.md', 'math.js'])
+  expect(attachments).toStrictEqual(['README.md', 'math.js'])
   expect(addAttachment(attachments, 'math.js')).toBe(attachments)
   expect(getPromptWithAttachments('Explain', attachments)).toBe('Explain\n\n@README.md @math.js')
   const dismissed = getActiveContextFile({
@@ -72,9 +72,9 @@ test('renders a dismissible chip of the active file in the composer footer', () 
   const state = { ...createInitialState(), activeFile: 'src/math.js' }
   const chips = findByClass(state, 'ClaudeActiveFile')
   expect(chips).toHaveLength(1)
-  expect(findByClass(state, 'ClaudeActiveFileLabel')[0]).toEqual(expect.objectContaining({ title: 'src/math.js' }))
+  expect(findByClass(state, 'ClaudeActiveFileLabel')[0]).toStrictEqual(expect.objectContaining({ title: 'src/math.js' }))
   expect(render(state)).toContainEqual(expect.objectContaining({ text: 'math.js' }))
-  expect(findByClass(state, 'ClaudeAttachmentRemove')[0]).toEqual(
+  expect(findByClass(state, 'ClaudeAttachmentRemove')[0]).toStrictEqual(
     expect.objectContaining({ name: 'dismissActiveFile', title: 'Do not send math.js' }),
   )
   // The chip is not one of the attachments above the prompt.

@@ -34,7 +34,7 @@ const findToggleNode = (nodes: readonly VirtualDomNode[]): VirtualDomNode | unde
 test('clamps a long prompt and shows a toggle that is collapsed', () => {
   const nodes = renderPrompt(longPrompt)
   expect(findTextNode(nodes)?.className).toBe('ClaudeUserMessageText ClaudeUserMessageClamped')
-  expect(findToggleNode(nodes)).toEqual(
+  expect(findToggleNode(nodes)).toStrictEqual(
     expect.objectContaining({
       ariaExpanded: false,
       ariaLabel: 'Expand message',
@@ -47,7 +47,7 @@ test('clamps a long prompt and shows a toggle that is collapsed', () => {
 test('shows all of an expanded long prompt with a toggle that is expanded', () => {
   const nodes = renderPrompt(longPrompt, ['entry-1'])
   expect(findTextNode(nodes)?.className).toBe('ClaudeUserMessageText')
-  expect(findToggleNode(nodes)).toEqual(
+  expect(findToggleNode(nodes)).toStrictEqual(
     expect.objectContaining({
       ariaExpanded: true,
       ariaLabel: 'Collapse message',
@@ -69,5 +69,5 @@ test('clamps a single long line without spaces and shows a toggle', () => {
 
 test('does not expand a long prompt that is not in the expanded list', () => {
   const nodes = renderPrompt(longPrompt, ['entry-2'])
-  expect(findToggleNode(nodes)).toEqual(expect.objectContaining({ ariaExpanded: false }))
+  expect(findToggleNode(nodes)).toStrictEqual(expect.objectContaining({ ariaExpanded: false }))
 })

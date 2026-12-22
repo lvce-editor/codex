@@ -20,25 +20,25 @@ const createRecorder = (): {
 test('opens the usage page with Open.openUrl on the web', async () => {
   const recorder = createRecorder()
   await openWebPage(usageUrl, 'web', recorder.run)
-  expect(recorder.calls).toEqual([['Open.openUrl', 'https://claude.ai/settings/usage']])
+  expect(recorder.calls).toStrictEqual([['Open.openUrl', 'https://claude.ai/settings/usage']])
 })
 
 test('opens the upgrade page with Open.openUrl on a remote workspace', async () => {
   const recorder = createRecorder()
   await openWebPage(upgradeUrl, 'remote', recorder.run)
-  expect(recorder.calls).toEqual([['Open.openUrl', upgradeUrl]])
+  expect(recorder.calls).toStrictEqual([['Open.openUrl', upgradeUrl]])
 })
 
 test('opens the help docs in the system browser on electron instead of an app window', async () => {
   const recorder = createRecorder()
   await openWebPage(helpDocsUrl, 'electron', recorder.run)
-  expect(recorder.calls).toEqual([['Open.openExternal', 'https://code.claude.com/docs/en/overview']])
+  expect(recorder.calls).toStrictEqual([['Open.openExternal', 'https://code.claude.com/docs/en/overview']])
 })
 
 test('opens the issue page in the system browser on electron', async () => {
   const recorder = createRecorder()
   await openWebPage(reportProblemUrl, 'electron', recorder.run)
-  expect(recorder.calls).toEqual([['Open.openExternal', 'https://github.com/lvce-editor/codex/issues/new']])
+  expect(recorder.calls).toStrictEqual([['Open.openExternal', 'https://github.com/lvce-editor/codex/issues/new']])
 })
 
 test('uses Open.openExternal only on electron', () => {

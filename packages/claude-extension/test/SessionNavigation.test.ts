@@ -34,9 +34,9 @@ const emptyChat: ClaudeChat = {
 }
 
 test('remembers closed chats, closed last at the end', () => {
-  expect(addClosedChatId([], 'chat-1')).toEqual(['chat-1'])
-  expect(addClosedChatId(['chat-1', 'chat-2'], 'chat-1')).toEqual(['chat-2', 'chat-1'])
-  expect(addClosedChatId(['chat-1'], '')).toEqual(['chat-1'])
+  expect(addClosedChatId([], 'chat-1')).toStrictEqual(['chat-1'])
+  expect(addClosedChatId(['chat-1', 'chat-2'], 'chat-1')).toStrictEqual(['chat-2', 'chat-1'])
+  expect(addClosedChatId(['chat-1'], '')).toStrictEqual(['chat-1'])
 })
 
 test('keeps only the latest closed chats', () => {

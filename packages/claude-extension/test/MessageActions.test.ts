@@ -31,7 +31,7 @@ test('forks before the first prompt into a new session', () => {
 
 test('forks before a later prompt from the end of the turn before it', () => {
   const entries = [withIds('turn-1', 'session-a'), withIds('turn-2')]
-  expect(getForkSource(entries, 1)).toEqual({
+  expect(getForkSource(entries, 1)).toStrictEqual({
     messageId: 'turn-1-reply',
     sessionId: 'session-a',
   })
@@ -80,6 +80,6 @@ test('treats an out of range highlight as no highlight', () => {
 })
 
 test('puts a separator before the rewind action only', () => {
-  expect(messageActions.map((action) => Boolean(action.separatorBefore))).toEqual([false, true, false])
+  expect(messageActions.map((action) => Boolean(action.separatorBefore))).toStrictEqual([false, true, false])
   expect(messageActionsTitle).toBe('Fork or rewind')
 })

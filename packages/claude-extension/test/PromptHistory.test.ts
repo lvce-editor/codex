@@ -13,7 +13,7 @@ test('records submitted prompts, skipping blank prompts and consecutive duplicat
   history = addPromptHistoryEntry(history, ' '.repeat(3))
   history = addPromptHistoryEntry(history, 'first')
   history = addPromptHistoryEntry(history, 'second')
-  expect(history.entries).toEqual(['first', 'second'])
+  expect(history.entries).toStrictEqual(['first', 'second'])
 })
 
 test('keeps only the newest prompts', () => {

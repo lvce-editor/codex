@@ -90,14 +90,14 @@ test('renders each MCP server with its status, error and tools', () => {
   expect(texts.indexOf('github')).toBeLessThan(texts.indexOf('broken'))
   expect(texts).not.toContain(mcpEmptyTitle)
   // Tab moves between the close button and the link.
-  expect(getDialogFocusableNames(state)).toEqual(['closeMcpDialog', 'openMcpDocs'])
+  expect(getDialogFocusableNames(state)).toStrictEqual(['closeMcpDialog', 'openMcpDocs'])
 })
 
 test('renders an empty state without MCP servers', () => {
   const state = withDialog({ listing: { error: '', servers: [] } })
   expect(findByClass(state, 'ClaudeMcpEmpty')).toHaveLength(1)
   expect(findByClass(state, 'ClaudeMcpServer')).toHaveLength(0)
-  expect(getTexts(state)).toEqual(expect.arrayContaining([mcpEmptyTitle, mcpEmptyText]))
+  expect(getTexts(state)).toStrictEqual(expect.arrayContaining([mcpEmptyTitle, mcpEmptyText]))
 })
 
 test('renders loading, updating and error states', () => {
@@ -111,7 +111,7 @@ test('renders loading, updating and error states', () => {
   expect(findByClass(failed, 'ClaudeMcpError')).toHaveLength(1)
   expect(getTexts(failed)).toContain('Couldn’t load servers: The node process could not start.')
   expect(getTexts(failed)).toContain('Try again')
-  expect(getDialogFocusableNames(failed)).toEqual(['closeMcpDialog', 'retryMcpStatus', 'openMcpDocs'])
+  expect(getDialogFocusableNames(failed)).toStrictEqual(['closeMcpDialog', 'retryMcpStatus', 'openMcpDocs'])
   const cliError = withDialog({ error: 'Unknown request', listing: { error: 'Unknown request', servers: [] } })
   expect(getTexts(cliError)).toContain('Couldn’t load servers: Unknown request')
   expect(findByClass(cliError, 'ClaudeMcpEmpty')).toHaveLength(0)

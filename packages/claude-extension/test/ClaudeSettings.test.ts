@@ -5,7 +5,7 @@ import { parseClaudeSettings } from '../src/parts/ParseClaudeSettings/ParseClaud
 import { parseEnvironmentVariables } from '../src/parts/ParseEnvironmentVariables/ParseEnvironmentVariables.ts'
 
 test('uses the defaults of the Claude Code VS Code extension', () => {
-  expect(parseClaudeSettings({})).toEqual({
+  expect(parseClaudeSettings({})).toStrictEqual({
     archiveInactiveSessions: true,
     attachOpenFile: true,
     contextUsageThreshold: 50,
@@ -22,15 +22,18 @@ test('uses the defaults of the Claude Code VS Code extension', () => {
     transcriptWidth: 'wide',
     useCtrlEnterToSend: false,
   })
-  expect(parseClaudeSettings({})).toEqual(defaultSettings)
+  expect(parseClaudeSettings({})).toStrictEqual(defaultSettings)
 })
 
 test('reads the spinner verbs and ignores empty or invalid ones', () => {
-  expect(parseClaudeSettings({ spinnerVerbs: ['Testing', '  Checking  ', '', ' '.repeat(3), 3, null] }).spinnerVerbs).toEqual(['Testing', 'Checking'])
-  expect(parseClaudeSettings({ spinnerVerbs: [] }).spinnerVerbs).toEqual([])
-  expect(parseClaudeSettings({ spinnerVerbs: ['', ' '.repeat(2)] }).spinnerVerbs).toEqual([])
-  expect(parseClaudeSettings({ spinnerVerbs: 'Testing' }).spinnerVerbs).toEqual([])
-  expect(parseClaudeSettings({ spinnerVerbs: undefined }).spinnerVerbs).toEqual([])
+  expect(parseClaudeSettings({ spinnerVerbs: ['Testing', '  Checking  ', '', ' '.repeat(3), 3, null] }).spinnerVerbs).toStrictEqual([
+    'Testing',
+    'Checking',
+  ])
+  expect(parseClaudeSettings({ spinnerVerbs: [] }).spinnerVerbs).toStrictEqual([])
+  expect(parseClaudeSettings({ spinnerVerbs: ['', ' '.repeat(2)] }).spinnerVerbs).toStrictEqual([])
+  expect(parseClaudeSettings({ spinnerVerbs: 'Testing' }).spinnerVerbs).toStrictEqual([])
+  expect(parseClaudeSettings({ spinnerVerbs: undefined }).spinnerVerbs).toStrictEqual([])
 })
 
 test('reads valid values and ignores invalid ones', () => {
@@ -49,7 +52,7 @@ test('reads valid values and ignores invalid ones', () => {
       transcriptWidth: 600,
       useCtrlEnterToSend: true,
     }),
-  ).toEqual({
+  ).toStrictEqual({
     ...defaultSettings,
     archiveInactiveSessions: false,
     attachOpenFile: false,
@@ -73,7 +76,7 @@ test('reads valid values and ignores invalid ones', () => {
       scrollToBottomOnSend: 'false',
       transcriptWidth: 'abc',
     }),
-  ).toEqual(defaultSettings)
+  ).toStrictEqual(defaultSettings)
 })
 
 test('reads the context usage threshold as a percentage', () => {
@@ -98,9 +101,9 @@ test('reads environment variables from name and value pairs', () => {
       null,
       'NAME=value',
     ]),
-  ).toEqual({ ANTHROPIC_MODEL: 'claude-sonnet-5-5', EMPTY: '' })
-  expect(parseEnvironmentVariables(undefined)).toEqual({})
-  expect(parseEnvironmentVariables({ name: 'A', value: 'B' })).toEqual({})
+  ).toStrictEqual({ ANTHROPIC_MODEL: 'claude-sonnet-5-5', EMPTY: '' })
+  expect(parseEnvironmentVariables(undefined)).toStrictEqual({})
+  expect(parseEnvironmentVariables({ name: 'A', value: 'B' })).toStrictEqual({})
 })
 
 test('reads each setting with the claude prefix', async () => {
@@ -110,7 +113,7 @@ test('reads each setting with the claude prefix', async () => {
     'claude.useCtrlEnterToSend': true,
   }
   const settings = await getClaudeSettings(async (key) => values[key])
-  expect(settings).toEqual({
+  expect(settings).toStrictEqual({
     ...defaultSettings,
     environmentVariables: { FOO: 'bar' },
     initialPermissionMode: 'acceptEdits',
@@ -125,5 +128,5 @@ test('uses the default of a setting that cannot be read', async () => {
     }
     return key === 'claude.escapeStopsClaude' ? false : undefined
   })
-  expect(settings).toEqual({ ...defaultSettings, escapeStopsClaude: false })
+  expect(settings).toStrictEqual({ ...defaultSettings, escapeStopsClaude: false })
 })

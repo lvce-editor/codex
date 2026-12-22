@@ -59,7 +59,7 @@ const getTexts = (state: Readonly<ClaudeViewState>): readonly string[] =>
     .filter((text): text is string => typeof text === 'string')
 
 test('lists the session and environment like the Claude Code VS Code extension', () => {
-  expect(getStatusSections(input)).toEqual([
+  expect(getStatusSections(input)).toStrictEqual([
     {
       rows: [
         ['Version', '2.1.353'],
@@ -84,13 +84,13 @@ test('lists the session and environment like the Claude Code VS Code extension',
 
 test('shows that the status of the CLI is loading until it arrives', () => {
   const sections = getStatusSections({ ...input, account: null, panel: { ...closedStatusPanel, loading: true, visible: true }, sessionId: '' })
-  expect(sections[0].rows).toEqual([
+  expect(sections[0].rows).toStrictEqual([
     ['Version', 'Loading…'],
     ['Session ID', 'New session'],
     ['Working folder', '/home/someone/project'],
     ['Login method', 'Loading…'],
   ])
-  expect(sections[1].rows).toEqual([
+  expect(sections[1].rows).toStrictEqual([
     ['Model', 'Default'],
     ['Permission mode', 'Auto'],
     ['MCP servers', 'Loading…'],
@@ -98,7 +98,7 @@ test('shows that the status of the CLI is loading until it arrives', () => {
   // Without a report, the rows of the CLI are left out after a failure.
   const failed = getStatusSections({ ...input, panel: { ...closedStatusPanel, error: 'The node process exited.', visible: true } })
   expect(failed[0].rows.map(([label]) => label)).not.toContain('Version')
-  expect(failed[1].rows.map(([label]) => label)).toEqual(['Model', 'Permission mode'])
+  expect(failed[1].rows.map(([label]) => label)).toStrictEqual(['Model', 'Permission mode'])
 })
 
 test('describes how Claude Code is signed in', () => {
@@ -133,21 +133,21 @@ test('summarizes the MCP servers by status', () => {
 
 test('renders no Status panel while it is closed', () => {
   expect(findByClass(createInitialState(), 'ClaudeStatusPanel')).toHaveLength(0)
-  expect(renderStatusPanel({ ...input, panel: closedStatusPanel })).toEqual(renderClosedDialog())
+  expect(renderStatusPanel({ ...input, panel: closedStatusPanel })).toStrictEqual(renderClosedDialog())
 })
 
 test('renders the Status panel as a dialog', () => {
   const state = withPanel({ report })
   const panel = findByClass(state, 'ClaudeStatusPanel')
   expect(panel).toHaveLength(1)
-  expect(panel[0]).toEqual(expect.objectContaining({ ariaLabel: 'Status', ariaModal: true, role: 'dialog', tabIndex: 0 }))
+  expect(panel[0]).toStrictEqual(expect.objectContaining({ ariaLabel: 'Status', ariaModal: true, role: 'dialog', tabIndex: 0 }))
   const texts = getTexts(state)
   for (const text of ['Status', 'Session', 'Version', '2.1.353', 'Environment', 'MCP servers', '2 connected', 'someone@example.com']) {
     expect(texts).toContain(text)
   }
-  expect(findByClass(state, 'ClaudeStatusPanelClose')[0]).toEqual(expect.objectContaining({ name: 'closeStatusPanel' }))
+  expect(findByClass(state, 'ClaudeStatusPanelClose')[0]).toStrictEqual(expect.objectContaining({ name: 'closeStatusPanel' }))
   expect(findByClass(state, 'ClaudeStatusError')).toHaveLength(0)
-  expect(findByClass(state, 'ClaudeStatusRow').map((node: Readonly<Record<string, unknown>>) => node['data-row'])).toEqual([
+  expect(findByClass(state, 'ClaudeStatusRow').map((node: Readonly<Record<string, unknown>>) => node['data-row'])).toStrictEqual([
     'version',
     'session-id',
     'working-folder',
@@ -162,7 +162,7 @@ test('renders the Status panel as a dialog', () => {
 
 test('renders why the status could not be read', () => {
   const state = withPanel({ report: { ...report, error: 'Not logged in', mcpServers: [], version: '' } })
-  expect(findByClass(state, 'ClaudeStatusError')[0]).toEqual(expect.objectContaining({ role: 'alert' }))
+  expect(findByClass(state, 'ClaudeStatusError')[0]).toStrictEqual(expect.objectContaining({ role: 'alert' }))
   expect(getTexts(state)).toContain('Not logged in')
   expect(getTexts(withPanel({ loading: true, report }))).toContain('Updating…')
 })

@@ -75,15 +75,15 @@ test('show older messages shows a page of turns more', () => {
 test('renders all turns of a short chat without the button', () => {
   const state = createState(createEntries(3), 0)
   expect(findByClass(state, 'ClaudeShowOlderMessages')).toHaveLength(0)
-  expect(getTexts(state, 'ClaudeUserMessageText')).toEqual(['Question 1', 'Question 2', 'Question 3'])
+  expect(getTexts(state, 'ClaudeUserMessageText')).toStrictEqual(['Question 1', 'Question 2', 'Question 3'])
 })
 
 test('renders the latest turns of a long chat below the Show older messages button', () => {
   const entries = createEntries(olderMessagesPageSize + 2)
   const state = createState(entries, getInitialFirstShownEntry(entries.length))
   const [button] = findByClass(state, 'ClaudeShowOlderMessages')
-  expect(button).toEqual(expect.objectContaining({ name: showOlderMessagesName, onClick: 'handleClick', title: showOlderMessagesLabel }))
-  expect(getTexts(state, 'ClaudeShowOlderMessages')).toEqual([showOlderMessagesLabel])
+  expect(button).toStrictEqual(expect.objectContaining({ name: showOlderMessagesName, onClick: 'handleClick', title: showOlderMessagesLabel }))
+  expect(getTexts(state, 'ClaudeShowOlderMessages')).toStrictEqual([showOlderMessagesLabel])
   const prompts = getTexts(state, 'ClaudeUserMessageText')
   expect(prompts).toHaveLength(olderMessagesPageSize)
   expect(prompts[0]).toBe('Question 3')
@@ -94,7 +94,7 @@ test('the button is the first element of the transcript', () => {
   const entries = createEntries(olderMessagesPageSize + 1)
   const nodes = render(createState(entries, 1))
   const transcript = nodes.findIndex((node) => typeof node.className === 'string' && node.className.split(' ').includes('ClaudeTranscript'))
-  expect(nodes[transcript + 1]).toEqual(expect.objectContaining({ className: 'ClaudeShowOlderMessagesRow' }))
+  expect(nodes[transcript + 1]).toStrictEqual(expect.objectContaining({ className: 'ClaudeShowOlderMessagesRow' }))
 })
 
 test('renders no button once all turns are shown', () => {

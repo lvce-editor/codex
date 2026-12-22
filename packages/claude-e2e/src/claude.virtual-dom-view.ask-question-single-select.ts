@@ -1,5 +1,4 @@
 import type { Test } from '@lvce-editor/test-with-playwright'
-// eslint-disable-next-line e2e/no-imports
 import {
   answeredQuestionsText,
   askQuestionEvents,

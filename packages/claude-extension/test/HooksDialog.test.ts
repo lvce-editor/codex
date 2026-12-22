@@ -33,7 +33,7 @@ const getTexts = (state: Readonly<ClaudeViewState>): readonly string[] =>
     .filter((text): text is string => typeof text === 'string')
 
 test('groups the hooks by event in the order of the events of the CLI', () => {
-  expect(getHookGroups(listing)).toEqual([
+  expect(getHookGroups(listing)).toStrictEqual([
     {
       hooks: [listing.hooks[1], listing.hooks[2]],
       name: 'PreToolUse',
@@ -59,11 +59,11 @@ test('lists hooks of events that the CLI does not list after the others, and lea
       { event: 'PreToolUse', matcher: 'Edit', source: '', text: 'check', type: 'command' },
     ],
   })
-  expect(groups.map((group) => [group.name, group.summary])).toEqual([
+  expect(groups.map((group) => [group.name, group.summary])).toStrictEqual([
     ['PreToolUse', 'Before tool execution'],
     ['Notification', ''],
   ])
-  expect(getHookGroups({ error: '', events: [], hooks: [] })).toEqual([])
+  expect(getHookGroups({ error: '', events: [], hooks: [] })).toStrictEqual([])
 })
 
 test('renders no dialog while it is closed', () => {
@@ -96,7 +96,7 @@ test('renders an empty state without hooks', () => {
   const state = withDialog({ listing: { error: '', events: [], hooks: [] } })
   expect(findByClass(state, 'ClaudeHooksEmpty')).toHaveLength(1)
   expect(findByClass(state, 'ClaudeHooksEvent')).toHaveLength(0)
-  expect(getTexts(state)).toEqual(expect.arrayContaining([hooksEmptyTitle, hooksEmptyText]))
+  expect(getTexts(state)).toStrictEqual(expect.arrayContaining([hooksEmptyTitle, hooksEmptyText]))
 })
 
 test('renders loading, updating and error states', () => {

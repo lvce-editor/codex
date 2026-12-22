@@ -55,7 +55,7 @@ const runningTurn: ClaudeEntry = {
 
 test('renderSlot renders its nodes in a slot', () => {
   expect(render({ ...createInitialState() }).filter((node) => node.className === 'ClaudeSlot').length).toBeGreaterThan(0)
-  expect(renderSlot([]).node).toEqual(expect.objectContaining({ childCount: 0, className: 'ClaudeSlot' }))
+  expect(renderSlot([]).node).toStrictEqual(expect.objectContaining({ childCount: 0, className: 'ClaudeSlot' }))
 })
 
 test('the prompt keeps its position when the todo list of a running turn is pinned above it', () => {
@@ -63,7 +63,7 @@ test('the prompt keeps its position when the todo list of a running turn is pinn
   const running: ClaudeViewState = { ...idle, activeRunId: 'run-1', entries: [runningTurn] }
 
   expect(render(running).some((node) => node.className === 'ClaudePinnedTodos')).toBe(true)
-  expect(getPromptPath(running)).toEqual(getPromptPath(idle))
+  expect(getPromptPath(running)).toStrictEqual(getPromptPath(idle))
 })
 
 test('the prompt keeps its position when a question card is shown above it', () => {
@@ -80,7 +80,7 @@ test('the prompt keeps its position when a question card is shown above it', () 
   }
 
   expect(render(waiting).some((node) => typeof node.className === 'string' && node.className.includes('ClaudeQuestionItems'))).toBe(true)
-  expect(getPromptPath(waiting)).toEqual(getPromptPath(idle))
+  expect(getPromptPath(waiting)).toStrictEqual(getPromptPath(idle))
 })
 
 test('the prompt keeps its position when sending removes its attachments', () => {
@@ -88,11 +88,11 @@ test('the prompt keeps its position when sending removes its attachments', () =>
   const withAttachment: ClaudeViewState = { ...idle, attachments: ['src/math.js'] }
 
   expect(render(withAttachment).some((node) => typeof node.className === 'string' && node.className.includes('ClaudeComposerAttachments'))).toBe(true)
-  expect(getPromptPath(withAttachment)).toEqual(getPromptPath(idle))
+  expect(getPromptPath(withAttachment)).toStrictEqual(getPromptPath(idle))
 })
 
 test('keeps the position of the prompt when its mention tokens come and go', () => {
   const plain = getPromptPath({ ...createInitialState(), prompt: 'Explain @math.js ' })
   const withToken = getPromptPath({ ...createInitialState(), prompt: 'Explain @math.js ', promptMentions: [{ end: 16, start: 8 }] })
-  expect(withToken).toEqual(plain)
+  expect(withToken).toStrictEqual(plain)
 })

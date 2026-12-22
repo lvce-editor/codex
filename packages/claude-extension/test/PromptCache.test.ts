@@ -16,7 +16,7 @@ test('uses the default lifetime when the CLI did not report one', () => {
 })
 
 test('shows the minutes left, rounded up', () => {
-  expect(getPromptCacheStatus(now + 41 * minute, now)).toEqual({
+  expect(getPromptCacheStatus(now + 41 * minute, now)).toStrictEqual({
     label: '41m',
     title: 'Prompt cache warm, about 41 min left.',
   })

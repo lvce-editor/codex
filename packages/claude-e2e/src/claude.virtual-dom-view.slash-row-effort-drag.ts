@@ -1,7 +1,6 @@
 // cspell:ignore xhigh
 
 import type { Test } from '@lvce-editor/test-with-playwright'
-// eslint-disable-next-line e2e/no-imports
 import { clickButton, focusPrompt, mockInitializeModels, setPrompt, useMockDataAndShowClaude } from './_claude.virtual-dom-view.shared.ts'
 
 export const name = 'claude.virtual-dom-view.slash-row-effort-drag'

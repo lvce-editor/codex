@@ -76,7 +76,7 @@ test('counts days in calendar days', () => {
 })
 
 test('lists recent chats with their relative time and progress', () => {
-  expect(getRecentChatItems(createState({}), now)).toEqual([
+  expect(getRecentChatItems(createState({}), now)).toStrictEqual([
     {
       current: false,
       cwd: '/workspace/thread-1',
@@ -107,12 +107,12 @@ test('lists recent chats with their relative time and progress', () => {
 test('marks the open chat as current', () => {
   const state = createState({}, { mode: 'detail', selectedSession: sessions[1] })
   const items = getRecentChatItems(state, now)
-  expect(items.map((item) => item.current)).toEqual([false, true, false])
+  expect(items.map((item) => item.current)).toStrictEqual([false, true, false])
 })
 
 test('filters case-insensitively by title and ignores surrounding spaces', () => {
   const state = createState({ filter: '  USB ' })
-  expect(getRecentChatItems(state, now).map((item) => item.id)).toEqual(['thread-2'])
+  expect(getRecentChatItems(state, now).map((item) => item.id)).toStrictEqual(['thread-2'])
 })
 
 test('shows the empty message for no chats and for no matches', () => {

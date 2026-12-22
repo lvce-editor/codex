@@ -58,11 +58,11 @@ test('drops an effort the newly selected model does not support', () => {
     selectedModel: '',
     settings: undefined,
   }
-  expect(selectModel(base, 'b')).toEqual({
+  expect(selectModel(base, 'b')).toStrictEqual({
     selectedEffort: '',
     selectedModel: 'b',
   })
-  expect(selectModel(base, 'a')).toEqual({
+  expect(selectModel(base, 'a')).toStrictEqual({
     selectedEffort: 'high',
     selectedModel: 'a',
   })

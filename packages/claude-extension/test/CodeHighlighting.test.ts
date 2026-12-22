@@ -43,9 +43,9 @@ test('keeps only languages with an id and a tokenizer', () => {
       null,
       'json',
     ]),
-  ).toEqual([{ aliases: ['JS'], extensions: ['.js'], id: 'javascript', tokenize: '/tokenizeJavaScript.js' }])
-  expect(toSyntaxLanguages(undefined)).toEqual([])
-  expect(toSyntaxLanguages({ id: 'javascript' })).toEqual([])
+  ).toStrictEqual([{ aliases: ['JS'], extensions: ['.js'], id: 'javascript', tokenize: '/tokenizeJavaScript.js' }])
+  expect(toSyntaxLanguages(undefined)).toStrictEqual([])
+  expect(toSyntaxLanguages({ id: 'javascript' })).toStrictEqual([])
 })
 
 test('the fence is longer than any run of backticks in the code', () => {
@@ -59,7 +59,7 @@ test('parses the tokens of a highlighted block, one line per source line', () =>
   const html =
     '<pre><code class="language-js"><span class="Token Keyword">const</span><span class="Token Whitespace"> </span>' +
     '<span class="Token String">&quot;&lt;a&gt; &amp; &#39;b&#39;&quot;</span>\n\n<span class="Token Comment">// c</span>\n</code></pre>\n'
-  expect(parseHighlightedCode(html, ['const "<a> & \'b\'"', '', '// c'])).toEqual([
+  expect(parseHighlightedCode(html, ['const "<a> & \'b\'"', '', '// c'])).toStrictEqual([
     [
       { className: 'Token Keyword', text: 'const' },
       { className: 'Token Whitespace', text: ' ' },
@@ -103,9 +103,9 @@ test('a block is plain until its tokens are known, then the view rerenders', asy
   )
   expect(highlighter.highlight('js', ['const a = 1'])).toBeUndefined()
   await tick()
-  expect(requests).toEqual([['js', ['const a = 1']]])
+  expect(requests).toStrictEqual([['js', ['const a = 1']]])
   expect(changes).toBe(1)
-  expect(highlighter.highlight('js', ['const a = 1'])).toEqual(tokensOf(['const a = 1']))
+  expect(highlighter.highlight('js', ['const a = 1'])).toStrictEqual(tokensOf(['const a = 1']))
   await tick()
   expect(requests).toHaveLength(1)
 })
@@ -127,18 +127,18 @@ test('blocks without a language, with an unknown language or that are too large 
   expect(highlighter.highlight('js', [])).toBeUndefined()
   expect(highlighter.highlight('js', ['a'.repeat(maxHighlightedLength + 1)])).toBeUndefined()
   await tick()
-  expect(requests).toEqual([])
+  expect(requests).toStrictEqual([])
   expect(highlighter.highlight('foo', ['a'])).toBeUndefined()
   await tick()
   expect(highlighter.highlight('broken', ['a'])).toBeUndefined()
   await tick()
-  expect(requests).toEqual(['foo', 'broken'])
+  expect(requests).toStrictEqual(['foo', 'broken'])
   expect(changes).toBe(2)
   // Plain results are remembered, so they are not tokenized again.
   expect(highlighter.highlight('foo', ['a'])).toBeUndefined()
   expect(highlighter.highlight('broken', ['a'])).toBeUndefined()
   await tick()
-  expect(requests).toEqual(['foo', 'broken'])
+  expect(requests).toStrictEqual(['foo', 'broken'])
 })
 
 test('while a block is tokenized, only the newest missing block waits', async () => {
@@ -161,16 +161,16 @@ test('while a block is tokenized, only the newest missing block waits', async ()
   highlighter.highlight('js', ['a', 'b'])
   highlighter.highlight('js', ['a', 'b', 'c'])
   await tick()
-  expect(requests).toEqual([['a']])
+  expect(requests).toStrictEqual([['a']])
   finish()
   await tick()
   // The rerender requests the current version of the block.
   expect(highlighter.highlight('js', ['a', 'b', 'c'])).toBeUndefined()
   await tick()
-  expect(requests).toEqual([['a'], ['a', 'b', 'c']])
+  expect(requests).toStrictEqual([['a'], ['a', 'b', 'c']])
   finish()
   await tick()
-  expect(highlighter.highlight('js', ['a', 'b', 'c'])).toEqual(tokensOf(['a', 'b', 'c']))
+  expect(highlighter.highlight('js', ['a', 'b', 'c'])).toStrictEqual(tokensOf(['a', 'b', 'c']))
 })
 
 test('a disposed highlighter neither tokenizes nor rerenders', async () => {

@@ -68,15 +68,15 @@ test('adds a chat to the front and replaces an older copy', () => {
   const history = [chat('a', 1), chat('b', 2)]
   const updated = { ...chat('b', 3), bookmarked: true }
 
-  expect(addChat(history, updated).map((item) => item.id)).toEqual(['b', 'a'])
+  expect(addChat(history, updated).map((item) => item.id)).toStrictEqual(['b', 'a'])
   expect(addChat(history, updated)[0]).toBe(updated)
 })
 
 test('does not keep empty chats', () => {
   const history = [chat('a', 1)]
 
-  expect(addChat(history, emptyChat)).toEqual(history)
-  expect(addChat(history, { ...emptyChat, id: 'a' })).toEqual([])
+  expect(addChat(history, emptyChat)).toStrictEqual(history)
+  expect(addChat(history, { ...emptyChat, id: 'a' })).toStrictEqual([])
 })
 
 test('forgets the oldest chats without a bookmark', () => {
@@ -94,7 +94,7 @@ test('forgets the oldest chats without a bookmark', () => {
 })
 
 test('removes a chat', () => {
-  expect(removeChat([chat('a', 1), chat('b', 2)], 'a')).toEqual([chat('b', 2)])
+  expect(removeChat([chat('a', 1), chat('b', 2)], 'a')).toStrictEqual([chat('b', 2)])
 })
 
 test('formats relative times', () => {
@@ -116,7 +116,7 @@ test('lists bookmarks first, then recent chats, each newest first', () => {
   const current = { ...chat('', now, false, 'Current'), id: '' }
   const sections = getChatHistorySections([chat('old', 60_000), chat('new', 5 * 60_000), chat('saved', 0, true)], current, now)
 
-  expect(sections).toEqual([
+  expect(sections).toStrictEqual([
     {
       items: [
         {
@@ -163,8 +163,8 @@ test('lists bookmarks first, then recent chats, each newest first', () => {
 })
 
 test('lists an empty open chat as Untitled, before its first prompt', () => {
-  expect(getChatHistorySections([], emptyChat, 0)).toEqual([{ items: [untitledCurrentItem], title: 'Recent' }])
-  expect(getChatHistorySections([], { ...emptyChat, bookmarked: true }, 0)).toEqual([
+  expect(getChatHistorySections([], emptyChat, 0)).toStrictEqual([{ items: [untitledCurrentItem], title: 'Recent' }])
+  expect(getChatHistorySections([], { ...emptyChat, bookmarked: true }, 0)).toStrictEqual([
     { items: [{ ...untitledCurrentItem, bookmarked: true }], title: 'Bookmarks' },
   ])
 })
@@ -187,7 +187,7 @@ test('lists saved sessions of the Claude CLI with the chats of the view', () => 
   ])
 
   // session-a is continued by chat a already.
-  expect(sections).toEqual([
+  expect(sections).toStrictEqual([
     {
       items: [
         untitledCurrentItem,
@@ -220,9 +220,9 @@ test('lists saved sessions of the Claude CLI with the chats of the view', () => 
     },
   ])
   // The open chat continues a saved session.
-  expect(getChatHistorySections([], { ...chat('', now), sessionId: 'cli-new' }, now, [saved('cli-new', 0)])[0]?.items.map((item) => item.id)).toEqual(
-    ['current'],
-  )
+  expect(
+    getChatHistorySections([], { ...chat('', now), sessionId: 'cli-new' }, now, [saved('cli-new', 0)])[0]?.items.map((item) => item.id),
+  ).toStrictEqual(['current'])
 })
 
 test('prefers the title that the Claude CLI gave the session over the first prompt', () => {
@@ -256,9 +256,9 @@ test('archives chats without a bookmark last used more than 14 days ago, after R
     now,
   )
 
-  expect(sections.map((section) => section.title)).toEqual(['Recent', 'Archived sessions'])
-  expect(sections[0]?.items.map((item) => item.id)).toEqual(['current', 'recent', 'boundary'])
-  expect(sections[1]).toEqual({
+  expect(sections.map((section) => section.title)).toStrictEqual(['Recent', 'Archived sessions'])
+  expect(sections[0]?.items.map((item) => item.id)).toStrictEqual(['current', 'recent', 'boundary'])
+  expect(sections[1]).toStrictEqual({
     collapsed: true,
     collapsible: true,
     items: [expect.objectContaining({ id: 'old' })],
@@ -270,16 +270,16 @@ test('archives the chat that is just past the 14 day limit', () => {
   const now = 100 * dayMs
   const sections = getChatHistorySections([chat('just-past', now - archiveAfterMs - 1)], emptyChat, now)
 
-  expect(sections.map((section) => section.title)).toEqual(['Recent', 'Archived sessions'])
-  expect(sections[0]?.items.map((item) => item.id)).toEqual(['current'])
-  expect(sections[1]?.items.map((item) => item.id)).toEqual(['just-past'])
+  expect(sections.map((section) => section.title)).toStrictEqual(['Recent', 'Archived sessions'])
+  expect(sections[0]?.items.map((item) => item.id)).toStrictEqual(['current'])
+  expect(sections[1]?.items.map((item) => item.id)).toStrictEqual(['just-past'])
 })
 
 test('keeps every session in Recent when archiving is off', () => {
   const now = 100 * dayMs
   const sections = getChatHistorySections([chat('old', fortyDaysAgo(now))], emptyChat, now, [], false)
 
-  expect(sections).toEqual([{ items: [untitledCurrentItem, expect.objectContaining({ id: 'old' })], title: 'Recent' }])
+  expect(sections).toStrictEqual([{ items: [untitledCurrentItem, expect.objectContaining({ id: 'old' })], title: 'Recent' }])
 })
 
 test('never archives bookmarked chats or the open chat', () => {
@@ -287,20 +287,20 @@ test('never archives bookmarked chats or the open chat', () => {
   const current = { ...chat('', fortyDaysAgo(now), false, 'Open chat'), id: '' }
   const sections = getChatHistorySections([chat('saved', fortyDaysAgo(now), true), chat('old', fortyDaysAgo(now))], current, now)
 
-  expect(sections.map((section) => section.title)).toEqual(['Bookmarks', 'Recent', 'Archived sessions'])
-  expect(sections[0]?.items.map((item) => item.id)).toEqual(['saved'])
+  expect(sections.map((section) => section.title)).toStrictEqual(['Bookmarks', 'Recent', 'Archived sessions'])
+  expect(sections[0]?.items.map((item) => item.id)).toStrictEqual(['saved'])
   expect(sections[0]?.items[0]?.bookmarked).toBe(true)
-  expect(sections[1]?.items.map((item) => item.id)).toEqual(['current'])
+  expect(sections[1]?.items.map((item) => item.id)).toStrictEqual(['current'])
   expect(sections[1]?.items[0]?.current).toBe(true)
-  expect(sections[2]?.items.map((item) => item.id)).toEqual(['old'])
+  expect(sections[2]?.items.map((item) => item.id)).toStrictEqual(['old'])
 })
 
 test('archives saved sessions of the Claude CLI that are old', () => {
   const now = 100 * dayMs
   const sections = getChatHistorySections([], emptyChat, now, [saved('cli-old', fortyDaysAgo(now)), saved('cli-new', now - 60_000)])
 
-  expect(sections.map((section) => section.title)).toEqual(['Recent', 'Archived sessions'])
-  expect(sections[1]?.items.map((item) => item.id)).toEqual(['session:cli-old'])
+  expect(sections.map((section) => section.title)).toStrictEqual(['Recent', 'Archived sessions'])
+  expect(sections[1]?.items.map((item) => item.id)).toStrictEqual(['session:cli-old'])
 })
 
 const getTitles = (sections: readonly ChatHistorySection[]): readonly (readonly [string, boolean, number])[] =>
@@ -309,20 +309,20 @@ const getTitles = (sections: readonly ChatHistorySection[]): readonly (readonly 
 test('shows archived sessions folded unless expanded or searched', () => {
   const now = 100 * dayMs
   const history = [chat('recent', now - 60_000, false, 'Fix flaky login'), chat('old', fortyDaysAgo(now), false, 'Old flaky test')]
-  expect(getTitles(getVisibleHistorySections(history, emptyChat, now, [], '', true, false))).toEqual([
+  expect(getTitles(getVisibleHistorySections(history, emptyChat, now, [], '', true, false))).toStrictEqual([
     ['Recent', false, 2],
     ['Archived sessions', true, 1],
   ])
-  expect(getTitles(getVisibleHistorySections(history, emptyChat, now, [], '', true, true))).toEqual([
+  expect(getTitles(getVisibleHistorySections(history, emptyChat, now, [], '', true, true))).toStrictEqual([
     ['Recent', false, 2],
     ['Archived sessions', false, 1],
   ])
   // A search finds the archived session even while the group is folded.
   // The open chat does not match the search, so it is not shown.
-  expect(getTitles(getVisibleHistorySections(history, emptyChat, now, [], 'flaky', true, false))).toEqual([
+  expect(getTitles(getVisibleHistorySections(history, emptyChat, now, [], 'flaky', true, false))).toStrictEqual([
     ['Recent', false, 1],
     ['Archived sessions', false, 1],
   ])
-  expect(getHistoryItemIds(getVisibleHistorySections(history, emptyChat, now, [], '', true, false))).toEqual(['current', 'recent'])
-  expect(getHistoryItemIds(getVisibleHistorySections(history, emptyChat, now, [], '', true, true))).toEqual(['current', 'recent', 'old'])
+  expect(getHistoryItemIds(getVisibleHistorySections(history, emptyChat, now, [], '', true, false))).toStrictEqual(['current', 'recent'])
+  expect(getHistoryItemIds(getVisibleHistorySections(history, emptyChat, now, [], '', true, true))).toStrictEqual(['current', 'recent', 'old'])
 })

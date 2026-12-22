@@ -86,7 +86,7 @@ test('keeps the context usage of a snapshot on its entry', () => {
     status: 'completed',
     version: 1,
   } as const
-  expect(applyRunSnapshot(entry, { ...snapshot, contextUsage: usage(100) }).contextUsage).toEqual(usage(100))
+  expect(applyRunSnapshot(entry, { ...snapshot, contextUsage: usage(100) }).contextUsage).toStrictEqual(usage(100))
   // A node process older than the indicator reports none.
   expect(applyRunSnapshot(entry, snapshot)).not.toHaveProperty('contextUsage')
   expect(applyRunSnapshot(entry, { ...snapshot, contextUsage: null })).not.toHaveProperty('contextUsage')
@@ -94,18 +94,18 @@ test('keeps the context usage of a snapshot on its entry', () => {
 
 test('shows the context usage once more than the threshold is used', () => {
   const entries = [createEntry('1', usage(usableTokens * 0.6))]
-  expect(findContextUsage(entries, 50)).toEqual([
+  expect(findContextUsage(entries, 50)).toStrictEqual([
     expect.objectContaining({
       ariaLabel: '60% context used',
       title: '40% of context remaining until auto-compact.',
     }),
   ])
   expect(render({ ...createInitialState(), entries }).some((node) => (node as { readonly text?: unknown }).text === '60%')).toBe(true)
-  expect(findContextUsage(entries, 80)).toEqual([])
-  expect(findContextUsage(entries, 60)).toEqual([])
+  expect(findContextUsage(entries, 80)).toStrictEqual([])
+  expect(findContextUsage(entries, 60)).toStrictEqual([])
   const empty = [createEntry('1', usage(0))]
-  expect(findContextUsage(empty, 0)).toEqual([])
+  expect(findContextUsage(empty, 0)).toStrictEqual([])
   const almostEmpty = [createEntry('1', usage(1))]
   expect(findContextUsage(almostEmpty, 0)).toHaveLength(1)
-  expect(findContextUsage([], 0)).toEqual([])
+  expect(findContextUsage([], 0)).toStrictEqual([])
 })

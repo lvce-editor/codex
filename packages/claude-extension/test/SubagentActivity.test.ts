@@ -86,7 +86,7 @@ test('groups the blocks of subagents under their Agent tool call in order', () =
   const nodes = groupBlocks(subagentBlocks)
 
   const describe = (node: TimelineNode): unknown => [getBlockLabel(node.block), node.children.map(describe)]
-  expect(nodes.map(describe)).toEqual([
+  expect(nodes.map(describe)).toStrictEqual([
     [
       'agent-1',
       [
@@ -108,7 +108,7 @@ test('groups the blocks of parallel subagents under the right Agent tool call', 
     { parentToolUseId: 'agent-2', text: 'b has 2 lines', type: 'text' },
   ])
 
-  expect(nodes.map((node) => node.children.map((child) => getBlockLabel(child.block)))).toEqual([['read-1'], ['read-2', 'b has 2 lines']])
+  expect(nodes.map((node) => node.children.map((child) => getBlockLabel(child.block)))).toStrictEqual([['read-1'], ['read-2', 'b has 2 lines']])
 })
 
 test('nests the subagent of a subagent', () => {
@@ -119,7 +119,7 @@ test('nests the subagent of a subagent', () => {
   ])
 
   expect(nodes).toHaveLength(1)
-  expect(nodes[0].children[0].children[0].block).toEqual(expect.objectContaining({ id: 'read-1' }))
+  expect(nodes[0].children[0].children[0].block).toStrictEqual(expect.objectContaining({ id: 'read-1' }))
 })
 
 test('keeps blocks of an unknown or later Agent tool call at the top level', () => {
@@ -130,7 +130,7 @@ test('keeps blocks of an unknown or later Agent tool call at the top level', () 
   ])
 
   expect(nodes).toHaveLength(2)
-  expect(nodes[1].children.map((child) => child.block.type)).toEqual(['tool'])
+  expect(nodes[1].children.map((child) => child.block.type)).toStrictEqual(['tool'])
 })
 
 test('formats how long a subagent worked', () => {
@@ -150,7 +150,7 @@ test('renders an Agent tool call collapsed with its description and duration', (
   const card = getDescendants(nodes, 'ClaudeAgentCall')
   // The Open transcript button has a visually hidden label.
   expect(getText(card)).toBe('Agent|Count lines in math.js|9s|Open transcript')
-  expect(nodes.find((node) => hasClass(node, 'ClaudeAgentHeader'))).toEqual(
+  expect(nodes.find((node) => hasClass(node, 'ClaudeAgentHeader'))).toStrictEqual(
     expect.objectContaining({ ariaExpanded: false, name: 'toggleTool:agent-1', onClick: 'handleClick' }),
   )
   // The launch message and the subagent activity are hidden.
@@ -170,7 +170,7 @@ test('renders the activity of an expanded Agent tool call inside it', () => {
   expect(hasClass(items[0], 'ClaudeDotFailure')).toBe(true)
   const card = nodes.find((node) => hasClass(node, 'ClaudeAgentCall'))
   expect(card && hasClass(card, 'ClaudeDotSuccess')).toBe(true)
-  expect(nodes.find((node) => hasClass(node, 'ClaudeAgentHeader'))).toEqual(expect.objectContaining({ ariaExpanded: true }))
+  expect(nodes.find((node) => hasClass(node, 'ClaudeAgentHeader'))).toStrictEqual(expect.objectContaining({ ariaExpanded: true }))
   // The result of the Agent tool call follows the activity.
   const card0 = getDescendants(nodes, 'ClaudeAgentCall')
   expect(getText(card0).endsWith('Async agent launched successfully.')).toBe(true)

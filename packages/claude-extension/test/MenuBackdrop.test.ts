@@ -11,7 +11,7 @@ const createState = (overrides: Readonly<Partial<ClaudeViewState>> = {}): Claude
 })
 
 test('renders no backdrop while no menu is open', () => {
-  expect(renderMenuBackdrop(createState())).toEqual([])
+  expect(renderMenuBackdrop(createState())).toStrictEqual([])
 })
 
 test('renders a backdrop that closes the menus while the Mode picker is open', () => {
